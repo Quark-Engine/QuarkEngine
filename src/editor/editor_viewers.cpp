@@ -130,6 +130,12 @@ bool OpenMaterialViewerForPath(CEditor& editor, CMaterialViewerState& state, con
     state.m_aAlbedo[2] = 1.0f;
     state.m_aAlbedo[3] = 1.0f;
     state.m_Brightness = 1.0f;
+    state.m_aEmission[0] = 0.0f;
+    state.m_aEmission[1] = 0.0f;
+    state.m_aEmission[2] = 0.0f;
+    state.m_EmissionIntensity = 0.0f;
+    state.m_Metallic = 0.0f;
+    state.m_Roughness = 0.5f;
 
     std::string line;
     while (std::getline(materialFile, line))
@@ -161,6 +167,44 @@ bool OpenMaterialViewerForPath(CEditor& editor, CMaterialViewerState& state, con
                 state.m_aAlbedo[1] = g;
                 state.m_aAlbedo[2] = b;
                 state.m_aAlbedo[3] = 1.0f;
+            }
+        }
+        else if (type == "Ke")
+        {
+            float r = 0.0f, g = 0.0f, b = 0.0f;
+            if (stream >> r >> g >> b)
+            {
+                state.m_aEmission[0] = std::clamp(r, 0.0f, 1.0f);
+                state.m_aEmission[1] = std::clamp(g, 0.0f, 1.0f);
+                state.m_aEmission[2] = std::clamp(b, 0.0f, 1.0f);
+                if ((r > 0.0f || g > 0.0f || b > 0.0f) && state.m_EmissionIntensity <= 0.0f)
+                {
+                    state.m_EmissionIntensity = 1.0f;
+                }
+            }
+        }
+        else if (type == "Ke_power")
+        {
+            float power = 0.0f;
+            if (stream >> power)
+            {
+                state.m_EmissionIntensity = std::clamp(power, 0.0f, 20.0f);
+            }
+        }
+        else if (type == "Pm")
+        {
+            float value = 0.0f;
+            if (stream >> value)
+            {
+                state.m_Metallic = std::clamp(value, 0.0f, 1.0f);
+            }
+        }
+        else if (type == "Pr")
+        {
+            float value = 0.5f;
+            if (stream >> value)
+            {
+                state.m_Roughness = std::clamp(value, 0.04f, 1.0f);
             }
         }
         else if (type == "map_Kd")
@@ -280,6 +324,10 @@ void SaveMaterialToFile(CEditor& editor, CMaterialViewerState& state)
 
     materialFile << "# Material exported from QuarkEngine\n";
     materialFile << "Kd " << (state.m_aAlbedo[0]) << " " << (state.m_aAlbedo[1]) << " " << (state.m_aAlbedo[2]) << "\n";
+    materialFile << "Pm " << state.m_Metallic << "\n";
+    materialFile << "Pr " << state.m_Roughness << "\n";
+    materialFile << "Ke " << state.m_aEmission[0] << " " << state.m_aEmission[1] << " " << state.m_aEmission[2] << "\n";
+    materialFile << "Ke_power " << state.m_EmissionIntensity << "\n";
 
     if (!state.m_DiffuseTextureName.empty())
     {
@@ -517,6 +565,18 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state, CEnt
 
             ApplyMaterialSettings(state);
         }
+
+        ImGui::SliderFloat(lang.Word("metallic"), &state.m_Metallic, 0.0f, 1.0f, "%.2f");
+        ImGui::SliderFloat(lang.Word("roughness"), &state.m_Roughness, 0.04f, 1.0f, "%.2f");
+        if (ImGui::ColorEdit3(lang.Word("emission_color"), state.m_aEmission))
+        {
+            if (state.m_EmissionIntensity <= 0.0f &&
+                (state.m_aEmission[0] > 0.0f || state.m_aEmission[1] > 0.0f || state.m_aEmission[2] > 0.0f))
+            {
+                state.m_EmissionIntensity = 1.0f;
+            }
+        }
+        ImGui::SliderFloat(lang.Word("emission_intensity"), &state.m_EmissionIntensity, 0.0f, 10.0f, "%.2f");
 
         if (ImGui::SliderFloat(lang.Word("brightness"), &state.m_Brightness, 0.1f, 2.0f))
         {

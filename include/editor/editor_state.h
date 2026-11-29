@@ -327,6 +327,10 @@ public:
     Color m_Albedo = WHITE;
     float m_aAlbedo[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
     float m_Brightness = 1.0f;
+    float m_aEmission[3] = { 0.0f, 0.0f, 0.0f };
+    float m_EmissionIntensity = 0.0f;
+    float m_Metallic = 0.0f;
+    float m_Roughness = 0.5f;
 
     Texture2D m_DiffuseTexture = { 0 };
     std::string m_DiffuseTextureName;

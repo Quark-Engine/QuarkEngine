@@ -52,6 +52,7 @@ public:
     float m_ShadowBias = 0.004f;
     int m_ShadowFilterQuality = 1;
     bool m_SkyboxEnabled = true;
+    bool m_FrustumCullingEnabled = true;
     bool m_ToneMappingEnabled = true;
     float m_Exposure = 1.05f;
     float m_BloomStrength = 0.25f;

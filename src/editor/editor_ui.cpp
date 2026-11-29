@@ -3673,6 +3673,23 @@ void CEditor::DrawProfilerWindow()
                     lang.Word("lights"),
                     m_LastProfilerStats.m_ActiveLightCount);
 
+        const int totalCandidateMeshes = m_LastProfilerStats.m_VisibleMeshCount + m_LastProfilerStats.m_CulledMeshCount;
+        const float culledPct = totalCandidateMeshes > 0
+            ? (100.0f * static_cast<float>(m_LastProfilerStats.m_CulledMeshCount) / static_cast<float>(totalCandidateMeshes))
+            : 0.0f;
+        if (ImGui::Checkbox(lang.Word("frustum_culling"), &m_Preferences.m_FrustumCullingEnabled))
+        {
+            RequestSceneRedraw();
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("|  %s: %d / %d (%.0f%%)  |  %s: %d",
+                            lang.Word("culled_meshes"),
+                            m_LastProfilerStats.m_CulledMeshCount,
+                            totalCandidateMeshes,
+                            culledPct,
+                            lang.Word("culled_triangles"),
+                            m_LastProfilerStats.m_CulledTriangleCount);
+
         ImGui::Spacing();
         ImGui::PlotLines(lang.Word("fps_history"),
                          m_aProfilerFpsHistory.data(),

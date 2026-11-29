@@ -41,6 +41,7 @@ uniform int shadowsEnabled;
 uniform float shadowBias;
 uniform int shadowFilterQuality;
 uniform vec4 postParams;
+uniform vec4 pbrParams;
 
 #define SHADOW_DEPTH_RANGE 1000.0
 
@@ -168,6 +169,10 @@ void main()
         normal = normalize(mat3(tangent, bitangent, normal) * mapNormal);
     }
     vec3 viewD      = normalize(viewPos - fragPosition);
+    vec3 baseColor  = texelColor.rgb * tint.rgb;
+    float metallic  = clamp(pbrParams.x, 0.0, 1.0);
+    float roughness = clamp(pbrParams.y > 0.001 ? pbrParams.y : 0.5, 0.04, 1.0);
+    vec3 F0         = mix(vec3(0.04), baseColor, metallic);
     vec3 lightAccum = vec3(0.0);
     vec3 specular   = vec3(0.0);
 
@@ -235,14 +240,30 @@ void main()
         float wrapTerm = wrappedLight * 0.30 * (1.0 - shadow * clamp(directLight * 4.0, 0.0, 1.0));
         float diffuse = max(directTerm, wrapTerm);
 
-        vec3 bounce = lights[i].color.rgb * attenuation * lightEnergy * 0.08;
-        lightAccum += (lights[i].color.rgb * diffuse * attenuation * lightEnergy) + bounce;
+        vec3 radiance = lights[i].color.rgb * attenuation * lightEnergy;
+        vec3 bounce = radiance * 0.08;
+        lightAccum += (radiance * diffuse) + bounce;
 
         if (directLight > 0.0)
         {
-            float spec = pow(max(dot(viewD, reflect(-lightDir, normal)), 0.0), 24.0);
-            specular  += spec * attenuation * lightEnergy * 0.2 * lights[i].color.rgb
-                * (1.0 - shadow);
+            vec3 H = normalize(viewD + lightDir);
+            float NdotV = max(dot(normal, viewD), 0.001);
+            float NdotH = max(dot(normal, H), 0.0);
+            float HdotV = max(dot(H, viewD), 0.0);
+
+            float a = roughness * roughness;
+            float a2 = a * a;
+            float denomD = (NdotH * NdotH * (a2 - 1.0) + 1.0);
+            float D = a2 / max(3.14159265 * denomD * denomD, 0.0001);
+
+            float k = ((roughness + 1.0) * (roughness + 1.0)) * 0.125;
+            float Gv = NdotV / (NdotV * (1.0 - k) + k);
+            float Gl = directLight / (directLight * (1.0 - k) + k);
+            float G = Gv * Gl;
+
+            vec3 F = F0 + (1.0 - F0) * pow(clamp(1.0 - HdotV, 0.0, 1.0), 5.0);
+            vec3 specBrdf = (D * G * F) / max(4.0 * NdotV * directLight, 0.001);
+            specular += min(specBrdf, vec3(8.0)) * radiance * directLight * (1.0 - shadow);
         }
     }
 
@@ -250,8 +271,15 @@ void main()
     vec3 skyAmbient = mix(vec3(0.035, 0.035, 0.04), vec3(0.075, 0.095, 0.13), hemiFactor);
     vec3 envAmbient = max(ambient.rgb, skyAmbient * (postParams.w > 0.5 ? 1.0 : 0.45));
 
-    vec3 color = texelColor.rgb * tint.rgb * (envAmbient + lightAccum) + specular;
-    color += emissionColor * emissionPower;
+    vec3 reflDir = reflect(-viewD, normal);
+    float reflHemi = reflDir.y * 0.5 + 0.5;
+    vec3 envRefl = mix(vec3(0.08, 0.08, 0.09), vec3(0.32, 0.42, 0.58), reflHemi);
+    float NdotVEnv = max(dot(normal, viewD), 0.0);
+    vec3 FEnv = F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(clamp(1.0 - NdotVEnv, 0.0, 1.0), 5.0);
+    vec3 kD = (vec3(1.0) - FEnv) * (1.0 - metallic);
+
+    vec3 color = baseColor * kD * (envAmbient + lightAccum) + specular + envRefl * FEnv * (1.0 - roughness * 0.7);
+    color += emissionColor * max(emissionPower, 0.0);
 
     float exposure = postParams.x > 0.001 ? postParams.x : 1.05;
     float useToneMap = postParams.x > 0.001 ? postParams.y : 1.0;

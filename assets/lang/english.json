@@ -417,5 +417,13 @@
     "rebuilding_scripts": "Rebuilding scripts...",
     "scripts_reloaded": "Scripts reloaded",
     "scripts_rebuilt_next_play": "Scripts rebuilt (applies on next Play)",
-    "script_hot_reload_failed": "Script hot-reload failed (see Console)"
+    "script_hot_reload_failed": "Script hot-reload failed (see Console)",
+    "frustum_culling": "Frustum Culling",
+    "culled_meshes": "Culled Meshes",
+    "culled_triangles": "Saved Triangles",
+    "pbr_surface": "PBR Surface & Emission",
+    "metallic": "Metallic",
+    "roughness": "Roughness",
+    "emission_color": "Emission Color",
+    "emission_intensity": "Emission Intensity"
 }

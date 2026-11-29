@@ -476,6 +476,10 @@ public:
 
     Color m_Color = WHITE;
     Color m_OutlineColor = LIGHTGRAY;
+    Color m_EmissionColor = { 0, 0, 0, 255 };
+    float m_EmissionIntensity = 0.0f;
+    float m_Metallic = 0.0f;
+    float m_Roughness = 0.5f;
 
     bool m_AutoUv = false;
     bool m_TextureStretch = true;
@@ -505,6 +509,10 @@ public:
     {
         json["color"] = { m_Color.r, m_Color.g, m_Color.b, m_Color.a };
         json["outline_color"] = { m_OutlineColor.r, m_OutlineColor.g, m_OutlineColor.b, m_OutlineColor.a };
+        json["emission_color"] = { m_EmissionColor.r, m_EmissionColor.g, m_EmissionColor.b, m_EmissionColor.a };
+        json["emission_intensity"] = m_EmissionIntensity;
+        json["metallic"] = m_Metallic;
+        json["roughness"] = m_Roughness;
 
         json["texture_source"] = static_cast<int>(m_TextureSource);
         json["albedo_texture_name"] = m_AlbedoTextureName;
@@ -533,6 +541,28 @@ public:
         {
             auto& c = json["outline_color"];
             m_OutlineColor = { c[0], c[1], c[2], c[3] };
+        }
+        if (json.contains("emission_color") && json["emission_color"].is_array() && json["emission_color"].size() >= 3)
+        {
+            auto& c = json["emission_color"];
+            m_EmissionColor = {
+                static_cast<unsigned char>(c[0].get<int>()),
+                static_cast<unsigned char>(c[1].get<int>()),
+                static_cast<unsigned char>(c[2].get<int>()),
+                c.size() >= 4 ? static_cast<unsigned char>(c[3].get<int>()) : static_cast<unsigned char>(255)
+            };
+        }
+        if (json.contains("emission_intensity") && json["emission_intensity"].is_number())
+        {
+            m_EmissionIntensity = std::clamp(json["emission_intensity"].get<float>(), 0.0f, 20.0f);
+        }
+        if (json.contains("metallic") && json["metallic"].is_number())
+        {
+            m_Metallic = std::clamp(json["metallic"].get<float>(), 0.0f, 1.0f);
+        }
+        if (json.contains("roughness") && json["roughness"].is_number())
+        {
+            m_Roughness = std::clamp(json["roughness"].get<float>(), 0.04f, 1.0f);
         }
 
         if (json.contains("texture_source"))

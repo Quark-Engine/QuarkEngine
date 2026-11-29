@@ -1115,7 +1115,9 @@ void CApplication::RenderFrame()
 
     const SRenderBatchStats batchStats = m_SceneRenderer.GetLastBatchStats();
     profilerStats.m_VisibleMeshCount = batchStats.m_VisibleMeshCount;
+    profilerStats.m_CulledMeshCount = batchStats.m_CulledMeshCount;
     profilerStats.m_TriangleCount = batchStats.m_TriangleCount;
+    profilerStats.m_CulledTriangleCount = batchStats.m_CulledTriangleCount;
     profilerStats.m_ActiveLightCount = m_SceneRenderer.GetActiveLightCount();
     profilerStats.m_DrawCalls = batchStats.m_DrawCalls;
     if (m_Editor.m_Preferences.m_ShadowsEnabled && profilerStats.m_ActiveLightCount > 0)

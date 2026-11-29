@@ -379,5 +379,13 @@
     "rebuilding_scripts": "Пересборка скриптов...",
     "scripts_reloaded": "Скрипты перезагружены",
     "scripts_rebuilt_next_play": "Скрипты пересобраны (применятся при следующем Play)",
-    "script_hot_reload_failed": "Ошибка сборки скриптов (см. Консоль)"
+    "script_hot_reload_failed": "Ошибка сборки скриптов (см. Консоль)",
+    "frustum_culling": "Отсечение (Frustum Culling)",
+    "culled_meshes": "Отсечено мешей",
+    "culled_triangles": "Сэкономлено треугольников",
+    "pbr_surface": "PBR поверхность и свечение",
+    "metallic": "Металличность (Metallic)",
+    "roughness": "Шероховатость (Roughness)",
+    "emission_color": "Цвет свечения (Emission)",
+    "emission_intensity": "Сила свечения"
 }

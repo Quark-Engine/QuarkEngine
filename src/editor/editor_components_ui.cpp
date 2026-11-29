@@ -1193,6 +1193,52 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         uvChanged = true;
     }
 
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::TextUnformatted(lang.Word("pbr_surface"));
+
+    if (ImGui::SliderFloat(lang.Word("metallic"), &pMat->m_Metallic, 0.0f, 1.0f, "%.2f"))
+    {
+        trackMaterialEdit();
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+    if (ImGui::SliderFloat(lang.Word("roughness"), &pMat->m_Roughness, 0.04f, 1.0f, "%.2f"))
+    {
+        trackMaterialEdit();
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+
+    float aEmissionColor[3] = {
+        static_cast<float>(pMat->m_EmissionColor.r) / 255.0f,
+        static_cast<float>(pMat->m_EmissionColor.g) / 255.0f,
+        static_cast<float>(pMat->m_EmissionColor.b) / 255.0f
+    };
+    if (ImGui::ColorEdit3(lang.Word("emission_color"), aEmissionColor))
+    {
+        trackMaterialEdit();
+        pMat->m_EmissionColor = {
+            static_cast<unsigned char>(std::clamp(aEmissionColor[0], 0.0f, 1.0f) * 255.0f),
+            static_cast<unsigned char>(std::clamp(aEmissionColor[1], 0.0f, 1.0f) * 255.0f),
+            static_cast<unsigned char>(std::clamp(aEmissionColor[2], 0.0f, 1.0f) * 255.0f),
+            255
+        };
+        if (pMat->m_EmissionIntensity <= 0.0f &&
+            (pMat->m_EmissionColor.r > 0 || pMat->m_EmissionColor.g > 0 || pMat->m_EmissionColor.b > 0))
+        {
+            pMat->m_EmissionIntensity = 1.0f;
+        }
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+    if (ImGui::SliderFloat(lang.Word("emission_intensity"), &pMat->m_EmissionIntensity, 0.0f, 10.0f, "%.2f"))
+    {
+        trackMaterialEdit();
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+
     if (uvChanged)
     {
         CEntityTextureService::MarkEntityUVDirty(&entity);

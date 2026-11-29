@@ -58,8 +58,10 @@ struct SProfilerFrameStats
     float m_VramBudgetMb = 0.0f;
     int m_DrawCalls = 0;
     int m_TriangleCount = 0;
+    int m_CulledTriangleCount = 0;
     int m_EntityCount = 0;
     int m_VisibleMeshCount = 0;
+    int m_CulledMeshCount = 0;
     int m_ActiveLightCount = 0;
     std::string m_BackendName;
     std::string m_GpuName;

@@ -1,5 +1,7 @@
 #include "application_scene_renderer.h"
 
+#include "engine/frustum.h"
+
 #include "component.h"
 #include "editor/editor_preferences.h"
 #include "lighting.h"
@@ -101,64 +103,8 @@ namespace
 
     bool IsBoundsVisible(const BoundingBox& bounds, const Camera3D& camera, float aspectRatio)
     {
-        const Vec3 center = (bounds.min + bounds.max) * 0.5f;
-        const Vec3 half = (bounds.max - bounds.min) * 0.5f;
-        const float radius = half.length();
-        const Vec3 forwardVector = camera.target - camera.position;
-        if (forwardVector.length() <= 0.000001f || camera.up.length() <= 0.000001f)
-        {
-            return true;
-        }
-
-        const Vec3 forward = forwardVector.normalized();
-        const Vec3 rightVector = forward.cross(camera.up);
-        if (rightVector.length() <= 0.000001f)
-        {
-            return true;
-        }
-
-        const Vec3 right = rightVector.normalized();
-        const Vec3 up = right.cross(forward).normalized();
-        const Vec3 relative = center - camera.position;
-        const float depth = relative.dot(forward);
-
-        constexpr float NEAR_PLANE = 0.01f;
-        constexpr float FAR_PLANE = 1000.0f;
-        if (depth + radius < NEAR_PLANE || depth - radius > FAR_PLANE)
-        {
-            return false;
-        }
-
-        const float safeAspect = std::max(aspectRatio, 0.01f);
-        if (camera.projection == CAMERA_ORTHOGRAPHIC)
-        {
-            const float halfHeight = std::max(camera.fovy * 0.5f, 0.01f);
-            const float halfWidth = halfHeight * safeAspect;
-            if (std::fabs(relative.dot(up)) > halfHeight + radius)
-            {
-                return false;
-            }
-            if (std::fabs(relative.dot(right)) > halfWidth + radius)
-            {
-                return false;
-            }
-            return true;
-        }
-
-        const float tanHalfFov = tanf(camera.fovy * DEG2RAD * 0.5f);
-        const float tanHalfHorizontalFov = tanHalfFov * safeAspect;
-        const float verticalPlaneRadius = radius * sqrtf(1.0f + tanHalfFov * tanHalfFov);
-        const float horizontalPlaneRadius = radius * sqrtf(1.0f + tanHalfHorizontalFov * tanHalfHorizontalFov);
-
-        if (std::fabs(relative.dot(up)) - depth * tanHalfFov > verticalPlaneRadius)
-        {
-            return false;
-        }
-        if (std::fabs(relative.dot(right)) - depth * tanHalfHorizontalFov > horizontalPlaneRadius)
-        {
-            return false;
-        }
-        return true;
+        const quark::SFrustum frustum = quark::BuildCameraFrustum(camera, aspectRatio);
+        return quark::IntersectsAabb(frustum, bounds);
     }
 
     void ExpandBoundsWithPoint(BoundingBox& bounds, const Vec3& point)
@@ -702,9 +648,17 @@ void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled,
     m_AmbientLoc = GetShaderLocation(m_LightingShader, "ambient");
     m_EmissionColorLoc = GetShaderLocation(m_LightingShader, "emissionColor");
     m_EmissionPowerLoc = GetShaderLocation(m_LightingShader, "emissionPower");
+    m_PbrParamsLoc = GetShaderLocation(m_LightingShader, "pbrParams");
+    m_VulkanPbrLoc = m_VulkanBackend
+        ? GetShaderLocation(m_LightingShader, "lights[2].type")
+        : -1;
     SetShaderValue(m_LightingShader, m_AmbientLoc, Vec4{ 0.025f, 0.025f, 0.025f, 1.0f });
     SetShaderValue(m_LightingShader, m_EmissionColorLoc, Vec3{ 0.0f, 0.0f, 0.0f });
     SetShaderValue(m_LightingShader, m_EmissionPowerLoc, 0.0f);
+    if (m_PbrParamsLoc >= 0)
+    {
+        SetShaderValue(m_LightingShader, m_PbrParamsLoc, Vec4{ 0.0f, 0.5f, 0.0f, 0.0f });
+    }
     m_aShadowSignatures.fill(0);
     m_ShadowCacheValid = false;
     m_ShadowBindingsAssigned = false;
@@ -964,13 +918,20 @@ void CSceneRenderer::WriteVulkanGlobals(CScene& scene, bool shadowsEnabled,
     }
 
     int lightType = 0;
+    m_VulkanLight2Type = 0;
     for (const auto& entity : scene.m_vEntities)
     {
         const CLightComponent* pLight = entity.GetLightComponent();
-        if (pLight && pLight->m_Created && pLight->m_Light.m_Id == 3)
+        if (pLight && pLight->m_Created)
         {
-            lightType = pLight->m_Light.m_Light.type;
-            break;
+            if (pLight->m_Light.m_Id == 3)
+            {
+                lightType = pLight->m_Light.m_Light.type;
+            }
+            else if (pLight->m_Light.m_Id == 2)
+            {
+                m_VulkanLight2Type = pLight->m_Light.m_Light.type;
+            }
         }
     }
 
@@ -1143,6 +1104,11 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
 
     RenderSkybox(camera, pPreferences);
 
+    const bool frustumCullingEnabled = pPreferences ? pPreferences->m_FrustumCullingEnabled : true;
+    const quark::SFrustum cameraFrustum = frustumCullingEnabled
+        ? quark::BuildCameraFrustum(camera, aspectRatio)
+        : quark::SFrustum{};
+
     const int entityCount = static_cast<int>(scene.m_vEntities.size());
     for (int entityIndex = 0; entityIndex < entityCount; ++entityIndex)
     {
@@ -1159,9 +1125,23 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
         {
             continue;
         }
-        if (!IsMeshVisible(entityIndex, camera, aspectRatio))
+
+        if (frustumCullingEnabled)
         {
-            continue;
+            bool visible = true;
+            if (entityIndex < static_cast<int>(m_vFrameData.size()) && m_vFrameData[entityIndex].m_HasMesh)
+            {
+                visible = quark::IntersectsAabb(cameraFrustum, m_vFrameData[entityIndex].m_WorldBounds);
+            }
+            if (!visible)
+            {
+                ++m_LastBatchStats.m_CulledMeshCount;
+                for (int meshIndex = 0; meshIndex < pMeshComp->m_Model.meshCount; ++meshIndex)
+                {
+                    m_LastBatchStats.m_CulledTriangleCount += pMeshComp->m_Model.meshes[meshIndex].triangleCount;
+                }
+                continue;
+            }
         }
 
         CEntityTextureService::RefreshEntityRenderState(entity);
@@ -1273,6 +1253,12 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             cmd.m_EntityIndex = entityIndex;
             cmd.m_MeshIndex = meshIndex;
             cmd.m_ShaderId = shaderId;
+            HashValue(materialId, pMatComp->m_EmissionColor.r);
+            HashValue(materialId, pMatComp->m_EmissionColor.g);
+            HashValue(materialId, pMatComp->m_EmissionColor.b);
+            HashValue(materialId, static_cast<int>(pMatComp->m_EmissionIntensity * 100.0f));
+            HashValue(materialId, static_cast<int>(pMatComp->m_Metallic * 255.0f));
+            HashValue(materialId, static_cast<int>(pMatComp->m_Roughness * 255.0f));
             cmd.m_MaterialId = materialId;
             cmd.m_TextureId = textureId;
             cmd.m_MeshId = meshId;
@@ -1282,6 +1268,14 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             cmd.m_CanInstance = canInstance;
             cmd.m_DistanceSq = distanceSq;
             cmd.m_EffectiveColor = effectiveColor;
+            cmd.m_EmissionColor = {
+                static_cast<float>(pMatComp->m_EmissionColor.r) / 255.0f,
+                static_cast<float>(pMatComp->m_EmissionColor.g) / 255.0f,
+                static_cast<float>(pMatComp->m_EmissionColor.b) / 255.0f
+            };
+            cmd.m_EmissionIntensity = std::clamp(pMatComp->m_EmissionIntensity, 0.0f, 20.0f);
+            cmd.m_Metallic = std::clamp(pMatComp->m_Metallic, 0.0f, 1.0f);
+            cmd.m_Roughness = std::clamp(pMatComp->m_Roughness, 0.04f, 1.0f);
             cmd.m_Transform = meshWorldTransform;
             cmd.m_pMesh = &mesh;
             cmd.m_Material = material;
@@ -1353,6 +1347,39 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
         }
 
         SetUseTexture(first.m_HasTexture);
+
+        if (m_VulkanBackend)
+        {
+            if (m_AmbientLoc >= 0)
+            {
+                const Vec3 em = first.m_EmissionColor * first.m_EmissionIntensity;
+                SetShaderValue(m_LightingShader, m_AmbientLoc,
+                               Vec4{ 0.025f + em.x, 0.025f + em.y, 0.025f + em.z, bloomStrength });
+            }
+            if (m_VulkanPbrLoc >= 0)
+            {
+                const int mByte = static_cast<int>(std::clamp(first.m_Metallic, 0.0f, 1.0f) * 255.0f + 0.5f) & 0xFF;
+                const int rByte = static_cast<int>(std::clamp(first.m_Roughness, 0.04f, 1.0f) * 255.0f + 0.5f) & 0xFF;
+                const int packedPbr = (m_VulkanLight2Type & 3) | (mByte << 2) | (rByte << 10);
+                SetShaderValue(m_LightingShader, m_VulkanPbrLoc, &packedPbr, SHADER_UNIFORM_INT);
+            }
+        }
+        else
+        {
+            if (m_EmissionColorLoc >= 0)
+            {
+                SetShaderValue(m_LightingShader, m_EmissionColorLoc, first.m_EmissionColor);
+            }
+            if (m_EmissionPowerLoc >= 0)
+            {
+                SetShaderValue(m_LightingShader, m_EmissionPowerLoc, first.m_EmissionIntensity);
+            }
+            if (m_PbrParamsLoc >= 0)
+            {
+                SetShaderValue(m_LightingShader, m_PbrParamsLoc,
+                               Vec4{ first.m_Metallic, first.m_Roughness, 0.0f, 0.0f });
+            }
+        }
 
         size_t batchEnd = index + 1;
         if (first.m_CanInstance && !first.m_IsTransparent)

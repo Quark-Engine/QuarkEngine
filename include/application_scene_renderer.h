@@ -28,7 +28,9 @@ struct SRenderBatchStats
     int m_InstancedBatches = 0;
     int m_InstancedCount = 0;
     int m_VisibleMeshCount = 0;
+    int m_CulledMeshCount = 0;
     int m_TriangleCount = 0;
+    int m_CulledTriangleCount = 0;
     int m_ActiveLightCount = 0;
 };
 
@@ -46,6 +48,10 @@ struct SRenderCommand
     bool m_CanInstance = false;
     float m_DistanceSq = 0.0f;
     Color m_EffectiveColor = WHITE;
+    Vec3 m_EmissionColor = { 0.0f, 0.0f, 0.0f };
+    float m_EmissionIntensity = 0.0f;
+    float m_Metallic = 0.0f;
+    float m_Roughness = 0.5f;
     Mat4 m_Transform = Mat4::identity();
     const Mesh* m_pMesh = nullptr;
     Material m_Material{};
@@ -156,6 +162,9 @@ private:
     int m_AmbientLoc = -1;
     int m_EmissionColorLoc = -1;
     int m_EmissionPowerLoc = -1;
+    int m_PbrParamsLoc = -1;
+    int m_VulkanPbrLoc = -1;
+    int m_VulkanLight2Type = 0;
     std::array<int, QC_MAX_LIGHTS> m_aLightEnabledLocations{};
 
     std::array<RenderTexture2D, QC_MAX_LIGHTS> m_aShadowMaps{};

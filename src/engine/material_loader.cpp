@@ -30,6 +30,10 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
     };
 
     Color albedo = WHITE;
+    Color emissionColor = { 0, 0, 0, 255 };
+    float emissionIntensity = 0.0f;
+    float metallic = 0.0f;
+    float roughness = 0.5f;
     std::string textureName;
     std::string normalTextureName;
     std::string roughnessTextureName;
@@ -53,11 +57,52 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
             if (stream >> r >> g >> b)
             {
                 albedo = {
-                    static_cast<unsigned char>(r * 255),
-                    static_cast<unsigned char>(g * 255),
-                    static_cast<unsigned char>(b * 255),
+                    static_cast<unsigned char>(std::clamp(r, 0.0f, 1.0f) * 255.0f),
+                    static_cast<unsigned char>(std::clamp(g, 0.0f, 1.0f) * 255.0f),
+                    static_cast<unsigned char>(std::clamp(b, 0.0f, 1.0f) * 255.0f),
                     255
                 };
+            }
+        }
+        else if (type == "Ke")
+        {
+            float r = 0.0f, g = 0.0f, b = 0.0f;
+            if (stream >> r >> g >> b)
+            {
+                emissionColor = {
+                    static_cast<unsigned char>(std::clamp(r, 0.0f, 1.0f) * 255.0f),
+                    static_cast<unsigned char>(std::clamp(g, 0.0f, 1.0f) * 255.0f),
+                    static_cast<unsigned char>(std::clamp(b, 0.0f, 1.0f) * 255.0f),
+                    255
+                };
+                if ((r > 0.0f || g > 0.0f || b > 0.0f) && emissionIntensity <= 0.0f)
+                {
+                    emissionIntensity = 1.0f;
+                }
+            }
+        }
+        else if (type == "Ke_power")
+        {
+            float power = 0.0f;
+            if (stream >> power)
+            {
+                emissionIntensity = std::clamp(power, 0.0f, 20.0f);
+            }
+        }
+        else if (type == "Pm")
+        {
+            float value = 0.0f;
+            if (stream >> value)
+            {
+                metallic = std::clamp(value, 0.0f, 1.0f);
+            }
+        }
+        else if (type == "Pr")
+        {
+            float value = 0.5f;
+            if (stream >> value)
+            {
+                roughness = std::clamp(value, 0.04f, 1.0f);
             }
         }
         else if (type == "map_Kd")
@@ -93,6 +138,10 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
     materialFile.close();
 
     pMatComp->m_Color = albedo;
+    pMatComp->m_EmissionColor = emissionColor;
+    pMatComp->m_EmissionIntensity = emissionIntensity;
+    pMatComp->m_Metallic = metallic;
+    pMatComp->m_Roughness = roughness;
     pMatComp->m_AlbedoTextureName.clear();
     pMatComp->m_NormalTextureName = normalTextureName;
     pMatComp->m_RoughnessTextureName = roughnessTextureName;

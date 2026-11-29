@@ -1,5 +1,7 @@
 #include "test_harness.h"
 
+#include "engine/frustum.h"
+
 #include "QuarkEngine/SDK.h"
 #include "engine/physics_world.h"
 #include "engine/scene_document.h"
@@ -1099,4 +1101,56 @@ TEST(InputMap, DefaultActionsRebindAndPersistence)
 
     std::filesystem::remove(tmpFile, ec);
     Input::ResetBindings();
+}
+
+TEST(FrustumCulling, PerspectiveAndOrthographicAabbTests)
+{
+    Camera3D cam{};
+    cam.position = { 0.0f, 0.0f, 0.0f };
+    cam.target = { 0.0f, 0.0f, -1.0f };
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 60.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+
+    const quark::SFrustum persp = quark::BuildCameraFrustum(cam, 16.0f / 9.0f, 0.1f, 100.0f);
+    CHECK(persp.m_Valid);
+
+    CHECK(quark::IntersectsAabb(persp, { { -0.5f, -0.5f, -10.5f }, { 0.5f, 0.5f, -9.5f } }));
+    CHECK(!quark::IntersectsAabb(persp, { { -0.5f, -0.5f, 5.0f }, { 0.5f, 0.5f, 6.0f } }));
+    CHECK(!quark::IntersectsAabb(persp, { { -1.0f, -1.0f, -120.0f }, { 1.0f, 1.0f, -110.0f } }));
+    CHECK(!quark::IntersectsAabb(persp, { { 40.0f, -0.5f, -10.5f }, { 42.0f, 0.5f, -9.5f } }));
+    CHECK(!quark::IntersectsAabb(persp, { { -42.0f, -0.5f, -10.5f }, { -40.0f, 0.5f, -9.5f } }));
+    CHECK(!quark::IntersectsAabb(persp, { { -0.5f, 30.0f, -10.5f }, { 0.5f, 32.0f, -9.5f } }));
+    CHECK(quark::IntersectsAabb(persp, { { 8.0f, -1.0f, -10.5f }, { 15.0f, 1.0f, -9.5f } }));
+
+    Camera3D ortho = cam;
+    ortho.projection = CAMERA_ORTHOGRAPHIC;
+    ortho.fovy = 10.0f;
+    const quark::SFrustum orthoFrustum = quark::BuildCameraFrustum(ortho, 2.0f, 0.1f, 50.0f);
+    CHECK(orthoFrustum.m_Valid);
+    CHECK(quark::IntersectsAabb(orthoFrustum, { { 8.0f, 3.0f, -10.0f }, { 9.0f, 4.0f, -9.0f } }));
+    CHECK(!quark::IntersectsAabb(orthoFrustum, { { 12.0f, 0.0f, -10.0f }, { 13.0f, 1.0f, -9.0f } }));
+    CHECK(!quark::IntersectsAabb(orthoFrustum, { { 0.0f, 7.0f, -10.0f }, { 1.0f, 8.0f, -9.0f } }));
+}
+
+TEST(MaterialPbr, EmissionMetallicRoughnessSerializationRoundTrip)
+{
+    CMaterialComponent src;
+    src.m_Metallic = 0.85f;
+    src.m_Roughness = 0.18f;
+    src.m_EmissionColor = { 40, 220, 255, 255 };
+    src.m_EmissionIntensity = 3.5f;
+
+    nlohmann::json j;
+    src.Serialize(j);
+
+    CMaterialComponent dst;
+    dst.Deserialize(j);
+
+    CHECK_NEAR(dst.m_Metallic, 0.85f, 0.001f);
+    CHECK_NEAR(dst.m_Roughness, 0.18f, 0.001f);
+    CHECK(dst.m_EmissionColor.r == 40);
+    CHECK(dst.m_EmissionColor.g == 220);
+    CHECK(dst.m_EmissionColor.b == 255);
+    CHECK_NEAR(dst.m_EmissionIntensity, 3.5f, 0.001f);
 }

@@ -47,6 +47,7 @@ cbuffer LightingParams : register(b0)
     int instanceBase;
     int2 _padInst;
     float4 postParams;
+    float4 pbrParams;
 };
 
 struct PSInput
@@ -222,6 +223,10 @@ float4 main(PSInput input) : SV_TARGET
 
     float3 normal = perturb_normal(input.fragNormal, input.fragTangent, input.fragTexCoord);
     float3 viewDir = normalize(viewPos - input.fragPosition);
+    float3 baseColor = texelColor.rgb * input.fragColor.rgb;
+    float metallic = saturate(pbrParams.x);
+    float roughness = clamp(pbrParams.y > 0.001 ? pbrParams.y : 0.5, 0.04, 1.0);
+    float3 F0 = lerp(float3(0.04, 0.04, 0.04), baseColor, metallic);
 
     float3 lightAccum = float3(0.0, 0.0, 0.0);
     float3 specularSum = float3(0.0, 0.0, 0.0);
@@ -298,8 +303,24 @@ float4 main(PSInput input) : SV_TARGET
 
             if (directLight > 0.0)
             {
-                float spec = pow(max(dot(viewDir, reflect(-lightDir, normal)), 0.0), 24.0);
-                specularSum += spec * attenuation * 0.2 * lightColor * (1.0 - shadow);
+                float3 H = normalize(viewDir + lightDir);
+                float NdotV = max(dot(normal, viewDir), 0.001);
+                float NdotH = max(dot(normal, H), 0.0);
+                float HdotV = max(dot(H, viewDir), 0.0);
+
+                float a = roughness * roughness;
+                float a2 = a * a;
+                float denomD = (NdotH * NdotH * (a2 - 1.0) + 1.0);
+                float D = a2 / max(3.14159265 * denomD * denomD, 0.0001);
+
+                float k = ((roughness + 1.0) * (roughness + 1.0)) * 0.125;
+                float Gv = NdotV / (NdotV * (1.0 - k) + k);
+                float Gl = directLight / (directLight * (1.0 - k) + k);
+                float G = Gv * Gl;
+
+                float3 F = F0 + (1.0 - F0) * pow(saturate(1.0 - HdotV), 5.0);
+                float3 specBrdf = (D * G * F) / max(4.0 * NdotV * directLight, 0.001);
+                specularSum += min(specBrdf, float3(8.0, 8.0, 8.0)) * lightColor * attenuation * directLight * (1.0 - shadow);
             }
         }
     }
@@ -308,7 +329,14 @@ float4 main(PSInput input) : SV_TARGET
     float3 skyAmbient = lerp(float3(0.035, 0.035, 0.04), float3(0.075, 0.095, 0.13), hemiFactor);
     float3 envAmbient = max(ambient.rgb, skyAmbient * (postParams.w > 0.5 ? 1.0 : 0.45));
 
-    float3 color = texelColor.rgb * input.fragColor.rgb * (envAmbient + lightAccum) + specularSum;
+    float3 reflDir = reflect(-viewDir, normal);
+    float reflHemi = reflDir.y * 0.5 + 0.5;
+    float3 envRefl = lerp(float3(0.08, 0.08, 0.09), float3(0.32, 0.42, 0.58), reflHemi);
+    float NdotVEnv = max(dot(normal, viewDir), 0.0);
+    float3 FEnv = F0 + (max(float3(1.0 - roughness, 1.0 - roughness, 1.0 - roughness), F0) - F0) * pow(saturate(1.0 - NdotVEnv), 5.0);
+    float3 kD = (float3(1.0, 1.0, 1.0) - FEnv) * (1.0 - metallic);
+
+    float3 color = baseColor * kD * (envAmbient + lightAccum) + specularSum + envRefl * FEnv * (1.0 - roughness * 0.7);
     color += emissionColor * max(emissionPower, 0.0);
 
     float exposure = postParams.x > 0.001 ? postParams.x : 1.05;
