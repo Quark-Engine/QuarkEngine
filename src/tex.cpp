@@ -452,7 +452,7 @@ void DrawCollisionDebug(CEntity& entity, const Mat4& worldTransform, const CPref
         return;
     }
 
-    const Color lineColor = GREEN;
+    const Color lineColor = pCollision->m_IsTrigger ? Color{ 255, 165, 40, 255 } : GREEN;
     constexpr float kWireInflation = 0.005f;
     constexpr int kCircleSegments = 48;
     constexpr int kArcSegments = 24;

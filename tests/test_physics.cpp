@@ -1153,4 +1153,25 @@ TEST(MaterialPbr, EmissionMetallicRoughnessSerializationRoundTrip)
     CHECK(dst.m_EmissionColor.g == 220);
     CHECK(dst.m_EmissionColor.b == 255);
     CHECK_NEAR(dst.m_EmissionIntensity, 3.5f, 0.001f);
+
+    CScene scene;
+    CEntity ent(0);
+    ent.m_Name = "NeonBox";
+    ent.m_vTags.push_back("Neon");
+    ent.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
+    scene.m_vEntities.push_back(std::move(ent));
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    CScriptEntity* pEnt = Scene::FindEntityByName("NeonBox");
+    CHECK(pEnt != nullptr);
+    pEnt->SetMetallic(0.9f);
+    pEnt->SetRoughness(0.12f);
+    pEnt->SetEmissionColor({ 255, 50, 180, 255 });
+    pEnt->SetEmissionIntensity(4.25f);
+    CHECK_NEAR(pEnt->GetMetallic(), 0.9f, 0.001f);
+    CHECK_NEAR(pEnt->GetRoughness(), 0.12f, 0.001f);
+    CHECK(pEnt->GetEmissionColor().r == 255 && pEnt->GetEmissionColor().b == 180);
+    CHECK_NEAR(pEnt->GetEmissionIntensity(), 4.25f, 0.001f);
+    engine.StopPlay(scene);
 }

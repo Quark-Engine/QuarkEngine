@@ -8,8 +8,12 @@ Texture2D texture0   : register(t0);
 Texture2D shadowMap0 : register(t1);
 Texture2D shadowMap1 : register(t2);
 Texture2D shadowMap2 : register(t3);
-Texture2D shadowMap3 : register(t4);
-Texture2D normalMap  : register(t6);
+Texture2D shadowMap3   : register(t4);
+Texture2D metalnessMap : register(t5);
+Texture2D normalMap    : register(t6);
+Texture2D roughnessMap : register(t7);
+Texture2D occlusionMap : register(t8);
+Texture2D emissionMap  : register(t9);
 SamplerState mainSampler : register(s0);
 
 struct Light
@@ -224,8 +228,10 @@ float4 main(PSInput input) : SV_TARGET
     float3 normal = perturb_normal(input.fragNormal, input.fragTangent, input.fragTexCoord);
     float3 viewDir = normalize(viewPos - input.fragPosition);
     float3 baseColor = texelColor.rgb * input.fragColor.rgb;
-    float metallic = saturate(pbrParams.x);
-    float roughness = clamp(pbrParams.y > 0.001 ? pbrParams.y : 0.5, 0.04, 1.0);
+    float metallic = saturate(pbrParams.x * metalnessMap.Sample(mainSampler, input.fragTexCoord).r);
+    float roughness = clamp((pbrParams.y > 0.001 ? pbrParams.y : 0.5) * roughnessMap.Sample(mainSampler, input.fragTexCoord).r, 0.04, 1.0);
+    float ao = saturate(occlusionMap.Sample(mainSampler, input.fragTexCoord).r);
+    float3 mapEmission = emissionMap.Sample(mainSampler, input.fragTexCoord).rgb;
     float3 F0 = lerp(float3(0.04, 0.04, 0.04), baseColor, metallic);
 
     float3 lightAccum = float3(0.0, 0.0, 0.0);
@@ -336,8 +342,8 @@ float4 main(PSInput input) : SV_TARGET
     float3 FEnv = F0 + (max(float3(1.0 - roughness, 1.0 - roughness, 1.0 - roughness), F0) - F0) * pow(saturate(1.0 - NdotVEnv), 5.0);
     float3 kD = (float3(1.0, 1.0, 1.0) - FEnv) * (1.0 - metallic);
 
-    float3 color = baseColor * kD * (envAmbient + lightAccum) + specularSum + envRefl * FEnv * (1.0 - roughness * 0.7);
-    color += emissionColor * max(emissionPower, 0.0);
+    float3 color = baseColor * kD * (envAmbient * ao + lightAccum) + specularSum + envRefl * FEnv * ao * (1.0 - roughness * 0.7);
+    color += mapEmission + emissionColor * max(emissionPower, 0.0);
 
     float exposure = postParams.x > 0.001 ? postParams.x : 1.05;
     float useToneMap = postParams.x > 0.001 ? postParams.y : 1.0;

@@ -25,6 +25,8 @@ public:
     void ApplyActiveCursor();
     void ReleaseCapture();
     void FocusOn(const Vec3& point);
+    bool UpdateFocusTransition(float deltaTime);
+    bool IsFocusAnimating() const { return m_FocusAnimating; }
     Camera3D& GetCamera();
 
 private:
@@ -46,6 +48,9 @@ private:
     bool m_PreviousImGuiMouseDisabled = false;
     SDL_Cursor* m_pOrbitCursor = nullptr;
     SDL_Cursor* m_pPanCursor = nullptr;
+    bool m_FocusAnimating = false;
+    Vec3 m_FocusTargetPosition = { 0.0f, 0.0f, 0.0f };
+    Vec3 m_FocusTargetLook = { 0.0f, 0.0f, 0.0f };
 };
 
 #endif // __CAMERA_H__

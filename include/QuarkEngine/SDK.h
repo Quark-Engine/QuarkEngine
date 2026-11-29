@@ -214,6 +214,14 @@ namespace quark::script
 
         Color GetMaterialColor() const;
         void SetMaterialColor(const Color& color);
+        Color GetEmissionColor() const;
+        void SetEmissionColor(const Color& color);
+        float GetEmissionIntensity() const;
+        void SetEmissionIntensity(float intensity);
+        float GetMetallic() const;
+        void SetMetallic(float metallic);
+        float GetRoughness() const;
+        void SetRoughness(float roughness);
 
         Color GetLightColor() const;
         void SetLightColor(const Color& color);
@@ -1513,6 +1521,52 @@ namespace quark::script
             return vHits;
         }
 
+        static SRaycastHit RaycastWithTag(const Vec3& origin,
+                                          const Vec3& direction,
+                                          const std::string& requiredTag,
+                                          float maxDistance = 1000.0f,
+                                          bool includeTriggers = false,
+                                          int ignoreEntityId = -1)
+        {
+            const std::vector<SRaycastHit> vHits =
+                RaycastAll(origin, direction, maxDistance, includeTriggers, ignoreEntityId);
+            SRaycastHit best;
+            for (const auto& hit : vHits)
+            {
+                if (hit.m_Hit && hit.m_pEntity && hit.m_pEntity->HasTag(requiredTag))
+                {
+                    if (!best.m_Hit || hit.m_Distance < best.m_Distance)
+                    {
+                        best = hit;
+                    }
+                }
+            }
+            return best;
+        }
+
+        static SRaycastHit RaycastIgnoreTag(const Vec3& origin,
+                                            const Vec3& direction,
+                                            const std::string& ignoredTag,
+                                            float maxDistance = 1000.0f,
+                                            bool includeTriggers = false,
+                                            int ignoreEntityId = -1)
+        {
+            const std::vector<SRaycastHit> vHits =
+                RaycastAll(origin, direction, maxDistance, includeTriggers, ignoreEntityId);
+            SRaycastHit best;
+            for (const auto& hit : vHits)
+            {
+                if (hit.m_Hit && hit.m_pEntity && !hit.m_pEntity->HasTag(ignoredTag))
+                {
+                    if (!best.m_Hit || hit.m_Distance < best.m_Distance)
+                    {
+                        best = hit;
+                    }
+                }
+            }
+            return best;
+        }
+
         static std::vector<CScriptEntity*> OverlapSphere(const Vec3& center,
                                                          float radius,
                                                          bool includeTriggers = false,
@@ -1537,6 +1591,25 @@ namespace quark::script
                 vEntities.resize(static_cast<size_t>(std::max(0, written)));
             }
             return vEntities;
+        }
+
+        static std::vector<CScriptEntity*> OverlapSphereWithTag(const Vec3& center,
+                                                                float radius,
+                                                                const std::string& requiredTag,
+                                                                bool includeTriggers = false,
+                                                                int ignoreEntityId = -1)
+        {
+            const std::vector<CScriptEntity*> vAll =
+                OverlapSphere(center, radius, includeTriggers, ignoreEntityId);
+            std::vector<CScriptEntity*> vFiltered;
+            for (CScriptEntity* pEnt : vAll)
+            {
+                if (pEnt && pEnt->HasTag(requiredTag))
+                {
+                    vFiltered.push_back(pEnt);
+                }
+            }
+            return vFiltered;
         }
 
         static std::vector<CScriptEntity*> OverlapBox(const Vec3& center,
@@ -1688,6 +1761,15 @@ namespace quark::script
         float (*pfnGetLightSpotAngle)(CScriptEntity* pEntity) = nullptr;
         void (*pfnSetLightType)(CScriptEntity* pEntity, int lightType) = nullptr;
         int (*pfnGetLightType)(CScriptEntity* pEntity) = nullptr;
+
+        void (*pfnSetEmissionColor)(CScriptEntity* pEntity, Color color) = nullptr;
+        Color (*pfnGetEmissionColor)(CScriptEntity* pEntity) = nullptr;
+        void (*pfnSetEmissionIntensity)(CScriptEntity* pEntity, float intensity) = nullptr;
+        float (*pfnGetEmissionIntensity)(CScriptEntity* pEntity) = nullptr;
+        void (*pfnSetMetallic)(CScriptEntity* pEntity, float metallic) = nullptr;
+        float (*pfnGetMetallic)(CScriptEntity* pEntity) = nullptr;
+        void (*pfnSetRoughness)(CScriptEntity* pEntity, float roughness) = nullptr;
+        float (*pfnGetRoughness)(CScriptEntity* pEntity) = nullptr;
     };
 
     extern SRenderCallbacks g_RenderCallbacks;
@@ -1710,6 +1792,74 @@ namespace quark::script
                 return g_RenderCallbacks.pfnGetMaterialColor(pEntity);
             }
             return WHITE;
+        }
+
+        static void SetEmissionColor(CScriptEntity* pEntity, const Color& color)
+        {
+            if (g_RenderCallbacks.pfnSetEmissionColor && pEntity)
+            {
+                g_RenderCallbacks.pfnSetEmissionColor(pEntity, color);
+            }
+        }
+
+        static Color GetEmissionColor(CScriptEntity* pEntity)
+        {
+            if (g_RenderCallbacks.pfnGetEmissionColor && pEntity)
+            {
+                return g_RenderCallbacks.pfnGetEmissionColor(pEntity);
+            }
+            return Color{ 0, 0, 0, 255 };
+        }
+
+        static void SetEmissionIntensity(CScriptEntity* pEntity, float intensity)
+        {
+            if (g_RenderCallbacks.pfnSetEmissionIntensity && pEntity)
+            {
+                g_RenderCallbacks.pfnSetEmissionIntensity(pEntity, intensity);
+            }
+        }
+
+        static float GetEmissionIntensity(CScriptEntity* pEntity)
+        {
+            if (g_RenderCallbacks.pfnGetEmissionIntensity && pEntity)
+            {
+                return g_RenderCallbacks.pfnGetEmissionIntensity(pEntity);
+            }
+            return 0.0f;
+        }
+
+        static void SetMetallic(CScriptEntity* pEntity, float metallic)
+        {
+            if (g_RenderCallbacks.pfnSetMetallic && pEntity)
+            {
+                g_RenderCallbacks.pfnSetMetallic(pEntity, metallic);
+            }
+        }
+
+        static float GetMetallic(CScriptEntity* pEntity)
+        {
+            if (g_RenderCallbacks.pfnGetMetallic && pEntity)
+            {
+                return g_RenderCallbacks.pfnGetMetallic(pEntity);
+            }
+            return 0.0f;
+        }
+
+        static void SetRoughness(CScriptEntity* pEntity, float roughness)
+        {
+            if (g_RenderCallbacks.pfnSetRoughness && pEntity)
+            {
+                g_RenderCallbacks.pfnSetRoughness(pEntity, roughness);
+            }
+        }
+
+        static float GetRoughness(CScriptEntity* pEntity)
+        {
+            if (g_RenderCallbacks.pfnGetRoughness && pEntity)
+            {
+                return g_RenderCallbacks.pfnGetRoughness(pEntity);
+            }
+            return 0.5f;
         }
 
         static void SetTexture(CScriptEntity* pEntity, const std::string& texturePath)
@@ -2200,6 +2350,46 @@ namespace quark::script
         {
             g_SceneCallbacks.pfnSetEntityActive(this, active);
         }
+    }
+
+    inline Color CScriptEntity::GetEmissionColor() const
+    {
+        return MaterialAPI::GetEmissionColor(const_cast<CScriptEntity*>(this));
+    }
+
+    inline void CScriptEntity::SetEmissionColor(const Color& color)
+    {
+        MaterialAPI::SetEmissionColor(this, color);
+    }
+
+    inline float CScriptEntity::GetEmissionIntensity() const
+    {
+        return MaterialAPI::GetEmissionIntensity(const_cast<CScriptEntity*>(this));
+    }
+
+    inline void CScriptEntity::SetEmissionIntensity(float intensity)
+    {
+        MaterialAPI::SetEmissionIntensity(this, intensity);
+    }
+
+    inline float CScriptEntity::GetMetallic() const
+    {
+        return MaterialAPI::GetMetallic(const_cast<CScriptEntity*>(this));
+    }
+
+    inline void CScriptEntity::SetMetallic(float metallic)
+    {
+        MaterialAPI::SetMetallic(this, metallic);
+    }
+
+    inline float CScriptEntity::GetRoughness() const
+    {
+        return MaterialAPI::GetRoughness(const_cast<CScriptEntity*>(this));
+    }
+
+    inline void CScriptEntity::SetRoughness(float roughness)
+    {
+        MaterialAPI::SetRoughness(this, roughness);
     }
 
     inline bool CScriptEntity::IsActive() const

@@ -82,7 +82,12 @@ namespace
 
     CEntity* RaycastSceneEntity(CEditor& editor, const Camera3D& camera, const ImVec2& mouse)
     {
-        const Ray ray = GetScreenToWorldRay({ mouse.x, mouse.y }, camera);
+        const CViewportState& viewport = editor.m_Ui.m_Viewport;
+        if (viewport.m_WindowSize.x <= 1.0f || viewport.m_WindowSize.y <= 1.0f)
+        {
+            return nullptr;
+        }
+        const Ray ray = CScenePicker::ScreenToWorldRay(viewport, { mouse.x, mouse.y }, camera);
 
         CEntity* pHitEntity = nullptr;
         float bestDistance = FLT_MAX;
@@ -134,6 +139,14 @@ bool CSceneAssetDrop::IsModelPath(const CEditor& editor, const std::string& asse
 bool CSceneAssetDrop::ApplyTextureToEntity(CEditor& editor, CEntity& entity,
                                            const fs::path& texturePath, bool asNormalMap)
 {
+    return ApplyTextureToEntitySlot(
+        editor, entity, texturePath,
+        asNormalMap ? ETextureDropSlot::NORMAL : ETextureDropSlot::ALBEDO);
+}
+
+bool CSceneAssetDrop::ApplyTextureToEntitySlot(CEditor& editor, CEntity& entity,
+                                               const fs::path& texturePath, ETextureDropSlot slot)
+{
     CMaterialComponent* pMat = entity.GetMaterialComponent();
     if (!pMat)
     {
@@ -179,19 +192,34 @@ bool CSceneAssetDrop::ApplyTextureToEntity(CEditor& editor, CEntity& entity,
     }
 
     editor.SaveState();
-    if (asNormalMap)
+    auto bindModelMap = [&](int mapIndex)
     {
-        pMat->m_NormalTextureName = resolvedName;
         if (CMeshComponent* pMesh = entity.GetMeshComponent())
         {
             for (int m = 0; m < pMesh->m_Model.materialCount; ++m)
             {
                 if (pMesh->m_Model.materials && pMesh->m_Model.materials[m].maps)
                 {
-                    pMesh->m_Model.materials[m].maps[MATERIAL_MAP_NORMAL].texture = tex;
+                    pMesh->m_Model.materials[m].maps[mapIndex].texture = tex;
                 }
             }
         }
+    };
+
+    if (slot == ETextureDropSlot::NORMAL)
+    {
+        pMat->m_NormalTextureName = resolvedName;
+        bindModelMap(MATERIAL_MAP_NORMAL);
+    }
+    else if (slot == ETextureDropSlot::ROUGHNESS)
+    {
+        pMat->m_RoughnessTextureName = resolvedName;
+        bindModelMap(MATERIAL_MAP_ROUGHNESS);
+    }
+    else if (slot == ETextureDropSlot::METALLIC)
+    {
+        pMat->m_MetallicTextureName = resolvedName;
+        bindModelMap(MATERIAL_MAP_METALNESS);
     }
     else
     {
@@ -390,13 +418,31 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
     {
         return;
     }
+
+    const ImVec2 mouse = ImGui::GetMousePos();
+    const bool mouseOverScene =
+        mouse.x >= viewport.m_WindowPos.x && mouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x &&
+        mouse.y >= viewport.m_WindowPos.y && mouse.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
+
+    const std::string activeAssetName = editor.m_Ui.m_Layout.m_DraggedSceneAssetName;
+    const std::string activeAssetPath = editor.m_Ui.m_Layout.m_DraggedSceneAssetPath;
+    const fs::path activeDropPath = !activeAssetPath.empty() ? fs::path(activeAssetPath) : fs::path(activeAssetName);
+
     if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
     {
+        if (mouseOverScene && !ImGuizmo::IsUsing() &&
+            (IsMaterialExtension(activeDropPath) || IsTextureExtension(activeDropPath) || IsScriptExtension(activeDropPath)))
+        {
+            if (CEntity* pHoverEntity = RaycastSceneEntity(editor, camera, mouse))
+            {
+                ImGui::SetTooltip("%s -> %s", activeDropPath.filename().string().c_str(), pHoverEntity->m_Name.c_str());
+            }
+        }
         return;
     }
 
-    const std::string assetName = editor.m_Ui.m_Layout.m_DraggedSceneAssetName;
-    const std::string assetPath = editor.m_Ui.m_Layout.m_DraggedSceneAssetPath;
+    const std::string assetName = activeAssetName;
+    const std::string assetPath = activeAssetPath;
     editor.m_Ui.m_Layout.m_SceneAssetDragging = false;
     editor.m_Ui.m_Layout.m_DraggedSceneAssetName.clear();
     editor.m_Ui.m_Layout.m_DraggedSceneAssetPath.clear();
@@ -405,12 +451,6 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
     {
         return;
     }
-
-    const ImVec2 mouse = { (float)GetMouseX(), (float)GetMouseY() };
-
-    const bool mouseOverScene =
-        mouse.x >= viewport.m_WindowPos.x && mouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x &&
-        mouse.y >= viewport.m_WindowPos.y && mouse.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
 
     if (!mouseOverScene)
     {
@@ -423,7 +463,12 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
     {
         if (CEntity* pHitEntity = RaycastSceneEntity(editor, camera, mouse))
         {
-            ApplyAssetToEntity(editor, *pHitEntity, assetName, assetPath);
+            if (ApplyAssetToEntity(editor, *pHitEntity, assetName, assetPath))
+            {
+                editor.SetStatusMessage(TextFormat("Applied %s to %s",
+                                                   dropPath.filename().string().c_str(),
+                                                   pHitEntity->m_Name.c_str()));
+            }
         }
         return;
     }

@@ -425,5 +425,15 @@
     "metallic": "Metallic",
     "roughness": "Roughness",
     "emission_color": "Emission Color",
-    "emission_intensity": "Emission Intensity"
+    "emission_intensity": "Emission Intensity",
+    "objects_selected": "objects selected",
+    "enable_all": "Enable All",
+    "disable_all": "Disable All",
+    "anchor_presets": "Anchor Presets",
+    "collapse": "Collapse",
+    "clear_on_play": "Clear on Play",
+    "copied_to_clipboard": "Copied log to clipboard",
+    "roughness_map": "Roughness map",
+    "metallic_map": "Metallic map",
+    "open_build_folder": "Open Build Folder"
 }

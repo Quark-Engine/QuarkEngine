@@ -288,6 +288,18 @@ namespace
             else
             {
                 shadowCamera.fovy = 65.0f;
+                const Vec3 lightRight = lookDir.cross(shadowCamera.up).normalized();
+                const Vec3 lightUp = lightRight.cross(lookDir).normalized();
+                const float focusDist = std::max((shadowCamera.target - shadowCamera.position).length(), 4.0f);
+                const float worldSpan = 2.0f * focusDist * std::tan(shadowCamera.fovy * 0.5f * DEG2RAD);
+                const float texelSize = std::max(worldSpan / 1024.0f, 0.001f);
+                const float projRight = shadowCamera.target.dot(lightRight);
+                const float projUp = shadowCamera.target.dot(lightUp);
+                const float snappedRight = std::floor(projRight / texelSize + 0.5f) * texelSize;
+                const float snappedUp = std::floor(projUp / texelSize + 0.5f) * texelSize;
+                const Vec3 snapDelta = lightRight * (snappedRight - projRight) + lightUp * (snappedUp - projUp);
+                shadowCamera.position = shadowCamera.position + snapDelta;
+                shadowCamera.target = shadowCamera.target + snapDelta;
             }
             return;
         }
@@ -487,6 +499,8 @@ namespace
 
             Mat4 lightView;
             Mat4 lightProjection;
+            const quark::SFrustum shadowFrustum = quark::BuildCameraFrustum(
+                aShadowCameras[slot], 1.0f, 0.05f, 1000.0f);
             for (int sourceIndex = 0; sourceIndex < static_cast<int>(scene.m_vEntities.size()); ++sourceIndex)
             {
                 auto& source = scene.m_vEntities[sourceIndex];
@@ -494,6 +508,11 @@ namespace
                 CTransformComponent* pSourceTransform = source.GetTransformComponent();
                 if (!pMesh || !pMesh->m_Enabled || !pSourceTransform ||
                     pMesh->m_Model.meshCount <= 0 || !pMesh->m_Model.meshes)
+                {
+                    continue;
+                }
+                if (sourceIndex < static_cast<int>(vFrameData.size()) && vFrameData[sourceIndex].m_HasMesh &&
+                    !quark::IntersectsAabb(shadowFrustum, vFrameData[sourceIndex].m_WorldBounds))
                 {
                     continue;
                 }

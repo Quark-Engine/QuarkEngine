@@ -1175,45 +1175,92 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 return false;
             };
 
-            if (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::TRANSLATE &&
-                editor.m_Scene.m_vSelectedEntities.size() > 1)
+            if (editor.m_Scene.m_vSelectedEntities.size() > 1)
             {
-                for (int selectedIndex : editor.m_Scene.m_vSelectedEntities)
+                if (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::TRANSLATE)
                 {
-                    if (selectedIndex < 0 || selectedIndex >= static_cast<int>(editor.m_Scene.m_vEntities.size()))
+                    for (int selectedIndex : editor.m_Scene.m_vSelectedEntities)
                     {
-                        continue;
-                    }
-                    if (hasSelectedAncestor(selectedIndex))
-                    {
-                        continue;
-                    }
-                    CEntity& selectedEntity = editor.m_Scene.m_vEntities[selectedIndex];
-                    CTransformComponent* pSelectedTransform = selectedEntity.GetTransformComponent();
-                    if (!pSelectedTransform)
-                    {
-                        continue;
-                    }
-                    const Mat4 selParentWorld = quark::ParentWorld(editor.m_Scene, selectedEntity);
-                    Mat4 selInverseParent = Mat4::identity();
-                    const bool hasSelInverseParent = quark::TryInvertAffine(selParentWorld, selInverseParent);
-                    const Mat4 selWorld = quark::ComposeWorld(editor.m_Scene, selectedEntity);
-                    const Vec3 selNextWorldPos = Vec3{ selWorld.m[12], selWorld.m[13], selWorld.m[14] } + worldDelta;
-                    const Vec3 selNextLocalPos = hasSelInverseParent ? Vec3(selInverseParent * selNextWorldPos) : selNextWorldPos;
+                        if (selectedIndex < 0 || selectedIndex >= static_cast<int>(editor.m_Scene.m_vEntities.size()) ||
+                            hasSelectedAncestor(selectedIndex))
+                        {
+                            continue;
+                        }
+                        CEntity& selectedEntity = editor.m_Scene.m_vEntities[selectedIndex];
+                        CTransformComponent* pSelectedTransform = selectedEntity.GetTransformComponent();
+                        if (!pSelectedTransform)
+                        {
+                            continue;
+                        }
+                        const Mat4 selParentWorld = quark::ParentWorld(editor.m_Scene, selectedEntity);
+                        Mat4 selInverseParent = Mat4::identity();
+                        const bool hasSelInverseParent = quark::TryInvertAffine(selParentWorld, selInverseParent);
+                        const Mat4 selWorld = quark::ComposeWorld(editor.m_Scene, selectedEntity);
+                        const Vec3 selNextWorldPos = Vec3{ selWorld.m[12], selWorld.m[13], selWorld.m[14] } + worldDelta;
+                        const Vec3 selNextLocalPos = hasSelInverseParent ? Vec3(selInverseParent * selNextWorldPos) : selNextWorldPos;
 
-                    pSelectedTransform->m_Position = selNextLocalPos;
-                    if (pSelectedTransform->m_HasLocalMatrixOverride)
-                    {
-                        pSelectedTransform->m_LocalMatrixOverride.m[12] = selNextLocalPos.x;
-                        pSelectedTransform->m_LocalMatrixOverride.m[13] = selNextLocalPos.y;
-                        pSelectedTransform->m_LocalMatrixOverride.m[14] = selNextLocalPos.z;
+                        pSelectedTransform->m_Position = selNextLocalPos;
+                        if (pSelectedTransform->m_HasLocalMatrixOverride)
+                        {
+                            pSelectedTransform->m_LocalMatrixOverride.m[12] = selNextLocalPos.x;
+                            pSelectedTransform->m_LocalMatrixOverride.m[13] = selNextLocalPos.y;
+                            pSelectedTransform->m_LocalMatrixOverride.m[14] = selNextLocalPos.z;
+                        }
+                        DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED, selectedIndex);
+                        CEntityTextureService::MarkEntityBoundsDirty(&selectedEntity);
+                        if (CMaterialComponent* pSelectedMaterial = selectedEntity.GetMaterialComponent();
+                            pSelectedMaterial && !pSelectedMaterial->m_TextureStretch)
+                        {
+                            CEntityTextureService::MarkEntityUVDirty(&selectedEntity);
+                        }
                     }
-                    DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED, selectedIndex);
-                    CEntityTextureService::MarkEntityBoundsDirty(&selectedEntity);
-                    if (CMaterialComponent* pSelectedMaterial = selectedEntity.GetMaterialComponent();
-                        pSelectedMaterial && !pSelectedMaterial->m_TextureStretch)
+                }
+                else
+                {
+                    Mat4 invOldGizmo = Mat4::identity();
+                    if (quark::TryInvertAffine(gizmoTransform, invOldGizmo))
                     {
-                        CEntityTextureService::MarkEntityUVDirty(&selectedEntity);
+                        const Mat4 worldDeltaMat = worldTransform * invOldGizmo;
+                        constexpr float MIN_SCALE_COMPONENT = 0.001f;
+                        auto clampNonZeroScale = [MIN_SCALE_COMPONENT](float s) -> float
+                        {
+                            if (!std::isfinite(s) || std::fabs(s) < MIN_SCALE_COMPONENT)
+                            {
+                                return (s < 0.0f) ? -MIN_SCALE_COMPONENT : MIN_SCALE_COMPONENT;
+                            }
+                            return s;
+                        };
+
+                        for (int selectedIndex : editor.m_Scene.m_vSelectedEntities)
+                        {
+                            if (selectedIndex < 0 || selectedIndex >= static_cast<int>(editor.m_Scene.m_vEntities.size()) ||
+                                hasSelectedAncestor(selectedIndex))
+                            {
+                                continue;
+                            }
+                            CEntity& selectedEntity = editor.m_Scene.m_vEntities[selectedIndex];
+                            CTransformComponent* pSelectedTransform = selectedEntity.GetTransformComponent();
+                            if (!pSelectedTransform)
+                            {
+                                continue;
+                            }
+                            const Mat4 selParentWorld = quark::ParentWorld(editor.m_Scene, selectedEntity);
+                            const Mat4 selCurrentWorld = quark::ComposeWorld(editor.m_Scene, selectedEntity);
+                            const Mat4 selNextWorld = worldDeltaMat * selCurrentWorld;
+                            quark::DecomposeLocal(selParentWorld, selNextWorld, *pSelectedTransform);
+                            pSelectedTransform->m_Scale.x = clampNonZeroScale(pSelectedTransform->m_Scale.x);
+                            pSelectedTransform->m_Scale.y = clampNonZeroScale(pSelectedTransform->m_Scale.y);
+                            pSelectedTransform->m_Scale.z = clampNonZeroScale(pSelectedTransform->m_Scale.z);
+                            pSelectedTransform->ClearLocalMatrixOverride();
+                            pSelectedTransform->SetLocalMatrixOverride(quark::ComposeLocal(*pSelectedTransform));
+                            DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED, selectedIndex);
+                            CEntityTextureService::MarkEntityBoundsDirty(&selectedEntity);
+                            if (CMaterialComponent* pSelectedMaterial = selectedEntity.GetMaterialComponent();
+                                pSelectedMaterial && !pSelectedMaterial->m_TextureStretch)
+                            {
+                                CEntityTextureService::MarkEntityUVDirty(&selectedEntity);
+                            }
+                        }
                     }
                 }
                 editor.m_Scene.BumpTransformRevision();

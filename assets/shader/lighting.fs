@@ -6,7 +6,11 @@ in vec4 fragColor;
 in vec3 fragNormal;
 in vec3 fragTangent;
 uniform sampler2D texture0;
+uniform sampler2D metalnessMap;
 uniform sampler2D normalMap;
+uniform sampler2D roughnessMap;
+uniform sampler2D occlusionMap;
+uniform sampler2D emissionMap;
 uniform sampler2D shadowMaps[4];
 uniform mat4 lightViews[4];
 uniform mat4 lightProjections[4];
@@ -170,8 +174,10 @@ void main()
     }
     vec3 viewD      = normalize(viewPos - fragPosition);
     vec3 baseColor  = texelColor.rgb * tint.rgb;
-    float metallic  = clamp(pbrParams.x, 0.0, 1.0);
-    float roughness = clamp(pbrParams.y > 0.001 ? pbrParams.y : 0.5, 0.04, 1.0);
+    float metallic  = clamp(pbrParams.x * texture(metalnessMap, fragTexCoord).r, 0.0, 1.0);
+    float roughness = clamp((pbrParams.y > 0.001 ? pbrParams.y : 0.5) * texture(roughnessMap, fragTexCoord).r, 0.04, 1.0);
+    float ao        = clamp(texture(occlusionMap, fragTexCoord).r, 0.0, 1.0);
+    vec3 mapEmission = texture(emissionMap, fragTexCoord).rgb;
     vec3 F0         = mix(vec3(0.04), baseColor, metallic);
     vec3 lightAccum = vec3(0.0);
     vec3 specular   = vec3(0.0);
@@ -278,8 +284,8 @@ void main()
     vec3 FEnv = F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(clamp(1.0 - NdotVEnv, 0.0, 1.0), 5.0);
     vec3 kD = (vec3(1.0) - FEnv) * (1.0 - metallic);
 
-    vec3 color = baseColor * kD * (envAmbient + lightAccum) + specular + envRefl * FEnv * (1.0 - roughness * 0.7);
-    color += emissionColor * max(emissionPower, 0.0);
+    vec3 color = baseColor * kD * (envAmbient * ao + lightAccum) + specular + envRefl * FEnv * ao * (1.0 - roughness * 0.7);
+    color += mapEmission + emissionColor * max(emissionPower, 0.0);
 
     float exposure = postParams.x > 0.001 ? postParams.x : 1.05;
     float useToneMap = postParams.x > 0.001 ? postParams.y : 1.0;

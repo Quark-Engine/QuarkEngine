@@ -6,6 +6,7 @@
 #define Rectangle WinRectangle
 #include <windows.h>
 #include <commdlg.h>
+#include <shellapi.h>
 #undef CloseWindow
 #undef ShowCursor
 #undef Rectangle
@@ -236,7 +237,7 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     }
     const auto viewerStart = std::chrono::steady_clock::now();
     DrawModelViewerWindow(m_Ui.m_ModelViewer);
-    DrawMaterialViewerWindow(*this, m_Ui.m_MaterialViewer, m_Scene.GetSelected());
+    DrawMaterialViewerWindow(*this, m_Ui.m_MaterialViewer, m_Scene.GetSelected(), shader);
     m_UiTimings.m_ModelViewerMs = ElapsedMilliseconds(viewerStart);
 
     DrawAboutModal();
@@ -376,11 +377,17 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId,
         {
             m_pPluginManager->DrawUiRegion(UI_MENU_EDIT, *pPluginCtx);
 
-            if (ImGui::MenuItem(lang.Word("undo"), "Ctrl+Z"))
+            const std::string undoLabel = m_UndoStack.empty()
+                ? std::string(lang.Word("undo"))
+                : (std::string(lang.Word("undo")) + " (" + std::to_string(m_UndoStack.size()) + ")");
+            if (ImGui::MenuItem(undoLabel.c_str(), "Ctrl+Z", false, !m_UndoStack.empty()))
             {
                 Undo();
             }
-            if (ImGui::MenuItem(lang.Word("redo"), "Ctrl+Y"))
+            const std::string redoLabel = m_RedoStack.empty()
+                ? std::string(lang.Word("redo"))
+                : (std::string(lang.Word("redo")) + " (" + std::to_string(m_RedoStack.size()) + ")");
+            if (ImGui::MenuItem(redoLabel.c_str(), "Ctrl+Y", false, !m_RedoStack.empty()))
             {
                 Redo();
             }
@@ -1466,15 +1473,41 @@ void CEditor::HierarchyReparentPayload(int droppedIndex, int targetParentIndex)
     RequestSceneRedraw();
 }
 
+namespace
+{
+    bool IsEntityInPrefabInstance(const CScene& scene, int entityIndex)
+    {
+        int cursor = entityIndex;
+        int depth = 0;
+        while (cursor >= 0 && cursor < static_cast<int>(scene.m_vEntities.size()) && depth++ < 64)
+        {
+            if (!scene.m_vEntities[cursor].m_PrefabPath.empty())
+            {
+                return true;
+            }
+            cursor = scene.m_vEntities[cursor].m_ParentId;
+        }
+        return false;
+    }
+} // anonymous
+
 void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
 {
     CEntity& entity = m_Scene.m_vEntities[entityIndex];
     const bool selected = m_Scene.IsSelected(entityIndex);
+    const bool isPrefab = IsEntityInPrefabInstance(m_Scene, entityIndex);
 
     ImGui::PushID(entityIndex);
+    bool pushedTextColor = false;
     if (dimText)
     {
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        pushedTextColor = true;
+    }
+    else if (isPrefab)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.78f, 1.0f, 1.0f));
+        pushedTextColor = true;
     }
 
     if (ImGui::Selectable(entity.m_Name.c_str(), selected))
@@ -1482,7 +1515,7 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
         HierarchyHandleItemClick(entityIndex);
     }
 
-    if (dimText)
+    if (pushedTextColor)
     {
         ImGui::PopStyleColor();
     }
@@ -1607,12 +1640,20 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
                 ImGui::SetNextItemOpen(true, ImGuiCond_Always);
             }
 
+            const bool isPrefab = IsEntityInPrefabInstance(m_Scene, childIndex);
+            bool pushedTextColor = false;
             if (!directMatch)
             {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                pushedTextColor = true;
+            }
+            else if (isPrefab)
+            {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.78f, 1.0f, 1.0f));
+                pushedTextColor = true;
             }
             const bool open = ImGui::TreeNodeEx(child.m_Name.c_str(), flags);
-            if (!directMatch)
+            if (pushedTextColor)
             {
                 ImGui::PopStyleColor();
             }
@@ -1744,6 +1785,77 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
     CEntity* pEntity = m_Scene.GetSelected();
     if (pEntity)
     {
+        if (m_Scene.m_vSelectedEntities.size() > 1)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.78f, 1.0f, 1.0f));
+            ImGui::Text("%d %s", static_cast<int>(m_Scene.m_vSelectedEntities.size()), lang.Word("objects_selected"));
+            ImGui::PopStyleColor();
+
+            if (ImGui::SmallButton(lang.Word("group_selected")))
+            {
+                CSceneEntityCommands::GroupSelection(*this);
+                pEntity = m_Scene.GetSelected();
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(lang.Word("enable_all")))
+            {
+                SaveState();
+                for (int selIdx : m_Scene.m_vSelectedEntities)
+                {
+                    if (selIdx >= 0 && selIdx < static_cast<int>(m_Scene.m_vEntities.size()))
+                    {
+                        if (CMeshComponent* pMesh = m_Scene.m_vEntities[selIdx].GetMeshComponent())
+                        {
+                            pMesh->m_Enabled = true;
+                        }
+                    }
+                }
+                m_SceneDirty = true;
+                RequestSceneRedraw();
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(lang.Word("disable_all")))
+            {
+                SaveState();
+                for (int selIdx : m_Scene.m_vSelectedEntities)
+                {
+                    if (selIdx >= 0 && selIdx < static_cast<int>(m_Scene.m_vEntities.size()))
+                    {
+                        if (CMeshComponent* pMesh = m_Scene.m_vEntities[selIdx].GetMeshComponent())
+                        {
+                            pMesh->m_Enabled = false;
+                        }
+                    }
+                }
+                m_SceneDirty = true;
+                RequestSceneRedraw();
+            }
+
+            static char s_aBatchTagBuf[64] = {};
+            ImGui::SetNextItemWidth(130.0f);
+            ImGui::InputTextWithHint("##batch_tag", lang.Word("add_tag"), s_aBatchTagBuf, sizeof(s_aBatchTagBuf));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(lang.Word("apply")) && s_aBatchTagBuf[0] != '\0')
+            {
+                SaveState();
+                const std::string tagStr(s_aBatchTagBuf);
+                for (int selIdx : m_Scene.m_vSelectedEntities)
+                {
+                    if (selIdx >= 0 && selIdx < static_cast<int>(m_Scene.m_vEntities.size()))
+                    {
+                        auto& vTags = m_Scene.m_vEntities[selIdx].m_vTags;
+                        if (std::find(vTags.begin(), vTags.end(), tagStr) == vTags.end())
+                        {
+                            vTags.push_back(tagStr);
+                        }
+                    }
+                }
+                s_aBatchTagBuf[0] = '\0';
+                m_SceneDirty = true;
+            }
+            ImGui::Separator();
+            ImGui::Spacing();
+        }
 
         int prefabRootIndex = -1;
         int cursorIndex = m_Scene.m_Selected;
@@ -1772,6 +1884,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
                     const int synced = CEntityFactory::SyncPrefabInstances(
                         m_Scene, m_Assets, prefabFilePath, m_ComponentFactories, prefabRootIndex);
                     m_SceneDirty = true;
+                    RequestSceneRedraw();
                     SetStatusMessage(TextFormat("Applied to prefab %s (synced %d instance(s))",
                                                 prefabFilePath.filename().string().c_str(), synced));
                 }
@@ -1784,6 +1897,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
                 {
                     pEntity = m_Scene.GetSelected();
                     m_SceneDirty = true;
+                    RequestSceneRedraw();
                     SetStatusMessage(TextFormat("Reverted prefab instance: %s",
                                                 prefabFilePath.filename().string().c_str()));
                 }
@@ -1794,6 +1908,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
                 SaveState();
                 prefabRoot.m_PrefabPath.clear();
                 m_SceneDirty = true;
+                RequestSceneRedraw();
                 SetStatusMessage("Unpacked prefab instance");
             }
             ImGui::Separator();
@@ -3463,10 +3578,12 @@ void CEditor::PollBuild()
     m_BuildInProgress = false;
     if (result.m_Succeeded)
     {
+        m_LastBuildOutputPath = result.m_OutputPath;
         m_StatusMessage = "Build completed: " + result.m_OutputPath;
     }
     else
     {
+        m_LastBuildOutputPath.clear();
         m_StatusMessage = "Build failed: " + result.m_ErrorMessage;
     }
     {
@@ -3497,6 +3614,22 @@ void CEditor::DrawBuildConsole()
         {
             std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
             m_vBuildConsoleLines.clear();
+        }
+        if (!m_BuildInProgress && !m_LastBuildOutputPath.empty())
+        {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(lang.Word("open_build_folder")))
+            {
+#ifdef _WIN32
+                ShellExecuteA(nullptr, "open", m_LastBuildOutputPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__APPLE__)
+                const std::string cmd = "open \"" + m_LastBuildOutputPath + "\" &";
+                std::system(cmd.c_str());
+#else
+                const std::string cmd = "xdg-open \"" + m_LastBuildOutputPath + "\" &";
+                std::system(cmd.c_str());
+#endif
+            }
         }
         ImGui::Separator();
         ImGui::BeginChild("##build_console_output", ImVec2(0, 0), false,
@@ -3578,6 +3711,10 @@ void CEditor::DrawConsoleWindow()
         ImGui::Checkbox(TextFormat("%s (%d)", lang.Word("errors"), errorCount), &m_ConsoleShowError);
         ImGui::PopID();
         ImGui::SameLine(0.0f, 12.0f);
+        ImGui::Checkbox(lang.Word("collapse"), &m_ConsoleCollapse);
+        ImGui::SameLine(0.0f, 12.0f);
+        ImGui::Checkbox(lang.Word("clear_on_play"), &m_ConsoleClearOnPlay);
+        ImGui::SameLine(0.0f, 12.0f);
         ImGui::Checkbox(lang.Word("auto_scroll"), &m_ConsoleAutoScroll);
         ImGui::SameLine(0.0f, 12.0f);
         ImGui::SetNextItemWidth(200.0f);
@@ -3593,6 +3730,17 @@ void CEditor::DrawConsoleWindow()
                        {
                            return static_cast<char>(std::tolower(c));
                        });
+
+        struct SDisplayLogEntry
+        {
+            quark::script::EScriptLogLevel m_Level = quark::script::EScriptLogLevel::INFO;
+            std::string m_Message;
+            int m_Count = 1;
+        };
+
+        std::vector<SDisplayLogEntry> vDisplay;
+        vDisplay.reserve(vLogs.size());
+        std::unordered_map<std::string, size_t> collapsedLookup;
 
         for (const auto& entry : vLogs)
         {
@@ -3623,6 +3771,23 @@ void CEditor::DrawConsoleWindow()
                 }
             }
 
+            if (m_ConsoleCollapse)
+            {
+                const std::string key = std::to_string(static_cast<int>(entry.m_Level)) + ":" + entry.m_Message;
+                auto it = collapsedLookup.find(key);
+                if (it != collapsedLookup.end())
+                {
+                    ++vDisplay[it->second].m_Count;
+                    continue;
+                }
+                collapsedLookup[key] = vDisplay.size();
+            }
+            vDisplay.push_back({ entry.m_Level, entry.m_Message, 1 });
+        }
+
+        for (size_t i = 0; i < vDisplay.size(); ++i)
+        {
+            const SDisplayLogEntry& entry = vDisplay[i];
             ImVec4 color = ImVec4(0.86f, 0.88f, 0.92f, 1.0f);
             const char* pPrefix = "[INFO]";
             if (entry.m_Level == quark::script::EScriptLogLevel::WARNING)
@@ -3636,9 +3801,19 @@ void CEditor::DrawConsoleWindow()
                 pPrefix = "[ERROR]";
             }
 
+            std::string lineText = (entry.m_Count > 1)
+                ? (std::string(pPrefix) + " [x" + std::to_string(entry.m_Count) + "] " + entry.m_Message)
+                : (std::string(pPrefix) + " " + entry.m_Message);
+
+            ImGui::PushID(static_cast<int>(i));
             ImGui::PushStyleColor(ImGuiCol_Text, color);
-            ImGui::Text("%s %s", pPrefix, entry.m_Message.c_str());
+            if (ImGui::Selectable(lineText.c_str(), false))
+            {
+                ImGui::SetClipboardText(entry.m_Message.c_str());
+                SetStatusMessage(lang.Word("copied_to_clipboard"));
+            }
             ImGui::PopStyleColor();
+            ImGui::PopID();
         }
 
         if (m_ConsoleAutoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())

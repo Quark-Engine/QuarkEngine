@@ -387,5 +387,15 @@
     "metallic": "Металличность (Metallic)",
     "roughness": "Шероховатость (Roughness)",
     "emission_color": "Цвет свечения (Emission)",
-    "emission_intensity": "Сила свечения"
+    "emission_intensity": "Сила свечения",
+    "objects_selected": "объектов выбрано",
+    "enable_all": "Включить все",
+    "disable_all": "Выключить все",
+    "anchor_presets": "Пресеты якорей",
+    "collapse": "Схлопывать",
+    "clear_on_play": "Очищать при Play",
+    "copied_to_clipboard": "Лог скопирован в буфер обмена",
+    "roughness_map": "Карта шероховатости (Roughness)",
+    "metallic_map": "Карта металличности (Metallic)",
+    "open_build_folder": "Открыть папку сборки"
 }

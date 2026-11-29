@@ -3,6 +3,7 @@
 #include "scripting/script_engine.h"
 #include "assets/asset_library.h"
 #include "editor/editor_preferences.h"
+#include "input_map.h"
 #include "engine/scene_package.h"
 #include "engine/scene_runtime.h"
 #include "engine/cpu_task_pool.h"
@@ -442,6 +443,14 @@ extern "C"
         if (CProjectService::LoadBuildSettings(projectPath.string(), runtimeInputSettings))
         {
             quark::script::CScriptEngine::Get().SetInputActions(runtimeInputSettings.m_vInputActions);
+        }
+        else
+        {
+            CInputMap packagedInputMap;
+            if (packagedInputMap.LoadFromFile((settingsPath / "settings.json").string()))
+            {
+                quark::script::CScriptEngine::Get().SetInputActions(packagedInputMap.GetActions());
+            }
         }
         quark::script::CScriptEngine::Get().StartPlay(
             scene,

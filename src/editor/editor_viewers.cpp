@@ -534,7 +534,8 @@ void DrawModelViewerWindow(CModelViewerState& state)
     ImGui::End();
 }
 
-void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state, CEntity* pSelectedEntity)
+void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
+                              CEntity* pSelectedEntity, Shader lightingShader)
 {
     if (!state.m_Visible)
     {
@@ -730,7 +731,57 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state, CEnt
                 Mat4::rotationY(state.m_Orbit.m_ModelRotation.y * DEG2RAD);
 
             state.m_PreviewSphere.transform = rot;
+
+            const bool usePbrShader = (lightingShader.id != 0 && GetCurrentBackend() != RendererType::Vulkan);
+            Shader* pSavedShader = nullptr;
+            if (usePbrShader && state.m_PreviewSphere.materials && state.m_PreviewSphere.materialCount > 0)
+            {
+                pSavedShader = state.m_PreviewSphere.materials[0].shader;
+                state.m_PreviewSphere.materials[0].shader = &lightingShader;
+
+                const int viewPosLoc = GetShaderLocation(lightingShader, "viewPos");
+                const int useTexLoc = GetShaderLocation(lightingShader, "useTexture");
+                const int emColorLoc = GetShaderLocation(lightingShader, "emissionColor");
+                const int emPowerLoc = GetShaderLocation(lightingShader, "emissionPower");
+                const int pbrLoc = GetShaderLocation(lightingShader, "pbrParams");
+                const int shadowsLoc = GetShaderLocation(lightingShader, "shadowsEnabled");
+                const int useTex = (state.m_DiffuseTexture.id != 0) ? 1 : 0;
+                const int noShadows = 0;
+
+                if (viewPosLoc >= 0)
+                {
+                    SetShaderValue(lightingShader, viewPosLoc, &cam.position, SHADER_UNIFORM_VEC3);
+                }
+                if (useTexLoc >= 0)
+                {
+                    SetShaderValue(lightingShader, useTexLoc, &useTex, SHADER_UNIFORM_INT);
+                }
+                if (shadowsLoc >= 0)
+                {
+                    SetShaderValue(lightingShader, shadowsLoc, &noShadows, SHADER_UNIFORM_INT);
+                }
+                if (emColorLoc >= 0)
+                {
+                    SetShaderValue(lightingShader, emColorLoc,
+                                   Vec3{ state.m_aEmission[0], state.m_aEmission[1], state.m_aEmission[2] });
+                }
+                if (emPowerLoc >= 0)
+                {
+                    SetShaderValue(lightingShader, emPowerLoc, state.m_EmissionIntensity);
+                }
+                if (pbrLoc >= 0)
+                {
+                    SetShaderValue(lightingShader, pbrLoc,
+                                   Vec4{ state.m_Metallic, state.m_Roughness, 0.0f, 0.0f });
+                }
+            }
+
             DrawModel(state.m_PreviewSphere, { 0, 0, 0 }, 1.0f, WHITE);
+
+            if (usePbrShader && state.m_PreviewSphere.materials && state.m_PreviewSphere.materialCount > 0)
+            {
+                state.m_PreviewSphere.materials[0].shader = pSavedShader;
+            }
         }
 
         EndMode3D();

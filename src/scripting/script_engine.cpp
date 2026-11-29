@@ -2051,6 +2051,90 @@ namespace quark::script
         {
             return pEntity ? pEntity->GetMaterialColor() : WHITE;
         };
+        g_RenderCallbacks.pfnSetEmissionColor = [](CScriptEntity* pEntity, Color color)
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    pMat->m_EmissionColor = color;
+                }
+            }
+        };
+        g_RenderCallbacks.pfnGetEmissionColor = [](CScriptEntity* pEntity) -> Color
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (const CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    return pMat->m_EmissionColor;
+                }
+            }
+            return Color{ 0, 0, 0, 255 };
+        };
+        g_RenderCallbacks.pfnSetEmissionIntensity = [](CScriptEntity* pEntity, float intensity)
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    pMat->m_EmissionIntensity = std::clamp(intensity, 0.0f, 20.0f);
+                }
+            }
+        };
+        g_RenderCallbacks.pfnGetEmissionIntensity = [](CScriptEntity* pEntity) -> float
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (const CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    return pMat->m_EmissionIntensity;
+                }
+            }
+            return 0.0f;
+        };
+        g_RenderCallbacks.pfnSetMetallic = [](CScriptEntity* pEntity, float metallic)
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    pMat->m_Metallic = std::clamp(metallic, 0.0f, 1.0f);
+                }
+            }
+        };
+        g_RenderCallbacks.pfnGetMetallic = [](CScriptEntity* pEntity) -> float
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (const CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    return pMat->m_Metallic;
+                }
+            }
+            return 0.0f;
+        };
+        g_RenderCallbacks.pfnSetRoughness = [](CScriptEntity* pEntity, float roughness)
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    pMat->m_Roughness = std::clamp(roughness, 0.04f, 1.0f);
+                }
+            }
+        };
+        g_RenderCallbacks.pfnGetRoughness = [](CScriptEntity* pEntity) -> float
+        {
+            if (pEntity && pEntity->GetRawEntity())
+            {
+                if (const CMaterialComponent* pMat = pEntity->GetRawEntity()->GetMaterialComponent())
+                {
+                    return pMat->m_Roughness;
+                }
+            }
+            return 0.5f;
+        };
         g_RenderCallbacks.pfnSetMaterialTexture = [](CScriptEntity* pEntity, const char* pTexturePath)
         {
             if (!pEntity || !pEntity->GetRawEntity())

@@ -1969,6 +1969,14 @@ void DrawAssetsUi(CEditor& editor)
                     }
                 }
 
+                const ImVec2 dragMousePos = ImGui::GetMousePos();
+                const CViewportState& sceneVp = editor.m_Ui.m_Viewport;
+                const bool dragOverScene =
+                    dragMousePos.x >= sceneVp.m_WindowPos.x &&
+                    dragMousePos.x <= sceneVp.m_WindowPos.x + sceneVp.m_WindowSize.x &&
+                    dragMousePos.y >= sceneVp.m_WindowPos.y &&
+                    dragMousePos.y <= sceneVp.m_WindowPos.y + sceneVp.m_WindowSize.y;
+
                 if (editor.m_Ui.m_Layout.m_SceneAssetDragging &&
                     !entry.m_IsDirectory &&
                     editor.m_Ui.m_Layout.m_DraggedSceneAssetPath == entryFullPath.string())
@@ -1977,7 +1985,7 @@ void DrawAssetsUi(CEditor& editor)
                     {
                         ImGui::SetTooltip(lang.Word("spawn"), entry.m_FileName.c_str());
                     }
-                    else if (entry.m_IsMaterial || entry.m_IsImage || entry.m_IsScript)
+                    else if (!dragOverScene && (entry.m_IsMaterial || entry.m_IsImage || entry.m_IsScript))
                     {
                         ImGui::SetTooltip("%s: %s", lang.Word("apply_asset_tooltip"), entry.m_FileName.c_str());
                     }
@@ -2117,6 +2125,112 @@ void DrawAssetsUi(CEditor& editor)
             editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex = -1;
             drag.m_FileName.clear();
             drag.m_StartPos = ImVec2(0, 0);
+        }
+
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+            !ImGui::GetIO().WantTextInput &&
+            browser.m_RenameTarget == -1 &&
+            !create.m_Open)
+        {
+            const bool hasValidSelection =
+                editor.m_SelectedAssetIndex >= 0 &&
+                editor.m_SelectedAssetIndex < static_cast<int>(vEntries.size());
+            const bool ctrlDown = ImGui::GetIO().KeyCtrl;
+
+            if (ImGui::IsKeyPressed(ImGuiKey_F2, false) && hasValidSelection)
+            {
+                const auto& selEntry = vEntries[editor.m_SelectedAssetIndex];
+                browser.m_RenameTarget = editor.m_SelectedAssetIndex;
+                browser.m_LastAppliedRename.clear();
+                const size_t copied = selEntry.m_FileName.copy(
+                    editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
+                    sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
+                editor.m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
+            }
+            else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && hasValidSelection)
+            {
+                const auto& selEntry = vEntries[editor.m_SelectedAssetIndex];
+                const fs::path selFullPath = !selEntry.m_FullPath.empty()
+                    ? selEntry.m_FullPath
+                    : (editor.m_CurrentAssetPath / selEntry.m_FileName);
+                editor.SaveState();
+                std::error_code ec;
+                if (selEntry.m_IsDirectory)
+                {
+                    fs::remove_all(selFullPath, ec);
+                }
+                else
+                {
+                    fs::remove(selFullPath, ec);
+                }
+                if (selEntry.m_IsMaterial)
+                {
+                    fs::remove(selFullPath.string() + ".meta", ec);
+                }
+                if (selEntry.m_IsTextureMeta)
+                {
+                    fs::remove(CTextureMetadataStore::PathFromMeta(selFullPath), ec);
+                }
+                editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
+                browser.m_AssetListCacheDirty = true;
+                editor.m_SelectedAssetIndex = -1;
+                editor.m_SelectedAssetName.clear();
+                editor.SetStatusMessage(TextFormat("Deleted asset: %s", selEntry.m_FileName.c_str()));
+            }
+            else if (ctrlDown && ImGui::IsKeyPressed(ImGuiKey_D, false) && hasValidSelection)
+            {
+                const auto& selEntry = vEntries[editor.m_SelectedAssetIndex];
+                const fs::path srcPath = !selEntry.m_FullPath.empty()
+                    ? selEntry.m_FullPath
+                    : (editor.m_CurrentAssetPath / selEntry.m_FileName);
+                const fs::path parentDir = srcPath.parent_path();
+                const std::string stem = selEntry.m_IsDirectory
+                    ? srcPath.filename().string()
+                    : srcPath.stem().string();
+                const std::string ext = selEntry.m_IsDirectory
+                    ? std::string()
+                    : srcPath.extension().string();
+
+                fs::path dstPath = parentDir / (stem + "_copy" + ext);
+                int suffix = 2;
+                std::error_code existsEc;
+                while (fs::exists(dstPath, existsEc))
+                {
+                    dstPath = parentDir / (stem + "_copy" + std::to_string(suffix++) + ext);
+                }
+
+                std::error_code copyEc;
+                if (selEntry.m_IsDirectory)
+                {
+                    fs::copy(srcPath, dstPath, fs::copy_options::recursive, copyEc);
+                }
+                else
+                {
+                    fs::copy_file(srcPath, dstPath, fs::copy_options::none, copyEc);
+                    const fs::path metaSrc = srcPath.string() + ".meta";
+                    if (!copyEc && fs::exists(metaSrc, existsEc))
+                    {
+                        std::error_code metaEc;
+                        fs::copy_file(metaSrc, dstPath.string() + ".meta", fs::copy_options::overwrite_existing, metaEc);
+                    }
+                }
+
+                if (!copyEc)
+                {
+                    editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
+                    browser.m_AssetListCacheDirty = true;
+                    editor.SetStatusMessage(TextFormat("Duplicated asset: %s", dstPath.filename().string().c_str()));
+                }
+            }
+            else if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false) &&
+                     browser.m_vCachedBreadcrumbs.size() > 1)
+            {
+                editor.m_CurrentAssetPath =
+                    browser.m_vCachedBreadcrumbs[browser.m_vCachedBreadcrumbs.size() - 2].second;
+                editor.m_SelectedAssetIndex = -1;
+                editor.m_SelectedAssetName.clear();
+                browser.m_AssetListCacheDirty = true;
+            }
         }
 
         if (browser.m_RenameTarget >= 0)

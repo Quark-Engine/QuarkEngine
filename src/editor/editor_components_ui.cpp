@@ -1121,13 +1121,84 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
                 IM_COL32(80, 180, 255, 255), 3.0f, 0, 2.0f);
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             {
-                CSceneAssetDrop::ApplyTextureToEntity(editor, entity, draggedPath, true);
+                CSceneAssetDrop::ApplyTextureToEntitySlot(editor, entity, draggedPath, CSceneAssetDrop::ETextureDropSlot::NORMAL);
                 editor.m_Ui.m_Layout.m_SceneAssetDragging = false;
                 editor.m_Ui.m_Layout.m_DraggedSceneAssetName.clear();
                 editor.m_Ui.m_Layout.m_DraggedSceneAssetPath.clear();
             }
         }
     }
+
+    auto drawPbrTextureSlot = [&](const char* pLabel, const char* pComboId, std::string& textureName,
+                                  int mapIndex, CSceneAssetDrop::ETextureDropSlot dropSlot)
+    {
+        int selectedIndex = 0;
+        for (size_t i = 0; i < editor.m_Assets.TextureCount(); ++i)
+        {
+            if (editor.m_Assets.TextureByIndex(i).m_Name == textureName)
+            {
+                selectedIndex = static_cast<int>(i);
+                break;
+            }
+        }
+        ImGui::Text("%s", pLabel);
+        if (!vTextureNames.empty() && ImGui::Combo(pComboId, &selectedIndex, vTextureNames.data(), static_cast<int>(vTextureNames.size())))
+        {
+            editor.SaveState();
+            if (selectedIndex == 0)
+            {
+                textureName.clear();
+                for (int m = 0; m < pMesh->m_Model.materialCount; ++m)
+                {
+                    if (pMesh->m_Model.materials[m].maps)
+                    {
+                        pMesh->m_Model.materials[m].maps[mapIndex].texture = { 0 };
+                    }
+                }
+            }
+            else
+            {
+                textureName = editor.m_Assets.TextureByIndex(selectedIndex).m_Name;
+                const Texture2D mapTexture = editor.m_Assets.TextureByIndex(selectedIndex).m_Texture;
+                for (int m = 0; m < pMesh->m_Model.materialCount; ++m)
+                {
+                    if (pMesh->m_Model.materials[m].maps)
+                    {
+                        pMesh->m_Model.materials[m].maps[mapIndex].texture = mapTexture;
+                    }
+                }
+            }
+            editor.m_SceneDirty = true;
+            editor.RequestSceneRedraw();
+        }
+        if (editor.m_Ui.m_Layout.m_SceneAssetDragging &&
+            ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        {
+            const std::filesystem::path draggedPath = !editor.m_Ui.m_Layout.m_DraggedSceneAssetPath.empty()
+                ? std::filesystem::path(editor.m_Ui.m_Layout.m_DraggedSceneAssetPath)
+                : std::filesystem::path(editor.m_Ui.m_Layout.m_DraggedSceneAssetName);
+            if (CSceneAssetDrop::IsTextureExtension(draggedPath))
+            {
+                ImGui::GetWindowDrawList()->AddRect(
+                    ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                    IM_COL32(80, 180, 255, 255), 3.0f, 0, 2.0f);
+                if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+                {
+                    CSceneAssetDrop::ApplyTextureToEntitySlot(editor, entity, draggedPath, dropSlot);
+                    editor.m_Ui.m_Layout.m_SceneAssetDragging = false;
+                    editor.m_Ui.m_Layout.m_DraggedSceneAssetName.clear();
+                    editor.m_Ui.m_Layout.m_DraggedSceneAssetPath.clear();
+                }
+            }
+        }
+    };
+
+    drawPbrTextureSlot(lang.Word("roughness_map"), "##roughness_map",
+                       pMat->m_RoughnessTextureName, MATERIAL_MAP_ROUGHNESS,
+                       CSceneAssetDrop::ETextureDropSlot::ROUGHNESS);
+    drawPbrTextureSlot(lang.Word("metallic_map"), "##metallic_map",
+                       pMat->m_MetallicTextureName, MATERIAL_MAP_METALNESS,
+                       CSceneAssetDrop::ETextureDropSlot::METALLIC);
 
     if (!pMat->m_TextureName.empty() && pMat->m_TextureName.length() > 4 &&
         pMat->m_TextureName.substr(pMat->m_TextureName.length() - 4) == ".mtl")
@@ -2270,6 +2341,70 @@ void CComponentUIHelper::DrawUiRectTransformComponent(
     if (ImGui::IsItemActivated())
     {
         editor.SaveState();
+    }
+
+    if (ImGui::Button(lang.Word("anchor_presets")))
+    {
+        ImGui::OpenPopup("##AnchorPresetsPopup");
+    }
+    if (ImGui::BeginPopup("##AnchorPresetsPopup"))
+    {
+        ImGui::TextDisabled("%s", lang.Word("anchor_presets"));
+        ImGui::Separator();
+
+        struct SAnchorPreset
+        {
+            const char* m_pLabel;
+            Vec2 m_Min;
+            Vec2 m_Max;
+            Vec2 m_Pivot;
+            bool m_ResetOffsets;
+        };
+        static const SAnchorPreset aPresets[16] = {
+            { "TL",    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, false },
+            { "TC",    { 0.5f, 0.0f }, { 0.5f, 0.0f }, { 0.5f, 0.0f }, false },
+            { "TR",    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, false },
+            { "T-Str", { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.0f }, true  },
+
+            { "ML",    { 0.0f, 0.5f }, { 0.0f, 0.5f }, { 0.0f, 0.5f }, false },
+            { "MC",    { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.5f, 0.5f }, false },
+            { "MR",    { 1.0f, 0.5f }, { 1.0f, 0.5f }, { 1.0f, 0.5f }, false },
+            { "M-Str", { 0.0f, 0.5f }, { 1.0f, 0.5f }, { 0.5f, 0.5f }, true  },
+
+            { "BL",    { 0.0f, 1.0f }, { 0.0f, 1.0f }, { 0.0f, 1.0f }, false },
+            { "BC",    { 0.5f, 1.0f }, { 0.5f, 1.0f }, { 0.5f, 1.0f }, false },
+            { "BR",    { 1.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f }, false },
+            { "B-Str", { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 0.5f, 1.0f }, true  },
+
+            { "L-Str", { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.5f }, true  },
+            { "C-Str", { 0.5f, 0.0f }, { 0.5f, 1.0f }, { 0.5f, 0.5f }, true  },
+            { "R-Str", { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.5f }, true  },
+            { "Full",  { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.5f, 0.5f }, true  }
+        };
+
+        for (int i = 0; i < 16; ++i)
+        {
+            if (i % 4 != 0)
+            {
+                ImGui::SameLine();
+            }
+            if (ImGui::Button(aPresets[i].m_pLabel, ImVec2(48.0f, 28.0f)))
+            {
+                editor.SaveState();
+                pRectTransform->m_AnchorMin = aPresets[i].m_Min;
+                pRectTransform->m_AnchorMax = aPresets[i].m_Max;
+                pRectTransform->m_Pivot = aPresets[i].m_Pivot;
+                pRectTransform->SetAnchoredPosition({ 0.0f, 0.0f });
+                if (aPresets[i].m_ResetOffsets)
+                {
+                    pRectTransform->m_OffsetMin = { 0.0f, 0.0f };
+                    pRectTransform->m_OffsetMax = { 0.0f, 0.0f };
+                }
+                changed = true;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::EndPopup();
     }
 
     float aAnchorMin[2] = { pRectTransform->m_AnchorMin.x, pRectTransform->m_AnchorMin.y };

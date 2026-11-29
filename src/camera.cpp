@@ -148,6 +148,10 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
 
     const bool orbitCamera = preferences.m_OrbitCamera;
     const float wheel = imguiBlockingCamera ? 0.0f : GetMouseWheelMove();
+    if (fabsf(wheel) > 0.001f)
+    {
+        m_FocusAnimating = false;
+    }
     if (orbitCamera)
     {
         UpdateOrbitCamera(wheel);
@@ -221,6 +225,11 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
             m_Active = false;
             m_ActiveMouseControl = EMouseControl::NONE;
         }
+    }
+
+    if (m_Active)
+    {
+        m_FocusAnimating = false;
     }
 
     float relativeX = 0.0f;
@@ -421,12 +430,54 @@ void CFlyCamera::SetImGuiCursorOverride(bool enabled)
 
 void CFlyCamera::FocusOn(const Vec3& point)
 {
-    m_Cam.position = point + Vec3{ 5.0f, 5.0f, 5.0f };
-    m_Cam.target = point;
+    Vec3 offset = m_Cam.position - m_Cam.target;
+    const float currentDistance = offset.length();
+    if (currentDistance > 0.05f)
+    {
+        const float targetDistance = std::clamp(currentDistance, 4.0f, 12.0f);
+        offset = offset.normalized() * targetDistance;
+    }
+    else
+    {
+        offset = Vec3{ 5.0f, 5.0f, 5.0f };
+    }
 
-    Vec3 direction = m_Cam.target - m_Cam.position;
-    m_Yaw = atan2f(direction.x, direction.z);
-    m_Pitch = asinf(direction.y / sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z));
+    m_FocusTargetLook = point;
+    m_FocusTargetPosition = point + offset;
+    m_FocusAnimating = true;
+}
+
+bool CFlyCamera::UpdateFocusTransition(float deltaTime)
+{
+    if (!m_FocusAnimating)
+    {
+        return false;
+    }
+
+    const float clampedDt = std::clamp(deltaTime, 0.0001f, 0.1f);
+    const float alpha = 1.0f - expf(-10.0f * clampedDt);
+
+    m_Cam.position = m_Cam.position + (m_FocusTargetPosition - m_Cam.position) * alpha;
+    m_Cam.target = m_Cam.target + (m_FocusTargetLook - m_Cam.target) * alpha;
+
+    const float posDist = (m_FocusTargetPosition - m_Cam.position).length();
+    const float lookDist = (m_FocusTargetLook - m_Cam.target).length();
+    if (posDist < 0.01f && lookDist < 0.01f)
+    {
+        m_Cam.position = m_FocusTargetPosition;
+        m_Cam.target = m_FocusTargetLook;
+        m_FocusAnimating = false;
+    }
+
+    const Vec3 direction = m_Cam.target - m_Cam.position;
+    const float dirLen = direction.length();
+    if (dirLen > 0.0001f)
+    {
+        m_Yaw = atan2f(direction.x, direction.z);
+        m_Pitch = asinf(std::clamp(direction.y / dirLen, -0.999f, 0.999f));
+    }
+
+    return true;
 }
 
 Camera3D& CFlyCamera::GetCamera()

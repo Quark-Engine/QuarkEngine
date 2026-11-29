@@ -198,7 +198,10 @@ public:
     bool m_ConsoleShowWarn = true;
     bool m_ConsoleShowError = true;
     bool m_ConsoleAutoScroll = true;
+    bool m_ConsoleCollapse = false;
+    bool m_ConsoleClearOnPlay = true;
     char m_aConsoleSearch[128] = {};
+    std::string m_LastBuildOutputPath;
     SProfilerFrameStats m_LastProfilerStats{};
     std::array<float, 120> m_aProfilerFpsHistory{};
     std::array<float, 120> m_aProfilerFrameTimeHistory{};

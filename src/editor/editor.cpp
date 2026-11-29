@@ -133,7 +133,12 @@ void CEditor::SaveState()
         return;
     }
     m_SceneDirty = true;
-    PushHistory(m_UndoStack, quark::CSceneDocument::CaptureSnapshot(m_Scene), m_Preferences.m_UndoHistoryLimit);
+    quark::SSceneSnapshot snapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
+    if (!m_UndoStack.empty() && m_UndoStack.top().m_Document == snapshot.m_Document)
+    {
+        return;
+    }
+    PushHistory(m_UndoStack, std::move(snapshot), m_Preferences.m_UndoHistoryLimit);
     while (!m_RedoStack.empty())
     {
         m_RedoStack.pop();
@@ -179,6 +184,10 @@ bool CEditor::BeginPlayMode()
     }
 
     m_PlayModeSnapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
+    if (m_ConsoleClearOnPlay)
+    {
+        quark::script::CScriptEngine::Get().ClearLogs();
+    }
     m_IsPlaying = true;
     m_StepFrameRequested = false;
     m_GameViewActive = true;

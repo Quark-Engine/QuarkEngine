@@ -12,7 +12,8 @@ bool OpenModelViewerForAsset(CModelViewerState& state, const CModelAsset& asset)
 void DrawModelViewerWindow(CModelViewerState& state);
 
 bool OpenMaterialViewerForPath(CEditor& editor, CMaterialViewerState& state, const std::filesystem::path& materialPath);
-void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state, CEntity* pSelectedEntity = nullptr);
+void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
+                              CEntity* pSelectedEntity = nullptr, Shader lightingShader = {});
 
 std::vector<std::string> GetAllMaterialsInProject();
 

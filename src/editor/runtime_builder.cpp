@@ -2,6 +2,7 @@
 #include "scripting/script_engine.h"
 
 #include "engine/scene_package.h"
+#include "input_map.h"
 #include "nlohmann/json.hpp"
 #include "project.h"
 
@@ -209,9 +210,16 @@ namespace
         };
         std::vector<std::pair<std::string, std::string>> vShaderEntries;
         const fs::path shaderDirectory = executableDirectory / "assets" / "shader";
+        const fs::path fallbackShaderDirectory = fs::current_path() / "assets" / "shader";
         for (const std::string& shaderName : vShaderNames)
         {
-            std::ifstream shaderFile(shaderDirectory / shaderName, std::ios::binary);
+            fs::path shaderPath = shaderDirectory / shaderName;
+            std::error_code ec;
+            if (!fs::is_regular_file(shaderPath, ec) && fs::is_regular_file(fallbackShaderDirectory / shaderName, ec))
+            {
+                shaderPath = fallbackShaderDirectory / shaderName;
+            }
+            std::ifstream shaderFile(shaderPath, std::ios::binary);
             if (!shaderFile)
             {
                 errorMessage = "The engine release is missing shader: " + shaderName;
@@ -219,6 +227,11 @@ namespace
             }
             const std::string shaderSource{ std::istreambuf_iterator<char>{ shaderFile },
                                             std::istreambuf_iterator<char>{} };
+            if (shaderSource.empty())
+            {
+                errorMessage = "Shader file is empty: " + shaderName;
+                return false;
+            }
             vShaderEntries.emplace_back(shaderName, shaderSource);
         }
         return quark::CScenePackage::WriteFiles(dataPath / "shaders.pak",
@@ -838,9 +851,35 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
         { "skybox_enabled", buildSettings.m_SkyboxEnabled },
         { "tone_mapping_enabled", buildSettings.m_ToneMappingEnabled },
         { "exposure", std::clamp(buildSettings.m_Exposure, 0.2f, 3.0f) },
-        { "bloom_strength", std::clamp(buildSettings.m_BloomStrength, 0.0f, 1.5f) }
+        { "bloom_strength", std::clamp(buildSettings.m_BloomStrength, 0.0f, 1.5f) },
+        { "frustum_culling_enabled", preferences.m_FrustumCullingEnabled }
     };
     runtimeConfig["start_scene"] = buildSettings.m_StartScene;
+    {
+        nlohmann::json actionsJson = nlohmann::json::array();
+        for (const auto& action : buildSettings.m_vInputActions)
+        {
+            nlohmann::json actionObj = nlohmann::json::object();
+            actionObj["name"] = action.m_Name;
+            nlohmann::json bindingsArr = nlohmann::json::array();
+            for (const auto& binding : action.m_vBindings)
+            {
+                nlohmann::json bObj = nlohmann::json::object();
+                switch (binding.m_Type)
+                {
+                    case EInputBindingType::KEY: bObj["type"] = "key"; break;
+                    case EInputBindingType::MOUSE_BUTTON: bObj["type"] = "mouse"; break;
+                    case EInputBindingType::GAMEPAD_BUTTON: bObj["type"] = "gamepad_button"; break;
+                }
+                bObj["code"] = binding.m_Code;
+                bObj["gamepad"] = binding.m_GamepadIndex;
+                bindingsArr.push_back(std::move(bObj));
+            }
+            actionObj["bindings"] = std::move(bindingsArr);
+            actionsJson.push_back(std::move(actionObj));
+        }
+        runtimeConfig["input_actions"] = std::move(actionsJson);
+    }
     runtimeConfig["project_settings"] = {
         { "product_name", rawProductName },
         { "company_name", buildSettings.m_CompanyName },

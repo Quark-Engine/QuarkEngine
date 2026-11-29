@@ -171,6 +171,10 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_SkyboxEnabled = (*pPreferences)["skybox_enabled"].get<bool>();
     }
+    if (pPreferences->contains("frustum_culling_enabled"))
+    {
+        preferences.m_FrustumCullingEnabled = (*pPreferences)["frustum_culling_enabled"].get<bool>();
+    }
     if (pPreferences->contains("tone_mapping_enabled"))
     {
         preferences.m_ToneMappingEnabled = (*pPreferences)["tone_mapping_enabled"].get<bool>();
@@ -357,6 +361,7 @@ void CPreferences::Save() const
             { "shadow_bias", m_ShadowBias },
             { "shadow_filter_quality", m_ShadowFilterQuality },
             { "skybox_enabled", m_SkyboxEnabled },
+            { "frustum_culling_enabled", m_FrustumCullingEnabled },
             { "tone_mapping_enabled", m_ToneMappingEnabled },
             { "exposure", m_Exposure },
             { "bloom_strength", m_BloomStrength },
