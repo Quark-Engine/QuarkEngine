@@ -9,6 +9,7 @@
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
 #include "project.h"
+#include "language_manager.h"
 #include "tex.h"
 #include "imgui.h"
 #include "editor/editor_preferences.h"
@@ -93,6 +94,13 @@ void CEditor::Unload()
     {
         m_HistoryRestoreFuture.wait();
         m_HistoryRestoreFuture = {};
+    }
+    if (m_ScriptHotReloadFuture.valid())
+    {
+        m_ScriptHotReloadFuture.wait();
+        m_ScriptHotReloadFuture = {};
+        m_ScriptHotReloadInProgress = false;
+        m_ScriptHotReloadPending = false;
     }
     m_PendingHistorySnapshot.reset();
     m_PendingCurrentSnapshot.reset();
@@ -179,6 +187,7 @@ bool CEditor::BeginPlayMode()
     CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings);
     quark::script::CScriptEngine::Get().SetPhysicsSettings(
         m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
+    quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
     const std::string activeScenePath = m_ActiveScenePath.empty()
         ? CProjectService::GetActiveScenePath(m_ProjectPath)
         : m_ActiveScenePath.string();
@@ -721,5 +730,153 @@ void CEditor::HandleInput()
                 m_Ui.m_MaterialViewer.m_Visible = false;
             }
         }
+    }
+
+    PollScriptHotReload();
+}
+
+void CEditor::SyncSceneScriptFields()
+{
+    auto& scriptEngine = quark::script::CScriptEngine::Get();
+    scriptEngine.RefreshAvailableScripts(m_ProjectPath);
+
+    for (auto& entity : m_Scene.m_vEntities)
+    {
+        CScriptComponent* pScript = entity.GetScriptComponent();
+        if (!pScript || pScript->m_ScriptName.empty())
+        {
+            continue;
+        }
+
+        std::string headerPath = scriptEngine.FindScriptHeaderPath(pScript->m_ScriptName);
+        if (headerPath.empty())
+        {
+            headerPath = pScript->m_ScriptPath;
+        }
+        if (headerPath.empty())
+        {
+            continue;
+        }
+
+        quark::script::SParsedScriptInfo parsedInfo;
+        if (quark::script::CScriptHeaderParser::ParseHeader(headerPath, parsedInfo))
+        {
+            pScript->m_ScriptPath = headerPath;
+            pScript->SyncWithHeaderFields(parsedInfo.m_vFields);
+        }
+    }
+}
+
+void CEditor::PollScriptHotReload()
+{
+    auto& scriptEngine = quark::script::CScriptEngine::Get();
+
+    if (m_ScriptHotReloadInProgress && m_ScriptHotReloadFuture.valid())
+    {
+        if (m_ScriptHotReloadFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
+        {
+            const SScriptHotReloadResult result = m_ScriptHotReloadFuture.get();
+            m_ScriptHotReloadInProgress = false;
+
+            if (result.m_Succeeded)
+            {
+                SyncSceneScriptFields();
+                scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO,
+                                        "Hot Reload: GameScripts.dll rebuilt successfully");
+                SetStatusMessage(m_IsPlaying
+                                     ? CLanguageManager::Get().Word("scripts_rebuilt_next_play")
+                                     : CLanguageManager::Get().Word("scripts_reloaded"));
+            }
+            else
+            {
+                scriptEngine.LogMessage(quark::script::EScriptLogLevel::ERR,
+                                        "Hot Reload failed: " + result.m_ErrorMessage);
+                SetStatusMessage(CLanguageManager::Get().Word("script_hot_reload_failed"));
+            }
+        }
+    }
+
+    if (m_ProjectPath.empty())
+    {
+        return;
+    }
+
+    const double now = GetTime();
+    if ((now - m_LastScriptWatchTime) >= 0.5)
+    {
+        m_LastScriptWatchTime = now;
+
+        namespace fs = std::filesystem;
+        const fs::path projectRoot(m_ProjectPath);
+        const fs::path resourcesDir = projectRoot / "resources";
+
+        std::unordered_map<std::string, fs::file_time_type> currentTimes;
+        bool hasCppFiles = false;
+
+        std::error_code ec;
+        if (fs::is_directory(resourcesDir, ec) && !ec)
+        {
+            for (const auto& entry : fs::recursive_directory_iterator(
+                     resourcesDir, fs::directory_options::skip_permission_denied, ec))
+            {
+                if (ec || !entry.is_regular_file(ec))
+                {
+                    continue;
+                }
+                std::string ext = entry.path().extension().string();
+                std::transform(ext.begin(), ext.end(), ext.begin(),
+                               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                if (ext != ".hpp" && ext != ".h" && ext != ".cpp")
+                {
+                    continue;
+                }
+                if (ext == ".cpp")
+                {
+                    hasCppFiles = true;
+                }
+                const auto writeTime = entry.last_write_time(ec);
+                if (!ec)
+                {
+                    currentTimes[entry.path().string()] = writeTime;
+                }
+            }
+        }
+
+        if (m_ScriptWatchProjectPath != m_ProjectPath)
+        {
+            m_ScriptWatchProjectPath = m_ProjectPath;
+            m_ScriptFileTimes = std::move(currentTimes);
+        }
+        else if (currentTimes != m_ScriptFileTimes)
+        {
+            m_ScriptFileTimes = std::move(currentTimes);
+            SyncSceneScriptFields();
+            if (hasCppFiles)
+            {
+                m_ScriptHotReloadPending = true;
+            }
+        }
+    }
+
+    if (m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress && !m_BuildInProgress)
+    {
+        m_ScriptHotReloadPending = false;
+        m_ScriptHotReloadInProgress = true;
+
+        const std::string projectPath = m_ProjectPath;
+        const std::string gameName = std::filesystem::path(projectPath).filename().string();
+        SetStatusMessage(CLanguageManager::Get().Word("rebuilding_scripts"));
+        scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO,
+                                "Hot Reload: rebuilding GameScripts.dll...");
+
+        m_ScriptHotReloadFuture = std::async(
+            std::launch::async,
+            [projectPath, gameName]() -> SScriptHotReloadResult
+            {
+                SScriptHotReloadResult res;
+                res.m_Succeeded = quark::script::CScriptEngine::Get().BuildScriptDll(
+                    projectPath, gameName, res.m_ErrorMessage, nullptr, false);
+                return res;
+            });
     }
 }

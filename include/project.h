@@ -6,6 +6,7 @@
 #include "scene.h"
 #include "assets/asset_library.h"
 #include "engine/component_factory_registry.h"
+#include "input_map.h"
 #include "lighting.h"
 
 enum class EProjectBuildProfile
@@ -36,6 +37,7 @@ struct SProjectBuildSettings
     float m_ShadowBias = 0.005f;
     int m_ShadowFilterQuality = 2;
     bool m_VsyncEnabled = false;
+    std::vector<SInputAction> m_vInputActions = CInputMap::CreateDefaultActions();
 };
 
 class CProjectService

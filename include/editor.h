@@ -23,6 +23,7 @@
 #include <optional>
 #include <stack>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -71,6 +72,12 @@ struct SBuildTaskResult
     std::string m_ErrorMessage;
 };
 
+struct SScriptHotReloadResult
+{
+    bool m_Succeeded = false;
+    std::string m_ErrorMessage;
+};
+
 class CEditor
 {
 public:
@@ -94,6 +101,8 @@ public:
     void SetStatusMessage(const char* pMessage);
     void RequestSceneRedraw();
     void PollHistoryRestore();
+    void PollScriptHotReload();
+    void SyncSceneScriptFields();
     bool IsHistoryRestorePending() const;
     bool BeginPlayMode();
     bool StopPlayMode();
@@ -173,6 +182,13 @@ public:
     std::mutex m_BuildConsoleMutex;
     std::vector<std::string> m_vBuildConsoleLines;
     std::future<SBuildTaskResult> m_BuildFuture;
+
+    std::string m_ScriptWatchProjectPath;
+    std::unordered_map<std::string, std::filesystem::file_time_type> m_ScriptFileTimes;
+    double m_LastScriptWatchTime = 0.0;
+    bool m_ScriptHotReloadInProgress = false;
+    bool m_ScriptHotReloadPending = false;
+    std::future<SScriptHotReloadResult> m_ScriptHotReloadFuture;
 
     bool m_ShowConsole = true;
     bool m_ShowProfiler = false;

@@ -367,6 +367,17 @@
     "hierarchy_search_hint":  "Поиск по имени или tag:...",
     "selected_count":  "выбрано",
     "group_selected":  "Сгруппировать выбранные",
-    "apply_asset_tooltip":  "Применить",
-    "applied_asset":  "Применено"
+    "apply_asset_tooltip": "Применить",
+    "applied_asset": "Применено",
+    "input": "Управление",
+    "input_actions": "Действия ввода",
+    "gamepads_connected": "Подключено геймпадов",
+    "new_action_hint": "Название действия...",
+    "add_action": "Добавить действие",
+    "reset_defaults": "Сбросить по умолчанию",
+    "press_any_input": "Нажмите клавишу / кнопку...",
+    "rebuilding_scripts": "Пересборка скриптов...",
+    "scripts_reloaded": "Скрипты перезагружены",
+    "scripts_rebuilt_next_play": "Скрипты пересобраны (применятся при следующем Play)",
+    "script_hot_reload_failed": "Ошибка сборки скриптов (см. Консоль)"
 }

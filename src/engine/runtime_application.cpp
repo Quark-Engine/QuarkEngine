@@ -438,6 +438,11 @@ extern "C"
         }
 
         quark::script::CScriptEngine::Get().SetPhysicsSettings(physicsGravity, physicsFixedTimestep);
+        SProjectBuildSettings runtimeInputSettings;
+        if (CProjectService::LoadBuildSettings(projectPath.string(), runtimeInputSettings))
+        {
+            quark::script::CScriptEngine::Get().SetInputActions(runtimeInputSettings.m_vInputActions);
+        }
         quark::script::CScriptEngine::Get().StartPlay(
             scene,
             projectPath.string(),
@@ -450,6 +455,7 @@ extern "C"
                 quark::script::CScriptEngine::Get().SetCursorLocked(
                     !quark::gui::SceneHasActiveUiWidgets(loadedScene));
             });
+        quark::script::CScriptEngine::Get().LoadRuntimeInputBindings();
         quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(scene));
 
         RenderTexture2D runtimeTarget{};

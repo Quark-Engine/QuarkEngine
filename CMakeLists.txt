@@ -147,6 +147,7 @@ add_library(QuarkEngineRuntime SHARED
     src/entity.cpp
     src/lighting.cpp
     src/models.cpp
+    src/input_map.cpp
     src/project.cpp
     src/scene.cpp
     src/tex.cpp
@@ -380,6 +381,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/entity.cpp
         src/editor/editor_hierarchy_utils.cpp
         src/lighting.cpp
+        src/input_map.cpp
         src/scripting/script_component.cpp
         src/scripting/script_engine.cpp
     )

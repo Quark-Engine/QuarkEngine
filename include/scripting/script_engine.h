@@ -3,6 +3,7 @@
 
 #include "dynamic_library.h"
 #include "engine/physics_world.h"
+#include "input_map.h"
 #include "scene.h"
 #include "scripting/script_component.h"
 #include <functional>
@@ -230,6 +231,22 @@ namespace quark::script
             return requested;
         }
 
+        void SetInputActions(const std::vector<SInputAction>& vActions)
+        {
+            m_InputMap.SetActions(vActions);
+        }
+        CInputMap& GetInputMap()
+        {
+            return m_InputMap;
+        }
+        const CInputMap& GetInputMap() const
+        {
+            return m_InputMap;
+        }
+        std::string GetInputBindingsFilePath() const;
+        bool SaveRuntimeInputBindings() const;
+        bool LoadRuntimeInputBindings();
+
     private:
         void UpdateTimers(float deltaTime);
         void UpdateDebugDraw(float deltaTime);
@@ -276,6 +293,9 @@ namespace quark::script
         Vec2 m_ViewportPos = { 0.0f, 0.0f };
         Vec2 m_ViewportSize = { 1280.0f, 720.0f };
         bool m_QuitRequested = false;
+        CInputMap m_InputMap;
+        std::string m_ShadowDllPath;
+        std::uint64_t m_ShadowDllCounter = 0;
     };
 
 } // quark::script

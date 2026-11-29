@@ -2948,7 +2948,7 @@ void CEditor::DrawProjectSettingsModal()
         m_ShowProjectSettings = false;
     }
 
-    ImGui::SetNextWindowSize(ImVec2(640.0f, 440.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(760.0f, 460.0f), ImGuiCond_FirstUseEver);
     if (!ImGui::BeginPopupModal(modalId.c_str(), nullptr))
     {
         return;
@@ -2961,9 +2961,10 @@ void CEditor::DrawProjectSettingsModal()
     const char* apCategories[] = {
         lang.Word("player"),
         lang.Word("graphics"),
-        lang.Word("physics")
+        lang.Word("physics"),
+        lang.Word("input")
     };
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
     {
         if (ImGui::Selectable(apCategories[i], m_ProjectSettingsTab == i))
         {
@@ -3093,6 +3094,257 @@ void CEditor::DrawProjectSettingsModal()
         }
         ImGui::SliderFloat(lang.Word("fixed_timestep"), &m_BuildSettings.m_FixedTimestep, 0.005f, 0.05f, "%.4f s");
     }
+    else if (m_ProjectSettingsTab == 3)
+    {
+        static int s_RebindActionIndex = -1;
+        static int s_RebindBindingIndex = -1;
+        static int s_RebindStartFrame = -1;
+        static char s_aNewActionName[64] = {};
+
+        ImGui::TextUnformatted(lang.Word("input_actions"));
+        ImGui::SameLine();
+        const int gpCount = GetGamepadCount();
+        ImGui::TextDisabled("(%s: %d)", lang.Word("gamepads_connected"), gpCount);
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        if (s_RebindActionIndex >= 0 &&
+            s_RebindActionIndex < static_cast<int>(m_BuildSettings.m_vInputActions.size()) &&
+            ImGui::GetFrameCount() > s_RebindStartFrame)
+        {
+            auto& vBindings = m_BuildSettings.m_vInputActions[s_RebindActionIndex].m_vBindings;
+            if (s_RebindBindingIndex >= 0 && s_RebindBindingIndex < static_cast<int>(vBindings.size()))
+            {
+                bool captured = false;
+                SInputBinding newBinding;
+
+                if (IsKeyPressed(KEY_ESCAPE))
+                {
+                    s_RebindActionIndex = -1;
+                    s_RebindBindingIndex = -1;
+                }
+                else
+                {
+                    for (int key = KEY_A; key <= KEY_Z && !captured; ++key)
+                    {
+                        if (IsKeyPressed(static_cast<KeyboardKey>(key)))
+                        {
+                            newBinding.m_Type = EInputBindingType::KEY;
+                            newBinding.m_Code = key;
+                            captured = true;
+                        }
+                    }
+                    for (int key = KEY_ZERO; key <= KEY_NINE && !captured; ++key)
+                    {
+                        if (IsKeyPressed(static_cast<KeyboardKey>(key)))
+                        {
+                            newBinding.m_Type = EInputBindingType::KEY;
+                            newBinding.m_Code = key;
+                            captured = true;
+                        }
+                    }
+                    for (int key = KEY_F1; key <= KEY_F12 && !captured; ++key)
+                    {
+                        if (IsKeyPressed(static_cast<KeyboardKey>(key)))
+                        {
+                            newBinding.m_Type = EInputBindingType::KEY;
+                            newBinding.m_Code = key;
+                            captured = true;
+                        }
+                    }
+                    if (!captured)
+                    {
+                        static constexpr int aSpecialKeys[] = {
+                            KEY_SPACE, KEY_ENTER, KEY_TAB, KEY_BACKSPACE,
+                            KEY_DELETE, KEY_INSERT, KEY_HOME, KEY_END,
+                            KEY_PAGE_UP, KEY_PAGE_DOWN,
+                            KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+                            KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT,
+                            KEY_LEFT_CONTROL, KEY_RIGHT_CONTROL,
+                            KEY_LEFT_ALT, KEY_RIGHT_ALT,
+                            KEY_APOSTROPHE, KEY_COMMA, KEY_MINUS, KEY_PERIOD,
+                            KEY_SLASH, KEY_SEMICOLON, KEY_EQUAL,
+                            KEY_LEFT_BRACKET, KEY_BACKSLASH, KEY_RIGHT_BRACKET, KEY_GRAVE
+                        };
+                        for (int specialKey : aSpecialKeys)
+                        {
+                            if (IsKeyPressed(static_cast<KeyboardKey>(specialKey)))
+                            {
+                                newBinding.m_Type = EInputBindingType::KEY;
+                                newBinding.m_Code = specialKey;
+                                captured = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!captured)
+                    {
+                        static constexpr int aMouseBtns[] = {
+                            MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE,
+                            MOUSE_BUTTON_SIDE, MOUSE_BUTTON_EXTRA
+                        };
+                        for (int mb : aMouseBtns)
+                        {
+                            if (IsMouseButtonPressed(static_cast<MouseButton>(mb)))
+                            {
+                                newBinding.m_Type = EInputBindingType::MOUSE_BUTTON;
+                                newBinding.m_Code = mb;
+                                captured = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!captured)
+                    {
+                        for (int gp = 0; gp < 4 && !captured; ++gp)
+                        {
+                            if (!IsGamepadAvailable(gp))
+                            {
+                                continue;
+                            }
+                            for (int btn = GAMEPAD_BUTTON_LEFT_FACE_UP; btn < GAMEPAD_BUTTON_COUNT; ++btn)
+                            {
+                                if (IsGamepadButtonPressed(gp, btn))
+                                {
+                                    newBinding.m_Type = EInputBindingType::GAMEPAD_BUTTON;
+                                    newBinding.m_Code = btn;
+                                    newBinding.m_GamepadIndex = gp;
+                                    captured = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (captured)
+                    {
+                        vBindings[static_cast<size_t>(s_RebindBindingIndex)] = newBinding;
+                        s_RebindActionIndex = -1;
+                        s_RebindBindingIndex = -1;
+                    }
+                }
+            }
+            else
+            {
+                s_RebindActionIndex = -1;
+                s_RebindBindingIndex = -1;
+            }
+        }
+
+        ImGui::SetNextItemWidth(180.0f);
+        ImGui::InputTextWithHint("##new_action_name", lang.Word("new_action_hint"),
+                                 s_aNewActionName, sizeof(s_aNewActionName));
+        ImGui::SameLine();
+        if (ImGui::Button(lang.Word("add_action")) && s_aNewActionName[0] != '\0')
+        {
+            bool exists = false;
+            for (const auto& existing : m_BuildSettings.m_vInputActions)
+            {
+                if (existing.m_Name == s_aNewActionName)
+                {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists)
+            {
+                SInputAction created;
+                created.m_Name = s_aNewActionName;
+                created.m_vBindings.push_back({ EInputBindingType::KEY, KEY_SPACE, 0 });
+                m_BuildSettings.m_vInputActions.push_back(std::move(created));
+            }
+            s_aNewActionName[0] = '\0';
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(lang.Word("reset_defaults")))
+        {
+            m_BuildSettings.m_vInputActions = CInputMap::CreateDefaultActions();
+            s_RebindActionIndex = -1;
+            s_RebindBindingIndex = -1;
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        int actionToErase = -1;
+        for (int actionIdx = 0; actionIdx < static_cast<int>(m_BuildSettings.m_vInputActions.size()); ++actionIdx)
+        {
+            SInputAction& action = m_BuildSettings.m_vInputActions[actionIdx];
+            ImGui::PushID(actionIdx);
+
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("%s", action.m_Name.c_str());
+            ImGui::SameLine(135.0f);
+
+            int bindingToErase = -1;
+            for (int bIdx = 0; bIdx < static_cast<int>(action.m_vBindings.size()); ++bIdx)
+            {
+                ImGui::PushID(bIdx);
+                const bool isRebinding = (s_RebindActionIndex == actionIdx && s_RebindBindingIndex == bIdx);
+                const std::string btnLabel = isRebinding
+                    ? std::string(lang.Word("press_any_input"))
+                    : CInputMap::GetBindingDisplayName(action.m_vBindings[bIdx]);
+
+                if (isRebinding)
+                {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.85f, 0.45f, 0.12f, 1.0f));
+                }
+                if (ImGui::Button(btnLabel.c_str()))
+                {
+                    s_RebindActionIndex = actionIdx;
+                    s_RebindBindingIndex = bIdx;
+                    s_RebindStartFrame = ImGui::GetFrameCount();
+                }
+                if (isRebinding)
+                {
+                    ImGui::PopStyleColor();
+                }
+
+                ImGui::SameLine(0.0f, 2.0f);
+                if (ImGui::SmallButton("x"))
+                {
+                    bindingToErase = bIdx;
+                }
+                ImGui::SameLine(0.0f, 8.0f);
+                ImGui::PopID();
+            }
+
+            if (bindingToErase >= 0)
+            {
+                action.m_vBindings.erase(action.m_vBindings.begin() + bindingToErase);
+                if (s_RebindActionIndex == actionIdx)
+                {
+                    s_RebindActionIndex = -1;
+                    s_RebindBindingIndex = -1;
+                }
+            }
+
+            if (ImGui::SmallButton("+"))
+            {
+                action.m_vBindings.push_back({ EInputBindingType::KEY, KEY_SPACE, 0 });
+                s_RebindActionIndex = actionIdx;
+                s_RebindBindingIndex = static_cast<int>(action.m_vBindings.size()) - 1;
+                s_RebindStartFrame = ImGui::GetFrameCount();
+            }
+            ImGui::SameLine();
+            if (ImGui::SmallButton(lang.Word("delete")))
+            {
+                actionToErase = actionIdx;
+            }
+
+            ImGui::PopID();
+        }
+
+        if (actionToErase >= 0)
+        {
+            m_BuildSettings.m_vInputActions.erase(m_BuildSettings.m_vInputActions.begin() + actionToErase);
+            s_RebindActionIndex = -1;
+            s_RebindBindingIndex = -1;
+        }
+    }
 
     if (!m_ProjectSettingsError.empty())
     {
@@ -3111,6 +3363,7 @@ void CEditor::DrawProjectSettingsModal()
         {
             quark::script::CScriptEngine::Get().SetPhysicsSettings(
                 m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
+            quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
             m_ProjectSettingsError.clear();
             SetStatusMessage(lang.Word("project_settings_saved"));
             ImGui::CloseCurrentPopup();

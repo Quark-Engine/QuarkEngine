@@ -406,5 +406,16 @@
     "selected_count": "selected",
     "group_selected": "Group Selected",
     "apply_asset_tooltip": "Apply",
-    "applied_asset": "Applied"
+    "applied_asset": "Applied",
+    "input": "Input",
+    "input_actions": "Input Actions",
+    "gamepads_connected": "Gamepads connected",
+    "new_action_hint": "New action name...",
+    "add_action": "Add Action",
+    "reset_defaults": "Reset Defaults",
+    "press_any_input": "Press key / mouse / gamepad...",
+    "rebuilding_scripts": "Rebuilding scripts...",
+    "scripts_reloaded": "Scripts reloaded",
+    "scripts_rebuilt_next_play": "Scripts rebuilt (applies on next Play)",
+    "script_hot_reload_failed": "Script hot-reload failed (see Console)"
 }

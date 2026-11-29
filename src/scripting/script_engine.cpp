@@ -920,6 +920,139 @@ namespace quark::script
         {
             return CScriptEngine::Get().IsViewportHovered();
         };
+        g_InputCallbacks.pfnIsActionDown = [](const char* pAction) -> bool
+        {
+            if (!pAction || !CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            return CScriptEngine::Get().GetInputMap().IsActionDown(pAction);
+        };
+        g_InputCallbacks.pfnIsActionPressed = [](const char* pAction) -> bool
+        {
+            if (!pAction || !CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            return CScriptEngine::Get().GetInputMap().IsActionPressed(pAction);
+        };
+        g_InputCallbacks.pfnIsActionReleased = [](const char* pAction) -> bool
+        {
+            if (!pAction || !CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            return CScriptEngine::Get().GetInputMap().IsActionReleased(pAction);
+        };
+        g_InputCallbacks.pfnGetActionAxis = [](const char* pNegAction, const char* pPosAction) -> float
+        {
+            if (!pNegAction || !pPosAction || !CScriptEngine::Get().IsViewportHovered())
+            {
+                return 0.0f;
+            }
+            return CScriptEngine::Get().GetInputMap().GetActionAxis(pNegAction, pPosAction);
+        };
+        g_InputCallbacks.pfnRebindAction = [](const char* pAction, int bindingType, int code,
+                                              int gamepadIndex, int slotIndex) -> bool
+        {
+            if (!pAction)
+            {
+                return false;
+            }
+            SInputBinding binding;
+            if (bindingType == 1)
+            {
+                binding.m_Type = EInputBindingType::MOUSE_BUTTON;
+            }
+            else if (bindingType == 2)
+            {
+                binding.m_Type = EInputBindingType::GAMEPAD_BUTTON;
+            }
+            else
+            {
+                binding.m_Type = EInputBindingType::KEY;
+            }
+            binding.m_Code = code;
+            binding.m_GamepadIndex = gamepadIndex;
+            return CScriptEngine::Get().GetInputMap().RebindAction(pAction, binding, slotIndex);
+        };
+        g_InputCallbacks.pfnGetActionBindingName = [](const char* pAction, char* pOutBuf, int bufSize)
+        {
+            if (!pOutBuf || bufSize <= 0)
+            {
+                return;
+            }
+            pOutBuf[0] = '\0';
+            if (!pAction)
+            {
+                return;
+            }
+            const std::string display = CScriptEngine::Get().GetInputMap().GetActionBindingsDisplay(pAction);
+            const size_t copyLen = std::min(display.size(), static_cast<size_t>(bufSize - 1));
+            std::memcpy(pOutBuf, display.data(), copyLen);
+            pOutBuf[copyLen] = '\0';
+        };
+        g_InputCallbacks.pfnSaveBindings = []() -> bool
+        {
+            return CScriptEngine::Get().SaveRuntimeInputBindings();
+        };
+        g_InputCallbacks.pfnLoadBindings = []() -> bool
+        {
+            return CScriptEngine::Get().LoadRuntimeInputBindings();
+        };
+        g_InputCallbacks.pfnResetBindings = []()
+        {
+            CScriptEngine::Get().GetInputMap().ResetToDefaults();
+        };
+        g_InputCallbacks.pfnIsGamepadAvailable = [](int gamepad) -> bool
+        {
+            return ::IsGamepadAvailable(gamepad);
+        };
+        g_InputCallbacks.pfnGetGamepadCount = []() -> int
+        {
+            return ::GetGamepadCount();
+        };
+        g_InputCallbacks.pfnIsGamepadButtonDown = [](int gamepad, int button) -> bool
+        {
+            if (!CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            return ::IsGamepadAvailable(gamepad) && ::IsGamepadButtonDown(gamepad, button);
+        };
+        g_InputCallbacks.pfnIsGamepadButtonPressed = [](int gamepad, int button) -> bool
+        {
+            if (!CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            return ::IsGamepadAvailable(gamepad) && ::IsGamepadButtonPressed(gamepad, button);
+        };
+        g_InputCallbacks.pfnIsGamepadButtonReleased = [](int gamepad, int button) -> bool
+        {
+            if (!CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            return ::IsGamepadAvailable(gamepad) && ::IsGamepadButtonReleased(gamepad, button);
+        };
+        g_InputCallbacks.pfnGetGamepadAxis = [](int gamepad, int axis) -> float
+        {
+            if (!CScriptEngine::Get().IsViewportHovered() || !::IsGamepadAvailable(gamepad))
+            {
+                return 0.0f;
+            }
+            return ::GetGamepadAxisMovement(gamepad, axis);
+        };
+        g_InputCallbacks.pfnSetGamepadVibration = [](int gamepad, float lowFreq, float highFreq, float durationSeconds)
+        {
+            if (::IsGamepadAvailable(gamepad))
+            {
+                ::SetGamepadVibration(gamepad, lowFreq, highFreq, durationSeconds);
+            }
+        };
+
+        m_InputMap.ResetToDefaults();
 
         g_TimeCallbacks.pfnGetDeltaTime = []() -> float
         {
@@ -2997,14 +3130,53 @@ namespace quark::script
         return true;
     }
 
+    std::string CScriptEngine::GetInputBindingsFilePath() const
+    {
+        if (!m_ActiveProjectPath.empty())
+        {
+            return (fs::path(m_ActiveProjectPath) / "input_bindings.json").string();
+        }
+        return (fs::current_path() / "input_bindings.json").string();
+    }
+
+    bool CScriptEngine::SaveRuntimeInputBindings() const
+    {
+        return m_InputMap.SaveToFile(GetInputBindingsFilePath());
+    }
+
+    bool CScriptEngine::LoadRuntimeInputBindings()
+    {
+        return m_InputMap.LoadFromFile(GetInputBindingsFilePath());
+    }
+
     bool CScriptEngine::LoadScriptDll(const std::string& dllPath)
     {
         UnloadScriptDll();
 
-        if (!m_Dll.Open(dllPath))
+        std::string loadTargetPath = dllPath;
+        std::error_code ec;
+        const fs::path srcDll(dllPath);
+        if (fs::is_regular_file(srcDll, ec) && !ec)
+        {
+            const fs::path hotDir = srcDll.parent_path() / ".script_build" / "hot_reload";
+            fs::create_directories(hotDir, ec);
+            if (!ec)
+            {
+                const std::string shadowName =
+                    srcDll.stem().string() + "_hot_" + std::to_string(++m_ShadowDllCounter) + srcDll.extension().string();
+                const fs::path shadowPath = hotDir / shadowName;
+                if (fs::copy_file(srcDll, shadowPath, fs::copy_options::overwrite_existing, ec) && !ec)
+                {
+                    loadTargetPath = shadowPath.string();
+                    m_ShadowDllPath = loadTargetPath;
+                }
+            }
+        }
+
+        if (!m_Dll.Open(loadTargetPath))
         {
             TraceLog(LogLevel::Error, "SCRIPT",
-                     TextFormat("Failed to load script DLL '%s': %s", dllPath.c_str(), m_Dll.GetError().c_str()));
+                     TextFormat("Failed to load script DLL '%s': %s", loadTargetPath.c_str(), m_Dll.GetError().c_str()));
             return false;
         }
 
@@ -3072,6 +3244,12 @@ namespace quark::script
         {
             m_Dll.Close();
             m_LoadedDllPath.clear();
+        }
+        if (!m_ShadowDllPath.empty())
+        {
+            std::error_code ec;
+            fs::remove(m_ShadowDllPath, ec);
+            m_ShadowDllPath.clear();
         }
     }
 

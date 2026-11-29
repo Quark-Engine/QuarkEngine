@@ -496,6 +496,38 @@ namespace quark::script
         Back = MOUSE_BUTTON_BACK
     };
 
+    enum class EGamepadButton
+    {
+        Unknown = GAMEPAD_BUTTON_UNKNOWN,
+        DPadUp = GAMEPAD_BUTTON_LEFT_FACE_UP,
+        DPadRight = GAMEPAD_BUTTON_LEFT_FACE_RIGHT,
+        DPadDown = GAMEPAD_BUTTON_LEFT_FACE_DOWN,
+        DPadLeft = GAMEPAD_BUTTON_LEFT_FACE_LEFT,
+        Y = GAMEPAD_BUTTON_RIGHT_FACE_UP,
+        B = GAMEPAD_BUTTON_RIGHT_FACE_RIGHT,
+        A = GAMEPAD_BUTTON_RIGHT_FACE_DOWN,
+        X = GAMEPAD_BUTTON_RIGHT_FACE_LEFT,
+        LeftBumper = GAMEPAD_BUTTON_LEFT_TRIGGER_1,
+        LeftTrigger = GAMEPAD_BUTTON_LEFT_TRIGGER_2,
+        RightBumper = GAMEPAD_BUTTON_RIGHT_TRIGGER_1,
+        RightTrigger = GAMEPAD_BUTTON_RIGHT_TRIGGER_2,
+        Back = GAMEPAD_BUTTON_MIDDLE_LEFT,
+        Guide = GAMEPAD_BUTTON_MIDDLE,
+        Start = GAMEPAD_BUTTON_MIDDLE_RIGHT,
+        LeftThumb = GAMEPAD_BUTTON_LEFT_THUMB,
+        RightThumb = GAMEPAD_BUTTON_RIGHT_THUMB
+    };
+
+    enum class EGamepadAxis
+    {
+        LeftX = 0,
+        LeftY = 1,
+        RightX = 2,
+        RightY = 3,
+        LeftTrigger = 4,
+        RightTrigger = 5
+    };
+
     struct SInputCallbacks
     {
         bool (*pfnIsKeyDown)(int key) = nullptr;
@@ -514,6 +546,22 @@ namespace quark::script
         void (*pfnSetCursorVisible)(bool visible) = nullptr;
         bool (*pfnIsCursorVisible)() = nullptr;
         bool (*pfnIsViewportHovered)() = nullptr;
+        bool (*pfnIsActionDown)(const char* pAction) = nullptr;
+        bool (*pfnIsActionPressed)(const char* pAction) = nullptr;
+        bool (*pfnIsActionReleased)(const char* pAction) = nullptr;
+        float (*pfnGetActionAxis)(const char* pNegAction, const char* pPosAction) = nullptr;
+        bool (*pfnRebindAction)(const char* pAction, int bindingType, int code, int gamepadIndex, int slotIndex) = nullptr;
+        void (*pfnGetActionBindingName)(const char* pAction, char* pOutBuf, int bufSize) = nullptr;
+        bool (*pfnSaveBindings)() = nullptr;
+        bool (*pfnLoadBindings)() = nullptr;
+        void (*pfnResetBindings)() = nullptr;
+        bool (*pfnIsGamepadAvailable)(int gamepad) = nullptr;
+        int (*pfnGetGamepadCount)() = nullptr;
+        bool (*pfnIsGamepadButtonDown)(int gamepad, int button) = nullptr;
+        bool (*pfnIsGamepadButtonPressed)(int gamepad, int button) = nullptr;
+        bool (*pfnIsGamepadButtonReleased)(int gamepad, int button) = nullptr;
+        float (*pfnGetGamepadAxis)(int gamepad, int axis) = nullptr;
+        void (*pfnSetGamepadVibration)(int gamepad, float lowFreq, float highFreq, float durationSeconds) = nullptr;
     };
 
     extern SInputCallbacks g_InputCallbacks;
@@ -716,6 +764,14 @@ namespace quark::script
                 {
                     value -= 1.0f;
                 }
+                if (value == 0.0f && IsGamepadAvailable(0))
+                {
+                    const float gp = GetGamepadAxis(EGamepadAxis::LeftX, 0);
+                    if (std::fabs(gp) > 0.15f)
+                    {
+                        value = gp;
+                    }
+                }
                 return value;
             }
             if (axisName == "Vertical")
@@ -728,6 +784,14 @@ namespace quark::script
                 if (IsKeyDown(Key::S) || IsKeyDown(Key::Down))
                 {
                     value -= 1.0f;
+                }
+                if (value == 0.0f && IsGamepadAvailable(0))
+                {
+                    const float gp = -GetGamepadAxis(EGamepadAxis::LeftY, 0);
+                    if (std::fabs(gp) > 0.15f)
+                    {
+                        value = gp;
+                    }
                 }
                 return value;
             }
@@ -744,6 +808,124 @@ namespace quark::script
                 return GetMouseWheelMove();
             }
             return 0.0f;
+        }
+
+        static bool GetActionDown(const std::string& action)
+        {
+            return g_InputCallbacks.pfnIsActionDown ? g_InputCallbacks.pfnIsActionDown(action.c_str()) : false;
+        }
+
+        static bool GetActionPressed(const std::string& action)
+        {
+            return g_InputCallbacks.pfnIsActionPressed ? g_InputCallbacks.pfnIsActionPressed(action.c_str()) : false;
+        }
+
+        static bool GetActionReleased(const std::string& action)
+        {
+            return g_InputCallbacks.pfnIsActionReleased ? g_InputCallbacks.pfnIsActionReleased(action.c_str()) : false;
+        }
+
+        static float GetActionAxis(const std::string& negativeAction, const std::string& positiveAction)
+        {
+            return g_InputCallbacks.pfnGetActionAxis
+                ? g_InputCallbacks.pfnGetActionAxis(negativeAction.c_str(), positiveAction.c_str())
+                : 0.0f;
+        }
+
+        static bool RebindActionKey(const std::string& action, Key key, int slotIndex = 0)
+        {
+            return g_InputCallbacks.pfnRebindAction
+                ? g_InputCallbacks.pfnRebindAction(action.c_str(), 0, static_cast<int>(key), 0, slotIndex)
+                : false;
+        }
+
+        static bool RebindActionMouse(const std::string& action, Mouse button, int slotIndex = 0)
+        {
+            return g_InputCallbacks.pfnRebindAction
+                ? g_InputCallbacks.pfnRebindAction(action.c_str(), 1, static_cast<int>(button), 0, slotIndex)
+                : false;
+        }
+
+        static bool RebindActionGamepad(const std::string& action, EGamepadButton button, int gamepad = 0, int slotIndex = 0)
+        {
+            return g_InputCallbacks.pfnRebindAction
+                ? g_InputCallbacks.pfnRebindAction(action.c_str(), 2, static_cast<int>(button), gamepad, slotIndex)
+                : false;
+        }
+
+        static std::string GetActionBindingName(const std::string& action)
+        {
+            if (!g_InputCallbacks.pfnGetActionBindingName)
+            {
+                return "";
+            }
+            char aBuf[256] = {};
+            g_InputCallbacks.pfnGetActionBindingName(action.c_str(), aBuf, static_cast<int>(sizeof(aBuf)));
+            return std::string(aBuf);
+        }
+
+        static bool SaveBindings()
+        {
+            return g_InputCallbacks.pfnSaveBindings ? g_InputCallbacks.pfnSaveBindings() : false;
+        }
+
+        static bool LoadBindings()
+        {
+            return g_InputCallbacks.pfnLoadBindings ? g_InputCallbacks.pfnLoadBindings() : false;
+        }
+
+        static void ResetBindings()
+        {
+            if (g_InputCallbacks.pfnResetBindings)
+            {
+                g_InputCallbacks.pfnResetBindings();
+            }
+        }
+
+        static bool IsGamepadAvailable(int gamepad = 0)
+        {
+            return g_InputCallbacks.pfnIsGamepadAvailable ? g_InputCallbacks.pfnIsGamepadAvailable(gamepad) : false;
+        }
+
+        static int GetGamepadCount()
+        {
+            return g_InputCallbacks.pfnGetGamepadCount ? g_InputCallbacks.pfnGetGamepadCount() : 0;
+        }
+
+        static bool IsGamepadButtonDown(EGamepadButton button, int gamepad = 0)
+        {
+            return g_InputCallbacks.pfnIsGamepadButtonDown
+                ? g_InputCallbacks.pfnIsGamepadButtonDown(gamepad, static_cast<int>(button))
+                : false;
+        }
+
+        static bool IsGamepadButtonPressed(EGamepadButton button, int gamepad = 0)
+        {
+            return g_InputCallbacks.pfnIsGamepadButtonPressed
+                ? g_InputCallbacks.pfnIsGamepadButtonPressed(gamepad, static_cast<int>(button))
+                : false;
+        }
+
+        static bool IsGamepadButtonReleased(EGamepadButton button, int gamepad = 0)
+        {
+            return g_InputCallbacks.pfnIsGamepadButtonReleased
+                ? g_InputCallbacks.pfnIsGamepadButtonReleased(gamepad, static_cast<int>(button))
+                : false;
+        }
+
+        static float GetGamepadAxis(EGamepadAxis axis, int gamepad = 0)
+        {
+            return g_InputCallbacks.pfnGetGamepadAxis
+                ? g_InputCallbacks.pfnGetGamepadAxis(gamepad, static_cast<int>(axis))
+                : 0.0f;
+        }
+
+        static void SetGamepadVibration(float lowFrequency, float highFrequency, float durationSeconds, int gamepad = 0)
+        {
+            if (g_InputCallbacks.pfnSetGamepadVibration)
+            {
+                g_InputCallbacks.pfnSetGamepadVibration(gamepad, lowFrequency, highFrequency, durationSeconds);
+            }
         }
     };
 
@@ -2264,6 +2446,8 @@ using Input = ::quark::script::Input;
 using Key = ::quark::script::Key;
 using Mouse = ::quark::script::Mouse;
 using MouseBtn = ::quark::script::Mouse;
+using GamepadBtn = ::quark::script::EGamepadButton;
+using GamepadAxisId = ::quark::script::EGamepadAxis;
 using Time = ::quark::script::Time;
 using Math = ::quark::script::Math;
 using Scene = ::quark::script::Scene;

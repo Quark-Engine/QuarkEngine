@@ -381,6 +381,58 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath,
     {
         settings.m_VsyncEnabled = manifest["graphics_vsync_enabled"].get<bool>();
     }
+    settings.m_vInputActions = CInputMap::CreateDefaultActions();
+    if (manifest.contains("input_actions") && manifest["input_actions"].is_array())
+    {
+        std::vector<SInputAction> vLoadedActions;
+        for (const auto& actionObj : manifest["input_actions"])
+        {
+            if (!actionObj.is_object() || !actionObj.contains("name") || !actionObj["name"].is_string())
+            {
+                continue;
+            }
+            SInputAction action;
+            action.m_Name = actionObj["name"].get<std::string>();
+            if (actionObj.contains("bindings") && actionObj["bindings"].is_array())
+            {
+                for (const auto& bObj : actionObj["bindings"])
+                {
+                    if (!bObj.is_object() || !bObj.contains("code") || !bObj["code"].is_number_integer())
+                    {
+                        continue;
+                    }
+                    SInputBinding binding;
+                    if (bObj.contains("type") && bObj["type"].is_string())
+                    {
+                        const std::string t = bObj["type"].get<std::string>();
+                        if (t == "mouse")
+                        {
+                            binding.m_Type = EInputBindingType::MOUSE_BUTTON;
+                        }
+                        else if (t == "gamepad")
+                        {
+                            binding.m_Type = EInputBindingType::GAMEPAD_BUTTON;
+                        }
+                        else
+                        {
+                            binding.m_Type = EInputBindingType::KEY;
+                        }
+                    }
+                    binding.m_Code = bObj["code"].get<int>();
+                    if (bObj.contains("gamepad") && bObj["gamepad"].is_number_integer())
+                    {
+                        binding.m_GamepadIndex = bObj["gamepad"].get<int>();
+                    }
+                    action.m_vBindings.push_back(binding);
+                }
+            }
+            vLoadedActions.push_back(std::move(action));
+        }
+        if (!vLoadedActions.empty())
+        {
+            settings.m_vInputActions = std::move(vLoadedActions);
+        }
+    }
     settings.m_Profile = profile == "Debug"
         ? EProjectBuildProfile::DEBUG
         : EProjectBuildProfile::RELEASE;
@@ -462,6 +514,36 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath,
     manifest["graphics_shadow_bias"] = std::clamp(settings.m_ShadowBias, 0.0001f, 0.05f);
     manifest["graphics_shadow_filter_quality"] = std::clamp(settings.m_ShadowFilterQuality, 0, 2);
     manifest["graphics_vsync_enabled"] = settings.m_VsyncEnabled;
+
+    Json inputActionsArr = Json::array();
+    for (const auto& action : settings.m_vInputActions)
+    {
+        Json actionObj = Json::object();
+        actionObj["name"] = action.m_Name;
+        Json bindingsArr = Json::array();
+        for (const auto& binding : action.m_vBindings)
+        {
+            Json bObj = Json::object();
+            if (binding.m_Type == EInputBindingType::MOUSE_BUTTON)
+            {
+                bObj["type"] = "mouse";
+            }
+            else if (binding.m_Type == EInputBindingType::GAMEPAD_BUTTON)
+            {
+                bObj["type"] = "gamepad";
+            }
+            else
+            {
+                bObj["type"] = "key";
+            }
+            bObj["code"] = binding.m_Code;
+            bObj["gamepad"] = binding.m_GamepadIndex;
+            bindingsArr.push_back(std::move(bObj));
+        }
+        actionObj["bindings"] = std::move(bindingsArr);
+        inputActionsArr.push_back(std::move(actionObj));
+    }
+    manifest["input_actions"] = std::move(inputActionsArr);
 
     std::ofstream manifestFile(ProjectManifestPathForRoot(rootPath), std::ios::trunc);
     if (!manifestFile.is_open())

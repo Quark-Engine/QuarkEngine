@@ -1066,3 +1066,37 @@ TEST(ScriptSDK, PropertiesEventBusTimersUiCameraDebugAndHierarchy)
     engine.StopPlay(scene);
     CHECK(engine.GetDebugDrawCount() == 0);
 }
+
+TEST(InputMap, DefaultActionsRebindAndPersistence)
+{
+    auto& engine = quark::script::CScriptEngine::Get();
+    Input::ResetBindings();
+
+    CHECK(Input::GetActionBindingName("Jump") == "Space / Gamepad A");
+    CHECK(Input::GetActionBindingName("Fire") == "LMB / Gamepad RT");
+
+    CHECK(Input::RebindActionKey("Jump", Key::K, 0));
+    CHECK(Input::GetActionBindingName("Jump") == "K / Gamepad A");
+
+    CHECK(Input::RebindActionGamepad("Jump", GamepadBtn::Y, 0, 1));
+    CHECK(Input::GetActionBindingName("Jump") == "K / Gamepad Y");
+
+    CHECK(Input::RebindActionMouse("Dash", Mouse::Right, 0));
+    CHECK(Input::GetActionBindingName("Dash") == "RMB");
+
+    const std::filesystem::path tmpFile =
+        std::filesystem::temp_directory_path() / "quark_test_input_bindings.json";
+    std::error_code ec;
+    std::filesystem::remove(tmpFile, ec);
+
+    CHECK(engine.GetInputMap().SaveToFile(tmpFile.string()));
+    Input::ResetBindings();
+    CHECK(Input::GetActionBindingName("Jump") == "Space / Gamepad A");
+
+    CHECK(engine.GetInputMap().LoadFromFile(tmpFile.string()));
+    CHECK(Input::GetActionBindingName("Jump") == "K / Gamepad Y");
+    CHECK(Input::GetActionBindingName("Dash") == "RMB");
+
+    std::filesystem::remove(tmpFile, ec);
+    Input::ResetBindings();
+}
