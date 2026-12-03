@@ -435,5 +435,10 @@
     "copied_to_clipboard": "Copied log to clipboard",
     "roughness_map": "Roughness map",
     "metallic_map": "Metallic map",
-    "open_build_folder": "Open Build Folder"
+    "open_build_folder": "Open Build Folder",
+    "open_in_editor": "Open in Editor",
+    "reset_fields": "Reset Fields",
+    "rb_active": "Active",
+    "rb_sleeping": "Sleeping",
+    "rb_kinematic": "Kinematic"
 }

@@ -218,6 +218,31 @@ TEST(Physics, RaycastHitsBoxSphereAndCapsule)
     CHECK(!world.Raycast(scene, { -5.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, false, 2));
 }
 
+TEST(Physics, SphereCastAndBoxCastHitTargets)
+{
+    CScene scene;
+    AddBoxEntity(scene, "Wall", { 0.0f, 0.0f, -6.0f }, { 2.0f, 2.0f, 2.0f });
+    AddBoxEntity(scene, "Trigger", { 0.0f, 0.0f, -3.0f }, { 2.0f, 2.0f, 2.0f }, true);
+
+    quark::physics::CPhysicsWorld world;
+    quark::physics::SPhysicsRaycastHit hit;
+
+    CHECK(!world.Raycast(scene, { 1.4f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f, hit, false));
+    CHECK(world.SphereCast(scene, { 1.4f, 0.0f, 0.0f }, 0.6f, { 0.0f, 0.0f, -1.0f }, 20.0f, hit, false));
+    CHECK(hit.m_EntityId == 0);
+    CHECK(hit.m_Distance > 4.0f && hit.m_Distance < 5.0f);
+
+    CHECK(world.BoxCast(scene, { 1.3f, 0.0f, 0.0f }, { 0.5f, 0.5f, 0.5f }, { 0.0f, 0.0f, -1.0f }, 20.0f, hit, false));
+    CHECK(hit.m_EntityId == 0);
+    CHECK_NEAR(hit.m_Distance, 4.5f, 0.05f);
+
+    CHECK(world.SphereCast(scene, { 0.0f, 0.0f, 0.0f }, 0.5f, { 0.0f, 0.0f, -1.0f }, 20.0f, hit, true));
+    CHECK(hit.m_EntityId == 1);
+    CHECK_NEAR(hit.m_Distance, 1.5f, 0.05f);
+
+    CHECK(!world.BoxCast(scene, { 1.3f, 0.0f, 0.0f }, { 0.5f, 0.5f, 0.5f }, { 0.0f, 0.0f, -1.0f }, 20.0f, hit, false, 0));
+}
+
 TEST(Physics, RigidbodySerializationRoundTrip)
 {
     CRigidbodyComponent original;

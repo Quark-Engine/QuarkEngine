@@ -1,34 +1,28 @@
 {
     "language": "Sprog",
-
     "hierarchy": "Hierarki",
     "inspector": "Inspektør",
     "assets": "Aktiver",
     "scene": "Scene",
-
     "save": "Gem",
     "exit": "Afslut",
-
     "edit": "Rediger",
     "undo": "Fortryd",
     "redo": "Gentag",
     "copy": "Kopiér",
     "paste": "Indsæt",
-
     "create": "Opret",
     "create_group": "Opret gruppe",
     "rename": "Omdøb",
     "dublicate": "Duplikér",
     "save_prefab": "Gem som Prefab",
     "delete": "Slet",
-
     "ok": "OK",
     "open": "Åbn",
     "open_anyway": "Åbn alligevel",
     "open_selected": "Åbn valgte",
     "cancel": "Annuller",
     "close": "Luk",
-
     "preferences": "Indstillinger",
     "general": "Generelt",
     "rendering": "Rendering",
@@ -134,10 +128,8 @@
     "name": "Navn",
     "new_name": "Nyt navn",
     "mode": "Tilstand",
-
     "layout": "Layout",
     "reset_layout": "Nulstil layout",
-
     "help": "Hjælp",
     "about": "Om",
     "about_quark_engine": "Om Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Deltag på Discord-server",
     "open_docs": "Åbn dokumentation",
     "api_docs": "API-dokumentation",
-
     "model": "Model",
     "model_preview": "Modelforhåndsvisning",
     "material": "Materiale",
@@ -158,7 +149,6 @@
     "brightness": "Lysstyrke",
     "primitive": "Primitiv",
     "current": "Aktuel",
-
     "file": "Fil",
     "folder": "Mappe",
     "open_file_explorer": "Åbn i Stifinder",
@@ -167,16 +157,12 @@
     "new_folder": "Ny mappe",
     "create_new": "Opret nyt element",
     "rename_asset": "Omdøb element",
-
     "spawn": "Opret %s",
     "drag_n_drop_material": "Træk materialet over på en entitet",
-
     "enabled": "Aktiveret",
-
     "components": "Komponenter",
     "add_component": "Tilføj komponent",
     "remove_component": "Fjern komponent",
-
     "entity": "Entitet",
     "cube": "Terning",
     "sphere": "Kugle",
@@ -186,7 +172,6 @@
     "hemisphere": "Halvkugle",
     "torus": "Torus",
     "plane": "Plan",
-
     "collision": "Kollision",
     "collision_properties": "Kollisionsegenskaber",
     "collider_type": "Collider-type",
@@ -196,7 +181,6 @@
     "radius": "Radius",
     "height": "Højde",
     "reset": "Nulstil",
-
     "mesh": "Mesh",
     "mesh_config": "Mesh-konfiguration",
     "mesh_type": "Mesh-type: %s (Indlæst mesh)",
@@ -210,12 +194,9 @@
     "polygon_create": "Opret polygon",
     "polygon_none": "Ingen polygon",
     "vertices": "Vertices: %d",
-
     "vertex_gizmo": "Vertex-gizmo",
-
     "asset": "Aktiv",
     "none": "Ingen",
-
     "light": "Lys",
     "light_type": "Lystype",
     "light_properties": "Lysegenskaber",
@@ -225,15 +206,12 @@
     "directional": "Retningsbestemt",
     "point": "Punktlys",
     "spot": "Spotlight",
-
     "script": "Script",
     "new_script": "Nyt script",
     "script_name": "Scriptnavn",
-
     "save_material": "Gem materiale",
     "material_file": "Materialefil",
     "material_properties": "Materialeegenskaber",
-
     "texture": "Tekstur",
     "textures_in_directory": "Teksturer i materialemappen:",
     "select_texture": "Vælg tekstur",
@@ -246,23 +224,19 @@
     "repeat_v": "Gentag V",
     "color": "Farve",
     "outline_color": "Konturfarve",
-
     "position": "Position",
     "rotation": "Rotation",
     "scale": "Skala",
     "target": "Mål",
-
     "select_project_loc": "Vælg projektplacering",
     "project_manager": "Projekthåndtering",
     "import_project": "Importér projekt",
     "create_project": "Opret projekt",
     "delete_project": "Slet projekt",
     "rename_project": "Omdøb projekt",
-
     "project_name": "Projektnavn",
     "project_location": "Placering",
     "browse": "Gennemse",
-
     "no_textures_found": "Ingen teksturer fundet i mappen",
     "no_materials_found": "Ingen materialer fundet i projektet",
     "no_projects": "Ingen projekter endnu. Klik på \"+ Opret projekt\" for at komme i gang.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Flytning mislykkedes:",
     "path_already_exists": "En fil eller mappe med dette navn findes allerede på destinationen.",
     "move_error": "Flyttefejl",
-
     "version_mismatch": "Versionskonflikt",
     "version_mismatch_msg": "Dette projekt blev gemt med motorversion %s,\nmen den nuværende motorversion er %s.\n\nÅbning kan forårsage problemer eller datatab.",
-
     "new_scene": "Ny scene",
     "new_scene_ellipsis": "Ny scene...",
     "open_scene": "Åbn scene",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Projektindstillinger gemt",
     "project_settings_load_error": "Kunne ikke indlæse projektindstillinger",
     "project_settings_save_error": "Kunne ikke gemme projektindstillinger",
-
     "build_settings": "Build-indstillinger",
     "build_settings_ellipsis": "Build-indstillinger...",
     "build": "Byg",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Build-indstillinger gemt",
     "build_settings_load_error": "Kunne ikke indlæse build-indstillinger",
     "build_settings_save_error": "Kunne ikke gemme build-indstillinger",
-
     "game": "Spil",
     "console": "Konsol",
     "profiler": "Profiler",
     "build_console": "Build-konsol",
-
     "camera": "Kamera",
     "ui": "UI",
     "canvas": "Canvas",
@@ -339,7 +308,6 @@
     "scroll_view": "Rullevisning",
     "input_field": "Indtastningsfelt",
     "combo": "Kombinationsboks",
-
     "apply": "Anvend",
     "revert": "Gendan",
     "unpack": "Pak ud",
@@ -348,7 +316,6 @@
     "play": "Afspil",
     "stop": "Stop",
     "restore": "Gendan",
-
     "build_in_progress": "Bygger...",
     "build_finished": "Build fuldført",
     "clear": "Ryd",
@@ -357,7 +324,6 @@
     "errors": "Fejl",
     "auto_scroll": "Automatisk rulning",
     "filter_logs": "Filtrer logfiler...",
-
     "fps_history": "FPS-historik",
     "frame_time_ms": "Billedtid (ms)",
     "draw_calls": "Draw Calls",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Inspektørpanel",
     "stage_scene_game_viewport": "  - Scene- / Spil-viewport",
     "stage_asset_browser": "  - Aktivoversigt",
-
     "view_list": "Visning: Liste",
     "view_grid": "Visning: Gitter",
     "favorites": "Favoritter",
@@ -383,7 +348,6 @@
     "all_prefabs": "Alle prefabs",
     "all_scripts": "Alle scripts",
     "all_scenes": "Alle scener",
-
     "pause": "Pause",
     "step_frame": "Næste billede",
     "memory_and_gpu": "Hukommelse & GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objekter valgt",
     "enable_all": "Aktivér alle",
     "disable_all": "Deaktivér alle",
-    "anchor_presets": "Ankerforudindstillinger"
+    "anchor_presets": "Ankerforudindstillinger",
+    "collapse": "Sammenfold",
+    "clear_on_play": "Ryd ved Play",
+    "copied_to_clipboard": "Log kopieret til udklipsholder",
+    "roughness_map": "Ruhedskort (Roughness)",
+    "metallic_map": "Metalkort (Metallic)",
+    "open_build_folder": "Åbn build-mappe",
+    "open_in_editor": "Åbn i editor",
+    "reset_fields": "Nulstil felter",
+    "rb_active": "Aktiv",
+    "rb_sleeping": "Sovende",
+    "rb_kinematic": "Kinematisk"
 }

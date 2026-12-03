@@ -1,34 +1,28 @@
 {
     "language": "Γλώσσα",
-
     "hierarchy": "Ιεραρχία",
     "inspector": "Επιθεωρητής",
     "assets": "Πόροι",
     "scene": "Σκηνή",
-
     "save": "Αποθήκευση",
     "exit": "Έξοδος",
-
     "edit": "Επεξεργασία",
     "undo": "Αναίρεση",
     "redo": "Επανάληψη",
     "copy": "Αντιγραφή",
     "paste": "Επικόλληση",
-
     "create": "Δημιουργία",
     "create_group": "Δημιουργία ομάδας",
     "rename": "Μετονομασία",
     "dublicate": "Διπλασιασμός",
     "save_prefab": "Αποθήκευση ως Prefab",
     "delete": "Διαγραφή",
-
     "ok": "Εντάξει",
     "open": "Άνοιγμα",
     "open_anyway": "Άνοιγμα ούτως ή άλλως",
     "open_selected": "Άνοιγμα επιλεγμένου",
     "cancel": "Ακύρωση",
     "close": "Κλείσιμο",
-
     "preferences": "Προτιμήσεις",
     "general": "Γενικά",
     "rendering": "Απόδοση γραφικών",
@@ -134,10 +128,8 @@
     "name": "Όνομα",
     "new_name": "Νέο όνομα",
     "mode": "Λειτουργία",
-
     "layout": "Διάταξη",
     "reset_layout": "Επαναφορά διάταξης",
-
     "help": "Βοήθεια",
     "about": "Σχετικά",
     "about_quark_engine": "Σχετικά με το Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Συμμετοχή στον διακομιστή Discord",
     "open_docs": "Άνοιγμα τεκμηρίωσης",
     "api_docs": "Τεκμηρίωση API",
-
     "model": "Μοντέλο",
     "model_preview": "Προεπισκόπηση μοντέλου",
     "material": "Υλικό",
@@ -158,7 +149,6 @@
     "brightness": "Φωτεινότητα",
     "primitive": "Βασικό σχήμα",
     "current": "Τρέχον",
-
     "file": "Αρχείο",
     "folder": "Φάκελος",
     "open_file_explorer": "Άνοιγμα στην Εξερεύνηση αρχείων",
@@ -167,16 +157,12 @@
     "new_folder": "Νέος φάκελος",
     "create_new": "Δημιουργία νέου στοιχείου",
     "rename_asset": "Μετονομασία στοιχείου",
-
     "spawn": "Δημιουργία %s",
     "drag_n_drop_material": "Σύρετε το υλικό σε μια οντότητα",
-
     "enabled": "Ενεργοποιημένο",
-
     "components": "Στοιχεία (Components)",
     "add_component": "Προσθήκη στοιχείου",
     "remove_component": "Αφαίρεση στοιχείου",
-
     "entity": "Οντότητα",
     "cube": "Κύβος",
     "sphere": "Σφαίρα",
@@ -186,7 +172,6 @@
     "hemisphere": "Ημισφαίριο",
     "torus": "Τόρος",
     "plane": "Επίπεδο",
-
     "collision": "Σύγκρουση",
     "collision_properties": "Ιδιότητες σύγκρουσης",
     "collider_type": "Τύπος Collider",
@@ -196,7 +181,6 @@
     "radius": "Ακτίνα",
     "height": "Ύψος",
     "reset": "Επαναφορά",
-
     "mesh": "Πλέγμα",
     "mesh_config": "Διαμόρφωση πλέγματος",
     "mesh_type": "Τύπος πλέγματος: %s (Φορτωμένο πλέγμα)",
@@ -210,12 +194,9 @@
     "polygon_create": "Δημιουργία πολυγώνου",
     "polygon_none": "Χωρίς πολύγωνο",
     "vertices": "Κορυφές: %d",
-
     "vertex_gizmo": "Gizmo κορυφής",
-
     "asset": "Πόρος",
     "none": "Κανένα",
-
     "light": "Φως",
     "light_type": "Τύπος φωτός",
     "light_properties": "Ιδιότητες φωτός",
@@ -225,15 +206,12 @@
     "directional": "Κατευθυντικό",
     "point": "Σημειακό",
     "spot": "Προβολέας",
-
     "script": "Σενάριο (Script)",
     "new_script": "Νέο σενάριο",
     "script_name": "Όνομα σεναρίου",
-
     "save_material": "Αποθήκευση υλικού",
     "material_file": "Αρχείο υλικού",
     "material_properties": "Ιδιότητες υλικού",
-
     "texture": "Υφή",
     "textures_in_directory": "Υφές στον κατάλογο υλικού:",
     "select_texture": "Επιλογή υφής",
@@ -246,23 +224,19 @@
     "repeat_v": "Επανάληψη V",
     "color": "Χρώμα",
     "outline_color": "Χρώμα περιγράμματος",
-
     "position": "Θέση",
     "rotation": "Περιστροφή",
     "scale": "Κλίμακα",
     "target": "Στόχος",
-
     "select_project_loc": "Επιλογή τοποθεσίας έργου",
     "project_manager": "Διαχείριση έργων",
     "import_project": "Εισαγωγή έργου",
     "create_project": "Δημιουργία έργου",
     "delete_project": "Διαγραφή έργου",
     "rename_project": "Μετονομασία έργου",
-
     "project_name": "Όνομα έργου",
     "project_location": "Τοποθεσία",
     "browse": "Αναζήτηση",
-
     "no_textures_found": "Δεν βρέθηκαν υφές στον κατάλογο",
     "no_materials_found": "Δεν βρέθηκαν υλικά στο έργο",
     "no_projects": "Δεν υπάρχουν ακόμη έργα. Κάντε κλικ στο \"+ Δημιουργία έργου\" για να ξεκινήσετε.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Η μετακίνηση απέτυχε:",
     "path_already_exists": "Υπάρχει ήδη αρχείο ή φάκελος με αυτό το όνομα στον προορισμό.",
     "move_error": "Σφάλμα μετακίνησης",
-
     "version_mismatch": "Ασυμβατότητα εκδόσεων",
     "version_mismatch_msg": "Αυτό το έργο αποθηκεύτηκε με την έκδοση μηχανής %s,\nαλλά η τρέχουσα έκδοση μηχανής είναι %s.\n\nΤο άνοιγμά του ενδέχεται να προκαλέσει προβλήματα ή απώλεια δεδομένων.",
-
     "new_scene": "Νέα σκηνή",
     "new_scene_ellipsis": "Νέα σκηνή...",
     "open_scene": "Άνοιγμα σκηνής",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Οι ρυθμίσεις έργου αποθηκεύτηκαν",
     "project_settings_load_error": "Αδυναμία φόρτωσης ρυθμίσεων έργου",
     "project_settings_save_error": "Αδυναμία αποθήκευσης ρυθμίσεων έργου",
-
     "build_settings": "Ρυθμίσεις δόμησης",
     "build_settings_ellipsis": "Ρυθμίσεις δόμησης...",
     "build": "Δόμηση",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Οι ρυθμίσεις δόμησης έργου αποθηκεύτηκαν",
     "build_settings_load_error": "Αδυναμία φόρτωσης ρυθμίσεων δόμησης έργου",
     "build_settings_save_error": "Αδυναμία αποθήκευσης ρυθμίσεων δόμησης έργου",
-
     "game": "Παιχνίδι",
     "console": "Κονσόλα",
     "profiler": "Αναλυτής απόδοσης",
     "build_console": "Κονσόλα δόμησης",
-
     "camera": "Κάμερα",
     "ui": "UI",
     "canvas": "Καμβάς (Canvas)",
@@ -339,7 +308,6 @@
     "scroll_view": "Προβολή κύλισης",
     "input_field": "Πεδίο εισαγωγής",
     "combo": "Αναπτυσσόμενη λίστα",
-
     "apply": "Εφαρμογή",
     "revert": "Επαναφορά",
     "unpack": "Αποσυσκευασία",
@@ -348,7 +316,6 @@
     "play": "Αναπαραγωγή",
     "stop": "Διακοπή",
     "restore": "Επαναφορά",
-
     "build_in_progress": "Δόμηση σε εξέλιξη...",
     "build_finished": "Η δόμηση ολοκληρώθηκε",
     "clear": "Εκκαθάριση",
@@ -357,7 +324,6 @@
     "errors": "Σφάλματα",
     "auto_scroll": "Αυτόματη κύλιση",
     "filter_logs": "Φιλτράρισμα αρχείων καταγραφής...",
-
     "fps_history": "Ιστορικό FPS",
     "frame_time_ms": "Χρόνος καρέ (ms)",
     "draw_calls": "Κλήσεις σχεδίασης",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Πίνακας επιθεωρητή",
     "stage_scene_game_viewport": "  - Παράθυρο προβολής σκηνής / παιχνιδιού",
     "stage_asset_browser": "  - Περιηγητής πόρων",
-
     "view_list": "Προβολή: Λίστα",
     "view_grid": "Προβολή: Πλέγμα",
     "favorites": "Αγαπημένα",
@@ -383,7 +348,6 @@
     "all_prefabs": "Όλα τα Prefabs",
     "all_scripts": "Όλα τα σενάρια",
     "all_scenes": "Όλες οι σκηνές",
-
     "pause": "Παύση",
     "step_frame": "Επόμενο καρέ",
     "memory_and_gpu": "Μνήμη & GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "επιλεγμένα αντικείμενα",
     "enable_all": "Ενεργοποίηση όλων",
     "disable_all": "Απενεργοποίηση όλων",
-    "anchor_presets": "Προεπιλογές άγκυρας"
+    "anchor_presets": "Προεπιλογές άγκυρας",
+    "collapse": "Σύμπτυξη",
+    "clear_on_play": "Καθαρισμός στο Play",
+    "copied_to_clipboard": "Το αρχείο καταγραφής αντιγράφηκε στο πρόχειρο",
+    "roughness_map": "Χάρτης τραχύτητας (Roughness)",
+    "metallic_map": "Χάρτης μεταλλικότητας (Metallic)",
+    "open_build_folder": "Άνοιγμα φακέλου build",
+    "open_in_editor": "Άνοιγμα στον επεξεργαστή",
+    "reset_fields": "Επαναφορά πεδίων",
+    "rb_active": "Ενεργό",
+    "rb_sleeping": "Σε αδράνεια",
+    "rb_kinematic": "Κινηματικό"
 }

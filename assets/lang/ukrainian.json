@@ -1,34 +1,28 @@
 {
     "language": "Мова",
-
     "hierarchy": "Ієрархія",
     "inspector": "Інспектор",
     "assets": "Асети",
     "scene": "Сцена",
-
     "save": "Зберегти",
     "exit": "Вихід",
-
     "edit": "Редагування",
     "undo": "Скасувати",
     "redo": "Повторити",
     "copy": "Копіювати",
     "paste": "Вставити",
-
     "create": "Створити",
     "create_group": "Створити групу",
     "rename": "Перейменувати",
     "dublicate": "Дублювати",
     "save_prefab": "Зберегти як префаб",
     "delete": "Видалити",
-
     "ok": "OK",
     "open": "Відкрити",
     "open_anyway": "Відкрити все одно",
     "open_selected": "Відкрити вибране",
     "cancel": "Скасувати",
     "close": "Закрити",
-
     "preferences": "Налаштування",
     "general": "Загальні",
     "rendering": "Рендеринг",
@@ -134,10 +128,8 @@
     "name": "Назва",
     "new_name": "Нова назва",
     "mode": "Режим",
-
     "layout": "Компонування",
     "reset_layout": "Скинути компонування",
-
     "help": "Довідка",
     "about": "Про програму",
     "about_quark_engine": "Про Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Приєднатися до сервера Discord",
     "open_docs": "Відкрити документацію",
     "api_docs": "Документація API",
-
     "model": "Модель",
     "model_preview": "Попередній перегляд моделі",
     "material": "Матеріал",
@@ -158,7 +149,6 @@
     "brightness": "Яскравість",
     "primitive": "Примітив",
     "current": "Поточний",
-
     "file": "Файл",
     "folder": "Тека",
     "open_file_explorer": "Відкрити у провіднику",
@@ -167,16 +157,12 @@
     "new_folder": "Нова тека",
     "create_new": "Створити новий елемент",
     "rename_asset": "Перейменувати елемент",
-
     "spawn": "Створити %s",
     "drag_n_drop_material": "Перетягніть матеріал на сутність",
-
     "enabled": "Увімкнено",
-
     "components": "Компоненти",
     "add_component": "Додати компонент",
     "remove_component": "Видалити компонент",
-
     "entity": "Сутність",
     "cube": "Куб",
     "sphere": "Сфера",
@@ -186,7 +172,6 @@
     "hemisphere": "Півсфера",
     "torus": "Тор",
     "plane": "Площина",
-
     "collision": "Колізія",
     "collision_properties": "Властивості колізії",
     "collider_type": "Тип колайдера",
@@ -196,7 +181,6 @@
     "radius": "Радіус",
     "height": "Висота",
     "reset": "Скинути",
-
     "mesh": "Меш",
     "mesh_config": "Конфігурація меша",
     "mesh_type": "Тип меша: %s (Завантажений меш)",
@@ -210,12 +194,9 @@
     "polygon_create": "Створення полігона",
     "polygon_none": "Без полігона",
     "vertices": "Вершини: %d",
-
     "vertex_gizmo": "Gizmo вершин",
-
     "asset": "Асет",
     "none": "Немає",
-
     "light": "Світло",
     "light_type": "Тип світла",
     "light_properties": "Властивості світла",
@@ -225,15 +206,12 @@
     "directional": "Направлене",
     "point": "Точкове",
     "spot": "Прожектор",
-
     "script": "Скрипт",
     "new_script": "Новий скрипт",
     "script_name": "Назва скрипта",
-
     "save_material": "Зберегти матеріал",
     "material_file": "Файл матеріалу",
     "material_properties": "Властивості матеріалу",
-
     "texture": "Текстура",
     "textures_in_directory": "Текстури в каталозі матеріалу:",
     "select_texture": "Вибрати текстуру",
@@ -246,23 +224,19 @@
     "repeat_v": "Повтор V",
     "color": "Колір",
     "outline_color": "Колір контуру",
-
     "position": "Позиція",
     "rotation": "Обертання",
     "scale": "Масштаб",
     "target": "Ціль",
-
     "select_project_loc": "Виберіть розташування проєкту",
     "project_manager": "Менеджер проєктів",
     "import_project": "Імпортувати проєкт",
     "create_project": "Створити проєкт",
     "delete_project": "Видалити проєкт",
     "rename_project": "Перейменувати проєкт",
-
     "project_name": "Назва проєкту",
     "project_location": "Розташування",
     "browse": "Огляд",
-
     "no_textures_found": "У каталозі не знайдено текстур",
     "no_materials_found": "У проєкті не знайдено матеріалів",
     "no_projects": "Проєктів ще немає. Натисніть \"+ Створити проєкт\", щоб почати.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Помилка переміщення:",
     "path_already_exists": "Файл або тека з такою назвою вже існує в каталозі призначення.",
     "move_error": "Помилка переміщення",
-
     "version_mismatch": "Невідповідність версій",
     "version_mismatch_msg": "Цей проєкт було збережено у версії рушія %s,\nале поточна версія рушія — %s.\n\nЙого відкриття може спричинити проблеми або втрату даних.",
-
     "new_scene": "Нова сцена",
     "new_scene_ellipsis": "Нова сцена...",
     "open_scene": "Відкрити сцену",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Налаштування проєкту збережено",
     "project_settings_load_error": "Не вдалося завантажити налаштування проєкту",
     "project_settings_save_error": "Не вдалося зберегти налаштування проєкту",
-
     "build_settings": "Налаштування збірки",
     "build_settings_ellipsis": "Налаштування збірки...",
     "build": "Зібрати",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Налаштування збірки проєкту збережено",
     "build_settings_load_error": "Не вдалося завантажити налаштування збірки проєкту",
     "build_settings_save_error": "Не вдалося зберегти налаштування збірки проєкту",
-
     "game": "Гра",
     "console": "Консоль",
     "profiler": "Профайлер",
     "build_console": "Консоль збірки",
-
     "camera": "Камера",
     "ui": "UI",
     "canvas": "Полотно",
@@ -339,7 +308,6 @@
     "scroll_view": "Область прокрутки",
     "input_field": "Поле введення",
     "combo": "Випадний список",
-
     "apply": "Застосувати",
     "revert": "Скасувати зміни",
     "unpack": "Розпакувати",
@@ -348,7 +316,6 @@
     "play": "Запустити",
     "stop": "Зупинити",
     "restore": "Відновити",
-
     "build_in_progress": "Триває збірка...",
     "build_finished": "Збірку завершено",
     "clear": "Очистити",
@@ -357,7 +324,6 @@
     "errors": "Помилки",
     "auto_scroll": "Автопрокрутка",
     "filter_logs": "Фільтр логів...",
-
     "fps_history": "Історія FPS",
     "frame_time_ms": "Час кадру (мс)",
     "draw_calls": "Виклики малювання",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Панель інспектора",
     "stage_scene_game_viewport": "  - В'юпорт сцени / гри",
     "stage_asset_browser": "  - Браузер асетів",
-
     "view_list": "Вигляд: Список",
     "view_grid": "Вигляд: Сітка",
     "favorites": "Обране",
@@ -383,7 +348,6 @@
     "all_prefabs": "Усі префаби",
     "all_scripts": "Усі скрипти",
     "all_scenes": "Усі сцени",
-
     "pause": "Пауза",
     "step_frame": "Крок кадру",
     "memory_and_gpu": "Пам'ять і GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "об'єктів вибрано",
     "enable_all": "Увімкнути всі",
     "disable_all": "Вимкнути всі",
-    "anchor_presets": "Пресети прив'язки"
+    "anchor_presets": "Пресети прив'язки",
+    "collapse": "Згортати",
+    "clear_on_play": "Очищати при Play",
+    "copied_to_clipboard": "Лог скопійовано до буфера обміну",
+    "roughness_map": "Карта шорсткості (Roughness)",
+    "metallic_map": "Карта металічності (Metallic)",
+    "open_build_folder": "Відкрити папку збірки",
+    "open_in_editor": "Відкрити в редакторі",
+    "reset_fields": "Скинути поля",
+    "rb_active": "Активний",
+    "rb_sleeping": "Спить",
+    "rb_kinematic": "Кінематичний"
 }

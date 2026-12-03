@@ -902,6 +902,64 @@ void CApplication::RenderFrame()
                     DrawLine3D(aNear[1], upTip, frustumColor);
                 }
             }
+
+            {
+                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()); ++entityIndex)
+                {
+                    if (!m_Editor.m_Scene.IsSelected(entityIndex))
+                    {
+                        continue;
+                    }
+                    const CEntity& entity = m_Editor.m_Scene.m_vEntities[entityIndex];
+                    const CRigidbodyComponent* pBody = entity.GetRigidbodyComponent();
+                    if (!pBody || !pBody->m_Enabled)
+                    {
+                        continue;
+                    }
+
+                    const Mat4& worldTransform = m_SceneRenderer.GetCachedWorldTransform(entityIndex);
+                    const Vec3 bodyPos = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, 0.0f });
+
+                    const Color stateColor = pBody->m_IsKinematic
+                        ? Color{ 195, 130, 255, 255 }
+                        : (pBody->m_IsSleeping ? Color{ 130, 170, 230, 255 } : Color{ 70, 240, 120, 255 });
+
+                    constexpr float STATE_RADIUS = 0.22f;
+                    const Vec3 aDiamond[6] = {
+                        bodyPos + Vec3{ STATE_RADIUS, 0.0f, 0.0f },
+                        bodyPos + Vec3{ -STATE_RADIUS, 0.0f, 0.0f },
+                        bodyPos + Vec3{ 0.0f, STATE_RADIUS, 0.0f },
+                        bodyPos + Vec3{ 0.0f, -STATE_RADIUS, 0.0f },
+                        bodyPos + Vec3{ 0.0f, 0.0f, STATE_RADIUS },
+                        bodyPos + Vec3{ 0.0f, 0.0f, -STATE_RADIUS }
+                    };
+                    DrawLine3D(aDiamond[0], aDiamond[2], stateColor);
+                    DrawLine3D(aDiamond[1], aDiamond[2], stateColor);
+                    DrawLine3D(aDiamond[4], aDiamond[2], stateColor);
+                    DrawLine3D(aDiamond[5], aDiamond[2], stateColor);
+                    DrawLine3D(aDiamond[0], aDiamond[3], stateColor);
+                    DrawLine3D(aDiamond[1], aDiamond[3], stateColor);
+                    DrawLine3D(aDiamond[4], aDiamond[3], stateColor);
+                    DrawLine3D(aDiamond[5], aDiamond[3], stateColor);
+
+                    const float speed = pBody->m_Velocity.length();
+                    if (speed > 0.05f)
+                    {
+                        const Vec3 dir = pBody->m_Velocity * (1.0f / speed);
+                        const float arrowLen = std::clamp(speed * 0.35f, 0.35f, 5.0f);
+                        const Vec3 tip = bodyPos + dir * arrowLen;
+                        const Color velColor = Color{ 60, 225, 255, 255 };
+                        DrawLine3D(bodyPos, tip, velColor);
+
+                        const Vec3 refUp = (std::fabs(dir.y) < 0.9f) ? Vec3{ 0.0f, 1.0f, 0.0f } : Vec3{ 1.0f, 0.0f, 0.0f };
+                        const Vec3 side = dir.cross(refUp).normalized();
+                        const Vec3 headBase = tip - dir * (arrowLen * 0.22f);
+                        const float headSpread = arrowLen * 0.12f;
+                        DrawLine3D(tip, headBase + side * headSpread, velColor);
+                        DrawLine3D(tip, headBase - side * headSpread, velColor);
+                    }
+                }
+            }
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, renderCamera);
             quark::ui::CCanvasSystem::Get().DrawCanvasGizmos(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected, renderCamera);
             if (m_Editor.m_IsPlaying)

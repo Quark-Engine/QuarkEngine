@@ -1,34 +1,28 @@
 {
     "language": "Lingvo",
-
     "hierarchy": "Hierarkio",
     "inspector": "Inspektilo",
     "assets": "Rimedoj",
     "scene": "Sceno",
-
     "save": "Konservi",
     "exit": "Eliri",
-
     "edit": "Redakti",
     "undo": "Malfari",
     "redo": "Refari",
     "copy": "Kopii",
     "paste": "Alglui",
-
     "create": "Krei",
     "create_group": "Krei grupon",
     "rename": "Alinomi",
     "dublicate": "Duobligi",
     "save_prefab": "Konservi kiel antaŭfabrikaĵon",
     "delete": "Forigi",
-
     "ok": "Bone",
     "open": "Malfermi",
     "open_anyway": "Malfermi tamen",
     "open_selected": "Malfermi elektitan",
     "cancel": "Nuligi",
     "close": "Fermi",
-
     "preferences": "Agordoj",
     "general": "Ĝenerala",
     "rendering": "Bildigo",
@@ -134,10 +128,8 @@
     "name": "Nomo",
     "new_name": "Nova nomo",
     "mode": "Reĝimo",
-
     "layout": "Aranĝo",
     "reset_layout": "Restarigi aranĝon",
-
     "help": "Helpo",
     "about": "Pri",
     "about_quark_engine": "Pri Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Aliĝi al Discord-servilo",
     "open_docs": "Malfermi dokumentaron",
     "api_docs": "API-dokumentaro",
-
     "model": "Modelo",
     "model_preview": "Antaŭrigardo de modelo",
     "material": "Materialo",
@@ -158,7 +149,6 @@
     "brightness": "Brileco",
     "primitive": "Primitivo",
     "current": "Aktuala",
-
     "file": "Dosiero",
     "folder": "Dosierujo",
     "open_file_explorer": "Malfermi en dosieresplorilo",
@@ -167,16 +157,12 @@
     "new_folder": "Nova dosierujo",
     "create_new": "Krei novan eron",
     "rename_asset": "Alinomi eron",
-
     "spawn": "Krei %s",
     "drag_n_drop_material": "Trenu la materialon sur enton",
-
     "enabled": "Ebligita",
-
     "components": "Komponantoj",
     "add_component": "Aldoni komponanton",
     "remove_component": "Forigi komponanton",
-
     "entity": "Ento",
     "cube": "Kubo",
     "sphere": "Sfero",
@@ -186,7 +172,6 @@
     "hemisphere": "Duonsfero",
     "torus": "Toro",
     "plane": "Ebeno",
-
     "collision": "Kolizio",
     "collision_properties": "Koliziaj ecoj",
     "collider_type": "Tipo de koliziilo",
@@ -196,7 +181,6 @@
     "radius": "Radiuso",
     "height": "Alto",
     "reset": "Restarigi",
-
     "mesh": "Maŝo",
     "mesh_config": "Maŝa agordo",
     "mesh_type": "Maŝa tipo: %s (Ŝargita maŝo)",
@@ -210,12 +194,9 @@
     "polygon_create": "Krei poligonon",
     "polygon_none": "Neniu poligono",
     "vertices": "Verticoj: %d",
-
     "vertex_gizmo": "Vertica Gizmo",
-
     "asset": "Rimedo",
     "none": "Neniu",
-
     "light": "Lumo",
     "light_type": "Luma tipo",
     "light_properties": "Lumaj ecoj",
@@ -225,15 +206,12 @@
     "directional": "Direkta",
     "point": "Punkta",
     "spot": "Spota",
-
     "script": "Skripto",
     "new_script": "Nova skripto",
     "script_name": "Nomo de skripto",
-
     "save_material": "Konservi materialon",
     "material_file": "Materiala dosiero",
     "material_properties": "Materialaj ecoj",
-
     "texture": "Teksturo",
     "textures_in_directory": "Teksturoj en la materiala dosierujo:",
     "select_texture": "Elekti teksturon",
@@ -246,23 +224,19 @@
     "repeat_v": "Ripeti V",
     "color": "Koloro",
     "outline_color": "Kontura koloro",
-
     "position": "Pozicio",
     "rotation": "Rotacio",
     "scale": "Skalo",
     "target": "Celo",
-
     "select_project_loc": "Elekti lokon de projekto",
     "project_manager": "Projekta administrilo",
     "import_project": "Importi projekton",
     "create_project": "Krei projekton",
     "delete_project": "Forigi projekton",
     "rename_project": "Alinomi projekton",
-
     "project_name": "Nomo de projekto",
     "project_location": "Loko",
     "browse": "Foliumi",
-
     "no_textures_found": "Neniuj teksturoj trovitaj en la dosierujo",
     "no_materials_found": "Neniuj materialoj trovitaj en la projekto",
     "no_projects": "Ankoraŭ neniuj projektoj. Alklaku \"+ Krei projekton\" por komenci.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Movado malsukcesis:",
     "path_already_exists": "Dosiero aŭ dosierujo kun tiu nomo jam ekzistas en la celloko.",
     "move_error": "Moveraro",
-
     "version_mismatch": "Versia malkongruo",
     "version_mismatch_msg": "Ĉi tiu projekto estis konservita per motorversio %s,\nsed la aktuala motorversio estas %s.\n\nMalfermi ĝin povas kaŭzi problemojn aŭ perdon de datumoj.",
-
     "new_scene": "Nova sceno",
     "new_scene_ellipsis": "Nova sceno...",
     "open_scene": "Malfermi scenon",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Projektaj agordoj konservitaj",
     "project_settings_load_error": "Ne eblis ŝargi projektajn agordojn",
     "project_settings_save_error": "Ne eblis konservi projektajn agordojn",
-
     "build_settings": "Kompilaj agordoj",
     "build_settings_ellipsis": "Kompilaj agordoj...",
     "build": "Kompili",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Projektaj kompilaj agordoj konservitaj",
     "build_settings_load_error": "Ne eblis ŝargi projektajn kompilajn agordojn",
     "build_settings_save_error": "Ne eblis konservi projektajn kompilajn agordojn",
-
     "game": "Ludo",
     "console": "Konzolo",
     "profiler": "Profililo",
     "build_console": "Kompila konzolo",
-
     "camera": "Kamerao",
     "ui": "UI",
     "canvas": "Kanvaso",
@@ -339,7 +308,6 @@
     "scroll_view": "Rulumvido",
     "input_field": "Eniga kampo",
     "combo": "Falmenuo",
-
     "apply": "Apliki",
     "revert": "Malfari ŝanĝojn",
     "unpack": "Malpaki",
@@ -348,7 +316,6 @@
     "play": "Ludi",
     "stop": "Haltigi",
     "restore": "Restarigi",
-
     "build_in_progress": "Kompilado progresas...",
     "build_finished": "Kompilado finiĝis",
     "clear": "Forviŝi",
@@ -357,7 +324,6 @@
     "errors": "Eraroj",
     "auto_scroll": "Aŭtomata rulumo",
     "filter_logs": "Filtri protokolojn...",
-
     "fps_history": "Historio de FPS",
     "frame_time_ms": "Kadra tempo (ms)",
     "draw_calls": "Desegnaj vokoj",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Inspektila panelo",
     "stage_scene_game_viewport": "  - Scena / Luda vidfenestro",
     "stage_asset_browser": "  - Rimeda foliumilo",
-
     "view_list": "Vido: Listo",
     "view_grid": "Vido: Krado",
     "favorites": "Plej ŝatataj",
@@ -383,7 +348,6 @@
     "all_prefabs": "Ĉiuj antaŭfabrikaĵoj",
     "all_scripts": "Ĉiuj skriptoj",
     "all_scenes": "Ĉiuj scenoj",
-
     "pause": "Paŭzigi",
     "step_frame": "Unu kadron antaŭen",
     "memory_and_gpu": "Memoro kaj GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objektoj elektitaj",
     "enable_all": "Ŝalti ĉiujn",
     "disable_all": "Malŝalti ĉiujn",
-    "anchor_presets": "Ankraj antaŭagordoj"
+    "anchor_presets": "Ankraj antaŭagordoj",
+    "collapse": "Kunfaldi",
+    "clear_on_play": "Vakigi ĉe lanĉo",
+    "copied_to_clipboard": "Protokolo kopiita al tondujo",
+    "roughness_map": "Malglateca mapo (Roughness)",
+    "metallic_map": "Metala mapo (Metallic)",
+    "open_build_folder": "Malfermi kunmetan dosierujon",
+    "open_in_editor": "Malfermi en redaktilo",
+    "reset_fields": "Restarigi kampojn",
+    "rb_active": "Aktiva",
+    "rb_sleeping": "Dormanta",
+    "rb_kinematic": "Kinematika"
 }

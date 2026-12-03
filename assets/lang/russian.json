@@ -397,5 +397,10 @@
     "copied_to_clipboard": "Лог скопирован в буфер обмена",
     "roughness_map": "Карта шероховатости (Roughness)",
     "metallic_map": "Карта металличности (Metallic)",
-    "open_build_folder": "Открыть папку сборки"
+    "open_build_folder": "Открыть папку сборки",
+    "open_in_editor": "Открыть в редакторе",
+    "reset_fields": "Сбросить поля",
+    "rb_active": "Активен",
+    "rb_sleeping": "Спит",
+    "rb_kinematic": "Кинематический"
 }

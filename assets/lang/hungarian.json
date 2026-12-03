@@ -1,34 +1,28 @@
 {
     "language": "Nyelv",
-
     "hierarchy": "Hierarchia",
     "inspector": "Inspektor",
     "assets": "Erőforrások",
     "scene": "Jelenet",
-
     "save": "Mentés",
     "exit": "Kilépés",
-
     "edit": "Szerkesztés",
     "undo": "Visszavonás",
     "redo": "Újra",
     "copy": "Másolás",
     "paste": "Beillesztés",
-
     "create": "Létrehozás",
     "create_group": "Csoport létrehozása",
     "rename": "Átnevezés",
     "dublicate": "Kettőzés",
     "save_prefab": "Mentés prefabként",
     "delete": "Törlés",
-
     "ok": "OK",
     "open": "Megnyitás",
     "open_anyway": "Megnyitás mindenképp",
     "open_selected": "Kijelölt megnyitása",
     "cancel": "Mégse",
     "close": "Bezárás",
-
     "preferences": "Beállítások",
     "general": "Általános",
     "rendering": "Renderelés",
@@ -134,10 +128,8 @@
     "name": "Név",
     "new_name": "Új név",
     "mode": "Mód",
-
     "layout": "Elrendezés",
     "reset_layout": "Elrendezés visszaállítása",
-
     "help": "Súgó",
     "about": "Névjegy",
     "about_quark_engine": "A Quark Engine névjegye",
@@ -149,7 +141,6 @@
     "join_discord_server": "Csatlakozás a Discord szerverhez",
     "open_docs": "Dokumentáció megnyitása",
     "api_docs": "API dokumentáció",
-
     "model": "Modell",
     "model_preview": "Modell előnézete",
     "material": "Anyag",
@@ -158,7 +149,6 @@
     "brightness": "Fényerő",
     "primitive": "Primitív",
     "current": "Aktuális",
-
     "file": "Fájl",
     "folder": "Mappa",
     "open_file_explorer": "Megnyitás a fájlkezelőben",
@@ -167,16 +157,12 @@
     "new_folder": "Új mappa",
     "create_new": "Új elem létrehozása",
     "rename_asset": "Elem átnevezése",
-
     "spawn": "%s létrehozása",
     "drag_n_drop_material": "Húzza az anyagot egy entitásra",
-
     "enabled": "Engedélyezve",
-
     "components": "Komponensek",
     "add_component": "Komponens hozzáadása",
     "remove_component": "Komponens eltávolítása",
-
     "entity": "Entitás",
     "cube": "Kocka",
     "sphere": "Gömb",
@@ -186,7 +172,6 @@
     "hemisphere": "Félgömb",
     "torus": "Tórusz",
     "plane": "Sík",
-
     "collision": "Ütközés",
     "collision_properties": "Ütközési tulajdonságok",
     "collider_type": "Ütköző típusa",
@@ -196,7 +181,6 @@
     "radius": "Sugár",
     "height": "Magasság",
     "reset": "Visszaállítás",
-
     "mesh": "Háló",
     "mesh_config": "Háló beállításai",
     "mesh_type": "Háló típusa: %s (Betöltött háló)",
@@ -210,12 +194,9 @@
     "polygon_create": "Poligon létrehozása",
     "polygon_none": "Nincs poligon",
     "vertices": "Csúcspontok: %d",
-
     "vertex_gizmo": "Csúcspont Gizmo",
-
     "asset": "Erőforrás",
     "none": "Nincs",
-
     "light": "Fény",
     "light_type": "Fény típusa",
     "light_properties": "Fény tulajdonságai",
@@ -225,15 +206,12 @@
     "directional": "Irányított",
     "point": "Pontfény",
     "spot": "Reflektor",
-
     "script": "Szkript",
     "new_script": "Új szkript",
     "script_name": "Szkript neve",
-
     "save_material": "Anyag mentése",
     "material_file": "Anyagfájl",
     "material_properties": "Anyag tulajdonságai",
-
     "texture": "Textúra",
     "textures_in_directory": "Textúrák az anyag könyvtárában:",
     "select_texture": "Textúra kiválasztása",
@@ -246,23 +224,19 @@
     "repeat_v": "V ismétlés",
     "color": "Szín",
     "outline_color": "Körvonal színe",
-
     "position": "Pozíció",
     "rotation": "Forgatás",
     "scale": "Méretezés",
     "target": "Célpont",
-
     "select_project_loc": "Projekt helyének kiválasztása",
     "project_manager": "Projektkezelő",
     "import_project": "Projekt importálása",
     "create_project": "Projekt létrehozása",
     "delete_project": "Projekt törlése",
     "rename_project": "Projekt átnevezése",
-
     "project_name": "Projekt neve",
     "project_location": "Hely",
     "browse": "Tallózás",
-
     "no_textures_found": "Nem találhatók textúrák a könyvtárban",
     "no_materials_found": "Nem találhatók anyagok a projektben",
     "no_projects": "Még nincsenek projektek. A kezdéshez kattintson a „+ Projekt létrehozása” gombra.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Az áthelyezés sikertelen:",
     "path_already_exists": "Már létezik ilyen nevű fájl vagy mappa a célhelyen.",
     "move_error": "Áthelyezési hiba",
-
     "version_mismatch": "Verzióeltérés",
     "version_mismatch_msg": "Ez a projekt a motor %s verziójával lett mentve,\nde a jelenlegi motorverzió %s.\n\nA megnyitás problémákat vagy adatvesztést okozhat.",
-
     "new_scene": "Új jelenet",
     "new_scene_ellipsis": "Új jelenet...",
     "open_scene": "Jelenet megnyitása",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Projektbeállítások mentve",
     "project_settings_load_error": "Nem sikerült betölteni a projektbeállításokat",
     "project_settings_save_error": "Nem sikerült menteni a projektbeállításokat",
-
     "build_settings": "Build beállítások",
     "build_settings_ellipsis": "Build beállítások...",
     "build": "Build",
@@ -320,12 +291,10 @@
     "build_settings_saved": "A projekt build beállításai mentve",
     "build_settings_load_error": "Nem sikerült betölteni a projekt build beállításait",
     "build_settings_save_error": "Nem sikerült menteni a projekt build beállításait",
-
     "game": "Játék",
     "console": "Konzol",
     "profiler": "Profilozó",
     "build_console": "Build konzol",
-
     "camera": "Kamera",
     "ui": "UI",
     "canvas": "Vászon",
@@ -339,7 +308,6 @@
     "scroll_view": "Görgethető nézet",
     "input_field": "Beviteli mező",
     "combo": "Legördülő lista",
-
     "apply": "Alkalmaz",
     "revert": "Visszaállítás",
     "unpack": "Kicsomagolás",
@@ -348,7 +316,6 @@
     "play": "Lejátszás",
     "stop": "Leállítás",
     "restore": "Visszaállítás",
-
     "build_in_progress": "Build folyamatban...",
     "build_finished": "Build befejezve",
     "clear": "Törlés",
@@ -357,7 +324,6 @@
     "errors": "Hibák",
     "auto_scroll": "Automatikus görgetés",
     "filter_logs": "Naplók szűrése...",
-
     "fps_history": "FPS előzmények",
     "frame_time_ms": "Képkockaidő (ms)",
     "draw_calls": "Rajzolási hívások",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Inspektor panel",
     "stage_scene_game_viewport": "  - Jelenet / Játék nézetablak",
     "stage_asset_browser": "  - Erőforrás-böngésző",
-
     "view_list": "Nézet: Lista",
     "view_grid": "Nézet: Rács",
     "favorites": "Kedvencek",
@@ -383,7 +348,6 @@
     "all_prefabs": "Összes prefab",
     "all_scripts": "Összes szkript",
     "all_scenes": "Összes jelenet",
-
     "pause": "Szünet",
     "step_frame": "Képkocka léptetése",
     "memory_and_gpu": "Memória és GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objektum kijelölve",
     "enable_all": "Összes engedélyezése",
     "disable_all": "Összes letiltása",
-    "anchor_presets": "Horgony-előbeállítások"
+    "anchor_presets": "Horgony-előbeállítások",
+    "collapse": "Összevonás",
+    "clear_on_play": "Törlés indításkor",
+    "copied_to_clipboard": "Napló vágólapra másolva",
+    "roughness_map": "Érdességi térkép (Roughness)",
+    "metallic_map": "Fémességi térkép (Metallic)",
+    "open_build_folder": "Build mappa megnyitása",
+    "open_in_editor": "Megnyitás szerkesztőben",
+    "reset_fields": "Mezők alaphelyzetbe",
+    "rb_active": "Aktív",
+    "rb_sleeping": "Alvó",
+    "rb_kinematic": "Kinematikus"
 }

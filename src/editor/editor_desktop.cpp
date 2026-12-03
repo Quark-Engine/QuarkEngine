@@ -6,6 +6,7 @@
 #define Rectangle WinRectangle
 #include <windows.h>
 #include <commdlg.h>
+#include <shellapi.h>
 #undef CloseWindow
 #undef ShowCursor
 #undef Rectangle
@@ -20,6 +21,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 
 void CDesktopIntegration::OpenUrl(const char* pUrl)
 {
@@ -36,6 +38,68 @@ void CDesktopIntegration::OpenUrl(const char* pUrl)
     }
 #else
     TraceLog(LogLevel::Error, "EDITOR", TextFormat("Cannot open URL: %s", pUrl));
+#endif
+}
+
+bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int line)
+{
+    if (filePath.empty())
+    {
+        return false;
+    }
+
+    std::error_code ec;
+    std::filesystem::path resolvedPath(filePath);
+    if (std::filesystem::exists(resolvedPath, ec) && !ec)
+    {
+        const std::filesystem::path absPath = std::filesystem::absolute(resolvedPath, ec);
+        if (!ec)
+        {
+            resolvedPath = absPath;
+        }
+    }
+    const std::string targetPath = resolvedPath.string();
+
+#ifdef _WIN32
+    char aCodePath[MAX_PATH] = {};
+    const bool hasVsCode =
+        SearchPathA(nullptr, "code.cmd", nullptr, MAX_PATH, aCodePath, nullptr) != 0 ||
+        SearchPathA(nullptr, "code.exe", nullptr, MAX_PATH, aCodePath, nullptr) != 0;
+    if (hasVsCode)
+    {
+        std::string args = "--goto \"" + targetPath;
+        if (line > 0)
+        {
+            args += ":" + std::to_string(line);
+        }
+        args += "\"";
+        const HINSTANCE res = ShellExecuteA(nullptr, "open", aCodePath, args.c_str(), nullptr, SW_HIDE);
+        if (reinterpret_cast<intptr_t>(res) > 32)
+        {
+            return true;
+        }
+    }
+
+    const HINSTANCE fallbackRes = ShellExecuteA(nullptr, "open", targetPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    return reinterpret_cast<intptr_t>(fallbackRes) > 32;
+#elif defined(__APPLE__)
+    std::string targetArg = targetPath;
+    if (line > 0)
+    {
+        targetArg += ":" + std::to_string(line);
+    }
+    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg + "\" & else open \"" + targetPath + "\" & fi";
+    return std::system(cmd.c_str()) == 0;
+#elif defined(__linux__)
+    std::string targetArg = targetPath;
+    if (line > 0)
+    {
+        targetArg += ":" + std::to_string(line);
+    }
+    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg + "\" & else xdg-open \"" + targetPath + "\" & fi";
+    return std::system(cmd.c_str()) == 0;
+#else
+    return false;
 #endif
 }
 

@@ -2729,4 +2729,260 @@ namespace quark::physics
 
         return foundHit;
     }
+
+    bool CPhysicsWorld::SphereCast(const CScene& scene,
+                                   const Vec3& origin,
+                                   float radius,
+                                   const Vec3& direction,
+                                   float maxDistance,
+                                   SPhysicsRaycastHit& outHit,
+                                   bool includeTriggers,
+                                   int ignoreEntityId) const
+    {
+        outHit = {};
+        const float dirLenSq = direction.lengthSquared();
+        if (dirLenSq <= PHYSICS_EPSILON || maxDistance <= 0.0f || radius <= PHYSICS_EPSILON)
+        {
+            return false;
+        }
+        const Vec3 normDir = direction * (1.0f / std::sqrt(dirLenSq));
+        const Vec3 endPos = origin + normDir * maxDistance;
+        const Vec3 pad = { radius, radius, radius };
+        const BoundingBox sweepBounds = {
+            { std::min(origin.x, endPos.x) - pad.x, std::min(origin.y, endPos.y) - pad.y, std::min(origin.z, endPos.z) - pad.z },
+            { std::max(origin.x, endPos.x) + pad.x, std::max(origin.y, endPos.y) + pad.y, std::max(origin.z, endPos.z) + pad.z }
+        };
+
+        auto makeSphereProbe = [&](const Vec3& center) -> SWorldCollider
+        {
+            SWorldCollider probe{};
+            probe.m_Type = COLLIDER_SPHERE;
+            probe.m_Center = center;
+            probe.m_Radius = radius;
+            probe.m_BroadphaseBounds = { center - pad, center + pad };
+            return probe;
+        };
+
+        float bestDist = maxDistance;
+        bool foundHit = false;
+        const float stepSize = std::max(0.05f, std::min(radius * 0.5f, maxDistance / 32.0f));
+
+        const int entityCount = static_cast<int>(scene.m_vEntities.size());
+        for (int i = 0; i < entityCount; ++i)
+        {
+            const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
+            if (entity.m_Id == ignoreEntityId)
+            {
+                continue;
+            }
+            const CCollisionComponent* pCollider = entity.GetCollisionComponent();
+            if (!pCollider || !pCollider->m_Enabled || !entity.GetTransformComponent())
+            {
+                continue;
+            }
+            if (pCollider->m_IsTrigger && !includeTriggers)
+            {
+                continue;
+            }
+
+            const SWorldCollider wc = BuildWorldCollider(scene, i, *pCollider);
+            if (!OverlapsAabb(sweepBounds, wc.m_BroadphaseBounds))
+            {
+                continue;
+            }
+
+            SContactManifold initialContact = TestColliders(wc, makeSphereProbe(origin));
+            if (initialContact.m_HasContact)
+            {
+                bestDist = 0.0f;
+                foundHit = true;
+                outHit.m_Hit = true;
+                outHit.m_EntityId = entity.m_Id;
+                outHit.m_Distance = 0.0f;
+                outHit.m_Point = initialContact.m_Point;
+                outHit.m_Normal = initialContact.m_Normal;
+                break;
+            }
+
+            float prevT = 0.0f;
+            float hitT = -1.0f;
+            SContactManifold hitContact{};
+            const int maxSteps = std::min(256, static_cast<int>(std::ceil(bestDist / stepSize)) + 1);
+            const float actualStep = bestDist / static_cast<float>(std::max(1, maxSteps));
+            for (int stepIdx = 1; stepIdx <= maxSteps; ++stepIdx)
+            {
+                const float curT = std::min(bestDist, actualStep * static_cast<float>(stepIdx));
+                const SContactManifold c = TestColliders(wc, makeSphereProbe(origin + normDir * curT));
+                if (c.m_HasContact)
+                {
+                    hitT = curT;
+                    hitContact = c;
+                    break;
+                }
+                prevT = curT;
+            }
+
+            if (hitT >= 0.0f)
+            {
+                float lo = prevT;
+                float hi = hitT;
+                for (int refine = 0; refine < 10; ++refine)
+                {
+                    const float mid = 0.5f * (lo + hi);
+                    const SContactManifold c = TestColliders(wc, makeSphereProbe(origin + normDir * mid));
+                    if (c.m_HasContact)
+                    {
+                        hi = mid;
+                        hitContact = c;
+                    }
+                    else
+                    {
+                        lo = mid;
+                    }
+                }
+                if (hi < bestDist)
+                {
+                    bestDist = hi;
+                    foundHit = true;
+                    outHit.m_Hit = true;
+                    outHit.m_EntityId = entity.m_Id;
+                    outHit.m_Distance = hi;
+                    outHit.m_Point = hitContact.m_Point;
+                    outHit.m_Normal = hitContact.m_Normal;
+                }
+            }
+        }
+
+        return foundHit;
+    }
+
+    bool CPhysicsWorld::BoxCast(const CScene& scene,
+                                const Vec3& origin,
+                                const Vec3& halfExtents,
+                                const Vec3& direction,
+                                float maxDistance,
+                                SPhysicsRaycastHit& outHit,
+                                bool includeTriggers,
+                                int ignoreEntityId) const
+    {
+        outHit = {};
+        const float dirLenSq = direction.lengthSquared();
+        const float minExtent = std::min(halfExtents.x, std::min(halfExtents.y, halfExtents.z));
+        if (dirLenSq <= PHYSICS_EPSILON || maxDistance <= 0.0f || minExtent <= PHYSICS_EPSILON)
+        {
+            return false;
+        }
+        const Vec3 normDir = direction * (1.0f / std::sqrt(dirLenSq));
+        const Vec3 endPos = origin + normDir * maxDistance;
+        const BoundingBox sweepBounds = {
+            { std::min(origin.x, endPos.x) - halfExtents.x, std::min(origin.y, endPos.y) - halfExtents.y, std::min(origin.z, endPos.z) - halfExtents.z },
+            { std::max(origin.x, endPos.x) + halfExtents.x, std::max(origin.y, endPos.y) + halfExtents.y, std::max(origin.z, endPos.z) + halfExtents.z }
+        };
+
+        auto makeBoxProbe = [&](const Vec3& center) -> SWorldCollider
+        {
+            SWorldCollider probe{};
+            probe.m_Type = COLLIDER_BOX;
+            probe.m_Center = center;
+            probe.m_BoxMin = center - halfExtents;
+            probe.m_BoxMax = center + halfExtents;
+            probe.m_BoxAxisX = { halfExtents.x, 0.0f, 0.0f };
+            probe.m_BoxAxisY = { 0.0f, halfExtents.y, 0.0f };
+            probe.m_BoxAxisZ = { 0.0f, 0.0f, halfExtents.z };
+            probe.m_BroadphaseBounds = { probe.m_BoxMin, probe.m_BoxMax };
+            return probe;
+        };
+
+        float bestDist = maxDistance;
+        bool foundHit = false;
+        const float stepSize = std::max(0.05f, std::min(minExtent * 0.5f, maxDistance / 32.0f));
+
+        const int entityCount = static_cast<int>(scene.m_vEntities.size());
+        for (int i = 0; i < entityCount; ++i)
+        {
+            const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
+            if (entity.m_Id == ignoreEntityId)
+            {
+                continue;
+            }
+            const CCollisionComponent* pCollider = entity.GetCollisionComponent();
+            if (!pCollider || !pCollider->m_Enabled || !entity.GetTransformComponent())
+            {
+                continue;
+            }
+            if (pCollider->m_IsTrigger && !includeTriggers)
+            {
+                continue;
+            }
+
+            const SWorldCollider wc = BuildWorldCollider(scene, i, *pCollider);
+            if (!OverlapsAabb(sweepBounds, wc.m_BroadphaseBounds))
+            {
+                continue;
+            }
+
+            SContactManifold initialContact = TestColliders(wc, makeBoxProbe(origin));
+            if (initialContact.m_HasContact)
+            {
+                bestDist = 0.0f;
+                foundHit = true;
+                outHit.m_Hit = true;
+                outHit.m_EntityId = entity.m_Id;
+                outHit.m_Distance = 0.0f;
+                outHit.m_Point = initialContact.m_Point;
+                outHit.m_Normal = initialContact.m_Normal;
+                break;
+            }
+
+            float prevT = 0.0f;
+            float hitT = -1.0f;
+            SContactManifold hitContact{};
+            const int maxSteps = std::min(256, static_cast<int>(std::ceil(bestDist / stepSize)) + 1);
+            const float actualStep = bestDist / static_cast<float>(std::max(1, maxSteps));
+            for (int stepIdx = 1; stepIdx <= maxSteps; ++stepIdx)
+            {
+                const float curT = std::min(bestDist, actualStep * static_cast<float>(stepIdx));
+                const SContactManifold c = TestColliders(wc, makeBoxProbe(origin + normDir * curT));
+                if (c.m_HasContact)
+                {
+                    hitT = curT;
+                    hitContact = c;
+                    break;
+                }
+                prevT = curT;
+            }
+
+            if (hitT >= 0.0f)
+            {
+                float lo = prevT;
+                float hi = hitT;
+                for (int refine = 0; refine < 10; ++refine)
+                {
+                    const float mid = 0.5f * (lo + hi);
+                    const SContactManifold c = TestColliders(wc, makeBoxProbe(origin + normDir * mid));
+                    if (c.m_HasContact)
+                    {
+                        hi = mid;
+                        hitContact = c;
+                    }
+                    else
+                    {
+                        lo = mid;
+                    }
+                }
+                if (hi < bestDist)
+                {
+                    bestDist = hi;
+                    foundHit = true;
+                    outHit.m_Hit = true;
+                    outHit.m_EntityId = entity.m_Id;
+                    outHit.m_Distance = hi;
+                    outHit.m_Point = hitContact.m_Point;
+                    outHit.m_Normal = hitContact.m_Normal;
+                }
+            }
+        }
+
+        return foundHit;
+    }
 } // quark::physics

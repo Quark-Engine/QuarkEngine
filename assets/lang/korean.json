@@ -1,34 +1,28 @@
 {
     "language": "언어",
-
     "hierarchy": "계층 구조",
     "inspector": "인스펙터",
     "assets": "에셋",
     "scene": "씬",
-
     "save": "저장",
     "exit": "종료",
-
     "edit": "편집",
     "undo": "실행 취소",
     "redo": "다시 실행",
     "copy": "복사",
     "paste": "붙여넣기",
-
     "create": "생성",
     "create_group": "그룹 생성",
     "rename": "이름 변경",
     "dublicate": "복제",
     "save_prefab": "프리팹으로 저장",
     "delete": "삭제",
-
     "ok": "확인",
     "open": "열기",
     "open_anyway": "계속 열기",
     "open_selected": "선택 항목 열기",
     "cancel": "취소",
     "close": "닫기",
-
     "preferences": "환경 설정",
     "general": "일반",
     "rendering": "렌더링",
@@ -134,10 +128,8 @@
     "name": "이름",
     "new_name": "새 이름",
     "mode": "모드",
-
     "layout": "레이아웃",
     "reset_layout": "레이아웃 초기화",
-
     "help": "도움말",
     "about": "정보",
     "about_quark_engine": "Quark Engine 정보",
@@ -149,7 +141,6 @@
     "join_discord_server": "Discord 서버 참여",
     "open_docs": "문서 열기",
     "api_docs": "API 문서",
-
     "model": "모델",
     "model_preview": "모델 미리보기",
     "material": "머티리얼",
@@ -158,7 +149,6 @@
     "brightness": "밝기",
     "primitive": "프리미티브",
     "current": "현재",
-
     "file": "파일",
     "folder": "폴더",
     "open_file_explorer": "파일 탐색기에서 열기",
@@ -167,16 +157,12 @@
     "new_folder": "새 폴더",
     "create_new": "새 항목 만들기",
     "rename_asset": "항목 이름 변경",
-
     "spawn": "%s 스폰",
     "drag_n_drop_material": "머티리얼을 엔티티로 드래그하세요",
-
     "enabled": "활성화됨",
-
     "components": "컴포넌트",
     "add_component": "컴포넌트 추가",
     "remove_component": "컴포넌트 제거",
-
     "entity": "엔티티",
     "cube": "큐브",
     "sphere": "구체",
@@ -186,7 +172,6 @@
     "hemisphere": "반구",
     "torus": "토러스",
     "plane": "평면",
-
     "collision": "충돌",
     "collision_properties": "충돌 속성",
     "collider_type": "콜라이더 유형",
@@ -196,7 +181,6 @@
     "radius": "반지름",
     "height": "높이",
     "reset": "초기화",
-
     "mesh": "메시",
     "mesh_config": "메시 구성",
     "mesh_type": "메시 유형: %s (로드된 메시)",
@@ -210,12 +194,9 @@
     "polygon_create": "폴리곤 생성",
     "polygon_none": "폴리곤 없음",
     "vertices": "버텍스: %d",
-
     "vertex_gizmo": "버텍스 Gizmo",
-
     "asset": "에셋",
     "none": "없음",
-
     "light": "라이트",
     "light_type": "라이트 유형",
     "light_properties": "라이트 속성",
@@ -225,15 +206,12 @@
     "directional": "디렉셔널",
     "point": "포인트",
     "spot": "스포트",
-
     "script": "스크립트",
     "new_script": "새 스크립트",
     "script_name": "스크립트 이름",
-
     "save_material": "머티리얼 저장",
     "material_file": "머티리얼 파일",
     "material_properties": "머티리얼 속성",
-
     "texture": "텍스처",
     "textures_in_directory": "머티리얼 디렉터리의 텍스처:",
     "select_texture": "텍스처 선택",
@@ -246,23 +224,19 @@
     "repeat_v": "반복 V",
     "color": "색상",
     "outline_color": "외곽선 색상",
-
     "position": "위치",
     "rotation": "회전",
     "scale": "스케일",
     "target": "대상",
-
     "select_project_loc": "프로젝트 위치 선택",
     "project_manager": "프로젝트 관리자",
     "import_project": "프로젝트 가져오기",
     "create_project": "프로젝트 생성",
     "delete_project": "프로젝트 삭제",
     "rename_project": "프로젝트 이름 변경",
-
     "project_name": "프로젝트 이름",
     "project_location": "위치",
     "browse": "찾아보기",
-
     "no_textures_found": "디렉터리에서 텍스처를 찾을 수 없습니다",
     "no_materials_found": "프로젝트에서 머티리얼을 찾을 수 없습니다",
     "no_projects": "프로젝트가 아직 없습니다. \"+ 프로젝트 생성\"을 클릭하여 시작하세요.",
@@ -270,10 +244,8 @@
     "unable_to_move": "이동 작업에 실패했습니다:",
     "path_already_exists": "대상 위치에 같은 이름의 파일 또는 폴더가 이미 존재합니다.",
     "move_error": "이동 오류",
-
     "version_mismatch": "버전 불일치",
     "version_mismatch_msg": "이 프로젝트는 엔진 버전 %s에서 저장되었지만,\n현재 엔진 버전은 %s입니다.\n\n열면 문제나 데이터 손실이 발생할 수 있습니다.",
-
     "new_scene": "새 씬",
     "new_scene_ellipsis": "새 씬...",
     "open_scene": "씬 열기",
@@ -310,7 +282,6 @@
     "project_settings_saved": "프로젝트 설정이 저장되었습니다",
     "project_settings_load_error": "프로젝트 설정을 불러올 수 없습니다",
     "project_settings_save_error": "프로젝트 설정을 저장할 수 없습니다",
-
     "build_settings": "빌드 설정",
     "build_settings_ellipsis": "빌드 설정...",
     "build": "빌드",
@@ -320,12 +291,10 @@
     "build_settings_saved": "프로젝트 빌드 설정이 저장되었습니다",
     "build_settings_load_error": "프로젝트 빌드 설정을 불러올 수 없습니다",
     "build_settings_save_error": "프로젝트 빌드 설정을 저장할 수 없습니다",
-
     "game": "게임",
     "console": "콘솔",
     "profiler": "프로파일러",
     "build_console": "빌드 콘솔",
-
     "camera": "카메라",
     "ui": "UI",
     "canvas": "캔버스",
@@ -339,7 +308,6 @@
     "scroll_view": "스크롤 뷰",
     "input_field": "입력 필드",
     "combo": "콤보 박스",
-
     "apply": "적용",
     "revert": "되돌리기",
     "unpack": "언팩",
@@ -348,7 +316,6 @@
     "play": "재생",
     "stop": "중지",
     "restore": "복원",
-
     "build_in_progress": "빌드 진행 중...",
     "build_finished": "빌드 완료",
     "clear": "지우기",
@@ -357,7 +324,6 @@
     "errors": "오류",
     "auto_scroll": "자동 스크롤",
     "filter_logs": "로그 필터링...",
-
     "fps_history": "FPS 기록",
     "frame_time_ms": "프레임 시간 (ms)",
     "draw_calls": "드로우 콜",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - 인스펙터 패널",
     "stage_scene_game_viewport": "  - 씬 / 게임 뷰포트",
     "stage_asset_browser": "  - 에셋 브라우저",
-
     "view_list": "보기: 목록",
     "view_grid": "보기: 격자",
     "favorites": "즐겨찾기",
@@ -383,7 +348,6 @@
     "all_prefabs": "모든 프리팹",
     "all_scripts": "모든 스크립트",
     "all_scenes": "모든 씬",
-
     "pause": "일시 중지",
     "step_frame": "프레임 단위 진행",
     "memory_and_gpu": "메모리 및 GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "개 오브젝트 선택됨",
     "enable_all": "모두 활성화",
     "disable_all": "모두 비활성화",
-    "anchor_presets": "앵커 프리셋"
+    "anchor_presets": "앵커 프리셋",
+    "collapse": "접기",
+    "clear_on_play": "재생 시 지우기",
+    "copied_to_clipboard": "로그가 클립보드에 복사되었습니다",
+    "roughness_map": "거칠기 맵 (Roughness)",
+    "metallic_map": "금속성 맵 (Metallic)",
+    "open_build_folder": "빌드 폴더 열기",
+    "open_in_editor": "편집기에서 열기",
+    "reset_fields": "필드 초기화",
+    "rb_active": "활성",
+    "rb_sleeping": "수면 중",
+    "rb_kinematic": "키네마틱"
 }

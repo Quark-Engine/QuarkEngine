@@ -1,34 +1,28 @@
 {
     "language": "Limbă",
-
     "hierarchy": "Ierarhie",
     "inspector": "Inspector",
     "assets": "Resurse",
     "scene": "Scenă",
-
     "save": "Salvare",
     "exit": "Ieșire",
-
     "edit": "Editare",
     "undo": "Anulare",
     "redo": "Refacere",
     "copy": "Copiere",
     "paste": "Lipire",
-
     "create": "Creare",
     "create_group": "Creează grup",
     "rename": "Redenumire",
     "dublicate": "Duplicare",
     "save_prefab": "Salvează ca Prefab",
     "delete": "Ștergere",
-
     "ok": "OK",
     "open": "Deschidere",
     "open_anyway": "Deschide oricum",
     "open_selected": "Deschide selecția",
     "cancel": "Anulare",
     "close": "Închidere",
-
     "preferences": "Preferințe",
     "general": "General",
     "rendering": "Randare",
@@ -134,10 +128,8 @@
     "name": "Nume",
     "new_name": "Nume nou",
     "mode": "Mod",
-
     "layout": "Aspect",
     "reset_layout": "Resetează aspectul",
-
     "help": "Ajutor",
     "about": "Despre",
     "about_quark_engine": "Despre Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Alătură-te serverului Discord",
     "open_docs": "Deschide documentația",
     "api_docs": "Documentație API",
-
     "model": "Model",
     "model_preview": "Previzualizare model",
     "material": "Material",
@@ -158,7 +149,6 @@
     "brightness": "Luminozitate",
     "primitive": "Primitivă",
     "current": "Curent",
-
     "file": "Fișier",
     "folder": "Dosar",
     "open_file_explorer": "Deschide în Explorer",
@@ -167,16 +157,12 @@
     "new_folder": "Dosar nou",
     "create_new": "Creează element nou",
     "rename_asset": "Redenumește elementul",
-
     "spawn": "Instanțiază %s",
     "drag_n_drop_material": "Trage materialul peste o entitate",
-
     "enabled": "Activat",
-
     "components": "Componente",
     "add_component": "Adaugă componentă",
     "remove_component": "Elimină componenta",
-
     "entity": "Entitate",
     "cube": "Cub",
     "sphere": "Sferă",
@@ -186,7 +172,6 @@
     "hemisphere": "Emisferă",
     "torus": "Tor",
     "plane": "Plan",
-
     "collision": "Coliziune",
     "collision_properties": "Proprietăți coliziune",
     "collider_type": "Tip collider",
@@ -196,7 +181,6 @@
     "radius": "Rază",
     "height": "Înălțime",
     "reset": "Resetare",
-
     "mesh": "Mesh",
     "mesh_config": "Configurare mesh",
     "mesh_type": "Tip mesh: %s (mesh încărcat)",
@@ -210,12 +194,9 @@
     "polygon_create": "Creare poligon",
     "polygon_none": "Fără poligon",
     "vertices": "Vârfuri: %d",
-
     "vertex_gizmo": "Gizmo de vârf",
-
     "asset": "Resursă",
     "none": "Niciunul",
-
     "light": "Lumină",
     "light_type": "Tip lumină",
     "light_properties": "Proprietăți lumină",
@@ -225,15 +206,12 @@
     "directional": "Direcțională",
     "point": "Punctiformă",
     "spot": "Reflector (Spot)",
-
     "script": "Script",
     "new_script": "Script nou",
     "script_name": "Nume script",
-
     "save_material": "Salvează materialul",
     "material_file": "Fișier material",
     "material_properties": "Proprietăți material",
-
     "texture": "Textură",
     "textures_in_directory": "Texturi în directorul materialului:",
     "select_texture": "Selectează textură",
@@ -246,23 +224,19 @@
     "repeat_v": "Repetare V",
     "color": "Culoare",
     "outline_color": "Culoare contur",
-
     "position": "Poziție",
     "rotation": "Rotație",
     "scale": "Scară",
     "target": "Țintă",
-
     "select_project_loc": "Selectează locația proiectului",
     "project_manager": "Manager de proiecte",
     "import_project": "Importă proiect",
     "create_project": "Creează proiect",
     "delete_project": "Șterge proiectul",
     "rename_project": "Redenumește proiectul",
-
     "project_name": "Nume proiect",
     "project_location": "Locație",
     "browse": "Răsfoire",
-
     "no_textures_found": "Nu s-au găsit texturi în director",
     "no_materials_found": "Nu s-au găsit materiale în proiect",
     "no_projects": "Nu există încă proiecte. Apasă „+ Creează proiect” pentru a începe.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Mutarea a eșuat:",
     "path_already_exists": "Un fișier sau dosar cu acest nume există deja la destinație.",
     "move_error": "Eroare la mutare",
-
     "version_mismatch": "Incompatibilitate de versiune",
     "version_mismatch_msg": "Acest proiect a fost salvat cu versiunea %s a motorului,\ndar versiunea curentă este %s.\n\nDeschiderea lui poate cauza probleme sau pierderi de date.",
-
     "new_scene": "Scenă nouă",
     "new_scene_ellipsis": "Scenă nouă...",
     "open_scene": "Deschide scenă",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Setările proiectului au fost salvate",
     "project_settings_load_error": "Nu s-au putut încărca setările proiectului",
     "project_settings_save_error": "Nu s-au putut salva setările proiectului",
-
     "build_settings": "Setări compilare",
     "build_settings_ellipsis": "Setări compilare...",
     "build": "Compilează",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Setările de compilare au fost salvate",
     "build_settings_load_error": "Nu s-au putut încărca setările de compilare",
     "build_settings_save_error": "Nu s-au putut salva setările de compilare",
-
     "game": "Joc",
     "console": "Consolă",
     "profiler": "Profiler",
     "build_console": "Consolă compilare",
-
     "camera": "Cameră",
     "ui": "UI",
     "canvas": "Canvas",
@@ -339,7 +308,6 @@
     "scroll_view": "Zonă derulabilă",
     "input_field": "Câmp de text",
     "combo": "Listă derulantă",
-
     "apply": "Aplică",
     "revert": "Revino",
     "unpack": "Despachetează",
@@ -348,7 +316,6 @@
     "play": "Redare",
     "stop": "Oprire",
     "restore": "Restaurare",
-
     "build_in_progress": "Compilare în curs...",
     "build_finished": "Compilare finalizată",
     "clear": "Curăță",
@@ -357,7 +324,6 @@
     "errors": "Erori",
     "auto_scroll": "Derulare automată",
     "filter_logs": "Filtrează jurnalele...",
-
     "fps_history": "Istoric FPS",
     "frame_time_ms": "Timp per cadru (ms)",
     "draw_calls": "Apeluri de desenare",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Panou Inspector",
     "stage_scene_game_viewport": "  - Viewport Scenă / Joc",
     "stage_asset_browser": "  - Explorer resurse",
-
     "view_list": "Vizualizare: Listă",
     "view_grid": "Vizualizare: Grilă",
     "favorites": "Favorite",
@@ -383,7 +348,6 @@
     "all_prefabs": "Toate Prefab-urile",
     "all_scripts": "Toate scripturile",
     "all_scenes": "Toate scenele",
-
     "pause": "Pauză",
     "step_frame": "Cadrul următor",
     "memory_and_gpu": "Memorie și GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "obiecte selectate",
     "enable_all": "Activează tot",
     "disable_all": "Dezactivează tot",
-    "anchor_presets": "Presetări de ancorare"
+    "anchor_presets": "Presetări de ancorare",
+    "collapse": "Restrânge",
+    "clear_on_play": "Curăță la Play",
+    "copied_to_clipboard": "Jurnal copiat în clipboard",
+    "roughness_map": "Hartă de rugozitate (Roughness)",
+    "metallic_map": "Hartă metalică (Metallic)",
+    "open_build_folder": "Deschide folderul de build",
+    "open_in_editor": "Deschide în editor",
+    "reset_fields": "Resetează câmpurile",
+    "rb_active": "Activ",
+    "rb_sleeping": "În repaus",
+    "rb_kinematic": "Cinematic"
 }

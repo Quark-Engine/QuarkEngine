@@ -1,34 +1,28 @@
 {
     "language": "Dil",
-
     "hierarchy": "İyerarxiya",
     "inspector": "İnspektor",
     "assets": "Resurslar",
     "scene": "Səhnə",
-
     "save": "Yadda saxla",
     "exit": "Çıxış",
-
     "edit": "Redaktə et",
     "undo": "Geri qaytar",
     "redo": "Təkrarla",
     "copy": "Kopyala",
     "paste": "Yapışdır",
-
     "create": "Yarat",
     "create_group": "Qrup Yarat",
     "rename": "Adını dəyiş",
     "dublicate": "Dublikat yarat",
     "save_prefab": "Prefab kimi yadda saxla",
     "delete": "Sil",
-
     "ok": "OK",
     "open": "Aç",
     "open_anyway": "Yenə də aç",
     "open_selected": "Seçiləni aç",
     "cancel": "Ləğv et",
     "close": "Bağla",
-
     "preferences": "Parametrlər",
     "general": "Ümumi",
     "rendering": "Renderinq",
@@ -134,10 +128,8 @@
     "name": "Ad",
     "new_name": "Yeni Ad",
     "mode": "Rejim",
-
     "layout": "Düzülüş",
     "reset_layout": "Düzülüşü Sıfırla",
-
     "help": "Kömək",
     "about": "Haqqında",
     "about_quark_engine": "Quark Engine Haqqında",
@@ -149,7 +141,6 @@
     "join_discord_server": "Discord Serverinə Qoşul",
     "open_docs": "Sənədləri Aç",
     "api_docs": "API Sənədləri",
-
     "model": "Model",
     "model_preview": "Model Önizləməsi",
     "material": "Material",
@@ -158,7 +149,6 @@
     "brightness": "Parlaqlıq",
     "primitive": "Primitiv",
     "current": "Cari",
-
     "file": "Fayl",
     "folder": "Qovluq",
     "open_file_explorer": "Fayl Bələdçisində Aç",
@@ -167,16 +157,12 @@
     "new_folder": "Yeni Qovluq",
     "create_new": "Yeni Element Yarat",
     "rename_asset": "Elementin Adını Dəyiş",
-
     "spawn": "%s Yarat",
     "drag_n_drop_material": "Materialı bir obyektin üzərinə sürükləyin",
-
     "enabled": "Aktivdir",
-
     "components": "Komponentlər",
     "add_component": "Komponent Əlavə Et",
     "remove_component": "Komponenti Sil",
-
     "entity": "Obyekt",
     "cube": "Kub",
     "sphere": "Kürə",
@@ -186,7 +172,6 @@
     "hemisphere": "Yarımkürə",
     "torus": "Tor",
     "plane": "Müstəvi",
-
     "collision": "Toqquşma",
     "collision_properties": "Toqquşma Xüsusiyyətləri",
     "collider_type": "Kollayder Növü",
@@ -196,7 +181,6 @@
     "radius": "Radius",
     "height": "Hündürlük",
     "reset": "Sıfırla",
-
     "mesh": "Meş",
     "mesh_config": "Meş Konfiqurasiyası",
     "mesh_type": "Meş Növü: %s (Yüklənmiş Meş)",
@@ -210,12 +194,9 @@
     "polygon_create": "Poliqon Yarat",
     "polygon_none": "Poliqon Yoxdur",
     "vertices": "Təpə Nöqtələri: %d",
-
     "vertex_gizmo": "Təpə Gizmosu",
-
     "asset": "Resurs",
     "none": "Yoxdur",
-
     "light": "İşıq",
     "light_type": "İşıq Növü",
     "light_properties": "İşıq Xüsusiyyətləri",
@@ -225,15 +206,12 @@
     "directional": "İstiqamətli",
     "point": "Nöqtəvi",
     "spot": "Spot",
-
     "script": "Skript",
     "new_script": "Yeni Skript",
     "script_name": "Skript Adı",
-
     "save_material": "Materialı Yadda Saxla",
     "material_file": "Material Faylı",
     "material_properties": "Material Xüsusiyyətləri",
-
     "texture": "Tekstura",
     "textures_in_directory": "Material qovluğundakı teksturalar:",
     "select_texture": "Tekstura Seç",
@@ -246,23 +224,19 @@
     "repeat_v": "V Təkrarı",
     "color": "Rəng",
     "outline_color": "Kontur Rəngi",
-
     "position": "Mövqe",
     "rotation": "Dönmə",
     "scale": "Miqyas",
     "target": "Hədəf",
-
     "select_project_loc": "Layihə Yerini Seç",
     "project_manager": "Layihə Meneceri",
     "import_project": "Layihəni İdxal Et",
     "create_project": "Layihə Yarat",
     "delete_project": "Layihəni Sil",
     "rename_project": "Layihənin Adını Dəyiş",
-
     "project_name": "Layihə Adı",
     "project_location": "Yerləşmə",
     "browse": "Bax",
-
     "no_textures_found": "Qovluqda tekstura tapılmadı",
     "no_materials_found": "Layihədə material tapılmadı",
     "no_projects": "Hələ layihə yoxdur. Başlamaq üçün \"+ Layihə Yarat\" düyməsini klikləyin.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Köçürmə əməliyyatı uğursuz oldu:",
     "path_already_exists": "Hədəfdə bu adda fayl və ya qovluq artıq mövcuddur.",
     "move_error": "Köçürmə Xətası",
-
     "version_mismatch": "Versiya Uyğunsuzluğu",
     "version_mismatch_msg": "Bu layihə %s mühərrik versiyası ilə yadda saxlanılıb,\nlakin cari mühərrik versiyası %s-dir.\n\nAçılması problemlərə və ya məlumat itkisinə səbəb ola bilər.",
-
     "new_scene": "Yeni Səhnə",
     "new_scene_ellipsis": "Yeni Səhnə...",
     "open_scene": "Səhnə Aç",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Layihə parametrləri yadda saxlanıldı",
     "project_settings_load_error": "Layihə parametrləri yüklənə bilmədi",
     "project_settings_save_error": "Layihə parametrləri yadda saxlanıla bilmədi",
-
     "build_settings": "Yığım Parametrləri",
     "build_settings_ellipsis": "Yığım Parametrləri...",
     "build": "Yığ",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Layihənin yığım parametrləri yadda saxlanıldı",
     "build_settings_load_error": "Layihənin yığım parametrləri yüklənə bilmədi",
     "build_settings_save_error": "Layihənin yığım parametrləri yadda saxlanıla bilmədi",
-
     "game": "Oyun",
     "console": "Konsol",
     "profiler": "Profiller",
     "build_console": "Yığım Konsolu",
-
     "camera": "Kamera",
     "ui": "UI",
     "canvas": "Kətan (Canvas)",
@@ -339,7 +308,6 @@
     "scroll_view": "Sürüşdürmə Görünüşü",
     "input_field": "Giriş Sahəsi",
     "combo": "Açılan Siyahı",
-
     "apply": "Tətbiq et",
     "revert": "Geri qaytar",
     "unpack": "Paketdən çıxar",
@@ -348,7 +316,6 @@
     "play": "Oynat",
     "stop": "Dayandır",
     "restore": "Bərpa et",
-
     "build_in_progress": "Yığım davam edir...",
     "build_finished": "Yığım tamamlandı",
     "clear": "Təmizlə",
@@ -357,7 +324,6 @@
     "errors": "Xətalar",
     "auto_scroll": "Avtomatik sürüşdürmə",
     "filter_logs": "Jurnalları filtrlə...",
-
     "fps_history": "FPS Tarixçəsi",
     "frame_time_ms": "Kadr Müddəti (ms)",
     "draw_calls": "Çəkmə Çağırışları",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - İnspektor Paneli",
     "stage_scene_game_viewport": "  - Səhnə / Oyun Baxış Sahəsi",
     "stage_asset_browser": "  - Resurs Bələdçisi",
-
     "view_list": "Görünüş: Siyahı",
     "view_grid": "Görünüş: Tor",
     "favorites": "Seçilmişlər",
@@ -383,7 +348,6 @@
     "all_prefabs": "Bütün Prefablar",
     "all_scripts": "Bütün Skriptlər",
     "all_scenes": "Bütün Səhnələr",
-
     "pause": "Fasilə",
     "step_frame": "Kadr Addımı",
     "memory_and_gpu": "Yaddaş və GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "obyekt seçilib",
     "enable_all": "Hamısını Aktivləşdir",
     "disable_all": "Hamısını Deaktiv Et",
-    "anchor_presets": "Lövbər Hazır Ayarları"
+    "anchor_presets": "Lövbər Hazır Ayarları",
+    "collapse": "Birləşdir",
+    "clear_on_play": "Play zamanı təmizlə",
+    "copied_to_clipboard": "Jurnal mübadilə buferinə kopyalandı",
+    "roughness_map": "Kələ-kötürlük xəritəsi (Roughness)",
+    "metallic_map": "Metallıq xəritəsi (Metallic)",
+    "open_build_folder": "Yığım qovluğunu aç",
+    "open_in_editor": "Redaktorda aç",
+    "reset_fields": "Sahələri sıfırla",
+    "rb_active": "Aktiv",
+    "rb_sleeping": "Yuxuda",
+    "rb_kinematic": "Kinematik"
 }

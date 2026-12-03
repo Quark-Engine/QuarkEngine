@@ -1,34 +1,28 @@
 {
     "language": "اللغة",
-
     "hierarchy": "التسلسل الهرمي",
     "inspector": "الفاحص",
     "assets": "الأصول",
     "scene": "المشهد",
-
     "save": "حفظ",
     "exit": "خروج",
-
     "edit": "تحرير",
     "undo": "تراجع",
     "redo": "إعادة",
     "copy": "نسخ",
     "paste": "لصق",
-
     "create": "إنشاء",
     "create_group": "إنشاء مجموعة",
     "rename": "إعادة التسمية",
     "dublicate": "تكرار",
     "save_prefab": "حفظ كقالب جاهز (Prefab)",
     "delete": "حذف",
-
     "ok": "موافق",
     "open": "فتح",
     "open_anyway": "الفتح على أي حال",
     "open_selected": "فتح المحدد",
     "cancel": "إلغاء",
     "close": "إغلاق",
-
     "preferences": "التفضيلات",
     "general": "عام",
     "rendering": "التصيير (Rendering)",
@@ -134,10 +128,8 @@
     "name": "الاسم",
     "new_name": "الاسم الجديد",
     "mode": "الوضع",
-
     "layout": "التخطيط",
     "reset_layout": "إعادة تعيين التخطيط",
-
     "help": "مساعدة",
     "about": "حول",
     "about_quark_engine": "حول Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "الانضمام إلى خادم Discord",
     "open_docs": "فتح التوثيق",
     "api_docs": "توثيق API",
-
     "model": "نموذج",
     "model_preview": "معاينة النموذج",
     "material": "مادة",
@@ -158,7 +149,6 @@
     "brightness": "السطوع",
     "primitive": "شكل أولي",
     "current": "الحالي",
-
     "file": "ملف",
     "folder": "مجلد",
     "open_file_explorer": "فتح في مستكشف الملفات",
@@ -167,16 +157,12 @@
     "new_folder": "مجلد جديد",
     "create_new": "إنشاء عنصر جديد",
     "rename_asset": "إعادة تسمية العنصر",
-
     "spawn": "إضافة %s",
     "drag_n_drop_material": "اسحب المادة وأفلتها على كائن",
-
     "enabled": "مفعّل",
-
     "components": "المكوّنات",
     "add_component": "إضافة مكوّن",
     "remove_component": "إزالة المكوّن",
-
     "entity": "كائن",
     "cube": "مكعب",
     "sphere": "كرة",
@@ -186,7 +172,6 @@
     "hemisphere": "نصف كرة",
     "torus": "طوق (Torus)",
     "plane": "مستوى",
-
     "collision": "التصادم",
     "collision_properties": "خصائص التصادم",
     "collider_type": "نوع المصادم (Collider)",
@@ -196,7 +181,6 @@
     "radius": "نصف القطر",
     "height": "الارتفاع",
     "reset": "إعادة تعيين",
-
     "mesh": "الشبكة (Mesh)",
     "mesh_config": "إعدادات الشبكة",
     "mesh_type": "نوع الشبكة: %s (شبكة محمّلة)",
@@ -210,12 +194,9 @@
     "polygon_create": "إنشاء مضلع",
     "polygon_none": "بلا مضلع",
     "vertices": "الرؤوس: %d",
-
     "vertex_gizmo": "أداة Gizmo للرؤوس",
-
     "asset": "أصل",
     "none": "لا شيء",
-
     "light": "إضاءة",
     "light_type": "نوع الإضاءة",
     "light_properties": "خصائص الإضاءة",
@@ -225,15 +206,12 @@
     "directional": "اتجاهية",
     "point": "نقطية",
     "spot": "بقعة ضوئية (Spot)",
-
     "script": "نص برمجي (Script)",
     "new_script": "نص برمجي جديد",
     "script_name": "اسم النص البرمجي",
-
     "save_material": "حفظ المادة",
     "material_file": "ملف المادة",
     "material_properties": "خصائص المادة",
-
     "texture": "خامة",
     "textures_in_directory": "الخامات في مجلد المادة:",
     "select_texture": "اختيار خامة",
@@ -246,23 +224,19 @@
     "repeat_v": "تكرار V",
     "color": "اللون",
     "outline_color": "لون الحد الخارجي",
-
     "position": "الموقع",
     "rotation": "الدوران",
     "scale": "الحجم",
     "target": "الهدف",
-
     "select_project_loc": "اختيار موقع المشروع",
     "project_manager": "مدير المشاريع",
     "import_project": "استيراد مشروع",
     "create_project": "إنشاء مشروع",
     "delete_project": "حذف المشروع",
     "rename_project": "إعادة تسمية المشروع",
-
     "project_name": "اسم المشروع",
     "project_location": "الموقع",
     "browse": "استعراض",
-
     "no_textures_found": "لم يتم العثور على خامات في المجلد",
     "no_materials_found": "لم يتم العثور على مواد في المشروع",
     "no_projects": "لا توجد مشاريع بعد. انقر على \"+ إنشاء مشروع\" للبدء.",
@@ -270,10 +244,8 @@
     "unable_to_move": "فشلت عملية النقل:",
     "path_already_exists": "يوجد بالفعل ملف أو مجلد بهذا الاسم في الوجهة.",
     "move_error": "خطأ في النقل",
-
     "version_mismatch": "عدم تطابق الإصدار",
     "version_mismatch_msg": "تم حفظ هذا المشروع بإصدار المحرك %s،\nلكن إصدار المحرك الحالي هو %s.\n\nقد يؤدي فتحه إلى حدوث مشكلات أو فقدان البيانات.",
-
     "new_scene": "مشهد جديد",
     "new_scene_ellipsis": "مشهد جديد...",
     "open_scene": "فتح مشهد",
@@ -310,7 +282,6 @@
     "project_settings_saved": "تم حفظ إعدادات المشروع",
     "project_settings_load_error": "تعذّر تحميل إعدادات المشروع",
     "project_settings_save_error": "تعذّر حفظ إعدادات المشروع",
-
     "build_settings": "إعدادات البناء",
     "build_settings_ellipsis": "إعدادات البناء...",
     "build": "بناء",
@@ -320,12 +291,10 @@
     "build_settings_saved": "تم حفظ إعدادات بناء المشروع",
     "build_settings_load_error": "تعذّر تحميل إعدادات بناء المشروع",
     "build_settings_save_error": "تعذّر حفظ إعدادات بناء المشروع",
-
     "game": "اللعبة",
     "console": "وحدة التحكم",
     "profiler": "محلل الأداء",
     "build_console": "وحدة تحكم البناء",
-
     "camera": "كاميرا",
     "ui": "UI",
     "canvas": "لوحة العرض (Canvas)",
@@ -339,7 +308,6 @@
     "scroll_view": "عرض قابل للتمرير",
     "input_field": "حقل إدخال",
     "combo": "قائمة منسدلة",
-
     "apply": "تطبيق",
     "revert": "استرجاع",
     "unpack": "فك التجميع",
@@ -348,7 +316,6 @@
     "play": "تشغيل",
     "stop": "إيقاف",
     "restore": "استعادة",
-
     "build_in_progress": "البناء قيد التقدم...",
     "build_finished": "اكتمل البناء",
     "clear": "مسح",
@@ -357,7 +324,6 @@
     "errors": "أخطاء",
     "auto_scroll": "تمرير تلقائي",
     "filter_logs": "تصفية السجلات...",
-
     "fps_history": "سجل FPS",
     "frame_time_ms": "زمن الإطار (مللي ثانية)",
     "draw_calls": "استدعاءات الرسم",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - لوحة الفاحص",
     "stage_scene_game_viewport": "  - منفذ عرض المشهد / اللعبة",
     "stage_asset_browser": "  - مستعرض الأصول",
-
     "view_list": "العرض: قائمة",
     "view_grid": "العرض: شبكة",
     "favorites": "المفضلة",
@@ -383,7 +348,6 @@
     "all_prefabs": "كل القوالب الجاهزة",
     "all_scripts": "كل النصوص البرمجية",
     "all_scenes": "كل المشاهد",
-
     "pause": "إيقاف مؤقت",
     "step_frame": "تقدم إطارًا واحدًا",
     "memory_and_gpu": "الذاكرة وGPU",
@@ -427,5 +391,16 @@
     "objects_selected": "كائنات محددة",
     "enable_all": "تفعيل الكل",
     "disable_all": "تعطيل الكل",
-    "anchor_presets": "إعدادات المرساة المسبقة"
+    "anchor_presets": "إعدادات المرساة المسبقة",
+    "collapse": "طي المكرر",
+    "clear_on_play": "مسح عند التشغيل",
+    "copied_to_clipboard": "تم نسخ السجل إلى الحافظة",
+    "roughness_map": "خريطة الخشونة (Roughness)",
+    "metallic_map": "خريطة المعدنية (Metallic)",
+    "open_build_folder": "فتح مجلد البناء",
+    "open_in_editor": "فتح في المحرر",
+    "reset_fields": "إعادة تعيين الحقول",
+    "rb_active": "نشط",
+    "rb_sleeping": "خامل",
+    "rb_kinematic": "حركي"
 }

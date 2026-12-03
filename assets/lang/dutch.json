@@ -1,34 +1,28 @@
 {
     "language": "Taal",
-
     "hierarchy": "Hiërarchie",
     "inspector": "Inspector",
     "assets": "Assets",
     "scene": "Scène",
-
     "save": "Opslaan",
     "exit": "Afsluiten",
-
     "edit": "Bewerken",
     "undo": "Ongedaan maken",
     "redo": "Opnieuw uitvoeren",
     "copy": "Kopiëren",
     "paste": "Plakken",
-
     "create": "Aanmaken",
     "create_group": "Groep aanmaken",
     "rename": "Hernoemen",
     "dublicate": "Dupliceren",
     "save_prefab": "Opslaan als Prefab",
     "delete": "Verwijderen",
-
     "ok": "OK",
     "open": "Openen",
     "open_anyway": "Toch openen",
     "open_selected": "Selectie openen",
     "cancel": "Annuleren",
     "close": "Sluiten",
-
     "preferences": "Voorkeuren",
     "general": "Algemeen",
     "rendering": "Rendering",
@@ -134,10 +128,8 @@
     "name": "Naam",
     "new_name": "Nieuwe naam",
     "mode": "Modus",
-
     "layout": "Indeling",
     "reset_layout": "Indeling herstellen",
-
     "help": "Help",
     "about": "Over",
     "about_quark_engine": "Over Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Lid worden van Discord-server",
     "open_docs": "Documentatie openen",
     "api_docs": "API-documentatie",
-
     "model": "Model",
     "model_preview": "Modelvoorbeeld",
     "material": "Materiaal",
@@ -158,7 +149,6 @@
     "brightness": "Helderheid",
     "primitive": "Primitief",
     "current": "Huidig",
-
     "file": "Bestand",
     "folder": "Map",
     "open_file_explorer": "Openen in Verkenner",
@@ -167,16 +157,12 @@
     "new_folder": "Nieuwe map",
     "create_new": "Nieuw item aanmaken",
     "rename_asset": "Item hernoemen",
-
     "spawn": "%s spawnen",
     "drag_n_drop_material": "Sleep het materiaal naar een entiteit",
-
     "enabled": "Ingeschakeld",
-
     "components": "Componenten",
     "add_component": "Component toevoegen",
     "remove_component": "Component verwijderen",
-
     "entity": "Entiteit",
     "cube": "Kubus",
     "sphere": "Bol",
@@ -186,7 +172,6 @@
     "hemisphere": "Halve bol",
     "torus": "Torus",
     "plane": "Vlak",
-
     "collision": "Botsing",
     "collision_properties": "Botsingseigenschappen",
     "collider_type": "Collider-type",
@@ -196,7 +181,6 @@
     "radius": "Straal",
     "height": "Hoogte",
     "reset": "Herstellen",
-
     "mesh": "Mesh",
     "mesh_config": "Mesh-configuratie",
     "mesh_type": "Mesh-type: %s (Geladen mesh)",
@@ -210,12 +194,9 @@
     "polygon_create": "Polygoon aanmaken",
     "polygon_none": "Geen polygoon",
     "vertices": "Vertices: %d",
-
     "vertex_gizmo": "Vertex-gizmo",
-
     "asset": "Asset",
     "none": "Geen",
-
     "light": "Licht",
     "light_type": "Lichttype",
     "light_properties": "Lichteigenschappen",
@@ -225,15 +206,12 @@
     "directional": "Directioneel",
     "point": "Puntlicht",
     "spot": "Spotlicht",
-
     "script": "Script",
     "new_script": "Nieuw script",
     "script_name": "Scriptnaam",
-
     "save_material": "Materiaal opslaan",
     "material_file": "Materiaalbestand",
     "material_properties": "Materiaaleigenschappen",
-
     "texture": "Textuur",
     "textures_in_directory": "Texturen in materiaalmap:",
     "select_texture": "Textuur selecteren",
@@ -246,23 +224,19 @@
     "repeat_v": "Herhaling V",
     "color": "Kleur",
     "outline_color": "Omlijningskleur",
-
     "position": "Positie",
     "rotation": "Rotatie",
     "scale": "Schaal",
     "target": "Doel",
-
     "select_project_loc": "Projectlocatie selecteren",
     "project_manager": "Projectbeheerder",
     "import_project": "Project importeren",
     "create_project": "Project aanmaken",
     "delete_project": "Project verwijderen",
     "rename_project": "Project hernoemen",
-
     "project_name": "Projectnaam",
     "project_location": "Locatie",
     "browse": "Bladeren",
-
     "no_textures_found": "Geen texturen gevonden in map",
     "no_materials_found": "Geen materialen gevonden in project",
     "no_projects": "Nog geen projecten. Klik op \"+ Project aanmaken\" om te beginnen.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Verplaatsen mislukt:",
     "path_already_exists": "Er bestaat al een bestand of map met deze naam op de doellocatie.",
     "move_error": "Fout bij verplaatsen",
-
     "version_mismatch": "Versieverschil",
     "version_mismatch_msg": "Dit project is opgeslagen met engine-versie %s,\nmaar de huidige engine-versie is %s.\n\nOpenen kan leiden tot problemen of gegevensverlies.",
-
     "new_scene": "Nieuwe scène",
     "new_scene_ellipsis": "Nieuwe scène...",
     "open_scene": "Scène openen",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Projectinstellingen opgeslagen",
     "project_settings_load_error": "Kan projectinstellingen niet laden",
     "project_settings_save_error": "Kan projectinstellingen niet opslaan",
-
     "build_settings": "Build-instellingen",
     "build_settings_ellipsis": "Build-instellingen...",
     "build": "Build",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Build-instellingen opgeslagen",
     "build_settings_load_error": "Kan build-instellingen niet laden",
     "build_settings_save_error": "Kan build-instellingen niet opslaan",
-
     "game": "Spel",
     "console": "Console",
     "profiler": "Profiler",
     "build_console": "Build-console",
-
     "camera": "Camera",
     "ui": "UI",
     "canvas": "Canvas",
@@ -339,7 +308,6 @@
     "scroll_view": "Scrollweergave",
     "input_field": "Invoerveld",
     "combo": "Keuzelijst",
-
     "apply": "Toepassen",
     "revert": "Terugzetten",
     "unpack": "Uitpakken",
@@ -348,7 +316,6 @@
     "play": "Afspelen",
     "stop": "Stoppen",
     "restore": "Herstellen",
-
     "build_in_progress": "Build bezig...",
     "build_finished": "Build voltooid",
     "clear": "Wissen",
@@ -357,7 +324,6 @@
     "errors": "Fouten",
     "auto_scroll": "Automatisch scrollen",
     "filter_logs": "Logs filteren...",
-
     "fps_history": "FPS-geschiedenis",
     "frame_time_ms": "Frametijd (ms)",
     "draw_calls": "Draw Calls",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Inspectorpaneel",
     "stage_scene_game_viewport": "  - Scène- / Spel-viewport",
     "stage_asset_browser": "  - Asset-browser",
-
     "view_list": "Weergave: Lijst",
     "view_grid": "Weergave: Raster",
     "favorites": "Favorieten",
@@ -383,7 +348,6 @@
     "all_prefabs": "Alle prefabs",
     "all_scripts": "Alle scripts",
     "all_scenes": "Alle scènes",
-
     "pause": "Pauzeren",
     "step_frame": "Volgende frame",
     "memory_and_gpu": "Geheugen & GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objecten geselecteerd",
     "enable_all": "Alles inschakelen",
     "disable_all": "Alles uitschakelen",
-    "anchor_presets": "Ankervoorinstellingen"
+    "anchor_presets": "Ankervoorinstellingen",
+    "collapse": "Samenvouwen",
+    "clear_on_play": "Wissen bij afspelen",
+    "copied_to_clipboard": "Log gekopieerd naar klembord",
+    "roughness_map": "Ruwheidskaart (Roughness)",
+    "metallic_map": "Metaalkaart (Metallic)",
+    "open_build_folder": "Build-map openen",
+    "open_in_editor": "Openen in editor",
+    "reset_fields": "Velden resetten",
+    "rb_active": "Actief",
+    "rb_sleeping": "Slapend",
+    "rb_kinematic": "Kinematisch"
 }

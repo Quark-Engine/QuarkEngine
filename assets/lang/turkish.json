@@ -1,34 +1,28 @@
 {
     "language": "Dil",
-
     "hierarchy": "Hiyerarşi",
     "inspector": "Denetçi",
     "assets": "Varlıklar",
     "scene": "Sahne",
-
     "save": "Kaydet",
     "exit": "Çıkış",
-
     "edit": "Düzenle",
     "undo": "Geri Al",
     "redo": "Yinele",
     "copy": "Kopyala",
     "paste": "Yapıştır",
-
     "create": "Oluştur",
     "create_group": "Grup Oluştur",
     "rename": "Yeniden Adlandır",
     "dublicate": "Çoğalt",
     "save_prefab": "Prefab Olarak Kaydet",
     "delete": "Sil",
-
     "ok": "Tamam",
     "open": "Aç",
     "open_anyway": "Yine de Aç",
     "open_selected": "Seçileni Aç",
     "cancel": "İptal",
     "close": "Kapat",
-
     "preferences": "Tercihler",
     "general": "Genel",
     "rendering": "İşleme (Rendering)",
@@ -134,10 +128,8 @@
     "name": "Ad",
     "new_name": "Yeni Ad",
     "mode": "Mod",
-
     "layout": "Düzen",
     "reset_layout": "Düzeni Sıfırla",
-
     "help": "Yardım",
     "about": "Hakkında",
     "about_quark_engine": "Quark Engine Hakkında",
@@ -149,7 +141,6 @@
     "join_discord_server": "Discord Sunucusuna Katıl",
     "open_docs": "Belgeleri Aç",
     "api_docs": "API Belgeleri",
-
     "model": "Model",
     "model_preview": "Model Önizleme",
     "material": "Materyal",
@@ -158,7 +149,6 @@
     "brightness": "Parlaklık",
     "primitive": "Temel Şekil",
     "current": "Mevcut",
-
     "file": "Dosya",
     "folder": "Klasör",
     "open_file_explorer": "Dosya Gezgini'nde Aç",
@@ -167,16 +157,12 @@
     "new_folder": "Yeni Klasör",
     "create_new": "Yeni Öğe Oluştur",
     "rename_asset": "Öğeyi Yeniden Adlandır",
-
     "spawn": "%s Oluştur",
     "drag_n_drop_material": "Materyali bir varlığın üzerine sürükleyin",
-
     "enabled": "Etkin",
-
     "components": "Bileşenler",
     "add_component": "Bileşen Ekle",
     "remove_component": "Bileşeni Kaldır",
-
     "entity": "Varlık",
     "cube": "Küp",
     "sphere": "Küre",
@@ -186,7 +172,6 @@
     "hemisphere": "Yarım Küre",
     "torus": "Simit (Torus)",
     "plane": "Düzlem",
-
     "collision": "Çarpışma",
     "collision_properties": "Çarpışma Özellikleri",
     "collider_type": "Çarpıştırıcı Türü",
@@ -196,7 +181,6 @@
     "radius": "Yarıçap",
     "height": "Yükseklik",
     "reset": "Sıfırla",
-
     "mesh": "Mesh",
     "mesh_config": "Mesh Yapılandırması",
     "mesh_type": "Mesh Türü: %s (Yüklenen Mesh)",
@@ -210,12 +194,9 @@
     "polygon_create": "Çokgen Oluştur",
     "polygon_none": "Çokgen Yok",
     "vertices": "Köşe Noktaları: %d",
-
     "vertex_gizmo": "Köşe Gizmo'su",
-
     "asset": "Varlık",
     "none": "Yok",
-
     "light": "Işık",
     "light_type": "Işık Türü",
     "light_properties": "Işık Özellikleri",
@@ -225,15 +206,12 @@
     "directional": "Yönlü",
     "point": "Noktasal",
     "spot": "Spot",
-
     "script": "Betik",
     "new_script": "Yeni Betik",
     "script_name": "Betik Adı",
-
     "save_material": "Materyali Kaydet",
     "material_file": "Materyal Dosyası",
     "material_properties": "Materyal Özellikleri",
-
     "texture": "Doku",
     "textures_in_directory": "Materyal dizinindeki dokular:",
     "select_texture": "Doku Seç",
@@ -246,23 +224,19 @@
     "repeat_v": "V Tekrarı",
     "color": "Renk",
     "outline_color": "Anahat Rengi",
-
     "position": "Konum",
     "rotation": "Döndürme",
     "scale": "Ölçek",
     "target": "Hedef",
-
     "select_project_loc": "Proje Konumunu Seç",
     "project_manager": "Proje Yöneticisi",
     "import_project": "Projeyi İçe Aktar",
     "create_project": "Proje Oluştur",
     "delete_project": "Projeyi Sil",
     "rename_project": "Projeyi Yeniden Adlandır",
-
     "project_name": "Proje Adı",
     "project_location": "Konum",
     "browse": "Gözat",
-
     "no_textures_found": "Dizinde doku bulunamadı",
     "no_materials_found": "Projede materyal bulunamadı",
     "no_projects": "Henüz proje yok. Başlamak için \"+ Proje Oluştur\" düğmesine tıklayın.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Taşıma işlemi başarısız oldu:",
     "path_already_exists": "Hedefte bu ada sahip bir dosya veya klasör zaten var.",
     "move_error": "Taşıma Hatası",
-
     "version_mismatch": "Sürüm Uyuşmazlığı",
     "version_mismatch_msg": "Bu proje %s motor sürümüyle kaydedildi,\nancak geçerli motor sürümü %s.\n\nAçılması sorunlara veya veri kaybına neden olabilir.",
-
     "new_scene": "Yeni Sahne",
     "new_scene_ellipsis": "Yeni Sahne...",
     "open_scene": "Sahne Aç",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Proje ayarları kaydedildi",
     "project_settings_load_error": "Proje ayarları yüklenemedi",
     "project_settings_save_error": "Proje ayarları kaydedilemedi",
-
     "build_settings": "Derleme Ayarları",
     "build_settings_ellipsis": "Derleme Ayarları...",
     "build": "Derle",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Proje derleme ayarları kaydedildi",
     "build_settings_load_error": "Proje derleme ayarları yüklenemedi",
     "build_settings_save_error": "Proje derleme ayarları kaydedilemedi",
-
     "game": "Oyun",
     "console": "Konsol",
     "profiler": "Profilleyici",
     "build_console": "Derleme Konsolu",
-
     "camera": "Kamera",
     "ui": "UI",
     "canvas": "Tuval (Canvas)",
@@ -339,7 +308,6 @@
     "scroll_view": "Kaydırma Görünümü",
     "input_field": "Giriş Alanı",
     "combo": "Açılır Liste",
-
     "apply": "Uygula",
     "revert": "Geri Al",
     "unpack": "Paketini Aç",
@@ -348,7 +316,6 @@
     "play": "Oynat",
     "stop": "Durdur",
     "restore": "Geri Yükle",
-
     "build_in_progress": "Derleme sürüyor...",
     "build_finished": "Derleme tamamlandı",
     "clear": "Temizle",
@@ -357,7 +324,6 @@
     "errors": "Hatalar",
     "auto_scroll": "Otomatik kaydır",
     "filter_logs": "Günlükleri filtrele...",
-
     "fps_history": "FPS Geçmişi",
     "frame_time_ms": "Kare Süresi (ms)",
     "draw_calls": "Çizim Çağrıları",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Denetçi Paneli",
     "stage_scene_game_viewport": "  - Sahne / Oyun Görünüm Alanı",
     "stage_asset_browser": "  - Varlık Tarayıcısı",
-
     "view_list": "Görünüm: Liste",
     "view_grid": "Görünüm: Izgara",
     "favorites": "Favoriler",
@@ -383,7 +348,6 @@
     "all_prefabs": "Tüm Prefab'lar",
     "all_scripts": "Tüm Betikler",
     "all_scenes": "Tüm Sahneler",
-
     "pause": "Duraklat",
     "step_frame": "Kare İlerle",
     "memory_and_gpu": "Bellek ve GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "nesne seçili",
     "enable_all": "Tümünü Etkinleştir",
     "disable_all": "Tümünü Devre Dışı Bırak",
-    "anchor_presets": "Çapa Ön Ayarları"
+    "anchor_presets": "Çapa Ön Ayarları",
+    "collapse": "Daralt",
+    "clear_on_play": "Play'de temizle",
+    "copied_to_clipboard": "Kayıt panoya kopyalandı",
+    "roughness_map": "Pürüzlülük haritası (Roughness)",
+    "metallic_map": "Metalik harita (Metallic)",
+    "open_build_folder": "Derleme klasörünü aç",
+    "open_in_editor": "Editörde aç",
+    "reset_fields": "Alanları sıfırla",
+    "rb_active": "Aktif",
+    "rb_sleeping": "Uyuyor",
+    "rb_kinematic": "Kinematik"
 }

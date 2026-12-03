@@ -1,34 +1,28 @@
 {
     "language": "Jazyk",
-
     "hierarchy": "Hierarchia",
     "inspector": "Inšpektor",
     "assets": "Assety",
     "scene": "Scéna",
-
     "save": "Uložiť",
     "exit": "Ukončiť",
-
     "edit": "Úpravy",
     "undo": "Späť",
     "redo": "Znova",
     "copy": "Kopírovať",
     "paste": "Prilepiť",
-
     "create": "Vytvoriť",
     "create_group": "Vytvoriť skupinu",
     "rename": "Premenovať",
     "dublicate": "Duplikovať",
     "save_prefab": "Uložiť ako prefab",
     "delete": "Odstrániť",
-
     "ok": "OK",
     "open": "Otvoriť",
     "open_anyway": "Napriek tomu otvoriť",
     "open_selected": "Otvoriť vybrané",
     "cancel": "Zrušiť",
     "close": "Zavrieť",
-
     "preferences": "Predvoľby",
     "general": "Všeobecné",
     "rendering": "Vykresľovanie",
@@ -134,10 +128,8 @@
     "name": "Názov",
     "new_name": "Nový názov",
     "mode": "Režim",
-
     "layout": "Rozloženie",
     "reset_layout": "Obnoviť rozloženie",
-
     "help": "Pomocník",
     "about": "O programe",
     "about_quark_engine": "O Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Pripojiť sa na server Discord",
     "open_docs": "Otvoriť dokumentáciu",
     "api_docs": "Dokumentácia API",
-
     "model": "Model",
     "model_preview": "Náhľad modelu",
     "material": "Materiál",
@@ -158,7 +149,6 @@
     "brightness": "Jas",
     "primitive": "Primitívum",
     "current": "Aktuálny",
-
     "file": "Súbor",
     "folder": "Priečinok",
     "open_file_explorer": "Otvoriť v Prieskumníkovi súborov",
@@ -167,16 +157,12 @@
     "new_folder": "Nový priečinok",
     "create_new": "Vytvoriť novú položku",
     "rename_asset": "Premenovať položku",
-
     "spawn": "Vytvoriť %s",
     "drag_n_drop_material": "Presuňte materiál na entitu",
-
     "enabled": "Povolené",
-
     "components": "Komponenty",
     "add_component": "Pridať komponent",
     "remove_component": "Odstrániť komponent",
-
     "entity": "Entita",
     "cube": "Kocka",
     "sphere": "Guľa",
@@ -186,7 +172,6 @@
     "hemisphere": "Pologuľa",
     "torus": "Torus",
     "plane": "Rovina",
-
     "collision": "Kolízia",
     "collision_properties": "Vlastnosti kolízie",
     "collider_type": "Typ kolidera",
@@ -196,7 +181,6 @@
     "radius": "Polomer",
     "height": "Výška",
     "reset": "Obnoviť",
-
     "mesh": "Mesh",
     "mesh_config": "Konfigurácia meshu",
     "mesh_type": "Typ meshu: %s (Načítaný mesh)",
@@ -210,12 +194,9 @@
     "polygon_create": "Vytvorenie polygónu",
     "polygon_none": "Bez polygónu",
     "vertices": "Vrcholy: %d",
-
     "vertex_gizmo": "Gizmo vrcholov",
-
     "asset": "Asset",
     "none": "Žiadny",
-
     "light": "Svetlo",
     "light_type": "Typ svetla",
     "light_properties": "Vlastnosti svetla",
@@ -225,15 +206,12 @@
     "directional": "Smerové",
     "point": "Bodové",
     "spot": "Reflektor",
-
     "script": "Skript",
     "new_script": "Nový skript",
     "script_name": "Názov skriptu",
-
     "save_material": "Uložiť materiál",
     "material_file": "Súbor materiálu",
     "material_properties": "Vlastnosti materiálu",
-
     "texture": "Textúra",
     "textures_in_directory": "Textúry v adresári materiálu:",
     "select_texture": "Vybrať textúru",
@@ -246,23 +224,19 @@
     "repeat_v": "Opakovanie V",
     "color": "Farba",
     "outline_color": "Farba obrysu",
-
     "position": "Pozícia",
     "rotation": "Otočenie",
     "scale": "Mierka",
     "target": "Cieľ",
-
     "select_project_loc": "Vybrať umiestnenie projektu",
     "project_manager": "Správca projektov",
     "import_project": "Importovať projekt",
     "create_project": "Vytvoriť projekt",
     "delete_project": "Odstrániť projekt",
     "rename_project": "Premenovať projekt",
-
     "project_name": "Názov projektu",
     "project_location": "Umiestnenie",
     "browse": "Prehľadávať",
-
     "no_textures_found": "V adresári sa nenašli žiadne textúry",
     "no_materials_found": "V projekte sa nenašli žiadne materiály",
     "no_projects": "Zatiaľ žiadne projekty. Začnite kliknutím na \"+ Vytvoriť projekt\".",
@@ -270,10 +244,8 @@
     "unable_to_move": "Presun zlyhal:",
     "path_already_exists": "Súbor alebo priečinok s týmto názvom už v cieľovom umiestnení existuje.",
     "move_error": "Chyba presunu",
-
     "version_mismatch": "Nezhoda verzií",
     "version_mismatch_msg": "Tento projekt bol uložený vo verzii enginu %s,\nale aktuálna verzia enginu je %s.\n\nJeho otvorenie môže spôsobiť problémy alebo stratu údajov.",
-
     "new_scene": "Nová scéna",
     "new_scene_ellipsis": "Nová scéna...",
     "open_scene": "Otvoriť scénu",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Nastavenia projektu uložené",
     "project_settings_load_error": "Nepodarilo sa načítať nastavenia projektu",
     "project_settings_save_error": "Nepodarilo sa uložiť nastavenia projektu",
-
     "build_settings": "Nastavenia zostavenia",
     "build_settings_ellipsis": "Nastavenia zostavenia...",
     "build": "Zostaviť",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Nastavenia zostavenia projektu uložené",
     "build_settings_load_error": "Nepodarilo sa načítať nastavenia zostavenia projektu",
     "build_settings_save_error": "Nepodarilo sa uložiť nastavenia zostavenia projektu",
-
     "game": "Hra",
     "console": "Konzola",
     "profiler": "Profiler",
     "build_console": "Konzola zostavenia",
-
     "camera": "Kamera",
     "ui": "UI",
     "canvas": "Plátno",
@@ -339,7 +308,6 @@
     "scroll_view": "Posuvný pohľad",
     "input_field": "Vstupné pole",
     "combo": "Rozbaľovací zoznam",
-
     "apply": "Použiť",
     "revert": "Vrátiť",
     "unpack": "Rozbaliť",
@@ -348,7 +316,6 @@
     "play": "Spustiť",
     "stop": "Zastaviť",
     "restore": "Obnoviť",
-
     "build_in_progress": "Prebieha zostavovanie...",
     "build_finished": "Zostavenie dokončené",
     "clear": "Vymazať",
@@ -357,7 +324,6 @@
     "errors": "Chyby",
     "auto_scroll": "Automatické posúvanie",
     "filter_logs": "Filtrovať záznamy...",
-
     "fps_history": "História FPS",
     "frame_time_ms": "Čas snímky (ms)",
     "draw_calls": "Vykresľovacie volania",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Panel inšpektora",
     "stage_scene_game_viewport": "  - Výrez scény / hry",
     "stage_asset_browser": "  - Prehliadač assetov",
-
     "view_list": "Zobrazenie: Zoznam",
     "view_grid": "Zobrazenie: Mriežka",
     "favorites": "Obľúbené",
@@ -383,7 +348,6 @@
     "all_prefabs": "Všetky prefabrikáty",
     "all_scripts": "Všetky skripty",
     "all_scenes": "Všetky scény",
-
     "pause": "Pozastaviť",
     "step_frame": "Krok snímky",
     "memory_and_gpu": "Pamäť a GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objektov vybraných",
     "enable_all": "Povoliť všetko",
     "disable_all": "Zakázať všetko",
-    "anchor_presets": "Predvoľby kotiev"
+    "anchor_presets": "Predvoľby kotiev",
+    "collapse": "Zbaliť",
+    "clear_on_play": "Vyčistiť pri spustení",
+    "copied_to_clipboard": "Záznam skopírovaný do schránky",
+    "roughness_map": "Mapa drsnosti (Roughness)",
+    "metallic_map": "Mapa kovovosti (Metallic)",
+    "open_build_folder": "Otvoriť priečinok zostavenia",
+    "open_in_editor": "Otvoriť v editore",
+    "reset_fields": "Obnoviť polia",
+    "rb_active": "Aktívny",
+    "rb_sleeping": "Spiaci",
+    "rb_kinematic": "Kinematický"
 }

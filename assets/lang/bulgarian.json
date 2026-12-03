@@ -1,34 +1,28 @@
 {
     "language": "Език",
-
     "hierarchy": "Йерархия",
     "inspector": "Инспектор",
     "assets": "Ресурси",
     "scene": "Сцена",
-
     "save": "Запази",
     "exit": "Изход",
-
     "edit": "Редактиране",
     "undo": "Отмяна",
     "redo": "Повтори",
     "copy": "Копирай",
     "paste": "Постави",
-
     "create": "Създай",
     "create_group": "Създай група",
     "rename": "Преименувай",
     "dublicate": "Дублирай",
     "save_prefab": "Запази като префаб",
     "delete": "Изтрий",
-
     "ok": "OK",
     "open": "Отвори",
     "open_anyway": "Отвори въпреки това",
     "open_selected": "Отвори избраното",
     "cancel": "Отказ",
     "close": "Затвори",
-
     "preferences": "Предпочитания",
     "general": "Общи",
     "rendering": "Рендериране",
@@ -134,10 +128,8 @@
     "name": "Име",
     "new_name": "Ново име",
     "mode": "Режим",
-
     "layout": "Подредба",
     "reset_layout": "Нулирай подредбата",
-
     "help": "Помощ",
     "about": "Относно",
     "about_quark_engine": "Относно Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Присъедини се към Discord сървъра",
     "open_docs": "Отвори документацията",
     "api_docs": "API документация",
-
     "model": "Модел",
     "model_preview": "Преглед на модела",
     "material": "Материал",
@@ -158,7 +149,6 @@
     "brightness": "Яркост",
     "primitive": "Примитив",
     "current": "Текущ",
-
     "file": "Файл",
     "folder": "Папка",
     "open_file_explorer": "Отвори във файловия мениджър",
@@ -167,16 +157,12 @@
     "new_folder": "Нова папка",
     "create_new": "Създай нов елемент",
     "rename_asset": "Преименувай елемента",
-
     "spawn": "Създай %s",
     "drag_n_drop_material": "Провлачете материала върху същност",
-
     "enabled": "Включено",
-
     "components": "Компоненти",
     "add_component": "Добави компонент",
     "remove_component": "Премахни компонент",
-
     "entity": "Същност",
     "cube": "Куб",
     "sphere": "Сфера",
@@ -186,7 +172,6 @@
     "hemisphere": "Полусфера",
     "torus": "Торус",
     "plane": "Равнина",
-
     "collision": "Колизия",
     "collision_properties": "Свойства на колизията",
     "collider_type": "Тип колайдер",
@@ -196,7 +181,6 @@
     "radius": "Радиус",
     "height": "Височина",
     "reset": "Нулирай",
-
     "mesh": "Меш",
     "mesh_config": "Конфигурация на меша",
     "mesh_type": "Тип меш: %s (Зареден меш)",
@@ -210,12 +194,9 @@
     "polygon_create": "Създаване на полигон",
     "polygon_none": "Без полигон",
     "vertices": "Върхове: %d",
-
     "vertex_gizmo": "Gizmo за върхове",
-
     "asset": "Ресурс",
     "none": "Няма",
-
     "light": "Светлина",
     "light_type": "Тип светлина",
     "light_properties": "Свойства на светлината",
@@ -225,15 +206,12 @@
     "directional": "Насочена",
     "point": "Точкова",
     "spot": "Прожектор",
-
     "script": "Скрипт",
     "new_script": "Нов скрипт",
     "script_name": "Име на скрипта",
-
     "save_material": "Запази материала",
     "material_file": "Файл на материала",
     "material_properties": "Свойства на материала",
-
     "texture": "Текстура",
     "textures_in_directory": "Текстури в директорията на материала:",
     "select_texture": "Избери текстура",
@@ -246,23 +224,19 @@
     "repeat_v": "Повторение V",
     "color": "Цвят",
     "outline_color": "Цвят на контура",
-
     "position": "Позиция",
     "rotation": "Завъртане",
     "scale": "Мащаб",
     "target": "Цел",
-
     "select_project_loc": "Избери местоположение на проекта",
     "project_manager": "Мениджър на проекти",
     "import_project": "Импортирай проект",
     "create_project": "Създай проект",
     "delete_project": "Изтрий проект",
     "rename_project": "Преименувай проект",
-
     "project_name": "Име на проекта",
     "project_location": "Местоположение",
     "browse": "Преглед",
-
     "no_textures_found": "Не са намерени текстури в директорията",
     "no_materials_found": "Не са намерени материали в проекта",
     "no_projects": "Все още няма проекти. Щракнете върху \"+ Създай проект\", за да започнете.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Неуспешно преместване:",
     "path_already_exists": "Файл или папка с това име вече съществува в целевата директория.",
     "move_error": "Грешка при преместване",
-
     "version_mismatch": "Несъответствие на версиите",
     "version_mismatch_msg": "Този проект е запазен с версия на двигателя %s,\nно текущата версия на двигателя е %s.\n\nОтварянето му може да доведе до проблеми или загуба на данни.",
-
     "new_scene": "Нова сцена",
     "new_scene_ellipsis": "Нова сцена...",
     "open_scene": "Отвори сцена",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Настройките на проекта са запазени",
     "project_settings_load_error": "Неуспешно зареждане на настройките на проекта",
     "project_settings_save_error": "Неуспешно запазване на настройките на проекта",
-
     "build_settings": "Настройки на компилацията",
     "build_settings_ellipsis": "Настройки на компилацията...",
     "build": "Компилирай",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Настройките за компилация на проекта са запазени",
     "build_settings_load_error": "Неуспешно зареждане на настройките за компилация",
     "build_settings_save_error": "Неуспешно запазване на настройките за компилация",
-
     "game": "Игра",
     "console": "Конзола",
     "profiler": "Профайлер",
     "build_console": "Конзола за компилация",
-
     "camera": "Камера",
     "ui": "UI",
     "canvas": "Платно",
@@ -339,7 +308,6 @@
     "scroll_view": "Изглед с превъртане",
     "input_field": "Поле за въвеждане",
     "combo": "Падащ списък",
-
     "apply": "Приложи",
     "revert": "Върни",
     "unpack": "Разопаковай",
@@ -348,7 +316,6 @@
     "play": "Старт",
     "stop": "Стоп",
     "restore": "Възстанови",
-
     "build_in_progress": "Компилирането е в ход...",
     "build_finished": "Компилирането завърши",
     "clear": "Изчисти",
@@ -357,7 +324,6 @@
     "errors": "Грешки",
     "auto_scroll": "Автоматично превъртане",
     "filter_logs": "Филтрирай логовете...",
-
     "fps_history": "История на FPS",
     "frame_time_ms": "Време на кадър (мс)",
     "draw_calls": "Извиквания за рисуване",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Панел Инспектор",
     "stage_scene_game_viewport": "  - Изглед Сцена / Игра",
     "stage_asset_browser": "  - Браузър на ресурси",
-
     "view_list": "Изглед: Списък",
     "view_grid": "Изглед: Мрежа",
     "favorites": "Любими",
@@ -383,7 +348,6 @@
     "all_prefabs": "Всички префаби",
     "all_scripts": "Всички скриптове",
     "all_scenes": "Всички сцени",
-
     "pause": "Пауза",
     "step_frame": "Стъпка на кадър",
     "memory_and_gpu": "Памет и GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "избрани обекта",
     "enable_all": "Активирай всички",
     "disable_all": "Деактивирай всички",
-    "anchor_presets": "Шаблони за котва"
+    "anchor_presets": "Шаблони за котва",
+    "collapse": "Свиване",
+    "clear_on_play": "Изчистване при Play",
+    "copied_to_clipboard": "Логът е копиран в клипборда",
+    "roughness_map": "Карта на грапавост (Roughness)",
+    "metallic_map": "Карта на металик (Metallic)",
+    "open_build_folder": "Отвори папката на компилацията",
+    "open_in_editor": "Отвори в редактор",
+    "reset_fields": "Нулирай полетата",
+    "rb_active": "Активен",
+    "rb_sleeping": "Спящ",
+    "rb_kinematic": "Кинематичен"
 }

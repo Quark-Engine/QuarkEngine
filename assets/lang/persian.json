@@ -1,34 +1,28 @@
 {
     "language": "زبان",
-
     "hierarchy": "سلسله‌مراتب",
     "inspector": "بازرس",
     "assets": "دارایی‌ها",
     "scene": "صحنه",
-
     "save": "ذخیره",
     "exit": "خروج",
-
     "edit": "ویرایش",
     "undo": "بازگردانی",
     "redo": "انجام مجدد",
     "copy": "کپی",
     "paste": "جای‌گذاری",
-
     "create": "ایجاد",
     "create_group": "ایجاد گروه",
     "rename": "تغییر نام",
     "dublicate": "تکثیر",
     "save_prefab": "ذخیره به‌عنوان Prefab",
     "delete": "حذف",
-
     "ok": "تأیید",
     "open": "باز کردن",
     "open_anyway": "باز کردن در هر صورت",
     "open_selected": "باز کردن مورد انتخاب‌شده",
     "cancel": "لغو",
     "close": "بستن",
-
     "preferences": "تنظیمات",
     "general": "عمومی",
     "rendering": "رندرینگ",
@@ -134,10 +128,8 @@
     "name": "نام",
     "new_name": "نام جدید",
     "mode": "حالت",
-
     "layout": "چیدمان",
     "reset_layout": "بازنشانی چیدمان",
-
     "help": "راهنما",
     "about": "درباره",
     "about_quark_engine": "درباره Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "عضویت در سرور Discord",
     "open_docs": "باز کردن مستندات",
     "api_docs": "مستندات API",
-
     "model": "مدل",
     "model_preview": "پیش‌نمایش مدل",
     "material": "متریال",
@@ -158,7 +149,6 @@
     "brightness": "روشنایی",
     "primitive": "شکل پایه",
     "current": "فعلی",
-
     "file": "فایل",
     "folder": "پوشه",
     "open_file_explorer": "باز کردن در کاوشگر فایل",
@@ -167,16 +157,12 @@
     "new_folder": "پوشه جدید",
     "create_new": "ایجاد مورد جدید",
     "rename_asset": "تغییر نام مورد",
-
     "spawn": "ایجاد %s",
     "drag_n_drop_material": "متریال را روی یک موجودیت بکشید و رها کنید",
-
     "enabled": "فعال",
-
     "components": "اجزا (Components)",
     "add_component": "افزودن جزء",
     "remove_component": "حذف جزء",
-
     "entity": "موجودیت",
     "cube": "مکعب",
     "sphere": "کره",
@@ -186,7 +172,6 @@
     "hemisphere": "نیم‌کره",
     "torus": "چنبره (Torus)",
     "plane": "صفحه",
-
     "collision": "برخورد",
     "collision_properties": "ویژگی‌های برخورد",
     "collider_type": "نوع برخوردگر (Collider)",
@@ -196,7 +181,6 @@
     "radius": "شعاع",
     "height": "ارتفاع",
     "reset": "بازنشانی",
-
     "mesh": "مش (Mesh)",
     "mesh_config": "پیکربندی مش",
     "mesh_type": "نوع مش: %s (مش بارگذاری‌شده)",
@@ -210,12 +194,9 @@
     "polygon_create": "ایجاد چندضلعی",
     "polygon_none": "بدون چندضلعی",
     "vertices": "رأس‌ها: %d",
-
     "vertex_gizmo": "Gizmo رأس",
-
     "asset": "دارایی",
     "none": "هیچ‌کدام",
-
     "light": "نور",
     "light_type": "نوع نور",
     "light_properties": "ویژگی‌های نور",
@@ -225,15 +206,12 @@
     "directional": "جهت‌دار",
     "point": "نقطه‌ای",
     "spot": "نورافکن (Spot)",
-
     "script": "اسکریپت",
     "new_script": "اسکریپت جدید",
     "script_name": "نام اسکریپت",
-
     "save_material": "ذخیره متریال",
     "material_file": "فایل متریال",
     "material_properties": "ویژگی‌های متریال",
-
     "texture": "بافت",
     "textures_in_directory": "بافت‌های موجود در پوشه متریال:",
     "select_texture": "انتخاب بافت",
@@ -246,23 +224,19 @@
     "repeat_v": "تکرار V",
     "color": "رنگ",
     "outline_color": "رنگ حاشیه",
-
     "position": "موقعیت",
     "rotation": "چرخش",
     "scale": "مقیاس",
     "target": "هدف",
-
     "select_project_loc": "انتخاب مسیر پروژه",
     "project_manager": "مدیر پروژه",
     "import_project": "وارد کردن پروژه",
     "create_project": "ایجاد پروژه",
     "delete_project": "حذف پروژه",
     "rename_project": "تغییر نام پروژه",
-
     "project_name": "نام پروژه",
     "project_location": "مسیر",
     "browse": "مرور",
-
     "no_textures_found": "هیچ بافتی در پوشه یافت نشد",
     "no_materials_found": "هیچ متریالی در پروژه یافت نشد",
     "no_projects": "هنوز پروژه‌ای وجود ندارد. برای شروع روی \"+ ایجاد پروژه\" کلیک کنید.",
@@ -270,10 +244,8 @@
     "unable_to_move": "عملیات انتقال ناموفق بود:",
     "path_already_exists": "فایل یا پوشه‌ای با این نام از قبل در مقصد وجود دارد.",
     "move_error": "خطای انتقال",
-
     "version_mismatch": "عدم تطابق نسخه",
     "version_mismatch_msg": "این پروژه با نسخه %s موتور ذخیره شده است،\nاما نسخه فعلی موتور %s است.\n\nباز کردن آن ممکن است باعث بروز خطا یا از دست رفتن داده‌ها شود.",
-
     "new_scene": "صحنه جدید",
     "new_scene_ellipsis": "صحنه جدید...",
     "open_scene": "باز کردن صحنه",
@@ -310,7 +282,6 @@
     "project_settings_saved": "تنظیمات پروژه ذخیره شد",
     "project_settings_load_error": "بارگذاری تنظیمات پروژه ناموفق بود",
     "project_settings_save_error": "ذخیره تنظیمات پروژه ناموفق بود",
-
     "build_settings": "تنظیمات ساخت",
     "build_settings_ellipsis": "تنظیمات ساخت...",
     "build": "ساخت",
@@ -320,12 +291,10 @@
     "build_settings_saved": "تنظیمات ساخت پروژه ذخیره شد",
     "build_settings_load_error": "بارگذاری تنظیمات ساخت پروژه ناموفق بود",
     "build_settings_save_error": "ذخیره تنظیمات ساخت پروژه ناموفق بود",
-
     "game": "بازی",
     "console": "کنسول",
     "profiler": "پروفایلر",
     "build_console": "کنسول ساخت",
-
     "camera": "دوربین",
     "ui": "UI",
     "canvas": "بوم (Canvas)",
@@ -339,7 +308,6 @@
     "scroll_view": "نمای پیمایشی",
     "input_field": "فیلد ورودی",
     "combo": "فهرست کشویی",
-
     "apply": "اعمال",
     "revert": "بازگردانی",
     "unpack": "باز کردن بسته",
@@ -348,7 +316,6 @@
     "play": "اجرا",
     "stop": "توقف",
     "restore": "بازیابی",
-
     "build_in_progress": "ساخت در حال انجام است...",
     "build_finished": "ساخت به پایان رسید",
     "clear": "پاک کردن",
@@ -357,7 +324,6 @@
     "errors": "خطاها",
     "auto_scroll": "پیمایش خودکار",
     "filter_logs": "فیلتر کردن گزارش‌ها...",
-
     "fps_history": "تاریخچه FPS",
     "frame_time_ms": "زمان فریم (میلی‌ثانیه)",
     "draw_calls": "فراخوانی‌های رسم",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - پنل بازرس",
     "stage_scene_game_viewport": "  - نمای صحنه / بازی",
     "stage_asset_browser": "  - مرورگر دارایی‌ها",
-
     "view_list": "نمایش: فهرست",
     "view_grid": "نمایش: شبکه‌ای",
     "favorites": "علاقه‌مندی‌ها",
@@ -383,7 +348,6 @@
     "all_prefabs": "همه Prefabها",
     "all_scripts": "همه اسکریپت‌ها",
     "all_scenes": "همه صحنه‌ها",
-
     "pause": "مکث",
     "step_frame": "یک فریم جلو",
     "memory_and_gpu": "حافظه و GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "شیء انتخاب‌شده",
     "enable_all": "فعال‌سازی همه",
     "disable_all": "غیرفعال‌سازی همه",
-    "anchor_presets": "پیش‌تنظیم‌های لنگر"
+    "anchor_presets": "پیش‌تنظیم‌های لنگر",
+    "collapse": "جمع کردن تکراری‌ها",
+    "clear_on_play": "پاک‌سازی هنگام اجرا",
+    "copied_to_clipboard": "گزارش در حافظه کپی شد",
+    "roughness_map": "نقشه زبری (Roughness)",
+    "metallic_map": "نقشه فلزی (Metallic)",
+    "open_build_folder": "باز کردن پوشه بیلد",
+    "open_in_editor": "باز کردن در ویرایشگر",
+    "reset_fields": "بازنشانی فیلدها",
+    "rb_active": "فعال",
+    "rb_sleeping": "خوابیده",
+    "rb_kinematic": "سینماتیک"
 }

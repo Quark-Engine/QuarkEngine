@@ -1,34 +1,28 @@
 {
     "language": "Чĕлхе",
-
     "hierarchy": "Иерархи",
     "inspector": "Инспектор",
     "assets": "Ресурссем",
     "scene": "Сцена",
-
     "save": "Упра",
     "exit": "Тух",
-
     "edit": "Тӳрлет",
     "undo": "Пăрахăçла",
     "redo": "Тавăр",
     "copy": "Копиле",
     "paste": "Кĕртсе ларт",
-
     "create": "Тăвасси",
     "create_group": "Ушкăн ту",
     "rename": "Ята улăштар",
     "dublicate": "Дубликат ту",
     "save_prefab": "Префаб пек упра",
     "delete": "Кăларса пăрах",
-
     "ok": "OK",
     "open": "Уç",
     "open_anyway": "Пурпĕрех уç",
     "open_selected": "Суйланине уç",
     "cancel": "Пăрахăçла",
     "close": "Хуп",
-
     "preferences": "Ĕнерлевсем",
     "general": "Пĕтĕмĕшле",
     "rendering": "Рендеринг",
@@ -134,10 +128,8 @@
     "name": "Ят",
     "new_name": "Çĕнĕ ят",
     "mode": "Режим",
-
     "layout": "Вырнаçу",
     "reset_layout": "Вырнаçăва тавăр",
-
     "help": "Пулăшу",
     "about": "Программа çинчен",
     "about_quark_engine": "Quark Engine çинчен",
@@ -149,7 +141,6 @@
     "join_discord_server": "Discord серверне хутшăн",
     "open_docs": "Документацие уç",
     "api_docs": "API документацийĕ",
-
     "model": "Модель",
     "model_preview": "Моделе малтан пăхни",
     "material": "Материал",
@@ -158,7 +149,6 @@
     "brightness": "Çутăлăх",
     "primitive": "Примитив",
     "current": "Хальхи",
-
     "file": "Файл",
     "folder": "Папка",
     "open_file_explorer": "Файлсен менеджерĕнче уç",
@@ -167,16 +157,12 @@
     "new_folder": "Çĕнĕ папка",
     "create_new": "Çĕнĕ элемент ту",
     "rename_asset": "Элемент ятне улăштар",
-
     "spawn": "%s ту",
     "drag_n_drop_material": "Материала объект çине сĕтĕрсе ярăр",
-
     "enabled": "Хута янă",
-
     "components": "Компонентсем",
     "add_component": "Компонент хуш",
     "remove_component": "Компонента кăларса пăрах",
-
     "entity": "Объект",
     "cube": "Куб",
     "sphere": "Сфера",
@@ -186,7 +172,6 @@
     "hemisphere": "Çурма сфера",
     "torus": "Тор",
     "plane": "Лаптак",
-
     "collision": "Çапăну",
     "collision_properties": "Çапăну пахалăхĕсем",
     "collider_type": "Коллайдер тĕсĕ",
@@ -196,7 +181,6 @@
     "radius": "Радиус",
     "height": "Çӳллĕш",
     "reset": "Тасат",
-
     "mesh": "Меш",
     "mesh_config": "Меш конфигурацийĕ",
     "mesh_type": "Меш тĕсĕ: %s (Тиенĕ меш)",
@@ -210,12 +194,9 @@
     "polygon_create": "Полигон ту",
     "polygon_none": "Полигон çук",
     "vertices": "Тăрăсем: %d",
-
     "vertex_gizmo": "Тăрă Gizmo",
-
     "asset": "Ресурс",
     "none": "Çук",
-
     "light": "Çутă",
     "light_type": "Çутă тĕсĕ",
     "light_properties": "Çутă пахалăхĕсем",
@@ -225,15 +206,12 @@
     "directional": "Енлĕ",
     "point": "Пăнчăллă",
     "spot": "Прожекторлă",
-
     "script": "Скрипт",
     "new_script": "Çĕнĕ скрипт",
     "script_name": "Скрипт ячĕ",
-
     "save_material": "Материала упра",
     "material_file": "Материал файлĕ",
     "material_properties": "Материал пахалăхĕсем",
-
     "texture": "Текстура",
     "textures_in_directory": "Материал папкинчи текстурăсем:",
     "select_texture": "Текстура суйла",
@@ -246,23 +224,19 @@
     "repeat_v": "V тепĕр хутлавĕ",
     "color": "Тĕс",
     "outline_color": "Контур тĕсĕ",
-
     "position": "Вырăн",
     "rotation": "Çавăрăну",
     "scale": "Масштаб",
     "target": "Тĕллев",
-
     "select_project_loc": "Проект вырăнне суйла",
     "project_manager": "Проектсен менеджерĕ",
     "import_project": "Проекта импортла",
     "create_project": "Проект ту",
     "delete_project": "Проекта кăларса пăрах",
     "rename_project": "Проект ятне улăштар",
-
     "project_name": "Проект ячĕ",
     "project_location": "Вырнаçнă вырăн",
     "browse": "Пăх",
-
     "no_textures_found": "Папкăра текстура тупăнмарĕ",
     "no_materials_found": "Проектра материал тупăнмарĕ",
     "no_projects": "Хальлĕхе проектсем çук. Пуçлама \"+ Проект ту\" çине пусăр.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Куçару ĕçĕ пулмарĕ:",
     "path_already_exists": "Тĕллевлĕ вырăнта çак ятлă файл е папка пур ĕнтĕ.",
     "move_error": "Куçару йăнăшĕ",
-
     "version_mismatch": "Версисем килĕшмеççĕ",
     "version_mismatch_msg": "Ку проекта движокăн %s версийĕпе упранă,\nхальхи движок версийĕ вара — %s.\n\nУçни йăнăшсем патне е даннăйсем çухални патне илсе çитерме пултарать.",
-
     "new_scene": "Çĕнĕ сцена",
     "new_scene_ellipsis": "Çĕнĕ сцена...",
     "open_scene": "Сценăна уç",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Проект ĕнерлевĕсене упранă",
     "project_settings_load_error": "Проект ĕнерлевĕсене тиеме пулмарĕ",
     "project_settings_save_error": "Проект ĕнерлевĕсене упрама пулмарĕ",
-
     "build_settings": "Пуху ĕнерлевĕсем",
     "build_settings_ellipsis": "Пуху ĕнерлевĕсем...",
     "build": "Пух",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Проектăн пуху ĕнерлевĕсене упранă",
     "build_settings_load_error": "Проектăн пуху ĕнерлевĕсене тиеме пулмарĕ",
     "build_settings_save_error": "Проектăн пуху ĕнерлевĕсене упрама пулмарĕ",
-
     "game": "Вăйă",
     "console": "Консоль",
     "profiler": "Профилĕç",
     "build_console": "Пуху консолĕ",
-
     "camera": "Камера",
     "ui": "UI",
     "canvas": "Холст (Canvas)",
@@ -339,7 +308,6 @@
     "scroll_view": "Кустару курăмĕ",
     "input_field": "Кĕртмелли уй",
     "combo": "Анакан список",
-
     "apply": "Усă кур",
     "revert": "Тавăр",
     "unpack": "Уçса кăлар",
@@ -348,7 +316,6 @@
     "play": "Вылят",
     "stop": "Чарăн",
     "restore": "Тавăр",
-
     "build_in_progress": "Пуху пырать...",
     "build_finished": "Пуху вĕçленчĕ",
     "clear": "Тасат",
@@ -357,7 +324,6 @@
     "errors": "Йăнăшсем",
     "auto_scroll": "Автокустару",
     "filter_logs": "Журналсене фильтрла...",
-
     "fps_history": "FPS историйĕ",
     "frame_time_ms": "Кадр вăхăчĕ (мс)",
     "draw_calls": "Ӳкерӳ чĕнĕвĕсем",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Инспектор панелĕ",
     "stage_scene_game_viewport": "  - Сцена / Вăйă курăм чӳречи",
     "stage_asset_browser": "  - Ресурссен пăхавçи",
-
     "view_list": "Курăм: Список",
     "view_grid": "Курăм: Тетел",
     "favorites": "Суйланисем",
@@ -383,7 +348,6 @@
     "all_prefabs": "Пур префабсем",
     "all_scripts": "Пур скриптсем",
     "all_scenes": "Пур сценăсем",
-
     "pause": "Тăхтăв",
     "step_frame": "Кадр утăмĕ",
     "memory_and_gpu": "Астăвăм тата GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "объект суйланă",
     "enable_all": "Пурне те ĕçлеттер",
     "disable_all": "Пурне те сӳнтер",
-    "anchor_presets": "Якорь хатĕр ĕнерлевĕсем"
+    "anchor_presets": "Якорь хатĕр ĕнерлевĕсем",
+    "collapse": "Пĕрлештер",
+    "clear_on_play": "Play чухне тасат",
+    "copied_to_clipboard": "Лог буфера копиленнĕ",
+    "roughness_map": "Кăтралăх картти (Roughness)",
+    "metallic_map": "Металл картти (Metallic)",
+    "open_build_folder": "Пухăм папкине уç",
+    "open_in_editor": "Редакторта уç",
+    "reset_fields": "Уйсене пăрахăçла",
+    "rb_active": "Активлă",
+    "rb_sleeping": "Çывăрать",
+    "rb_kinematic": "Кинематикăлла"
 }

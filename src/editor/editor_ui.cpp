@@ -2247,6 +2247,40 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera,
         if (sceneView)
         {
             CGizmoController::Draw(*this, camera);
+            if (!m_Scene2DMode)
+            {
+                if (const CEntity* pSel = m_Scene.GetSelected())
+                {
+                    if (const CRigidbodyComponent* pBody = pSel->GetRigidbodyComponent())
+                    {
+                        if (pBody->m_Enabled)
+                        {
+                            const char* pStateText = pBody->m_IsKinematic
+                                ? lang.Word("rb_kinematic")
+                                : (pBody->m_IsSleeping ? lang.Word("rb_sleeping") : lang.Word("rb_active"));
+                            const ImU32 stateCol = pBody->m_IsKinematic
+                                ? IM_COL32(205, 145, 255, 255)
+                                : (pBody->m_IsSleeping ? IM_COL32(140, 180, 240, 255) : IM_COL32(85, 240, 130, 255));
+                            const float speed = pBody->m_Velocity.length();
+                            char aBadge[160] = {};
+                            std::snprintf(aBadge, sizeof(aBadge),
+                                          "Rigidbody: %s | v=%.2f (%.1f, %.1f, %.1f)%s",
+                                          pStateText, speed,
+                                          pBody->m_Velocity.x, pBody->m_Velocity.y, pBody->m_Velocity.z,
+                                          pBody->m_IsGrounded ? " | Grounded" : "");
+                            const ImVec2 textSize = ImGui::CalcTextSize(aBadge);
+                            const ImVec2 badgeMin(viewport.m_WindowPos.x + 10.0f,
+                                                  viewport.m_WindowPos.y + viewport.m_WindowSize.y - textSize.y - 18.0f);
+                            const ImVec2 badgeMax(badgeMin.x + textSize.x + 14.0f,
+                                                  badgeMin.y + textSize.y + 8.0f);
+                            ImDrawList* pDraw = ImGui::GetWindowDrawList();
+                            pDraw->AddRectFilled(badgeMin, badgeMax, IM_COL32(18, 20, 26, 205), 4.0f);
+                            pDraw->AddRect(badgeMin, badgeMax, stateCol, 4.0f, 0, 1.25f);
+                            pDraw->AddText(ImVec2(badgeMin.x + 7.0f, badgeMin.y + 4.0f), stateCol, aBadge);
+                        }
+                    }
+                }
+            }
             if (!m_IsPlaying)
             {
                 CPolygonEditor::Draw(*this, camera.GetCamera());
@@ -3785,6 +3819,85 @@ void CEditor::DrawConsoleWindow()
             vDisplay.push_back({ entry.m_Level, entry.m_Message, 1 });
         }
 
+        auto tryParseErrorLocation = [&](const std::string& msg, std::string& outFile, int& outLine) -> bool
+        {
+            auto resolveExistingFile = [&](const std::string& rawPath) -> std::string
+            {
+                std::string cleaned = rawPath;
+                while (!cleaned.empty() && (cleaned.front() == ' ' || cleaned.front() == '\t' || cleaned.front() == '"' || cleaned.front() == '\''))
+                {
+                    cleaned.erase(cleaned.begin());
+                }
+                while (!cleaned.empty() && (cleaned.back() == ' ' || cleaned.back() == '\t' || cleaned.back() == '"' || cleaned.back() == '\''))
+                {
+                    cleaned.pop_back();
+                }
+                if (cleaned.empty())
+                {
+                    return {};
+                }
+                std::error_code ec;
+                std::filesystem::path candidate(cleaned);
+                if (std::filesystem::is_regular_file(candidate, ec) && !ec)
+                {
+                    return candidate.string();
+                }
+                if (!m_ProjectPath.empty())
+                {
+                    std::filesystem::path rel1 = std::filesystem::path(m_ProjectPath) / candidate;
+                    if (std::filesystem::is_regular_file(rel1, ec) && !ec)
+                    {
+                        return rel1.string();
+                    }
+                    std::filesystem::path rel2 = std::filesystem::path(m_ProjectPath) / "resources" / candidate;
+                    if (std::filesystem::is_regular_file(rel2, ec) && !ec)
+                    {
+                        return rel2.string();
+                    }
+                }
+                return {};
+            };
+
+            static const char* const aExts[] = { ".cpp", ".hpp", ".cc", ".cxx", ".h", ".c" };
+            for (const char* pExt : aExts)
+            {
+                const size_t extLen = std::strlen(pExt);
+                size_t searchPos = 0;
+                while ((searchPos = msg.find(pExt, searchPos)) != std::string::npos)
+                {
+                    const size_t afterExt = searchPos + extLen;
+                    if (afterExt < msg.size() && (msg[afterExt] == '(' || msg[afterExt] == ':'))
+                    {
+                        size_t numStart = afterExt + 1;
+                        size_t numEnd = numStart;
+                        while (numEnd < msg.size() && std::isdigit(static_cast<unsigned char>(msg[numEnd])))
+                        {
+                            ++numEnd;
+                        }
+                        if (numEnd > numStart)
+                        {
+                            const int lineNum = std::atoi(msg.substr(numStart, numEnd - numStart).c_str());
+                            size_t pathStart = searchPos;
+                            while (pathStart > 0 && msg[pathStart - 1] != '\n' && msg[pathStart - 1] != '\r')
+                            {
+                                --pathStart;
+                            }
+                            const std::string rawPath = msg.substr(pathStart, afterExt - pathStart);
+                            const std::string resolved = resolveExistingFile(rawPath);
+                            if (!resolved.empty())
+                            {
+                                outFile = resolved;
+                                outLine = lineNum;
+                                return true;
+                            }
+                        }
+                    }
+                    searchPos = afterExt;
+                }
+            }
+            return false;
+        };
+
         for (size_t i = 0; i < vDisplay.size(); ++i)
         {
             const SDisplayLogEntry& entry = vDisplay[i];
@@ -3801,16 +3914,41 @@ void CEditor::DrawConsoleWindow()
                 pPrefix = "[ERROR]";
             }
 
+            std::string errorFile;
+            int errorLine = 0;
+            const bool hasErrorLoc = (entry.m_Level != quark::script::EScriptLogLevel::INFO) &&
+                tryParseErrorLocation(entry.m_Message, errorFile, errorLine);
+
             std::string lineText = (entry.m_Count > 1)
                 ? (std::string(pPrefix) + " [x" + std::to_string(entry.m_Count) + "] " + entry.m_Message)
                 : (std::string(pPrefix) + " " + entry.m_Message);
 
             ImGui::PushID(static_cast<int>(i));
-            ImGui::PushStyleColor(ImGuiCol_Text, color);
-            if (ImGui::Selectable(lineText.c_str(), false))
+            if (hasErrorLoc)
             {
-                ImGui::SetClipboardText(entry.m_Message.c_str());
-                SetStatusMessage(lang.Word("copied_to_clipboard"));
+                const std::string jumpLabel = std::filesystem::path(errorFile).filename().string() + ":" + std::to_string(errorLine);
+                if (ImGui::SmallButton(jumpLabel.c_str()))
+                {
+                    CDesktopIntegration::OpenFileInCodeEditor(errorFile, errorLine);
+                }
+                if (ImGui::IsItemHovered())
+                {
+                    ImGui::SetTooltip("%s (%s:%d)", lang.Word("open_in_editor"), errorFile.c_str(), errorLine);
+                }
+                ImGui::SameLine();
+            }
+            ImGui::PushStyleColor(ImGuiCol_Text, color);
+            if (ImGui::Selectable(lineText.c_str(), false, ImGuiSelectableFlags_AllowDoubleClick))
+            {
+                if (hasErrorLoc && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+                {
+                    CDesktopIntegration::OpenFileInCodeEditor(errorFile, errorLine);
+                }
+                else
+                {
+                    ImGui::SetClipboardText(entry.m_Message.c_str());
+                    SetStatusMessage(lang.Word("copied_to_clipboard"));
+                }
             }
             ImGui::PopStyleColor();
             ImGui::PopID();

@@ -1739,6 +1739,62 @@ namespace quark::script
             }
             return true;
         };
+        g_PhysicsCallbacks.pfnSphereCast = [](Vec3 origin, float radius, Vec3 direction, float maxDistance,
+                                              bool includeTriggers, int ignoreEntityId,
+                                              SRaycastHit* pOutHit) -> bool
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || !pOutHit)
+            {
+                return false;
+            }
+            quark::physics::SPhysicsRaycastHit rawHit;
+            if (!CScriptEngine::Get().GetPhysicsWorld().SphereCast(
+                    *pScene, origin, radius, direction, maxDistance, rawHit, includeTriggers, ignoreEntityId))
+            {
+                *pOutHit = {};
+                return false;
+            }
+            pOutHit->m_Hit = true;
+            pOutHit->m_EntityId = rawHit.m_EntityId;
+            pOutHit->m_Point = rawHit.m_Point;
+            pOutHit->m_Normal = rawHit.m_Normal;
+            pOutHit->m_Distance = rawHit.m_Distance;
+            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
+            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
+            {
+                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
+            }
+            return true;
+        };
+        g_PhysicsCallbacks.pfnBoxCast = [](Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance,
+                                           bool includeTriggers, int ignoreEntityId,
+                                           SRaycastHit* pOutHit) -> bool
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || !pOutHit)
+            {
+                return false;
+            }
+            quark::physics::SPhysicsRaycastHit rawHit;
+            if (!CScriptEngine::Get().GetPhysicsWorld().BoxCast(
+                    *pScene, origin, halfExtents, direction, maxDistance, rawHit, includeTriggers, ignoreEntityId))
+            {
+                *pOutHit = {};
+                return false;
+            }
+            pOutHit->m_Hit = true;
+            pOutHit->m_EntityId = rawHit.m_EntityId;
+            pOutHit->m_Point = rawHit.m_Point;
+            pOutHit->m_Normal = rawHit.m_Normal;
+            pOutHit->m_Distance = rawHit.m_Distance;
+            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
+            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
+            {
+                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
+            }
+            return true;
+        };
         g_PhysicsCallbacks.pfnRaycastAll = [](Vec3 origin, Vec3 direction, float maxDistance,
                                               bool includeTriggers, int ignoreEntityId,
                                               SRaycastHit* pOutHits, int maxHits) -> int

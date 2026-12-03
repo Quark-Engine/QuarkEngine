@@ -1,34 +1,28 @@
 {
     "language": "Idioma",
-
     "hierarchy": "Xerarquía",
     "inspector": "Inspector",
     "assets": "Recursos",
     "scene": "Escena",
-
     "save": "Gardar",
     "exit": "Saír",
-
     "edit": "Editar",
     "undo": "Desfacer",
     "redo": "Refacer",
     "copy": "Copiar",
     "paste": "Pegar",
-
     "create": "Crear",
     "create_group": "Crear grupo",
     "rename": "Renomear",
     "dublicate": "Duplicar",
     "save_prefab": "Gardar como prefabricado",
     "delete": "Eliminar",
-
     "ok": "Aceptar",
     "open": "Abrir",
     "open_anyway": "Abrir igualmente",
     "open_selected": "Abrir selección",
     "cancel": "Cancelar",
     "close": "Pechar",
-
     "preferences": "Preferencias",
     "general": "Xeral",
     "rendering": "Renderizado",
@@ -134,10 +128,8 @@
     "name": "Nome",
     "new_name": "Novo nome",
     "mode": "Modo",
-
     "layout": "Disposición",
     "reset_layout": "Restablecer disposición",
-
     "help": "Axuda",
     "about": "Sobre",
     "about_quark_engine": "Sobre Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Unirse ao servidor de Discord",
     "open_docs": "Abrir documentación",
     "api_docs": "Documentación da API",
-
     "model": "Modelo",
     "model_preview": "Previsualización do modelo",
     "material": "Material",
@@ -158,7 +149,6 @@
     "brightness": "Brillo",
     "primitive": "Primitiva",
     "current": "Actual",
-
     "file": "Ficheiro",
     "folder": "Cartafol",
     "open_file_explorer": "Abrir no explorador de ficheiros",
@@ -167,16 +157,12 @@
     "new_folder": "Novo cartafol",
     "create_new": "Crear novo elemento",
     "rename_asset": "Renomear elemento",
-
     "spawn": "Xerar %s",
     "drag_n_drop_material": "Arrastra o material a unha entidade",
-
     "enabled": "Activado",
-
     "components": "Compoñentes",
     "add_component": "Engadir compoñente",
     "remove_component": "Eliminar compoñente",
-
     "entity": "Entidade",
     "cube": "Cubo",
     "sphere": "Esfera",
@@ -186,7 +172,6 @@
     "hemisphere": "Hemisferio",
     "torus": "Toro",
     "plane": "Plano",
-
     "collision": "Colisión",
     "collision_properties": "Propiedades de colisión",
     "collider_type": "Tipo de colisionador",
@@ -196,7 +181,6 @@
     "radius": "Raio",
     "height": "Altura",
     "reset": "Restablecer",
-
     "mesh": "Malla",
     "mesh_config": "Configuración da malla",
     "mesh_type": "Tipo de malla: %s (Malla cargada)",
@@ -210,12 +194,9 @@
     "polygon_create": "Crear polígono",
     "polygon_none": "Sen polígono",
     "vertices": "Vértices: %d",
-
     "vertex_gizmo": "Gizmo de vértices",
-
     "asset": "Recurso",
     "none": "Ningún",
-
     "light": "Luz",
     "light_type": "Tipo de luz",
     "light_properties": "Propiedades da luz",
@@ -225,15 +206,12 @@
     "directional": "Direccional",
     "point": "Puntual",
     "spot": "Foco",
-
     "script": "Script",
     "new_script": "Novo script",
     "script_name": "Nome do script",
-
     "save_material": "Gardar material",
     "material_file": "Ficheiro de material",
     "material_properties": "Propiedades do material",
-
     "texture": "Textura",
     "textures_in_directory": "Texturas no directorio do material:",
     "select_texture": "Seleccionar textura",
@@ -246,23 +224,19 @@
     "repeat_v": "Repetir V",
     "color": "Cor",
     "outline_color": "Cor do contorno",
-
     "position": "Posición",
     "rotation": "Rotación",
     "scale": "Escala",
     "target": "Obxectivo",
-
     "select_project_loc": "Seleccionar localización do proxecto",
     "project_manager": "Xestor de proxectos",
     "import_project": "Importar proxecto",
     "create_project": "Crear proxecto",
     "delete_project": "Eliminar proxecto",
     "rename_project": "Renomear proxecto",
-
     "project_name": "Nome do proxecto",
     "project_location": "Localización",
     "browse": "Examinar",
-
     "no_textures_found": "Non se atoparon texturas no directorio",
     "no_materials_found": "Non se atoparon materiais no proxecto",
     "no_projects": "Aínda non hai proxectos. Fai clic en «+ Crear proxecto» para comezar.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Fallou a operación de movemento:",
     "path_already_exists": "Xa existe un ficheiro ou cartafol con este nome no destino.",
     "move_error": "Erro ao mover",
-
     "version_mismatch": "Incompatibilidade de versión",
     "version_mismatch_msg": "Este proxecto gardouse coa versión %s do motor,\npero a versión actual do motor é %s.\n\nAbrilo pode causar problemas ou perda de datos.",
-
     "new_scene": "Nova escena",
     "new_scene_ellipsis": "Nova escena...",
     "open_scene": "Abrir escena",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Configuración do proxecto gardada",
     "project_settings_load_error": "Non se puido cargar a configuración do proxecto",
     "project_settings_save_error": "Non se puido gardar a configuración do proxecto",
-
     "build_settings": "Configuración de compilación",
     "build_settings_ellipsis": "Configuración de compilación...",
     "build": "Compilar",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Configuración de compilación do proxecto gardada",
     "build_settings_load_error": "Non se puido cargar a configuración de compilación do proxecto",
     "build_settings_save_error": "Non se puido gardar a configuración de compilación do proxecto",
-
     "game": "Xogo",
     "console": "Consola",
     "profiler": "Perfilador",
     "build_console": "Consola de compilación",
-
     "camera": "Cámara",
     "ui": "UI",
     "canvas": "Lenzo",
@@ -339,7 +308,6 @@
     "scroll_view": "Vista desprazable",
     "input_field": "Campo de entrada",
     "combo": "Despregable",
-
     "apply": "Aplicar",
     "revert": "Reverter",
     "unpack": "Desempaquetar",
@@ -348,7 +316,6 @@
     "play": "Reproducir",
     "stop": "Deter",
     "restore": "Restaurar",
-
     "build_in_progress": "Compilación en curso...",
     "build_finished": "Compilación finalizada",
     "clear": "Limpar",
@@ -357,7 +324,6 @@
     "errors": "Erros",
     "auto_scroll": "Desprazamento automático",
     "filter_logs": "Filtrar rexistros...",
-
     "fps_history": "Historial de FPS",
     "frame_time_ms": "Tempo de fotograma (ms)",
     "draw_calls": "Chamadas de debuxo",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Panel do inspector",
     "stage_scene_game_viewport": "  - Visor de escena / xogo",
     "stage_asset_browser": "  - Explorador de recursos",
-
     "view_list": "Vista: Lista",
     "view_grid": "Vista: Grade",
     "favorites": "Favoritos",
@@ -383,7 +348,6 @@
     "all_prefabs": "Todos os prefabricados",
     "all_scripts": "Todos os scripts",
     "all_scenes": "Todas as escenas",
-
     "pause": "Pausar",
     "step_frame": "Avanzar fotograma",
     "memory_and_gpu": "Memoria e GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "obxectos seleccionados",
     "enable_all": "Activar todo",
     "disable_all": "Desactivar todo",
-    "anchor_presets": "Preaxustes de ancoraxe"
+    "anchor_presets": "Preaxustes de ancoraxe",
+    "collapse": "Agrupar",
+    "clear_on_play": "Limpar ao reproducir",
+    "copied_to_clipboard": "Rexistro copiado ao portapapeis",
+    "roughness_map": "Mapa de rugosidade (Roughness)",
+    "metallic_map": "Mapa metálico (Metallic)",
+    "open_build_folder": "Abrir cartafol de compilación",
+    "open_in_editor": "Abrir no editor",
+    "reset_fields": "Restablecer campos",
+    "rb_active": "Activo",
+    "rb_sleeping": "En repouso",
+    "rb_kinematic": "Cinemático"
 }

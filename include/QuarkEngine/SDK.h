@@ -1461,6 +1461,10 @@ namespace quark::script
         bool (*pfnIsTrigger)(CScriptEntity* pEntity) = nullptr;
         void (*pfnSetGravity)(Vec3 gravity) = nullptr;
         Vec3 (*pfnGetGravity)() = nullptr;
+        bool (*pfnSphereCast)(Vec3 origin, float radius, Vec3 direction, float maxDistance,
+                              bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) = nullptr;
+        bool (*pfnBoxCast)(Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance,
+                           bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) = nullptr;
     };
 
     extern SPhysicsCallbacks g_PhysicsCallbacks;
@@ -1492,6 +1496,62 @@ namespace quark::script
         {
             SRaycastHit hit{};
             return Raycast(origin, direction, maxDistance, hit, includeTriggers, ignoreEntityId);
+        }
+
+        static bool SphereCast(const Vec3& origin,
+                               float radius,
+                               const Vec3& direction,
+                               float maxDistance,
+                               SRaycastHit& outHit,
+                               bool includeTriggers = false,
+                               int ignoreEntityId = -1)
+        {
+            outHit = {};
+            if (g_PhysicsCallbacks.pfnSphereCast)
+            {
+                return g_PhysicsCallbacks.pfnSphereCast(
+                    origin, radius, direction, maxDistance, includeTriggers, ignoreEntityId, &outHit);
+            }
+            return false;
+        }
+
+        static bool SphereCast(const Vec3& origin,
+                               float radius,
+                               const Vec3& direction,
+                               float maxDistance = 1000.0f,
+                               bool includeTriggers = false,
+                               int ignoreEntityId = -1)
+        {
+            SRaycastHit hit{};
+            return SphereCast(origin, radius, direction, maxDistance, hit, includeTriggers, ignoreEntityId);
+        }
+
+        static bool BoxCast(const Vec3& origin,
+                            const Vec3& halfExtents,
+                            const Vec3& direction,
+                            float maxDistance,
+                            SRaycastHit& outHit,
+                            bool includeTriggers = false,
+                            int ignoreEntityId = -1)
+        {
+            outHit = {};
+            if (g_PhysicsCallbacks.pfnBoxCast)
+            {
+                return g_PhysicsCallbacks.pfnBoxCast(
+                    origin, halfExtents, direction, maxDistance, includeTriggers, ignoreEntityId, &outHit);
+            }
+            return false;
+        }
+
+        static bool BoxCast(const Vec3& origin,
+                            const Vec3& halfExtents,
+                            const Vec3& direction,
+                            float maxDistance = 1000.0f,
+                            bool includeTriggers = false,
+                            int ignoreEntityId = -1)
+        {
+            SRaycastHit hit{};
+            return BoxCast(origin, halfExtents, direction, maxDistance, hit, includeTriggers, ignoreEntityId);
         }
 
         static std::vector<SRaycastHit> RaycastAll(const Vec3& origin,

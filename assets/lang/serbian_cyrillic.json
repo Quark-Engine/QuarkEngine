@@ -1,34 +1,28 @@
 {
     "language": "Језик",
-
     "hierarchy": "Хијерархија",
     "inspector": "Инспектор",
     "assets": "Ресурси",
     "scene": "Сцена",
-
     "save": "Сачувај",
     "exit": "Излаз",
-
     "edit": "Уреди",
     "undo": "Поништи",
     "redo": "Понови",
     "copy": "Копирај",
     "paste": "Налепи",
-
     "create": "Креирај",
     "create_group": "Креирај групу",
     "rename": "Преименуј",
     "dublicate": "Дуплирај",
     "save_prefab": "Сачувај као префаб",
     "delete": "Обриши",
-
     "ok": "У реду",
     "open": "Отвори",
     "open_anyway": "Ипак отвори",
     "open_selected": "Отвори изабрано",
     "cancel": "Откажи",
     "close": "Затвори",
-
     "preferences": "Подешавања",
     "general": "Опште",
     "rendering": "Рендеровање",
@@ -134,10 +128,8 @@
     "name": "Назив",
     "new_name": "Нови назив",
     "mode": "Режим",
-
     "layout": "Распоред",
     "reset_layout": "Ресетуј распоред",
-
     "help": "Помоћ",
     "about": "О програму",
     "about_quark_engine": "О Quark Engine-у",
@@ -149,7 +141,6 @@
     "join_discord_server": "Придружи се Discord серверу",
     "open_docs": "Отвори документацију",
     "api_docs": "API документација",
-
     "model": "Модел",
     "model_preview": "Преглед модела",
     "material": "Материјал",
@@ -158,7 +149,6 @@
     "brightness": "Осветљеност",
     "primitive": "Примитив",
     "current": "Тренутни",
-
     "file": "Датотека",
     "folder": "Фасцикла",
     "open_file_explorer": "Отвори у прегледачу датотека",
@@ -167,16 +157,12 @@
     "new_folder": "Нова фасцикла",
     "create_new": "Креирај нову ставку",
     "rename_asset": "Преименуј ставку",
-
     "spawn": "Постави %s",
     "drag_n_drop_material": "Превуците материјал на ентитет",
-
     "enabled": "Омогућено",
-
     "components": "Компоненте",
     "add_component": "Додај компоненту",
     "remove_component": "Уклони компоненту",
-
     "entity": "Ентитет",
     "cube": "Коцка",
     "sphere": "Сфера",
@@ -186,7 +172,6 @@
     "hemisphere": "Полусфера",
     "torus": "Торус",
     "plane": "Раван",
-
     "collision": "Колизија",
     "collision_properties": "Својства колизије",
     "collider_type": "Тип колајдера",
@@ -196,7 +181,6 @@
     "radius": "Полупречник",
     "height": "Висина",
     "reset": "Ресетуј",
-
     "mesh": "Мрежа",
     "mesh_config": "Конфигурација мреже",
     "mesh_type": "Тип мреже: %s (Учитана мрежа)",
@@ -210,12 +194,9 @@
     "polygon_create": "Креирај полигон",
     "polygon_none": "Без полигона",
     "vertices": "Темена: %d",
-
     "vertex_gizmo": "Gizmo темена",
-
     "asset": "Ресурс",
     "none": "Ништа",
-
     "light": "Светло",
     "light_type": "Тип светла",
     "light_properties": "Својства светла",
@@ -225,15 +206,12 @@
     "directional": "Усмерено",
     "point": "Тачкасто",
     "spot": "Рефлекторско",
-
     "script": "Скрипта",
     "new_script": "Нова скрипта",
     "script_name": "Назив скрипте",
-
     "save_material": "Сачувај материјал",
     "material_file": "Датотека материјала",
     "material_properties": "Својства материјала",
-
     "texture": "Текстура",
     "textures_in_directory": "Текстуре у директоријуму материјала:",
     "select_texture": "Изабери текстуру",
@@ -246,23 +224,19 @@
     "repeat_v": "Понављање V",
     "color": "Боја",
     "outline_color": "Боја контуре",
-
     "position": "Позиција",
     "rotation": "Ротација",
     "scale": "Скала",
     "target": "Мета",
-
     "select_project_loc": "Изаберите локацију пројекта",
     "project_manager": "Менаџер пројеката",
     "import_project": "Увези пројекат",
     "create_project": "Креирај пројекат",
     "delete_project": "Обриши пројекат",
     "rename_project": "Преименуј пројекат",
-
     "project_name": "Назив пројекта",
     "project_location": "Локација",
     "browse": "Прегледај",
-
     "no_textures_found": "Нема пронађених текстура у директоријуму",
     "no_materials_found": "Нема пронађених материјала у пројекту",
     "no_projects": "Још нема пројеката. Кликните на \"+ Креирај пројекат\" да започнете.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Премештање није успело:",
     "path_already_exists": "Датотека или фасцикла са овим називом већ постоји на одредишту.",
     "move_error": "Грешка при премештању",
-
     "version_mismatch": "Неподударање верзија",
     "version_mismatch_msg": "Овај пројекат је сачуван у верзији енџина %s,\nали тренутна верзија енџина је %s.\n\nОтварање може изазвати проблеме или губитак података.",
-
     "new_scene": "Нова сцена",
     "new_scene_ellipsis": "Нова сцена...",
     "open_scene": "Отвори сцену",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Подешавања пројекта су сачувана",
     "project_settings_load_error": "Није могуће учитати подешавања пројекта",
     "project_settings_save_error": "Није могуће сачувати подешавања пројекта",
-
     "build_settings": "Подешавања изградње",
     "build_settings_ellipsis": "Подешавања изградње...",
     "build": "Изгради",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Подешавања изградње пројекта су сачувана",
     "build_settings_load_error": "Није могуће учитати подешавања изградње пројекта",
     "build_settings_save_error": "Није могуће сачувати подешавања изградње пројекта",
-
     "game": "Игра",
     "console": "Конзола",
     "profiler": "Профајлер",
     "build_console": "Конзола изградње",
-
     "camera": "Камера",
     "ui": "UI",
     "canvas": "Платно (Canvas)",
@@ -339,7 +308,6 @@
     "scroll_view": "Приказ са клизањем",
     "input_field": "Поље за унос",
     "combo": "Падајућа листа",
-
     "apply": "Примени",
     "revert": "Врати",
     "unpack": "Распакуј",
@@ -348,7 +316,6 @@
     "play": "Покрени",
     "stop": "Заустави",
     "restore": "Обнови",
-
     "build_in_progress": "Изградња у току...",
     "build_finished": "Изградња завршена",
     "clear": "Очисти",
@@ -357,7 +324,6 @@
     "errors": "Грешке",
     "auto_scroll": "Аутоматско скроловање",
     "filter_logs": "Филтрирај записе...",
-
     "fps_history": "Историја FPS-а",
     "frame_time_ms": "Време фрејма (ms)",
     "draw_calls": "Позиви исцртавања",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Панел инспектора",
     "stage_scene_game_viewport": "  - Приказ сцене / игре",
     "stage_asset_browser": "  - Прегледач ресурса",
-
     "view_list": "Приказ: Листа",
     "view_grid": "Приказ: Мрежа",
     "favorites": "Омиљено",
@@ -383,7 +348,6 @@
     "all_prefabs": "Сви префаби",
     "all_scripts": "Све скрипте",
     "all_scenes": "Све сцене",
-
     "pause": "Паузирај",
     "step_frame": "Корак фрејма",
     "memory_and_gpu": "Меморија и GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "објеката изабрано",
     "enable_all": "Омогући све",
     "disable_all": "Онемогући све",
-    "anchor_presets": "Шаблони сидра"
+    "anchor_presets": "Шаблони сидра",
+    "collapse": "Сажми",
+    "clear_on_play": "Очисти при покретању",
+    "copied_to_clipboard": "Запис копиран у привремену меморију",
+    "roughness_map": "Мапа храпавости (Roughness)",
+    "metallic_map": "Мапа металности (Metallic)",
+    "open_build_folder": "Отвори фасциклу изградње",
+    "open_in_editor": "Отвори у уређивачу",
+    "reset_fields": "Ресетуј поља",
+    "rb_active": "Активан",
+    "rb_sleeping": "Спава",
+    "rb_kinematic": "Кинематички"
 }

@@ -1,34 +1,28 @@
 {
     "language": "Språk",
-
     "hierarchy": "Hierarki",
     "inspector": "Inspektör",
     "assets": "Resurser",
     "scene": "Scen",
-
     "save": "Spara",
     "exit": "Avsluta",
-
     "edit": "Redigera",
     "undo": "Ångra",
     "redo": "Gör om",
     "copy": "Kopiera",
     "paste": "Klistra in",
-
     "create": "Skapa",
     "create_group": "Skapa grupp",
     "rename": "Byt namn",
     "dublicate": "Duplicera",
     "save_prefab": "Spara som Prefab",
     "delete": "Ta bort",
-
     "ok": "OK",
     "open": "Öppna",
     "open_anyway": "Öppna ändå",
     "open_selected": "Öppna markerad",
     "cancel": "Avbryt",
     "close": "Stäng",
-
     "preferences": "Inställningar",
     "general": "Allmänt",
     "rendering": "Rendering",
@@ -134,10 +128,8 @@
     "name": "Namn",
     "new_name": "Nytt namn",
     "mode": "Läge",
-
     "layout": "Layout",
     "reset_layout": "Återställ layout",
-
     "help": "Hjälp",
     "about": "Om",
     "about_quark_engine": "Om Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Gå med i Discord-server",
     "open_docs": "Öppna dokumentation",
     "api_docs": "API-dokumentation",
-
     "model": "Modell",
     "model_preview": "Förhandsgranskning av modell",
     "material": "Material",
@@ -158,7 +149,6 @@
     "brightness": "Ljusstyrka",
     "primitive": "Primitiv",
     "current": "Aktuell",
-
     "file": "Fil",
     "folder": "Mapp",
     "open_file_explorer": "Öppna i Utforskaren",
@@ -167,16 +157,12 @@
     "new_folder": "Ny mapp",
     "create_new": "Skapa nytt objekt",
     "rename_asset": "Byt namn på objekt",
-
     "spawn": "Skapa %s",
     "drag_n_drop_material": "Dra materialet till en entitet",
-
     "enabled": "Aktiverad",
-
     "components": "Komponenter",
     "add_component": "Lägg till komponent",
     "remove_component": "Ta bort komponent",
-
     "entity": "Entitet",
     "cube": "Kub",
     "sphere": "Sfär",
@@ -186,7 +172,6 @@
     "hemisphere": "Halvsfär",
     "torus": "Torus",
     "plane": "Plan",
-
     "collision": "Kollision",
     "collision_properties": "Kollisionsegenskaper",
     "collider_type": "Collider-typ",
@@ -196,7 +181,6 @@
     "radius": "Radie",
     "height": "Höjd",
     "reset": "Återställ",
-
     "mesh": "Mesh",
     "mesh_config": "Mesh-konfiguration",
     "mesh_type": "Mesh-typ: %s (Inläst mesh)",
@@ -210,12 +194,9 @@
     "polygon_create": "Skapa polygon",
     "polygon_none": "Ingen polygon",
     "vertices": "Vertices: %d",
-
     "vertex_gizmo": "Vertex-gizmo",
-
     "asset": "Resurs",
     "none": "Ingen",
-
     "light": "Ljus",
     "light_type": "Ljustyp",
     "light_properties": "Ljusegenskaper",
@@ -225,15 +206,12 @@
     "directional": "Riktat",
     "point": "Punktljus",
     "spot": "Spotlight",
-
     "script": "Skript",
     "new_script": "Nytt skript",
     "script_name": "Skriptnamn",
-
     "save_material": "Spara material",
     "material_file": "Materialfil",
     "material_properties": "Materialegenskaper",
-
     "texture": "Textur",
     "textures_in_directory": "Texturer i materialkatalogen:",
     "select_texture": "Välj textur",
@@ -246,23 +224,19 @@
     "repeat_v": "Upprepa V",
     "color": "Färg",
     "outline_color": "Konturfärg",
-
     "position": "Position",
     "rotation": "Rotation",
     "scale": "Skala",
     "target": "Mål",
-
     "select_project_loc": "Välj projektplats",
     "project_manager": "Projekthanterare",
     "import_project": "Importera projekt",
     "create_project": "Skapa projekt",
     "delete_project": "Ta bort projekt",
     "rename_project": "Byt namn på projekt",
-
     "project_name": "Projektnamn",
     "project_location": "Plats",
     "browse": "Bläddra",
-
     "no_textures_found": "Inga texturer hittades i katalogen",
     "no_materials_found": "Inga material hittades i projektet",
     "no_projects": "Inga projekt ännu. Klicka på \"+ Skapa projekt\" för att komma igång.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Flyttningen misslyckades:",
     "path_already_exists": "En fil eller mapp med detta namn finns redan på målplatsen.",
     "move_error": "Flyttfel",
-
     "version_mismatch": "Versionskonflikt",
     "version_mismatch_msg": "Detta projekt sparades med motorversion %s,\nmen den aktuella motorversionen är %s.\n\nAtt öppna det kan orsaka problem eller dataförlust.",
-
     "new_scene": "Ny scen",
     "new_scene_ellipsis": "Ny scen...",
     "open_scene": "Öppna scen",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Projektinställningar sparade",
     "project_settings_load_error": "Kunde inte läsa in projektinställningar",
     "project_settings_save_error": "Kunde inte spara projektinställningar",
-
     "build_settings": "Bygginställningar",
     "build_settings_ellipsis": "Bygginställningar...",
     "build": "Bygg",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Bygginställningar sparade",
     "build_settings_load_error": "Kunde inte läsa in bygginställningar",
     "build_settings_save_error": "Kunde inte spara bygginställningar",
-
     "game": "Spel",
     "console": "Konsol",
     "profiler": "Profilerare",
     "build_console": "Byggkonsol",
-
     "camera": "Kamera",
     "ui": "UI",
     "canvas": "Canvas",
@@ -339,7 +308,6 @@
     "scroll_view": "Skrollvy",
     "input_field": "Inmatningsfält",
     "combo": "Kombinationsruta",
-
     "apply": "Tillämpa",
     "revert": "Återgå",
     "unpack": "Packa upp",
@@ -348,7 +316,6 @@
     "play": "Spela",
     "stop": "Stoppa",
     "restore": "Återställ",
-
     "build_in_progress": "Bygge pågår...",
     "build_finished": "Bygge slutfört",
     "clear": "Rensa",
@@ -357,7 +324,6 @@
     "errors": "Fel",
     "auto_scroll": "Autoskroll",
     "filter_logs": "Filtrera loggar...",
-
     "fps_history": "FPS-historik",
     "frame_time_ms": "Bildrutetid (ms)",
     "draw_calls": "Draw Calls",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Inspektörspanel",
     "stage_scene_game_viewport": "  - Scen- / Spelvyport",
     "stage_asset_browser": "  - Resursutforskare",
-
     "view_list": "Vy: Lista",
     "view_grid": "Vy: Rutnät",
     "favorites": "Favoriter",
@@ -383,7 +348,6 @@
     "all_prefabs": "Alla prefabs",
     "all_scripts": "Alla skript",
     "all_scenes": "Alla scener",
-
     "pause": "Pausa",
     "step_frame": "Stega bildruta",
     "memory_and_gpu": "Minne & GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objekt markerade",
     "enable_all": "Aktivera alla",
     "disable_all": "Inaktivera alla",
-    "anchor_presets": "Förinställningar för ankare"
+    "anchor_presets": "Förinställningar för ankare",
+    "collapse": "Komprimera",
+    "clear_on_play": "Rensa vid Play",
+    "copied_to_clipboard": "Logg kopierad till urklipp",
+    "roughness_map": "Grovlekskarta (Roughness)",
+    "metallic_map": "Metallkarta (Metallic)",
+    "open_build_folder": "Öppna byggmapp",
+    "open_in_editor": "Öppna i redigerare",
+    "reset_fields": "Återställ fält",
+    "rb_active": "Aktiv",
+    "rb_sleeping": "Vilande",
+    "rb_kinematic": "Kinematisk"
 }

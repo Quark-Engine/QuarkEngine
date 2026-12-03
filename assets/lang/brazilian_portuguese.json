@@ -1,34 +1,28 @@
 {
     "language": "Idioma",
-
     "hierarchy": "Hierarquia",
     "inspector": "Inspetor",
     "assets": "Recursos",
     "scene": "Cena",
-
     "save": "Salvar",
     "exit": "Sair",
-
     "edit": "Editar",
     "undo": "Desfazer",
     "redo": "Refazer",
     "copy": "Copiar",
     "paste": "Colar",
-
     "create": "Criar",
     "create_group": "Criar grupo",
     "rename": "Renomear",
     "dublicate": "Duplicar",
     "save_prefab": "Salvar como Prefab",
     "delete": "Excluir",
-
     "ok": "OK",
     "open": "Abrir",
     "open_anyway": "Abrir mesmo assim",
     "open_selected": "Abrir selecionado",
     "cancel": "Cancelar",
     "close": "Fechar",
-
     "preferences": "Preferências",
     "general": "Geral",
     "rendering": "Renderização",
@@ -134,10 +128,8 @@
     "name": "Nome",
     "new_name": "Novo nome",
     "mode": "Modo",
-
     "layout": "Layout",
     "reset_layout": "Redefinir layout",
-
     "help": "Ajuda",
     "about": "Sobre",
     "about_quark_engine": "Sobre o Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Entrar no servidor do Discord",
     "open_docs": "Abrir documentação",
     "api_docs": "Documentação da API",
-
     "model": "Modelo",
     "model_preview": "Prévia do modelo",
     "material": "Material",
@@ -158,7 +149,6 @@
     "brightness": "Brilho",
     "primitive": "Primitiva",
     "current": "Atual",
-
     "file": "Arquivo",
     "folder": "Pasta",
     "open_file_explorer": "Abrir no Explorador de Arquivos",
@@ -167,16 +157,12 @@
     "new_folder": "Nova pasta",
     "create_new": "Criar novo item",
     "rename_asset": "Renomear item",
-
     "spawn": "Instanciar %s",
     "drag_n_drop_material": "Arraste o material para uma entidade",
-
     "enabled": "Ativado",
-
     "components": "Componentes",
     "add_component": "Adicionar componente",
     "remove_component": "Remover componente",
-
     "entity": "Entidade",
     "cube": "Cubo",
     "sphere": "Esfera",
@@ -186,7 +172,6 @@
     "hemisphere": "Hemisfério",
     "torus": "Toroide",
     "plane": "Plano",
-
     "collision": "Colisão",
     "collision_properties": "Propriedades de colisão",
     "collider_type": "Tipo de colisor",
@@ -196,7 +181,6 @@
     "radius": "Raio",
     "height": "Altura",
     "reset": "Redefinir",
-
     "mesh": "Malha",
     "mesh_config": "Configuração da malha",
     "mesh_type": "Tipo de malha: %s (malha carregada)",
@@ -210,12 +194,9 @@
     "polygon_create": "Criar polígono",
     "polygon_none": "Sem polígono",
     "vertices": "Vértices: %d",
-
     "vertex_gizmo": "Gizmo de vértice",
-
     "asset": "Recurso",
     "none": "Nenhum",
-
     "light": "Luz",
     "light_type": "Tipo de luz",
     "light_properties": "Propriedades da luz",
@@ -225,15 +206,12 @@
     "directional": "Direcional",
     "point": "Pontual",
     "spot": "Holofote (Spot)",
-
     "script": "Script",
     "new_script": "Novo script",
     "script_name": "Nome do script",
-
     "save_material": "Salvar material",
     "material_file": "Arquivo de material",
     "material_properties": "Propriedades do material",
-
     "texture": "Textura",
     "textures_in_directory": "Texturas no diretório do material:",
     "select_texture": "Selecionar textura",
@@ -246,23 +224,19 @@
     "repeat_v": "Repetir V",
     "color": "Cor",
     "outline_color": "Cor do contorno",
-
     "position": "Posição",
     "rotation": "Rotação",
     "scale": "Escala",
     "target": "Alvo",
-
     "select_project_loc": "Selecionar local do projeto",
     "project_manager": "Gerenciador de projetos",
     "import_project": "Importar projeto",
     "create_project": "Criar projeto",
     "delete_project": "Excluir projeto",
     "rename_project": "Renomear projeto",
-
     "project_name": "Nome do projeto",
     "project_location": "Local",
     "browse": "Procurar",
-
     "no_textures_found": "Nenhuma textura encontrada no diretório",
     "no_materials_found": "Nenhum material encontrado no projeto",
     "no_projects": "Ainda não há projetos. Clique em \"+ Criar projeto\" para começar.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Falha ao mover:",
     "path_already_exists": "Já existe um arquivo ou pasta com este nome no destino.",
     "move_error": "Erro ao mover",
-
     "version_mismatch": "Incompatibilidade de versão",
     "version_mismatch_msg": "Este projeto foi salvo com a versão %s do motor,\nmas a versão atual é %s.\n\nAbri-lo pode causar problemas ou perda de dados.",
-
     "new_scene": "Nova cena",
     "new_scene_ellipsis": "Nova cena...",
     "open_scene": "Abrir cena",
@@ -310,7 +282,6 @@
     "project_settings_saved": "Configurações do projeto salvas",
     "project_settings_load_error": "Não foi possível carregar as configurações do projeto",
     "project_settings_save_error": "Não foi possível salvar as configurações do projeto",
-
     "build_settings": "Configurações de build",
     "build_settings_ellipsis": "Configurações de build...",
     "build": "Compilar",
@@ -320,12 +291,10 @@
     "build_settings_saved": "Configurações de build salvas",
     "build_settings_load_error": "Não foi possível carregar as configurações de build",
     "build_settings_save_error": "Não foi possível salvar as configurações de build",
-
     "game": "Jogo",
     "console": "Console",
     "profiler": "Profiler",
     "build_console": "Console de build",
-
     "camera": "Câmera",
     "ui": "UI",
     "canvas": "Canvas",
@@ -339,7 +308,6 @@
     "scroll_view": "Área de rolagem",
     "input_field": "Campo de entrada",
     "combo": "Lista suspensa",
-
     "apply": "Aplicar",
     "revert": "Reverter",
     "unpack": "Desempacotar",
@@ -348,7 +316,6 @@
     "play": "Executar",
     "stop": "Parar",
     "restore": "Restaurar",
-
     "build_in_progress": "Compilação em andamento...",
     "build_finished": "Compilação concluída",
     "clear": "Limpar",
@@ -357,7 +324,6 @@
     "errors": "Erros",
     "auto_scroll": "Rolagem automática",
     "filter_logs": "Filtrar logs...",
-
     "fps_history": "Histórico de FPS",
     "frame_time_ms": "Tempo de quadro (ms)",
     "draw_calls": "Chamadas de desenho",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Painel do Inspetor",
     "stage_scene_game_viewport": "  - Viewport de Cena / Jogo",
     "stage_asset_browser": "  - Navegador de recursos",
-
     "view_list": "Visualização: Lista",
     "view_grid": "Visualização: Grade",
     "favorites": "Favoritos",
@@ -383,7 +348,6 @@
     "all_prefabs": "Todos os Prefabs",
     "all_scripts": "Todos os scripts",
     "all_scenes": "Todas as cenas",
-
     "pause": "Pausar",
     "step_frame": "Avançar quadro",
     "memory_and_gpu": "Memória e GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objetos selecionados",
     "enable_all": "Ativar todos",
     "disable_all": "Desativar todos",
-    "anchor_presets": "Predefinições de âncora"
+    "anchor_presets": "Predefinições de âncora",
+    "collapse": "Agrupar",
+    "clear_on_play": "Limpar ao reproduzir",
+    "copied_to_clipboard": "Log copiado para a área de transferência",
+    "roughness_map": "Mapa de rugosidade (Roughness)",
+    "metallic_map": "Mapa metálico (Metallic)",
+    "open_build_folder": "Abrir pasta da compilação",
+    "open_in_editor": "Abrir no editor",
+    "reset_fields": "Redefinir campos",
+    "rb_active": "Ativo",
+    "rb_sleeping": "Em repouso",
+    "rb_kinematic": "Cinemático"
 }

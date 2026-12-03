@@ -2257,6 +2257,54 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
         ImGui::EndTable();
     }
 
+    if (!pScript->m_ScriptName.empty())
+    {
+        std::string resolvedHeader = scriptEngine.FindScriptHeaderPath(pScript->m_ScriptName);
+        if (resolvedHeader.empty())
+        {
+            resolvedHeader = pScript->m_ScriptPath;
+        }
+        std::string openTarget = resolvedHeader;
+        if (!openTarget.empty())
+        {
+            std::filesystem::path p(openTarget);
+            std::error_code ec;
+            const std::filesystem::path cppCandidate = p.parent_path() / (p.stem().string() + ".cpp");
+            if (std::filesystem::is_regular_file(cppCandidate, ec) && !ec)
+            {
+                openTarget = cppCandidate.string();
+            }
+        }
+
+        ImGui::Spacing();
+        ImGui::BeginDisabled(openTarget.empty());
+        if (ImGui::Button(lang.Word("open_in_editor")))
+        {
+            if (CDesktopIntegration::OpenFileInCodeEditor(openTarget))
+            {
+                editor.SetStatusMessage(TextFormat("Opened script: %s",
+                                                   std::filesystem::path(openTarget).filename().string().c_str()));
+            }
+        }
+        ImGui::EndDisabled();
+
+        ImGui::SameLine();
+        ImGui::BeginDisabled(pScript->m_vFields.empty() || resolvedHeader.empty());
+        if (ImGui::Button(lang.Word("reset_fields")))
+        {
+            quark::script::SParsedScriptInfo headerInfo;
+            if (quark::script::CScriptHeaderParser::ParseHeader(resolvedHeader, headerInfo))
+            {
+                editor.SaveState();
+                pScript->m_vFields.clear();
+                pScript->SyncWithHeaderFields(headerInfo.m_vFields);
+                valueChanged = true;
+                editor.SetStatusMessage(TextFormat("Reset fields for %s", pScript->m_ScriptName.c_str()));
+            }
+        }
+        ImGui::EndDisabled();
+    }
+
     if (valueChanged)
     {
         editor.m_SceneDirty = true;

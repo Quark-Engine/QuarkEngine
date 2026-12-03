@@ -1,34 +1,28 @@
 {
     "language": "Idioma",
-
     "hierarchy": "Jerarquia",
     "inspector": "Inspector",
     "assets": "Recursos",
     "scene": "Escena",
-
     "save": "Desa",
     "exit": "Surt",
-
     "edit": "Edita",
     "undo": "Desfés",
     "redo": "Refés",
     "copy": "Copia",
     "paste": "Enganxa",
-
     "create": "Crea",
     "create_group": "Crea un grup",
     "rename": "Canvia el nom",
     "dublicate": "Duplica",
     "save_prefab": "Desa com a prefabricat",
     "delete": "Suprimeix",
-
     "ok": "D'acord",
     "open": "Obre",
     "open_anyway": "Obre igualment",
     "open_selected": "Obre la selecció",
     "cancel": "Cancel·la",
     "close": "Tanca",
-
     "preferences": "Preferències",
     "general": "General",
     "rendering": "Renderització",
@@ -134,10 +128,8 @@
     "name": "Nom",
     "new_name": "Nom nou",
     "mode": "Mode",
-
     "layout": "Disposició",
     "reset_layout": "Restableix la disposició",
-
     "help": "Ajuda",
     "about": "Quant a",
     "about_quark_engine": "Quant a Quark Engine",
@@ -149,7 +141,6 @@
     "join_discord_server": "Uneix-te al servidor de Discord",
     "open_docs": "Obre la documentació",
     "api_docs": "Documentació de l'API",
-
     "model": "Model",
     "model_preview": "Previsualització del model",
     "material": "Material",
@@ -158,7 +149,6 @@
     "brightness": "Brillantor",
     "primitive": "Primitiva",
     "current": "Actual",
-
     "file": "Fitxer",
     "folder": "Carpeta",
     "open_file_explorer": "Obre a l'explorador de fitxers",
@@ -167,16 +157,12 @@
     "new_folder": "Carpeta nova",
     "create_new": "Crea un element nou",
     "rename_asset": "Canvia el nom de l'element",
-
     "spawn": "Genera %s",
     "drag_n_drop_material": "Arrossega el material a una entitat",
-
     "enabled": "Habilitat",
-
     "components": "Components",
     "add_component": "Afegeix un component",
     "remove_component": "Elimina el component",
-
     "entity": "Entitat",
     "cube": "Cub",
     "sphere": "Esfera",
@@ -186,7 +172,6 @@
     "hemisphere": "Hemisferi",
     "torus": "Tor",
     "plane": "Pla",
-
     "collision": "Col·lisió",
     "collision_properties": "Propietats de col·lisió",
     "collider_type": "Tipus de col·lisionador",
@@ -196,7 +181,6 @@
     "radius": "Radi",
     "height": "Alçada",
     "reset": "Restableix",
-
     "mesh": "Malla",
     "mesh_config": "Configuració de malla",
     "mesh_type": "Tipus de malla: %s (Malla carregada)",
@@ -210,12 +194,9 @@
     "polygon_create": "Crea polígon",
     "polygon_none": "Cap polígon",
     "vertices": "Vèrtexs: %d",
-
     "vertex_gizmo": "Gizmo de vèrtexs",
-
     "asset": "Recurs",
     "none": "Cap",
-
     "light": "Llum",
     "light_type": "Tipus de llum",
     "light_properties": "Propietats de la llum",
@@ -225,15 +206,12 @@
     "directional": "Direccional",
     "point": "Puntual",
     "spot": "Focus",
-
     "script": "Script",
     "new_script": "Script nou",
     "script_name": "Nom de l'script",
-
     "save_material": "Desa el material",
     "material_file": "Fitxer de material",
     "material_properties": "Propietats del material",
-
     "texture": "Textura",
     "textures_in_directory": "Textures al directori del material:",
     "select_texture": "Selecciona una textura",
@@ -246,23 +224,19 @@
     "repeat_v": "Repeteix V",
     "color": "Color",
     "outline_color": "Color del contorn",
-
     "position": "Posició",
     "rotation": "Rotació",
     "scale": "Escala",
     "target": "Objectiu",
-
     "select_project_loc": "Selecciona la ubicació del projecte",
     "project_manager": "Gestor de projectes",
     "import_project": "Importa un projecte",
     "create_project": "Crea un projecte",
     "delete_project": "Suprimeix el projecte",
     "rename_project": "Canvia el nom del projecte",
-
     "project_name": "Nom del projecte",
     "project_location": "Ubicació",
     "browse": "Explora",
-
     "no_textures_found": "No s'ha trobat cap textura al directori",
     "no_materials_found": "No s'ha trobat cap material al projecte",
     "no_projects": "Encara no hi ha cap projecte. Fes clic a «+ Crea un projecte» per començar.",
@@ -270,10 +244,8 @@
     "unable_to_move": "Ha fallat l'operació de desplaçament:",
     "path_already_exists": "Ja existeix un fitxer o una carpeta amb aquest nom a la destinació.",
     "move_error": "Error en moure",
-
     "version_mismatch": "Discrepància de versió",
     "version_mismatch_msg": "Aquest projecte es va desar amb la versió %s del motor,\nperò la versió actual del motor és %s.\n\nObrir-lo pot causar problemes o pèrdua de dades.",
-
     "new_scene": "Escena nova",
     "new_scene_ellipsis": "Escena nova...",
     "open_scene": "Obre una escena",
@@ -310,7 +282,6 @@
     "project_settings_saved": "S'ha desat la configuració del projecte",
     "project_settings_load_error": "No s'ha pogut carregar la configuració del projecte",
     "project_settings_save_error": "No s'ha pogut desar la configuració del projecte",
-
     "build_settings": "Configuració de compilació",
     "build_settings_ellipsis": "Configuració de compilació...",
     "build": "Compila",
@@ -320,12 +291,10 @@
     "build_settings_saved": "S'ha desat la configuració de compilació del projecte",
     "build_settings_load_error": "No s'ha pogut carregar la configuració de compilació del projecte",
     "build_settings_save_error": "No s'ha pogut desar la configuració de compilació del projecte",
-
     "game": "Joc",
     "console": "Consola",
     "profiler": "Perfilador",
     "build_console": "Consola de compilació",
-
     "camera": "Càmera",
     "ui": "UI",
     "canvas": "Llenç",
@@ -339,7 +308,6 @@
     "scroll_view": "Vista desplaçable",
     "input_field": "Camp d'entrada",
     "combo": "Desplegable",
-
     "apply": "Aplica",
     "revert": "Reverteix",
     "unpack": "Desempaqueta",
@@ -348,7 +316,6 @@
     "play": "Reprodueix",
     "stop": "Atura",
     "restore": "Restaura",
-
     "build_in_progress": "Compilació en curs...",
     "build_finished": "Compilació finalitzada",
     "clear": "Neteja",
@@ -357,7 +324,6 @@
     "errors": "Errors",
     "auto_scroll": "Desplaçament automàtic",
     "filter_logs": "Filtra els registres...",
-
     "fps_history": "Historial d'FPS",
     "frame_time_ms": "Temps de fotograma (ms)",
     "draw_calls": "Crides de dibuix",
@@ -373,7 +339,6 @@
     "stage_inspector_panel": "  - Plafó de l'inspector",
     "stage_scene_game_viewport": "  - Visor d'escena / joc",
     "stage_asset_browser": "  - Navegador de recursos",
-
     "view_list": "Vista: Llista",
     "view_grid": "Vista: Quadrícula",
     "favorites": "Preferits",
@@ -383,7 +348,6 @@
     "all_prefabs": "Tots els prefabricats",
     "all_scripts": "Tots els scripts",
     "all_scenes": "Totes les escenes",
-
     "pause": "Pausa",
     "step_frame": "Avança un fotograma",
     "memory_and_gpu": "Memòria i GPU",
@@ -427,5 +391,16 @@
     "objects_selected": "objectes seleccionats",
     "enable_all": "Activa-ho tot",
     "disable_all": "Desactiva-ho tot",
-    "anchor_presets": "Preajustos d'ancoratge"
+    "anchor_presets": "Preajustos d'ancoratge",
+    "collapse": "Agrupa",
+    "clear_on_play": "Neteja en reproduir",
+    "copied_to_clipboard": "Registre copiat al porta-retalls",
+    "roughness_map": "Mapa de rugositat (Roughness)",
+    "metallic_map": "Mapa metàl·lic (Metallic)",
+    "open_build_folder": "Obre la carpeta de compilació",
+    "open_in_editor": "Obre a l'editor",
+    "reset_fields": "Restableix els camps",
+    "rb_active": "Actiu",
+    "rb_sleeping": "En repòs",
+    "rb_kinematic": "Cinemàtic"
 }
