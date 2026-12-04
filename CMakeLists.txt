@@ -602,6 +602,19 @@ if(BUILD_ENGINE)
     )
 
     if(WIN32)
+        set(QUARK_RUNTIME_DEVKIT_ARCHIVE "${CMAKE_SOURCE_DIR}/toolchain/windows/devkit-runtime.zip")
+        add_custom_target(QuarkRuntimeDevkitPackage ALL
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/bin/$<CONFIG>"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${QUARK_RUNTIME_DEVKIT_ARCHIVE}"
+                "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/devkit-runtime.zip"
+            DEPENDS "${QUARK_RUNTIME_DEVKIT_ARCHIVE}"
+            VERBATIM
+        )
+        add_dependencies(${PROJECT_NAME} QuarkRuntimeDevkitPackage)
+    endif()
+
+    if(WIN32)
         set(MINGW_RUNTIME_DLLS)
         if(NOT MSVC)
             get_filename_component(MINGW_RUNTIME_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)

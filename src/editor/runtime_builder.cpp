@@ -88,7 +88,12 @@ namespace
             progressCallback("> " + command);
         }
 #ifdef _WIN32
-        FILE* pPipe = _popen((command + " 2>&1").c_str(), "rt");
+        std::string windowsCommand = command;
+        if (!windowsCommand.empty() && windowsCommand.front() == '"')
+        {
+            windowsCommand = "call " + windowsCommand;
+        }
+        FILE* pPipe = _popen((windowsCommand + " 2>&1").c_str(), "rt");
 #else
         FILE* pPipe = popen((command + " 2>&1").c_str(), "r");
 #endif
@@ -164,6 +169,27 @@ namespace
         return fs::canonical("/proc/self/exe").parent_path();
 #endif
     }
+
+#ifdef _WIN32
+    fs::path FindWindowsDevkitArchive(const fs::path& executableDirectory)
+    {
+        const fs::path archivePath = executableDirectory / "devkit-runtime.zip";
+        return fs::is_regular_file(archivePath) ? archivePath : fs::path{};
+    }
+
+    fs::path GetWindowsTarExecutable()
+    {
+        std::wstring systemDirectory(MAX_PATH, L'\0');
+        const UINT pathLength = GetSystemDirectoryW(systemDirectory.data(),
+                                                    static_cast<UINT>(systemDirectory.size()));
+        if (pathLength == 0 || pathLength >= systemDirectory.size())
+        {
+            return {};
+        }
+        systemDirectory.resize(pathLength);
+        return fs::path(systemDirectory) / "tar.exe";
+    }
+#endif
 
     bool CopyRuntimeFile(const fs::path& executableDirectory,
                          const fs::path& outputDirectory,
@@ -405,16 +431,33 @@ namespace
         const fs::path entryPath = generatedProject / "main.cpp";
         std::ofstream entryFile(entryPath, std::ios::binary | std::ios::trunc);
         entryFile << R"(#if defined(_WIN32)
-extern "C" __declspec(dllimport) int QuarkEngineRunGame();
-#else
-extern "C" int QuarkEngineRunGame();
-#endif
+                #define WIN32_LEAN_AND_MEAN
+                #include <windows.h>
+                #else
+                extern "C" int QuarkEngineRunGame();
+                #endif
 
-int main()
-{
-    return QuarkEngineRunGame();
-}
-)";
+                int main()
+                {
+                #if defined(_WIN32)
+                    HMODULE pEngine = LoadLibraryW(L"QuarkEngine.dll");
+                    if (!pEngine)
+                    {
+                        return static_cast<int>(GetLastError());
+                    }
+                    using FQuarkEngineRunGame = int (*)();
+                    const auto pfnRunGame = reinterpret_cast<FQuarkEngineRunGame>(
+                        GetProcAddress(pEngine, "QuarkEngineRunGame"));
+                    if (!pfnRunGame)
+                    {
+                        return static_cast<int>(GetLastError());
+                    }
+                    return pfnRunGame();
+                #else
+                    return QuarkEngineRunGame();
+                #endif
+                }
+                )";
         entryFile.close();
         if (!entryFile)
         {
@@ -435,13 +478,7 @@ int main()
                         set(GAME_ICON_SOURCE game_icon.rc)
                     endif()
 
-                    if(WIN32)
-                        add_library(QuarkEngine SHARED IMPORTED GLOBAL)
-                        set_target_properties(QuarkEngine PROPERTIES
-                            IMPORTED_IMPLIB "${ENGINE_SDK_DIR}/QuarkEngineRuntime.lib"
-                            IMPORTED_LOCATION "${ENGINE_SDK_DIR}/QuarkEngine.dll"
-                        )
-                    elseif(APPLE)
+                    if(APPLE)
                         find_library(QUARK_ENGINE_LOC NAMES QuarkEngine libQuarkEngine PATHS "${ENGINE_SDK_DIR}" NO_DEFAULT_PATH)
                         if(NOT QUARK_ENGINE_LOC)
                             set(QUARK_ENGINE_LOC "${ENGINE_SDK_DIR}/QuarkEngine.dylib")
@@ -462,7 +499,15 @@ int main()
                     endif()
 
                     add_executable(QuarkGame main.cpp ${GAME_ICON_SOURCE})
-                    target_link_libraries(QuarkGame PRIVATE QuarkEngine)
+                    if(NOT WIN32)
+                        target_link_libraries(QuarkGame PRIVATE QuarkEngine)
+                    else()
+                        target_link_options(QuarkGame PRIVATE
+                            -static
+                            -static-libgcc
+                            -static-libstdc++
+                        )
+                    endif()
                     set_target_properties(QuarkGame PROPERTIES
                         OUTPUT_NAME "${GAME_EXECUTABLE_NAME}"
                         RUNTIME_OUTPUT_DIRECTORY "${GAME_OUTPUT_DIR}/$<0:>"
@@ -472,11 +517,31 @@ int main()
                         target_compile_options(QuarkGame PRIVATE $<$<CONFIG:Release>:/O2 /Ob2 /Oi /Ot /GL /DNDEBUG>)
                         target_link_options(QuarkGame PRIVATE $<$<CONFIG:Release>:/LTCG /OPT:REF /OPT:ICF /DEBUG:NONE>)
                     else()
-                        target_compile_options(QuarkGame PRIVATE $<$<CONFIG:Release>:-O3 -flto -fvisibility=hidden -fno-ident -DNDEBUG>)
-                        if(APPLE)
-                            target_link_options(QuarkGame PRIVATE $<$<CONFIG:Release>:-flto -Wl,-x>)
+                        target_compile_options(QuarkGame PRIVATE
+                            "$<$<CONFIG:Release>:-O3>"
+                            "$<$<CONFIG:Release>:-fvisibility=hidden>"
+                            "$<$<CONFIG:Release>:-fno-ident>"
+                            "$<$<CONFIG:Release>:-DNDEBUG>"
+                        )
+                        if(NOT WIN32)
+                            target_compile_options(QuarkGame PRIVATE "$<$<CONFIG:Release>:-flto>")
+                        endif()
+                        if(WIN32)
+                            target_link_options(QuarkGame PRIVATE
+                                "$<$<CONFIG:Release>:-s>"
+                                "$<$<CONFIG:Release>:-Wl,--strip-all>"
+                            )
+                        elseif(APPLE)
+                            target_link_options(QuarkGame PRIVATE
+                                "$<$<CONFIG:Release>:-flto>"
+                                "$<$<CONFIG:Release>:-Wl,-x>"
+                            )
                         else()
-                            target_link_options(QuarkGame PRIVATE $<$<CONFIG:Release>:-flto -s -Wl,--strip-all>)
+                            target_link_options(QuarkGame PRIVATE
+                                "$<$<CONFIG:Release>:-flto>"
+                                "$<$<CONFIG:Release>:-s>"
+                                "$<$<CONFIG:Release>:-Wl,--strip-all>"
+                            )
                         endif()
                     endif()
 
@@ -501,12 +566,59 @@ int main()
 
         const fs::path executableDirectory = GetExecutableDirectory();
         const fs::path cmakeBuild = generatedProject / "cmake-build";
-        const std::string cmakeCommand = "cmake";
-        const std::string configureCommand = cmakeCommand + " -S " + QuotePath(generatedProject) +
+        std::string cmakeCommand = "cmake";
+        std::string configureCommand = cmakeCommand + " -S " + QuotePath(generatedProject) +
             " -B " + QuotePath(cmakeBuild) +
             " -DENGINE_SDK_DIR=" + QuotePath(executableDirectory) +
             " -DGAME_OUTPUT_DIR=" + QuotePath(buildRoot) +
             " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName);
+#ifdef _WIN32
+        const fs::path devkitArchive = FindWindowsDevkitArchive(executableDirectory);
+        if (devkitArchive.empty())
+        {
+            errorMessage = "The bundled Windows runtime toolchain archive is missing next to the engine executable: devkit-runtime.zip";
+            return false;
+        }
+        const fs::path tarExecutable = GetWindowsTarExecutable();
+        if (tarExecutable.empty() || !fs::is_regular_file(tarExecutable))
+        {
+            errorMessage = "Could not find Windows tar.exe to extract the bundled runtime toolchain";
+            return false;
+        }
+
+        if (progressCallback)
+        {
+            progressCallback("Extracting bundled Windows runtime toolchain...");
+        }
+        const std::string extractCommand = QuotePath(tarExecutable) + " -xf " + QuotePath(devkitArchive) +
+            " -C " + QuotePath(generatedProject);
+        if (!RunCommand(extractCommand, errorMessage, progressCallback))
+        {
+            return false;
+        }
+
+        const fs::path devkitPath = generatedProject / "devkit";
+        const fs::path toolchainBin = devkitPath / "bin";
+        if (!fs::is_regular_file(toolchainBin / "g++.exe") ||
+            !fs::is_regular_file(toolchainBin / "ninja.exe") ||
+            !fs::is_regular_file(toolchainBin / "windres.exe") ||
+            !fs::is_regular_file(toolchainBin / "cmake.exe"))
+        {
+            errorMessage = "The bundled Windows runtime toolchain archive is incomplete";
+            return false;
+        }
+        cmakeCommand = QuotePath(toolchainBin / "cmake.exe");
+        configureCommand = cmakeCommand + " -G Ninja -S " + QuotePath(generatedProject) +
+            " -B " + QuotePath(cmakeBuild) +
+            " -DENGINE_SDK_DIR=" + QuotePath(executableDirectory) +
+            " -DGAME_OUTPUT_DIR=" + QuotePath(buildRoot) +
+            " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName) +
+            " -DCMAKE_BUILD_TYPE=" +
+                (buildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release") +
+            " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainBin / "ninja.exe") +
+            " -DCMAKE_CXX_COMPILER=" + QuotePath(toolchainBin / "g++.exe") +
+            " -DCMAKE_RC_COMPILER=" + QuotePath(toolchainBin / "windres.exe");
+#endif
         if (progressCallback)
         {
             progressCallback("Configuring generated runtime project...");
