@@ -293,6 +293,8 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath,
     settings.m_ShadowBias = 0.005f;
     settings.m_ShadowFilterQuality = 2;
     settings.m_VsyncEnabled = false;
+    settings.m_RendererBackend = 0;
+    settings.m_ConsoleEnabled = true;
     std::string profile = "Release";
     if (manifest.contains("build_start_scene") && manifest["build_start_scene"].is_string())
     {
@@ -380,6 +382,14 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath,
     if (manifest.contains("graphics_vsync_enabled") && manifest["graphics_vsync_enabled"].is_boolean())
     {
         settings.m_VsyncEnabled = manifest["graphics_vsync_enabled"].get<bool>();
+    }
+    if (manifest.contains("graphics_backend") && manifest["graphics_backend"].is_number_integer())
+    {
+        settings.m_RendererBackend = std::clamp(manifest["graphics_backend"].get<int>(), 0, 3);
+    }
+    if (manifest.contains("runtime_console_enabled") && manifest["runtime_console_enabled"].is_boolean())
+    {
+        settings.m_ConsoleEnabled = manifest["runtime_console_enabled"].get<bool>();
     }
     settings.m_vInputActions = CInputMap::CreateDefaultActions();
     if (manifest.contains("input_actions") && manifest["input_actions"].is_array())
@@ -514,6 +524,8 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath,
     manifest["graphics_shadow_bias"] = std::clamp(settings.m_ShadowBias, 0.0001f, 0.05f);
     manifest["graphics_shadow_filter_quality"] = std::clamp(settings.m_ShadowFilterQuality, 0, 2);
     manifest["graphics_vsync_enabled"] = settings.m_VsyncEnabled;
+    manifest["graphics_backend"] = std::clamp(settings.m_RendererBackend, 0, 3);
+    manifest["runtime_console_enabled"] = settings.m_ConsoleEnabled;
 
     Json inputActionsArr = Json::array();
     for (const auto& action : settings.m_vInputActions)

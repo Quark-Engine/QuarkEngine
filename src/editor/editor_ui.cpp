@@ -3219,6 +3219,12 @@ void CEditor::DrawProjectSettingsModal()
         ImGui::Separator();
         ImGui::Spacing();
 
+        const char* apProjectBackendNames[] = { lang.Word("auto"), lang.Word("opengl"), "Vulkan", lang.Word("direct3d11") };
+        m_BuildSettings.m_RendererBackend = std::clamp(m_BuildSettings.m_RendererBackend, 0, 3);
+        ImGui::Combo(lang.Word("renderer_backend"), &m_BuildSettings.m_RendererBackend, apProjectBackendNames, 4);
+        ImGui::Checkbox("Runtime console (Ё)", &m_BuildSettings.m_ConsoleEnabled);
+        ImGui::Spacing();
+
         ImGui::Checkbox(lang.Word("procedural_skybox"), &m_BuildSettings.m_SkyboxEnabled);
         ImGui::Checkbox(lang.Word("aces_tone_mapping"), &m_BuildSettings.m_ToneMappingEnabled);
         ImGui::SliderFloat(lang.Word("exposure"), &m_BuildSettings.m_Exposure, 0.2f, 3.0f, "%.2f");

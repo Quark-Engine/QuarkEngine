@@ -136,6 +136,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/material_texture_restore.cpp
     src/engine/material_loader.cpp
     src/engine/runtime_application.cpp
+    src/engine/runtime_console.cpp
     src/dynamic_library.cpp
     src/engine/runtime_plugin_bridge.cpp
     src/engine/scene_document.cpp

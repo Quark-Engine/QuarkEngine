@@ -37,6 +37,8 @@ struct SProjectBuildSettings
     float m_ShadowBias = 0.005f;
     int m_ShadowFilterQuality = 2;
     bool m_VsyncEnabled = false;
+    int m_RendererBackend = 0;
+    bool m_ConsoleEnabled = true;
     std::vector<SInputAction> m_vInputActions = CInputMap::CreateDefaultActions();
 };
 
