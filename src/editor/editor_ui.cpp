@@ -2710,7 +2710,7 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
     camera.m_Cam.fovy = m_Preferences.m_CameraFov;
 
     const char* apBackendNames[] = {
-        lang.Word("auto"), lang.Word("opengl"), "Vulkan", lang.Word("direct3d11")
+        lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11"
     };
     const int aBackendValues[] = { 0, 1, 2, 3 };
     int backendIndex = 1;
@@ -3219,10 +3219,10 @@ void CEditor::DrawProjectSettingsModal()
         ImGui::Separator();
         ImGui::Spacing();
 
-        const char* apProjectBackendNames[] = { lang.Word("auto"), lang.Word("opengl"), "Vulkan", lang.Word("direct3d11") };
+        const char* apProjectBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11" };
         m_BuildSettings.m_RendererBackend = std::clamp(m_BuildSettings.m_RendererBackend, 0, 3);
         ImGui::Combo(lang.Word("renderer_backend"), &m_BuildSettings.m_RendererBackend, apProjectBackendNames, 4);
-        ImGui::Checkbox("Runtime console (Ё)", &m_BuildSettings.m_ConsoleEnabled);
+        ImGui::Checkbox(lang.Word("runtime_console"), &m_BuildSettings.m_ConsoleEnabled);
         ImGui::Spacing();
 
         ImGui::Checkbox(lang.Word("procedural_skybox"), &m_BuildSettings.m_SkyboxEnabled);
