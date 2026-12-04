@@ -2508,28 +2508,35 @@ namespace quark::ui
                     const float t = pProgress->GetNormalizedValue();
                     if (t > 0.0f)
                     {
-                        Rectangle fillLocal = { 0.0f, 0.0f, rect.width, rect.height };
+                        constexpr float padding = 2.0f;
+                        const float innerWidth = std::max(0.0f, rect.width - padding * 2.0f);
+                        const float innerHeight = std::max(0.0f, rect.height - padding * 2.0f);
+                        Rectangle fillLocal = { padding, padding, innerWidth, innerHeight };
                         switch (pProgress->m_Direction)
                         {
                             case EUiSliderDirection::LEFT_TO_RIGHT:
-                                fillLocal.width = rect.width * t;
+                                fillLocal.width = innerWidth * t;
                                 break;
                             case EUiSliderDirection::RIGHT_TO_LEFT:
-                                fillLocal.x = rect.width * (1.0f - t);
-                                fillLocal.width = rect.width * t;
+                                fillLocal.x = padding + innerWidth * (1.0f - t);
+                                fillLocal.width = innerWidth * t;
                                 break;
                             case EUiSliderDirection::BOTTOM_TO_TOP:
-                                fillLocal.height = rect.height * t;
+                                fillLocal.height = innerHeight * t;
                                 break;
                             case EUiSliderDirection::TOP_TO_BOTTOM:
-                                fillLocal.y = rect.height * (1.0f - t);
-                                fillLocal.height = rect.height * t;
+                                fillLocal.y = padding + innerHeight * (1.0f - t);
+                                fillLocal.height = innerHeight * t;
                                 break;
                         }
-                        const Mat4 fillTransform = elementTransform * Mat4::translation(fillLocal.x, fillLocal.y, 0.0f);
-                        DrawCanvasRect(fillTransform, { 0.0f, 0.0f, fillLocal.width, fillLocal.height },
-                                       renderedCanvasHeight, originX, originY,
-                                       pProgress->m_FillColor, true, 0.15f, canvas.m_PixelPerfect);
+                        if (fillLocal.width > 0.0f && fillLocal.height > 0.0f)
+                        {
+                            const Mat4 fillTransform = elementTransform *
+                                Mat4::translation(fillLocal.x, fillLocal.y, 0.0f);
+                            DrawCanvasRect(fillTransform, { 0.0f, 0.0f, fillLocal.width, fillLocal.height },
+                                           renderedCanvasHeight, originX, originY,
+                                           pProgress->m_FillColor, true, 0.2f, canvas.m_PixelPerfect);
+                        }
                     }
 
                     DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY,
@@ -2564,7 +2571,7 @@ namespace quark::ui
 
                     if (horizontal)
                     {
-                        const float trackH = std::clamp(rect.height * 0.35f, 4.0f, 12.0f);
+                        const float trackH = std::clamp(rect.height * 0.16f, 2.0f, 4.0f);
                         const float trackY = (rect.height - trackH) * 0.5f;
                         const Mat4 trackTransform = elementTransform * Mat4::translation(0.0f, trackY, 0.0f);
                         DrawCanvasRect(trackTransform, { 0.0f, 0.0f, rect.width, trackH },
@@ -2583,7 +2590,7 @@ namespace quark::ui
                                            fillColor, true, 0.4f, canvas.m_PixelPerfect);
                         }
 
-                        const float knobSize = std::clamp(rect.height * 0.85f, 10.0f, 24.0f);
+                        const float knobSize = std::clamp(rect.height * 0.65f, 10.0f, 16.0f);
                         const float normPos = (pSlider->m_Direction == EUiSliderDirection::LEFT_TO_RIGHT) ? t : (1.0f - t);
                         const float knobX = std::clamp(normPos * rect.width - knobSize * 0.5f,
                                                        0.0f, std::max(0.0f, rect.width - knobSize));
@@ -2597,7 +2604,7 @@ namespace quark::ui
                     }
                     else
                     {
-                        const float trackW = std::clamp(rect.width * 0.35f, 4.0f, 12.0f);
+                        const float trackW = std::clamp(rect.width * 0.16f, 2.0f, 4.0f);
                         const float trackX = (rect.width - trackW) * 0.5f;
                         const Mat4 trackTransform = elementTransform * Mat4::translation(trackX, 0.0f, 0.0f);
                         DrawCanvasRect(trackTransform, { 0.0f, 0.0f, trackW, rect.height },
@@ -2616,7 +2623,7 @@ namespace quark::ui
                                            fillColor, true, 0.4f, canvas.m_PixelPerfect);
                         }
 
-                        const float knobSize = std::clamp(rect.width * 0.85f, 10.0f, 24.0f);
+                        const float knobSize = std::clamp(rect.width * 0.65f, 10.0f, 16.0f);
                         const float normPos = (pSlider->m_Direction == EUiSliderDirection::BOTTOM_TO_TOP) ? t : (1.0f - t);
                         const float knobY = std::clamp(normPos * rect.height - knobSize * 0.5f,
                                                        0.0f, std::max(0.0f, rect.height - knobSize));
@@ -2635,7 +2642,7 @@ namespace quark::ui
             {
                 if (pToggle->m_Enabled)
                 {
-                    const float boxSize = std::clamp(std::min(rect.width, rect.height) * 0.75f, 12.0f, 24.0f);
+                    const float boxSize = std::clamp(std::min(rect.width, rect.height) * 0.62f, 12.0f, 16.0f);
                     const float boxX = 4.0f;
                     const float boxY = (rect.height - boxSize) * 0.5f;
                     const Mat4 boxTransform = elementTransform * Mat4::translation(boxX, boxY, 0.0f);
@@ -2645,17 +2652,22 @@ namespace quark::ui
                     DrawCanvasRect(boxTransform, boxRect, renderedCanvasHeight, originX, originY,
                                    boxColor, true, 0.2f, canvas.m_PixelPerfect);
                     DrawCanvasRectOutline(boxTransform, boxRect, renderedCanvasHeight, originX, originY,
-                                          1.5f, Color{ 130, 138, 155, 255 }, true, canvas.m_PixelPerfect);
+                                          1.0f, Color{ 69, 72, 73, 255 }, true, canvas.m_PixelPerfect);
 
                     if (pToggle->m_IsOn)
                     {
-                        const float checkPad = boxSize * 0.22f;
-                        const float checkSize = boxSize - checkPad * 2.0f;
-                        const Mat4 checkTransform = elementTransform *
-                            Mat4::translation(boxX + checkPad, boxY + checkPad, 0.0f);
-                        DrawCanvasRect(checkTransform, { 0.0f, 0.0f, checkSize, checkSize },
-                                       renderedCanvasHeight, originX, originY,
-                                       pToggle->m_CheckmarkColor, true, 0.2f, canvas.m_PixelPerfect);
+                        const Vec2 checkStart = TransformCanvasPointToScreen(
+                            elementTransform, { boxX + boxSize * 0.20f, boxY + boxSize * 0.48f },
+                            renderedCanvasHeight, originX, originY);
+                        const Vec2 checkCorner = TransformCanvasPointToScreen(
+                            elementTransform, { boxX + boxSize * 0.42f, boxY + boxSize * 0.28f },
+                            renderedCanvasHeight, originX, originY);
+                        const Vec2 checkEnd = TransformCanvasPointToScreen(
+                            elementTransform, { boxX + boxSize * 0.82f, boxY + boxSize * 0.72f },
+                            renderedCanvasHeight, originX, originY);
+                        const float checkThickness = std::max(1.0f, boxSize * 0.13f);
+                        DrawLineEx(checkStart, checkCorner, checkThickness, pToggle->m_CheckmarkColor);
+                        DrawLineEx(checkCorner, checkEnd, checkThickness, pToggle->m_CheckmarkColor);
                     }
 
                     if (!pToggle->m_Label.empty())

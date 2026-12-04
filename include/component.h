@@ -1170,9 +1170,9 @@ class CSliderComponent : public IComponent
 public:
     bool m_Interactable = true;
     EUiTransition m_Transition = EUiTransition::COLOR_TINT;
-    Color m_BackgroundColor = { 45, 45, 52, 255 };
-    Color m_FillColor = { 70, 145, 240, 255 };
-    Color m_HandleColor = { 235, 235, 240, 255 };
+    Color m_BackgroundColor = { 75, 78, 78, 255 };
+    Color m_FillColor = { 198, 201, 196, 255 };
+    Color m_HandleColor = { 112, 115, 114, 255 };
     Color m_HighlightedColor = { 255, 255, 255, 255 };
     Color m_PressedColor = { 180, 180, 195, 255 };
     Color m_DisabledColor = { 90, 90, 95, 160 };
@@ -1214,11 +1214,11 @@ public:
     bool m_Interactable = true;
     EUiTransition m_Transition = EUiTransition::COLOR_TINT;
     bool m_IsOn = true;
-    Color m_BoxColor = { 55, 55, 65, 255 };
+    Color m_BoxColor = { 36, 38, 39, 255 };
     Color m_HighlightedColor = { 75, 75, 90, 255 };
     Color m_PressedColor = { 40, 40, 50, 255 };
     Color m_DisabledColor = { 40, 40, 45, 150 };
-    Color m_CheckmarkColor = { 80, 180, 255, 255 };
+    Color m_CheckmarkColor = { 226, 229, 226, 255 };
     Color m_LabelColor = { 235, 238, 245, 255 };
     int m_FontSize = 18;
     std::string m_Label = "Toggle";
@@ -1254,9 +1254,9 @@ public:
     float m_MaxValue = 1.0f;
     float m_Value = 0.65f;
     EUiSliderDirection m_Direction = EUiSliderDirection::LEFT_TO_RIGHT;
-    Color m_BackgroundColor = { 38, 40, 48, 255 };
-    Color m_FillColor = { 76, 175, 80, 255 };
-    Color m_BorderColor = { 90, 95, 110, 255 };
+    Color m_BackgroundColor = { 39, 42, 46, 255 };
+    Color m_FillColor = { 91, 137, 176, 255 };
+    Color m_BorderColor = { 76, 82, 88, 255 };
     Color m_TextColor = { 240, 242, 248, 255 };
     bool m_ShowPercentageText = true;
     bool m_RaycastTarget = false;
