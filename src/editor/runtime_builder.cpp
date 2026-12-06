@@ -518,7 +518,7 @@ namespace
                         target_link_options(QuarkGame PRIVATE $<$<CONFIG:Release>:/LTCG /OPT:REF /OPT:ICF /DEBUG:NONE>)
                     else()
                         target_compile_options(QuarkGame PRIVATE
-                            "$<$<CONFIG:Release>:-O3>"
+                            "$<$<CONFIG:Release>:-O2>"
                             "$<$<CONFIG:Release>:-fvisibility=hidden>"
                             "$<$<CONFIG:Release>:-fno-ident>"
                             "$<$<CONFIG:Release>:-DNDEBUG>"
@@ -599,9 +599,13 @@ namespace
 
         const fs::path devkitPath = generatedProject / "devkit";
         const fs::path toolchainBin = devkitPath / "bin";
+        const fs::path toolchainAr = toolchainBin / "ar.exe";
+        const fs::path toolchainRanlib = toolchainBin / "ranlib.exe";
         if (!fs::is_regular_file(toolchainBin / "g++.exe") ||
             !fs::is_regular_file(toolchainBin / "ninja.exe") ||
             !fs::is_regular_file(toolchainBin / "windres.exe") ||
+            !fs::is_regular_file(toolchainAr) ||
+            !fs::is_regular_file(toolchainRanlib) ||
             !fs::is_regular_file(toolchainBin / "cmake.exe"))
         {
             errorMessage = "The bundled Windows runtime toolchain archive is incomplete";
@@ -615,6 +619,8 @@ namespace
             " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName) +
             " -DCMAKE_BUILD_TYPE=" +
                 (buildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release") +
+            " -DCMAKE_AR=" + QuotePath(toolchainAr) +
+            " -DCMAKE_RANLIB=" + QuotePath(toolchainRanlib) +
             " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainBin / "ninja.exe") +
             " -DCMAKE_CXX_COMPILER=" + QuotePath(toolchainBin / "g++.exe") +
             " -DCMAKE_RC_COMPILER=" + QuotePath(toolchainBin / "windres.exe");
@@ -640,29 +646,24 @@ namespace
         }
 
 #if defined(_WIN32)
-        const bool isDebugBuild =
-#ifdef QUARK_ENGINE_CONFIGURATION
-            std::string(QUARK_ENGINE_CONFIGURATION) == "Debug";
-#else
-            false;
-#endif
-        const std::string freetypeName = isDebugBuild ? "freetyped.dll" : "freetype.dll";
-        const std::string assimpName = isDebugBuild ? "assimp-vc143-mtd.dll" : "assimp-vc143-mt.dll";
-        const std::string curlName = isDebugBuild ? "libcurl-d.dll" : "libcurl.dll";
-        for (const std::string& fileName : std::vector<std::string>{
-                 "QuarkCore.dll", "QuarkEngine.dll", "QuarkEngineGUI.dll", "SDL3.dll", freetypeName, assimpName,
-                 "OpenAL32.dll", "vulkan-1.dll", "SPIRV-Tools.dll", "SPIRV-Tools-opt.dll" })
+        std::error_code dllError;
+        for (const fs::directory_entry& entry : fs::directory_iterator(executableDirectory, dllError))
         {
-            if (!CopyRuntimeFile(executableDirectory, buildRoot, fileName, errorMessage))
+            if (dllError)
             {
+                errorMessage = "Failed to enumerate engine runtime dependencies: " + dllError.message();
                 return false;
             }
-        }
-        for (const std::string& fileName : std::vector<std::string>{
-                 curlName, "libssl-3-x64.dll", "libcrypto-3-x64.dll", "nghttp2.dll" })
-        {
-            if (!CopyRuntimeFile(executableDirectory, buildRoot, fileName, errorMessage, false))
+            if (!entry.is_regular_file(dllError) || entry.path().extension() != ".dll")
             {
+                continue;
+            }
+            fs::copy_file(entry.path(), buildRoot / entry.path().filename(),
+                          fs::copy_options::overwrite_existing, dllError);
+            if (dllError)
+            {
+                errorMessage = "Failed to copy runtime dependency " + entry.path().filename().string() +
+                    ": " + dllError.message();
                 return false;
             }
         }
@@ -686,8 +687,12 @@ namespace
 
         const bool isReleaseProfile = (buildSettings.m_Profile == EProjectBuildProfile::RELEASE);
         std::string scriptBuildError;
-        quark::script::CScriptEngine::Get().BuildScriptDll(
-            projectRoot.string(), gameName, scriptBuildError, progressCallback, isReleaseProfile);
+        if (!quark::script::CScriptEngine::Get().BuildScriptDll(
+                projectRoot.string(), gameName, scriptBuildError, progressCallback, isReleaseProfile))
+        {
+            errorMessage = "Failed to build game scripts: " + scriptBuildError;
+            return false;
+        }
 
         const std::string libExt =
 #if defined(_WIN32)

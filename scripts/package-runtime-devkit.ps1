@@ -2,6 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $devkitSource = Join-Path $repositoryRoot "toolchain\windows\devkit"
+$archiveToolsSource = Join-Path $repositoryRoot "quark-libs\QuarkCore\external\mingw64\bin"
 $archiveOutput = if ($args.Count -gt 0) { $args[0] } else { Join-Path $repositoryRoot "toolchain\windows\devkit-runtime.zip" }
 $archiveOutput = [System.IO.Path]::GetFullPath($archiveOutput)
 $zipExecutable = Join-Path $devkitSource "bin\zip.exe"
@@ -34,6 +35,17 @@ try
         Copy-DevkitFile (Join-Path "bin" $name)
     }
 
+    foreach ($name in @("ar.exe", "ranlib.exe"))
+    {
+        $sourcePath = Join-Path $archiveToolsSource $name
+        if (-not (Test-Path -LiteralPath $sourcePath))
+        {
+            throw "Required MinGW archive tool is missing: $sourcePath"
+        }
+        $targetPath = Join-Path $stagedDevkit (Join-Path "bin" $name)
+        Copy-Item -LiteralPath $sourcePath -Destination $targetPath -Force
+    }
+
     Copy-Item -LiteralPath (Join-Path $devkitSource "include") `
         -Destination (Join-Path $stagedDevkit "include") -Recurse
     Copy-Item -LiteralPath (Join-Path $devkitSource "share\cmake-4.4") `
@@ -53,7 +65,7 @@ try
         Copy-DevkitFile (Join-Path $gccLibexec $name)
     }
 
-    foreach ($name in @("crt2.o", "libmingw32.a", "libmingwex.a", "libmsvcrt.a", "libkernel32.a",
+    foreach ($name in @("crt2.o", "dllcrt2.o", "libmingw32.a", "libmingwex.a", "libmsvcrt.a", "libkernel32.a",
                         "libpthread.a", "libadvapi32.a", "libshell32.a", "libuser32.a", "libgdi32.a",
                         "libwinspool.a", "libole32.a", "liboleaut32.a", "libuuid.a", "libcomdlg32.a"))
     {

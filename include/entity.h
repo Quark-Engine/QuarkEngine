@@ -3,6 +3,7 @@
 
 #include "lighting.h"
 #include "component.h"
+#include "QuarkEngine/Export.h"
 
 #include <memory>
 #include <string>
@@ -80,8 +81,8 @@ public:
     const CPanelComponent* GetPanelComponent() const;
     CButtonComponent* GetButtonComponent();
     const CButtonComponent* GetButtonComponent() const;
-    CTextComponent* GetTextComponent();
-    const CTextComponent* GetTextComponent() const;
+    QUARK_ENGINE_API CTextComponent* GetTextComponent();
+    QUARK_ENGINE_API const CTextComponent* GetTextComponent() const;
     CSliderComponent* GetSliderComponent();
     const CSliderComponent* GetSliderComponent() const;
     CToggleComponent* GetToggleComponent();

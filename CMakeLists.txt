@@ -3,6 +3,8 @@ project(QuarkEngine)
 
 if(MSVC)
     add_compile_options(/MP)
+elseif(MINGW)
+    add_compile_options($<$<CONFIG:Release>:-O2>)
 endif()
 
 execute_process(
@@ -196,7 +198,11 @@ endif()
 
 if(WIN32)
     target_sources(QuarkEngineRuntime PRIVATE imgui/imgui_impl_dx11.cpp)
-    target_link_libraries(QuarkEngineRuntime PRIVATE d3d11 d3dcompiler)
+    if(MINGW)
+        target_link_libraries(QuarkEngineRuntime PRIVATE MinGW::d3d11 MinGW::d3dcompiler)
+    else()
+        target_link_libraries(QuarkEngineRuntime PRIVATE d3d11 d3dcompiler)
+    endif()
 endif()
 target_include_directories(QuarkEngineRuntime PRIVATE
     ${CMAKE_SOURCE_DIR}/quark-libs/imgui/include
@@ -204,7 +210,14 @@ target_include_directories(QuarkEngineRuntime PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/include
 )
-target_compile_definitions(QuarkEngineRuntime PRIVATE QC_ENABLE_OPENGL)
+target_compile_definitions(QuarkEngineRuntime PRIVATE
+    QC_ENABLE_OPENGL
+    QUARKENGINE_RUNTIME_BUILD
+    "QUARK_ENGINE_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
+)
+target_compile_definitions(QuarkEngineRuntime PRIVATE
+    $<$<CONFIG:Debug>:QUARK_ENGINE_DEBUG_BUILD>
+)
 if(WIN32)
     target_compile_definitions(QuarkEngineRuntime PRIVATE QC_ENABLE_D3D11)
 endif()
@@ -313,7 +326,11 @@ if(WIN32)
         ${CMAKE_SOURCE_DIR}/quark-libs/imgui/include
         ${CMAKE_SOURCE_DIR}/imgui
     )
-    target_link_libraries(imgui-direct3d11 PUBLIC imgui d3d11 d3dcompiler)
+    if(MINGW)
+        target_link_libraries(imgui-direct3d11 PUBLIC imgui MinGW::d3d11 MinGW::d3dcompiler)
+    else()
+        target_link_libraries(imgui-direct3d11 PUBLIC imgui d3d11 d3dcompiler)
+    endif()
     target_compile_definitions(imgui-direct3d11 PRIVATE
         IMGUI_API=__declspec\(dllimport\)
         IMGUI_IMPL_API=__declspec\(dllexport\)
@@ -412,7 +429,11 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         )
     endif()
 
-    target_compile_definitions(QuarkEngineCore PRIVATE QUARKENGINE_BUILD QUARKCORE_STATIC)
+    target_compile_definitions(QuarkEngineCore PRIVATE
+        QUARKENGINE_BUILD
+        QUARKCORE_STATIC
+        "QUARK_ENGINE_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\""
+    )
 
     target_precompile_headers(QuarkEngineCore PRIVATE
         <algorithm>
@@ -541,6 +562,7 @@ if(BUILD_ENGINE)
         QUARKENGINE_BUILD
         QUARKCORE_STATIC
         QUARK_ENGINE_CONFIGURATION="$<CONFIG>"
+        $<$<CONFIG:Debug>:QUARK_ENGINE_DEBUG_BUILD>
         QUARK_ENGINE_BUILD="${QUARK_ENGINE_BUILD}"
         QUARK_ENGINE_BUILD_DATE="${QUARK_ENGINE_BUILD_DATE}"
     )
@@ -570,7 +592,11 @@ if(BUILD_ENGINE)
     endif()
 
     if(WIN32)
-        target_link_libraries(${PROJECT_NAME} PRIVATE winmm gdi32 opengl32)
+        if(MINGW)
+            target_link_libraries(${PROJECT_NAME} PRIVATE MinGW::winmm gdi32 MinGW::opengl32)
+        else()
+            target_link_libraries(${PROJECT_NAME} PRIVATE winmm gdi32 opengl32)
+        endif()
     elseif(UNIX AND NOT APPLE)
         target_link_libraries(${PROJECT_NAME} PRIVATE GL m pthread dl rt X11)
     elseif(APPLE)
@@ -617,12 +643,39 @@ if(BUILD_ENGINE)
     if(WIN32)
         set(MINGW_RUNTIME_DLLS)
         if(NOT MSVC)
-            get_filename_component(MINGW_RUNTIME_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+            set(MINGW_RUNTIME_DIR "${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/mingw64/bin")
             foreach(MINGW_RUNTIME IN ITEMS
                     libstdc++-6.dll
                     libgcc_s_seh-1.dll
                     libwinpthread-1.dll
                     glslang.dll
+                    libglslang-default-resource-limits.dll
+                    SPIRV.dll
+                    libassimp-6.dll
+                    libcurl-4.dll
+                    libssl-4-x64.dll
+                    libcrypto-4-x64.dll
+                    libssl-3-x64.dll
+                    libcrypto-3-x64.dll
+                    libbrotlidec.dll
+                    libbrotlicommon.dll
+                    libidn2-0.dll
+                    libunistring-5.dll
+                    libiconv-2.dll
+                    libcharset-1.dll
+                    libintl-8.dll
+                    libasprintf-0.dll
+                    libcares-2.dll
+                    libnghttp2-14.dll
+                    libnghttp3-9.dll
+                    libngtcp2-16.dll
+                    libngtcp2_crypto_ossl-0.dll
+                    libpsl-5.dll
+                    libssh2-1.dll
+                    libzstd.dll
+                    libz-1.dll
+                    zlib1.dll
+                    libzlibwapi.dll
                     libminizip-1.dll
                     libbz2-1.dll
                     zlib1.dll)
@@ -662,7 +715,6 @@ if(BUILD_ENGINE)
                 $<TARGET_FILE_DIR:${PROJECT_NAME}>
         )
         if(MINGW)
-            # The MinGW FreeType import archives use a lib-prefixed DLL name.
             add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
                     "$<TARGET_FILE:freetype>"
@@ -790,7 +842,11 @@ if(QUARK_BUILD_TESTS)
             USE_LIBTYPE_SHARED
             IMGUI_API=__declspec\(dllimport\)
         )
-        target_link_libraries(QuarkEngineTests PRIVATE winmm gdi32 opengl32)
+        if(MINGW)
+            target_link_libraries(QuarkEngineTests PRIVATE MinGW::winmm gdi32 MinGW::opengl32)
+        else()
+            target_link_libraries(QuarkEngineTests PRIVATE winmm gdi32 opengl32)
+        endif()
     else()
         target_compile_definitions(QuarkEngineTests PRIVATE
             USE_LIBTYPE_SHARED

@@ -183,6 +183,13 @@ bool CEditor::BeginPlayMode()
         return false;
     }
 
+    if (m_ScriptHotReloadInProgress || m_ScriptHotReloadPending)
+    {
+        m_PendingPlayStart = true;
+        SetStatusMessage(CLanguageManager::Get().Word("rebuilding_scripts"));
+        return false;
+    }
+
     m_PlayModeSnapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
     if (m_ConsoleClearOnPlay)
     {
@@ -197,6 +204,7 @@ bool CEditor::BeginPlayMode()
     quark::script::CScriptEngine::Get().SetPhysicsSettings(
         m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
     quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
+    quark::script::CScriptEngine::Get().SetViewportHovered(true);
     const std::string activeScenePath = m_ActiveScenePath.empty()
         ? CProjectService::GetActiveScenePath(m_ProjectPath)
         : m_ActiveScenePath.string();
@@ -779,6 +787,7 @@ void CEditor::SyncSceneScriptFields()
 void CEditor::PollScriptHotReload()
 {
     auto& scriptEngine = quark::script::CScriptEngine::Get();
+    bool scriptBuildFailed = false;
 
     if (m_ScriptHotReloadInProgress && m_ScriptHotReloadFuture.valid())
     {
@@ -791,13 +800,14 @@ void CEditor::PollScriptHotReload()
             {
                 SyncSceneScriptFields();
                 scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO,
-                                        "Hot Reload: GameScripts.dll rebuilt successfully");
+                                        "Hot Reload: GameScripts.dll is ready");
                 SetStatusMessage(m_IsPlaying
                                      ? CLanguageManager::Get().Word("scripts_rebuilt_next_play")
                                      : CLanguageManager::Get().Word("scripts_reloaded"));
             }
             else
             {
+                scriptBuildFailed = true;
                 scriptEngine.LogMessage(quark::script::EScriptLogLevel::ERR,
                                         "Hot Reload failed: " + result.m_ErrorMessage);
                 SetStatusMessage(CLanguageManager::Get().Word("script_hot_reload_failed"));
@@ -855,6 +865,10 @@ void CEditor::PollScriptHotReload()
         {
             m_ScriptWatchProjectPath = m_ProjectPath;
             m_ScriptFileTimes = std::move(currentTimes);
+            if (hasCppFiles)
+            {
+                m_ScriptHotReloadPending = true;
+            }
         }
         else if (currentTimes != m_ScriptFileTimes)
         {
@@ -887,5 +901,15 @@ void CEditor::PollScriptHotReload()
                     projectPath, gameName, res.m_ErrorMessage, nullptr, false);
                 return res;
             });
+    }
+
+    if (scriptBuildFailed && !m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress)
+    {
+        m_PendingPlayStart = false;
+    }
+    else if (m_PendingPlayStart && !m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress)
+    {
+        m_PendingPlayStart = false;
+        BeginPlayMode();
     }
 }

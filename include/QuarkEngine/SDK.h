@@ -2,6 +2,7 @@
 #define __QUARK_ENGINE_SDK_H__
 
 #include "QuarkCore/QuarkCore.hpp"
+#include "QuarkEngine/Export.h"
 #include <cstdint>
 #include <string>
 #include <type_traits>
@@ -192,11 +193,11 @@ namespace quark::script
             GetTransform().LookAt(target);
         }
 
-        int GetId() const;
-        std::string GetName() const;
-        void SetName(const std::string& name);
-        bool HasTag(const std::string& tag) const;
-        void AddTag(const std::string& tag);
+        QUARK_ENGINE_API int GetId() const;
+        QUARK_ENGINE_API std::string GetName() const;
+        QUARK_ENGINE_API void SetName(const std::string& name);
+        QUARK_ENGINE_API bool HasTag(const std::string& tag) const;
+        QUARK_ENGINE_API void AddTag(const std::string& tag);
 
         Vec3 GetWorldPosition() const;
         void SetParent(CScriptEntity* pParent, bool keepWorldTransform = true);
@@ -212,8 +213,8 @@ namespace quark::script
             return dynamic_cast<T*>(GetScriptRaw());
         }
 
-        Color GetMaterialColor() const;
-        void SetMaterialColor(const Color& color);
+        QUARK_ENGINE_API Color GetMaterialColor() const;
+        QUARK_ENGINE_API void SetMaterialColor(const Color& color);
         Color GetEmissionColor() const;
         void SetEmissionColor(const Color& color);
         float GetEmissionIntensity() const;
@@ -223,25 +224,25 @@ namespace quark::script
         float GetRoughness() const;
         void SetRoughness(float roughness);
 
-        Color GetLightColor() const;
-        void SetLightColor(const Color& color);
-        float GetLightIntensity() const;
-        void SetLightIntensity(float intensity);
-        float GetLightRange() const;
-        void SetLightRange(float range);
-        bool IsLightEnabled() const;
-        void SetLightEnabled(bool enabled);
+        QUARK_ENGINE_API Color GetLightColor() const;
+        QUARK_ENGINE_API void SetLightColor(const Color& color);
+        QUARK_ENGINE_API float GetLightIntensity() const;
+        QUARK_ENGINE_API void SetLightIntensity(float intensity);
+        QUARK_ENGINE_API float GetLightRange() const;
+        QUARK_ENGINE_API void SetLightRange(float range);
+        QUARK_ENGINE_API bool IsLightEnabled() const;
+        QUARK_ENGINE_API void SetLightEnabled(bool enabled);
 
-        CTransformComponent* GetTransformComponent();
-        CMeshComponent* GetMeshComponent();
-        CMaterialComponent* GetMaterialComponent();
-        CLightComponent* GetLightComponent();
-        CCameraComponent* GetCameraComponent();
-        CCollisionComponent* GetCollisionComponent();
-        CRigidbodyComponent* GetRigidbodyComponent();
+        QUARK_ENGINE_API CTransformComponent* GetTransformComponent();
+        QUARK_ENGINE_API CMeshComponent* GetMeshComponent();
+        QUARK_ENGINE_API CMaterialComponent* GetMaterialComponent();
+        QUARK_ENGINE_API CLightComponent* GetLightComponent();
+        QUARK_ENGINE_API CCameraComponent* GetCameraComponent();
+        QUARK_ENGINE_API CCollisionComponent* GetCollisionComponent();
+        QUARK_ENGINE_API CRigidbodyComponent* GetRigidbodyComponent();
 
     private:
-        SScriptTransform GetFallbackTransform();
+        QUARK_ENGINE_API SScriptTransform GetFallbackTransform();
 
         CEntity* m_pEntity = nullptr;
         Vec3* m_pPosition = nullptr;

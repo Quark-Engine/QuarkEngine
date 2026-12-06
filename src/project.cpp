@@ -246,8 +246,11 @@ std::vector<std::string> CProjectService::GetSceneFiles(const std::string& proje
         {
             break;
         }
+        const std::string directoryName = iterator->path().filename().string();
         if (iterator->is_directory(error) &&
-            (relativePath == "Build" || relativePath == "resources" || relativePath == ".git"))
+            (directoryName == "Build" || directoryName == "build" ||
+             directoryName == ".script_build" || directoryName == "resources" ||
+             directoryName == ".git" || directoryName == "Debug" || directoryName == "Release"))
         {
             iterator.disable_recursion_pending();
         }

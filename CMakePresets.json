@@ -1,0 +1,66 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "windows-mingw-debug",
+      "displayName": "Windows MinGW Debug (bundled devkit)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-mingw-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "${sourceDir}/toolchain/windows/devkit/bin/gcc.exe",
+        "CMAKE_CXX_COMPILER": "${sourceDir}/toolchain/windows/devkit/bin/g++.exe",
+        "CMAKE_AR": "${sourceDir}/quark-libs/QuarkCore/external/mingw64/bin/ar.exe",
+        "CMAKE_RANLIB": "${sourceDir}/quark-libs/QuarkCore/external/mingw64/bin/ranlib.exe",
+        "CMAKE_MAKE_PROGRAM": "${sourceDir}/toolchain/windows/devkit/bin/ninja.exe",
+        "CMAKE_RC_COMPILER": "${sourceDir}/toolchain/windows/devkit/bin/windres.exe"
+      }
+    },
+    {
+      "name": "windows-mingw-release",
+      "displayName": "Windows MinGW Release (bundled devkit)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-mingw-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "${sourceDir}/toolchain/windows/devkit/bin/gcc.exe",
+        "CMAKE_CXX_COMPILER": "${sourceDir}/toolchain/windows/devkit/bin/g++.exe",
+        "CMAKE_AR": "${sourceDir}/quark-libs/QuarkCore/external/mingw64/bin/ar.exe",
+        "CMAKE_RANLIB": "${sourceDir}/quark-libs/QuarkCore/external/mingw64/bin/ranlib.exe",
+        "CMAKE_MAKE_PROGRAM": "${sourceDir}/toolchain/windows/devkit/bin/ninja.exe",
+        "CMAKE_RC_COMPILER": "${sourceDir}/toolchain/windows/devkit/bin/windres.exe"
+      }
+    },
+    {
+      "name": "windows-msvc",
+      "displayName": "Windows MSVC (Visual Studio 2022)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build-msvc"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-mingw-debug",
+      "displayName": "Windows MinGW Debug",
+      "configurePreset": "windows-mingw-debug"
+    },
+    {
+      "name": "windows-mingw-release",
+      "displayName": "Windows MinGW Release",
+      "configurePreset": "windows-mingw-release"
+    },
+    {
+      "name": "windows-msvc-debug",
+      "displayName": "Windows MSVC Debug",
+      "configurePreset": "windows-msvc",
+      "configuration": "Debug"
+    },
+    {
+      "name": "windows-msvc-release",
+      "displayName": "Windows MSVC Release",
+      "configurePreset": "windows-msvc",
+      "configuration": "Release"
+    }
+  ]
+}

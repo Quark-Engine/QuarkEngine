@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -53,6 +54,36 @@ namespace quark::script
 
     namespace
     {
+
+        const char* GetScriptCompilerAbi()
+        {
+#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
+            return "mingw";
+#elif defined(_WIN32) && defined(_MSC_VER)
+            return "msvc";
+#elif defined(__APPLE__)
+            return "apple-clang";
+#else
+            return "native";
+#endif
+        }
+
+        bool HasMatchingScriptCompilerAbi(const fs::path& projectPath)
+        {
+            std::ifstream abiFile(projectPath / ".script_build" / "compiler-abi.txt");
+            std::string compilerAbi;
+            std::getline(abiFile, compilerAbi);
+            return compilerAbi == GetScriptCompilerAbi();
+        }
+
+        bool IsIgnoredScriptDirectory(const fs::path& path)
+        {
+            const std::string directoryName = path.filename().string();
+            return directoryName == ".script_build" || directoryName == ".git" ||
+                directoryName == "build" || directoryName == "Build" ||
+                directoryName == "cmake-build" || directoryName == "build-mingw" ||
+                directoryName == "build-msvc";
+        }
 
 #ifdef _WIN32
         std::wstring Utf8ToWide(const std::string& str)
@@ -188,6 +219,20 @@ namespace quark::script
             return "\"" + path.generic_string() + "\"";
         }
 
+        fs::path FindFirstExistingFile(const fs::path& directory,
+                                       const std::vector<std::string>& vFileNames)
+        {
+            for (const std::string& fileName : vFileNames)
+            {
+                const fs::path candidate = directory / fileName;
+                if (fs::is_regular_file(candidate))
+                {
+                    return candidate;
+                }
+            }
+            return {};
+        }
+
         std::string GetScriptLibraryExtension()
         {
 #if defined(_WIN32)
@@ -228,7 +273,12 @@ namespace quark::script
                 progressCallback("> " + command);
             }
 #ifdef _WIN32
-            std::wstring wideCommand = Utf8ToWide(command + " 2>&1");
+            std::string commandToRun = command;
+            if (!commandToRun.empty() && commandToRun.front() == '"')
+            {
+                commandToRun = "call " + commandToRun;
+            }
+            std::wstring wideCommand = Utf8ToWide(commandToRun + " 2>&1");
             FILE* pPipe = _wpopen(wideCommand.c_str(), L"rt");
 #else
             FILE* pPipe = popen((command + " 2>&1").c_str(), "r");
@@ -861,7 +911,6 @@ namespace quark::script
             }
             if (s_DiscardMouseDeltaFrames > 0)
             {
-                --s_DiscardMouseDeltaFrames;
                 ::GetMouseDelta();
                 return Vec2{ 0.0f, 0.0f };
             }
@@ -2948,15 +2997,29 @@ namespace quark::script
         const fs::path projectRoot(projectPath);
         std::error_code ec;
 
+#if defined(_DEBUG) || defined(DEBUG) || defined(QUARK_ENGINE_DEBUG_BUILD)
+        const std::string buildConfig = "Debug";
+#else
+        const std::string buildConfig = "Release";
+#endif
+        const std::string buildProfile = buildConfig + (releaseBuild ? "-release" : "-debug");
+
         std::vector<fs::path> vScriptSources;
-        for (const auto& entry : fs::recursive_directory_iterator(projectRoot, ec))
+        fs::file_time_type newestScriptInputTime{};
+        bool hasScriptInputTime = false;
+        for (fs::recursive_directory_iterator iterator(
+                 projectRoot, fs::directory_options::skip_permission_denied, ec), end;
+             !ec && iterator != end; iterator.increment(ec))
         {
-            if (ec)
+            const fs::directory_entry& entry = *iterator;
+            if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
             {
-                break;
+                iterator.disable_recursion_pending();
+                continue;
             }
-            if (!entry.is_regular_file())
+            if (ec || !entry.is_regular_file(ec))
             {
+                ec.clear();
                 continue;
             }
 
@@ -2964,14 +3027,17 @@ namespace quark::script
             const std::string ext = p.extension().string();
             if (ext == ".cpp")
             {
-                const std::string pathStr = p.generic_string();
-                if (pathStr.find("/.script_build") != std::string::npos ||
-                    pathStr.find("/cmake-build") != std::string::npos ||
-                    pathStr.find("/Build") != std::string::npos)
-                {
-                    continue;
-                }
                 vScriptSources.push_back(p);
+            }
+            if (ext == ".cpp" || ext == ".hpp" || ext == ".h")
+            {
+                const fs::file_time_type writeTime = entry.last_write_time(ec);
+                if (!ec && (!hasScriptInputTime || writeTime > newestScriptInputTime))
+                {
+                    newestScriptInputTime = writeTime;
+                    hasScriptInputTime = true;
+                }
+                ec.clear();
             }
         }
 
@@ -2983,27 +3049,83 @@ namespace quark::script
 
         const fs::path buildDir = projectRoot / ".script_build";
         fs::create_directories(buildDir, ec);
+        const fs::path scriptOutputDir = buildDir / "output";
+        const fs::path primaryDllPath = projectRoot / ("GameScripts" + GetScriptLibraryExtension());
+        const fs::path namedDllPath = projectRoot / (gameName + GetScriptLibraryExtension());
+
+        std::ifstream abiFile(buildDir / "compiler-abi.txt");
+        std::ifstream profileFile(buildDir / "script-build-profile.txt");
+        std::string builtCompilerAbi;
+        std::string builtProfile;
+        std::getline(abiFile, builtCompilerAbi);
+        std::getline(profileFile, builtProfile);
+        std::error_code freshnessError;
+        if (builtCompilerAbi == GetScriptCompilerAbi() &&
+            (!releaseBuild || builtProfile == buildProfile) &&
+            hasScriptInputTime && fs::is_regular_file(primaryDllPath, freshnessError) &&
+            !freshnessError && fs::is_regular_file(namedDllPath, freshnessError) && !freshnessError)
+        {
+            const fs::file_time_type primaryDllWriteTime =
+                fs::last_write_time(primaryDllPath, freshnessError);
+            if (!freshnessError && primaryDllWriteTime >= newestScriptInputTime)
+            {
+                const fs::file_time_type namedDllWriteTime =
+                    fs::last_write_time(namedDllPath, freshnessError);
+                if (!freshnessError && namedDllWriteTime >= newestScriptInputTime)
+                {
+                    return true;
+                }
+            }
+        }
 
         const fs::path executableDir = GetExecutableDirectory();
+#if defined(QUARK_ENGINE_SOURCE_DIR)
+        fs::path engineSourceDir = QUARK_ENGINE_SOURCE_DIR;
+        if (!fs::is_regular_file(engineSourceDir / "include" / "QuarkEngine" / "SDK.h"))
+        {
+            engineSourceDir = fs::current_path();
+        }
+#else
         const fs::path engineSourceDir = fs::current_path();
+#endif
 
-        fs::path quarkCoreLib = executableDir / "QuarkCore.lib";
+        fs::path quarkCoreLib;
+        fs::path quarkEngineLib;
+        fs::path sdl3Lib;
+#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
+        quarkCoreLib = FindFirstExistingFile(executableDir,
+            { "libQuarkCore.dll.a", "QuarkCore.dll.a", "libQuarkCoreRuntime.dll.a", "QuarkCoreRuntime.dll.a" });
+        quarkEngineLib = FindFirstExistingFile(
+            executableDir,
+            { "libQuarkEngineRuntime.dll.a", "QuarkEngineRuntime.dll.a",
+              "libQuarkEngine.dll.a", "QuarkEngine.dll.a" });
+        sdl3Lib = FindFirstExistingFile(executableDir,
+            { "libSDL3.dll.a", "SDL3.dll.a", "libSDL3-static.a", "SDL3-static.a" });
+        if (quarkCoreLib.empty() || quarkEngineLib.empty())
+        {
+            errorMessage = "The MinGW engine is missing its QuarkCore or QuarkEngine import library "
+                "next to the executable";
+            return false;
+        }
+#else
+        quarkCoreLib = executableDir / "QuarkCore.lib";
         if (!fs::is_regular_file(quarkCoreLib))
         {
             quarkCoreLib = executableDir / "QuarkCoreRuntime.lib";
         }
 
-        fs::path quarkEngineLib = executableDir / "QuarkEngineRuntime.lib";
+        quarkEngineLib = executableDir / "QuarkEngineRuntime.lib";
         if (!fs::is_regular_file(quarkEngineLib))
         {
             quarkEngineLib = executableDir / "QuarkEngine.lib";
         }
 
-        fs::path sdl3Lib = executableDir / "SDL3.lib";
+        sdl3Lib = executableDir / "SDL3.lib";
         if (!fs::is_regular_file(sdl3Lib))
         {
             sdl3Lib = executableDir / "SDL3-static.lib";
         }
+#endif
 
         const fs::path bridgeCpp = buildDir / "script_bridge.cpp";
         std::ofstream bridgeOut(bridgeCpp, std::ios::binary | std::ios::trunc);
@@ -3017,7 +3139,7 @@ namespace quark::script
             bridgeOut << "    SPhysicsCallbacks g_PhysicsCallbacks;\n";
             bridgeOut << "    SRenderCallbacks g_RenderCallbacks;\n";
             bridgeOut << "    SDebugCallbacks g_DebugCallbacks;\n";
-            bridgeOut << "}\n\n";
+            bridgeOut << "} // quark::script\n\n";
             bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptInputCallbacks(const ::quark::script::SInputCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
             bridgeOut << "    if (pCallbacks)\n";
@@ -3078,14 +3200,14 @@ namespace quark::script
         cmakeOut << "set(CMAKE_CXX_STANDARD 20)\n";
         cmakeOut << "set(CMAKE_CXX_STANDARD_REQUIRED ON)\n\n";
 
-        cmakeOut << "set(CMAKE_RUNTIME_OUTPUT_DIRECTORY " << QuotePath(projectRoot) << ")\n";
-        cmakeOut << "set(CMAKE_LIBRARY_OUTPUT_DIRECTORY " << QuotePath(projectRoot) << ")\n";
-        cmakeOut << "set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY " << QuotePath(projectRoot) << ")\n";
+        cmakeOut << "set(CMAKE_RUNTIME_OUTPUT_DIRECTORY " << QuotePath(scriptOutputDir) << ")\n";
+        cmakeOut << "set(CMAKE_LIBRARY_OUTPUT_DIRECTORY " << QuotePath(scriptOutputDir) << ")\n";
+        cmakeOut << "set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY " << QuotePath(scriptOutputDir) << ")\n";
         cmakeOut << "foreach(OUTPUTCONFIG ${CMAKE_CONFIGURATION_TYPES})\n";
         cmakeOut << "    string(TOUPPER ${OUTPUTCONFIG} OUTPUTCONFIG)\n";
-        cmakeOut << "    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} " << QuotePath(projectRoot) << ")\n";
-        cmakeOut << "    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_${OUTPUTCONFIG} " << QuotePath(projectRoot) << ")\n";
-        cmakeOut << "    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_${OUTPUTCONFIG} " << QuotePath(projectRoot) << ")\n";
+        cmakeOut << "    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${OUTPUTCONFIG} " << QuotePath(scriptOutputDir) << ")\n";
+        cmakeOut << "    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_${OUTPUTCONFIG} " << QuotePath(scriptOutputDir) << ")\n";
+        cmakeOut << "    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_${OUTPUTCONFIG} " << QuotePath(scriptOutputDir) << ")\n";
         cmakeOut << "endforeach()\n\n";
 
         cmakeOut << "add_library(" << targetName << " SHARED\n";
@@ -3099,17 +3221,18 @@ namespace quark::script
         cmakeOut << "set_target_properties(" << targetName << " PROPERTIES\n";
         cmakeOut << "    PREFIX \"\"\n";
         cmakeOut << "    OUTPUT_NAME \"" << targetName << "\"\n";
-        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY " << QuotePath(projectRoot) << "\n";
-        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY " << QuotePath(projectRoot) << "\n";
-        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY_DEBUG " << QuotePath(projectRoot) << "\n";
-        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY_RELEASE " << QuotePath(projectRoot) << "\n";
-        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO " << QuotePath(projectRoot) << "\n";
-        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY_DEBUG " << QuotePath(projectRoot) << "\n";
-        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY_RELEASE " << QuotePath(projectRoot) << "\n";
-        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY_RELWITHDEBINFO " << QuotePath(projectRoot) << "\n";
+        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY " << QuotePath(scriptOutputDir) << "\n";
+        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY " << QuotePath(scriptOutputDir) << "\n";
+        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY_DEBUG " << QuotePath(scriptOutputDir) << "\n";
+        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY_RELEASE " << QuotePath(scriptOutputDir) << "\n";
+        cmakeOut << "    RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO " << QuotePath(scriptOutputDir) << "\n";
+        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY_DEBUG " << QuotePath(scriptOutputDir) << "\n";
+        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY_RELEASE " << QuotePath(scriptOutputDir) << "\n";
+        cmakeOut << "    LIBRARY_OUTPUT_DIRECTORY_RELWITHDEBINFO " << QuotePath(scriptOutputDir) << "\n";
         cmakeOut << ")\n\n";
 
-        cmakeOut << "target_compile_definitions(" << targetName << " PRIVATE QUARK_SCRIPT_BUILD_DLL)\n";
+        cmakeOut << "target_compile_definitions(" << targetName
+            << " PRIVATE QUARK_SCRIPT_BUILD_DLL QUARKENGINE_RUNTIME_USE)\n";
         if (releaseBuild)
         {
             cmakeOut << "if(MSVC)\n";
@@ -3122,6 +3245,10 @@ namespace quark::script
             cmakeOut << "    target_compile_options(" << targetName << " PRIVATE /O2 /Ob2 /Oi /Ot /GL /DNDEBUG)\n";
             cmakeOut << "    target_link_options(" << targetName << " PRIVATE /LTCG /OPT:REF /OPT:ICF /DEBUG:NONE)\n";
 #endif
+            cmakeOut << "elseif(MINGW)\n";
+            cmakeOut << "    target_compile_options(" << targetName
+                << " PRIVATE -O2 -fvisibility=hidden -fno-ident -DNDEBUG)\n";
+            cmakeOut << "    target_link_options(" << targetName << " PRIVATE -s -Wl,--strip-all)\n";
             cmakeOut << "else()\n";
             cmakeOut << "    target_compile_options(" << targetName << " PRIVATE -O3 -flto -fvisibility=hidden -fno-ident -DNDEBUG)\n";
             cmakeOut << "    if(APPLE)\n";
@@ -3215,9 +3342,93 @@ namespace quark::script
         cmakeOut << "endif()\n";
         cmakeOut.close();
 
-        const fs::path cmakeBuild = buildDir / "build";
-        const std::string configureCmd = "cmake -S " + QuotePath(buildDir) +
+        const fs::path cmakeBuild = buildDir /
+#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
+            "build-mingw";
+#elif defined(_WIN32) && defined(_MSC_VER)
+            "build-msvc";
+#else
+            "build-native";
+#endif
+        std::string cmakeCommand = "cmake";
+        std::string configureCmd;
+#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
+        const fs::path toolchainRoot = buildDir / "devkit";
+        const fs::path toolchainBin = toolchainRoot / "bin";
+        const fs::path toolchainCmake = toolchainBin / "cmake.exe";
+        const fs::path toolchainCompiler = toolchainBin / "g++.exe";
+        const fs::path toolchainCCompiler = toolchainBin / "gcc.exe";
+        const fs::path toolchainNinja = toolchainBin / "ninja.exe";
+        const fs::path toolchainWindres = toolchainBin / "windres.exe";
+        if (!fs::is_regular_file(toolchainCmake) ||
+            !fs::is_regular_file(toolchainCompiler) ||
+            !fs::is_regular_file(toolchainCCompiler) ||
+            !fs::is_regular_file(toolchainNinja) ||
+            !fs::is_regular_file(toolchainWindres))
+        {
+            const fs::path archivePath = executableDir / "devkit-runtime.zip";
+            std::wstring systemDirectory(MAX_PATH, L'\0');
+            const UINT systemDirectoryLength = GetSystemDirectoryW(
+                systemDirectory.data(), static_cast<UINT>(systemDirectory.size()));
+            if (!fs::is_regular_file(archivePath) || systemDirectoryLength == 0 ||
+                systemDirectoryLength >= systemDirectory.size())
+            {
+                errorMessage = "The MinGW engine needs devkit-runtime.zip next to the executable and "
+                    "Windows tar.exe to build scripts";
+                return false;
+            }
+
+            systemDirectory.resize(systemDirectoryLength);
+            const fs::path tarExecutable = fs::path(systemDirectory) / "tar.exe";
+            if (!fs::is_regular_file(tarExecutable))
+            {
+                errorMessage = "Could not find Windows tar.exe to extract the bundled MinGW toolchain";
+                return false;
+            }
+
+            fs::create_directories(buildDir, ec);
+            if (progressCallback)
+            {
+                progressCallback("Extracting bundled MinGW toolchain for script compilation...");
+            }
+            const std::string extractCommand = QuotePath(tarExecutable) + " -xf " +
+                QuotePath(archivePath) + " -C " + QuotePath(buildDir);
+            if (!RunBuildCommand(extractCommand, errorMessage, progressCallback))
+            {
+                return false;
+            }
+            if (!fs::is_regular_file(toolchainCmake) ||
+                !fs::is_regular_file(toolchainCompiler) ||
+                !fs::is_regular_file(toolchainCCompiler) ||
+                !fs::is_regular_file(toolchainNinja) ||
+                !fs::is_regular_file(toolchainWindres))
+            {
+                errorMessage = "The bundled MinGW toolchain archive is incomplete";
+                return false;
+            }
+        }
+
+        cmakeCommand = QuotePath(toolchainCmake);
+        const fs::path toolchainAr = toolchainCmake.parent_path() / "ar.exe";
+        const fs::path toolchainRanlib = toolchainCmake.parent_path() / "ranlib.exe";
+        if (!fs::is_regular_file(toolchainAr) || !fs::is_regular_file(toolchainRanlib))
+        {
+            errorMessage = "The bundled MinGW toolchain archive is missing ar.exe or ranlib.exe";
+            return false;
+        }
+        configureCmd = cmakeCommand + " -G Ninja -S " + QuotePath(buildDir) +
+            " -B " + QuotePath(cmakeBuild) +
+            " -DCMAKE_BUILD_TYPE=" + buildConfig +
+            " -DCMAKE_AR=" + QuotePath(toolchainAr) +
+            " -DCMAKE_RANLIB=" + QuotePath(toolchainRanlib) +
+            " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainNinja) +
+            " -DCMAKE_C_COMPILER=" + QuotePath(toolchainCCompiler) +
+            " -DCMAKE_CXX_COMPILER=" + QuotePath(toolchainCompiler) +
+            " -DCMAKE_RC_COMPILER=" + QuotePath(toolchainWindres);
+#else
+        configureCmd = "cmake -S " + QuotePath(buildDir) +
             " -B " + QuotePath(cmakeBuild);
+#endif
 
         if (progressCallback)
         {
@@ -3228,15 +3439,9 @@ namespace quark::script
             return false;
         }
 
-#if defined(_DEBUG) || defined(DEBUG)
-        const std::string buildConfig = "Debug";
-#else
-        const std::string buildConfig = "Release";
-#endif
-
         const std::string ext = GetScriptLibraryExtension();
-        const std::string buildCmd = "cmake --build " + QuotePath(cmakeBuild) +
-            " --config " + buildConfig + " --target " + targetName;
+        const std::string buildCmd = cmakeCommand + " --build " + QuotePath(cmakeBuild) +
+            " --config " + buildConfig + " --target " + targetName + " --parallel 2";
         if (progressCallback)
         {
             progressCallback("Compiling " + targetName + ext + " (" + buildConfig + ")...");
@@ -3249,22 +3454,59 @@ namespace quark::script
         std::vector<fs::path> vOutputs;
         for (const auto& name : GetScriptLibraryFileNames(targetName))
         {
+            vOutputs.push_back(scriptOutputDir / name);
+            vOutputs.push_back(scriptOutputDir / buildConfig / name);
             vOutputs.push_back(cmakeBuild / buildConfig / name);
             vOutputs.push_back(cmakeBuild / name);
             vOutputs.push_back(cmakeBuild / "Debug" / name);
             vOutputs.push_back(cmakeBuild / "Release" / name);
-            vOutputs.push_back(projectRoot / name);
         }
 
         std::error_code copyEc;
+        bool copiedOutput = false;
         for (const auto& outPath : vOutputs)
         {
             if (fs::is_regular_file(outPath, copyEc))
             {
-                fs::copy_file(outPath, fs::path(projectPath) / ("GameScripts" + ext), fs::copy_options::overwrite_existing, copyEc);
-                fs::copy_file(outPath, fs::path(projectPath) / (gameName + ext), fs::copy_options::overwrite_existing, copyEc);
+                fs::copy_file(outPath, fs::path(projectPath) / ("GameScripts" + ext),
+                              fs::copy_options::overwrite_existing, copyEc);
+                if (copyEc)
+                {
+                    errorMessage = "Failed to install built script library: " + copyEc.message();
+                    return false;
+                }
+                fs::copy_file(outPath, fs::path(projectPath) / (gameName + ext),
+                              fs::copy_options::overwrite_existing, copyEc);
+                if (copyEc)
+                {
+                    errorMessage = "Failed to install built script library: " + copyEc.message();
+                    return false;
+                }
+                copiedOutput = true;
                 break;
             }
+        }
+
+        if (!copiedOutput)
+        {
+            errorMessage = "Script build succeeded but its output library was not found";
+            return false;
+        }
+
+        std::ofstream abiMarkerFile(buildDir / "compiler-abi.txt", std::ios::trunc);
+        abiMarkerFile << GetScriptCompilerAbi() << '\n';
+        if (!abiMarkerFile)
+        {
+            errorMessage = "Failed to write script compiler ABI marker";
+            return false;
+        }
+
+        std::ofstream profileMarkerFile(buildDir / "script-build-profile.txt", std::ios::trunc);
+        profileMarkerFile << buildProfile << '\n';
+        if (!profileMarkerFile)
+        {
+            errorMessage = "Failed to write script build profile marker";
+            return false;
         }
 
         return true;
@@ -3576,6 +3818,10 @@ namespace quark::script
                 (fs::path(projectPath).filename().string().rfind("QuarkRuntime-", 0) == 0);
 
             bool needsBuild = false;
+            if (!isStandaloneRuntime && !HasMatchingScriptCompilerAbi(projectPath))
+            {
+                needsBuild = true;
+            }
             fs::path activeDllPath;
             for (const auto& path : vSearchPaths)
             {
@@ -3602,26 +3848,24 @@ namespace quark::script
                 auto dllWriteTime = fs::last_write_time(activeDllPath, ec);
                 if (!ec)
                 {
-                    for (const auto& entry : fs::recursive_directory_iterator(fs::path(projectPath), fs::directory_options::skip_permission_denied, ec))
+                    for (fs::recursive_directory_iterator iterator(
+                             fs::path(projectPath), fs::directory_options::skip_permission_denied, ec), end;
+                         !ec && iterator != end; iterator.increment(ec))
                     {
-                        if (ec)
+                        const fs::directory_entry& entry = *iterator;
+                        if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
                         {
-                            break;
+                            iterator.disable_recursion_pending();
+                            continue;
                         }
-                        if (!entry.is_regular_file())
+                        if (ec || !entry.is_regular_file(ec))
                         {
+                            ec.clear();
                             continue;
                         }
                         const std::string ext = entry.path().extension().string();
                         if (ext == ".cpp" || ext == ".hpp" || ext == ".h")
                         {
-                            const std::string pStr = entry.path().generic_string();
-                            if (pStr.find("/.script_build") != std::string::npos ||
-                                pStr.find("/cmake-build") != std::string::npos ||
-                                pStr.find("/Build") != std::string::npos)
-                            {
-                                continue;
-                            }
                             if (fs::last_write_time(entry.path(), ec) > dllWriteTime)
                             {
                                 needsBuild = true;
@@ -3663,43 +3907,23 @@ namespace quark::script
 
                 if (BuildScriptDll(projectPath, gameName, buildError))
                 {
-                    std::vector<fs::path> vCandidates;
-                    for (const auto& name : GetScriptLibraryFileNames("GameScripts"))
+                    if (!fs::is_regular_file(primaryDllPath, ec))
                     {
-                        vCandidates.push_back(fs::path(projectPath) / ".script_build" / "build" / "Debug" / name);
-                        vCandidates.push_back(fs::path(projectPath) / ".script_build" / "build" / "Release" / name);
-                        vCandidates.push_back(fs::path(projectPath) / ".script_build" / "build" / name);
-                        vCandidates.push_back(fs::path(projectPath) / "Debug" / name);
-                        vCandidates.push_back(fs::path(projectPath) / "Release" / name);
-                        vCandidates.push_back(fs::path(projectPath) / name);
+                        TraceLog(LogLevel::Error, "SCRIPT",
+                                 "Script build succeeded but GameScripts.dll was not installed in the project");
                     }
-                    for (const auto& name : GetScriptLibraryFileNames(gameName))
+                    else if (LoadScriptDll(primaryDllPath.string()))
                     {
-                        vCandidates.push_back(fs::path(projectPath) / name);
-                    }
-                    vCandidates.push_back(primaryDllPath);
-                    vCandidates.push_back(namedDllPath);
-                    for (const auto& cand : vCandidates)
-                    {
-                        if (fs::is_regular_file(cand, ec))
+                        if (m_Dll.GetSymbol("SetScriptInputCallbacks") &&
+                            m_Dll.GetSymbol("SetScriptRenderCallbacks"))
                         {
-                            if (cand != primaryDllPath)
-                            {
-                                std::error_code copyEc;
-                                fs::copy_file(cand, primaryDllPath, fs::copy_options::overwrite_existing, copyEc);
-                                fs::copy_file(cand, namedDllPath, fs::copy_options::overwrite_existing, copyEc);
-                            }
-                            const fs::path loadTarget = fs::is_regular_file(primaryDllPath, ec) ? primaryDllPath : cand;
-                            if (LoadScriptDll(loadTarget.string()))
-                            {
-                                if (!m_Dll.GetSymbol("SetScriptInputCallbacks"))
-                                {
-                                    UnloadScriptDll();
-                                    continue;
-                                }
-                                loaded = true;
-                                break;
-                            }
+                            loaded = true;
+                        }
+                        else
+                        {
+                            UnloadScriptDll();
+                            TraceLog(LogLevel::Error, "SCRIPT",
+                                     "Freshly built script DLL is missing required callback exports");
                         }
                     }
                 }
@@ -3767,15 +3991,18 @@ namespace quark::script
 
         m_pActiveScene = &scene;
         m_InUpdatePlay = true;
+        deltaTime = std::clamp(std::isfinite(deltaTime) ? deltaTime : 0.0f, 0.0f, 0.1f);
         s_ScriptDeltaTime = deltaTime;
         const float scaledDelta = deltaTime * s_ScriptTimeScale;
         s_ScriptAccumulatedTime += static_cast<double>(scaledDelta);
 
         const float fixedStep = std::max(0.001f, s_ScriptFixedDeltaTime);
         m_PhysicsWorld.SyncBeforeFixedSteps(scene);
-        m_FixedAccumulator += scaledDelta;
         int fixedIterations = 0;
         constexpr int MAX_FIXED_STEPS_PER_FRAME = 8;
+        m_FixedAccumulator = std::min(
+            m_FixedAccumulator + scaledDelta,
+            fixedStep * static_cast<float>(MAX_FIXED_STEPS_PER_FRAME));
         while (m_FixedAccumulator >= fixedStep && fixedIterations < MAX_FIXED_STEPS_PER_FRAME)
         {
             m_FixedAccumulator -= fixedStep;
@@ -3871,6 +4098,10 @@ namespace quark::script
         }
 
         m_InUpdatePlay = false;
+        if (s_DiscardMouseDeltaFrames > 0)
+        {
+            --s_DiscardMouseDeltaFrames;
+        }
         FlushPendingSceneLoad(scene);
         scene.BumpTransformRevision();
     }

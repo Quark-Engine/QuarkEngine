@@ -454,7 +454,7 @@ void CApplication::Initialize()
     m_LastAutosaveTime = GetTime();
     m_LastSelectedEntity = m_Editor.m_Scene.m_Selected;
 
-#ifdef _DEBUG
+#if defined(_DEBUG) || defined(QUARK_ENGINE_DEBUG_BUILD)
     EnableDebugInterface();
 #endif
 
@@ -573,7 +573,7 @@ void CApplication::UpdateFrame()
     }
 
     const bool gameViewportInteractive =
-        (m_Editor.m_GameViewActive ||
+        (m_Editor.m_IsPlaying || m_Editor.m_GameViewActive ||
          (m_Editor.m_Ui.m_GameViewport.m_Visible && m_Editor.m_Ui.m_GameViewport.m_Hovered)) &&
         !m_Camera.m_Active;
     quark::script::CScriptEngine::Get().SetViewportHovered(gameViewportInteractive);

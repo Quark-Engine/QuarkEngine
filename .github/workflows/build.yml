@@ -47,12 +47,25 @@ jobs:
         if: runner.os != 'Windows'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DQUARK_BUILD_TESTS=ON
 
-      - name: Configure CMake (Windows)
+      - name: Configure CMake (Windows MinGW)
         if: runner.os == 'Windows'
-        run: cmake -S . -B build -DQUARK_BUILD_TESTS=ON
+        shell: pwsh
+        run: |
+          $preset = if ("${{ matrix.build_type }}" -eq "Debug") { "windows-mingw-debug" } else { "windows-mingw-release" }
+          cmake --preset $preset -DQUARK_BUILD_TESTS=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build
+      - name: Build (Linux/macOS)
+        if: runner.os != 'Windows'
         run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: Build (Windows MinGW)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $buildDir = if ("${{ matrix.build_type }}" -eq "Debug") { "build-mingw-debug" } else { "build-mingw-release" }
+          cmake --build $buildDir --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run unit tests (Linux/macOS)
         if: runner.os != 'Windows'
@@ -62,29 +75,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          if ("${{ matrix.build_type }}" -eq "Debug") {
-            $vswhere = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Microsoft Visual Studio\Installer\vswhere.exe"
-            if (!(Test-Path $vswhere)) {
-              throw "vswhere.exe was not found; cannot locate the MSVC debug runtime"
-            }
-
-            $vsInstall = & $vswhere -latest -products "*" -property installationPath
-            $debugCrt = Get-ChildItem -Path "$vsInstall\VC\Redist\MSVC" -Directory |
-              Sort-Object Name -Descending |
-              ForEach-Object { Join-Path $_.FullName "debug_nonredist\x64\Microsoft.VC143.DebugCRT" } |
-              Where-Object { Test-Path (Join-Path $_ "vcruntime140d.dll") } |
-              Select-Object -First 1
-            if (!$debugCrt) {
-              throw "The MSVC x64 debug CRT was not found under $vsInstall"
-            }
-
-            $env:PATH = "$debugCrt;$env:PATH"
-            Write-Host "Using MSVC debug CRT from $debugCrt"
-          }
-
-          $dir = "build/bin/${{ matrix.build_type }}"
-          if (!(Test-Path "$dir/QuarkEngineTests.exe")) { $dir = "build/bin" }
-          & "$dir/QuarkEngineTests.exe"
+          $buildDir = if ("${{ matrix.build_type }}" -eq "Debug") { "build-mingw-debug" } else { "build-mingw-release" }
+          $dir = "$buildDir/bin/${{ matrix.build_type }}"
+          $testExe = "$dir/QuarkEngineTests.exe"
+          if (!(Test-Path $testExe)) { $testExe = "$buildDir/bin/QuarkEngineTests.exe" }
+          & $testExe
           if ($LASTEXITCODE -ne 0) {
             Write-Error "QuarkEngineTests exited with code $LASTEXITCODE"
             exit $LASTEXITCODE
@@ -94,9 +89,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path "build/bin" -Filter "QuarkEngine.exe" -File -Recurse | Select-Object -First 1
+          $buildDir = if ("${{ matrix.build_type }}" -eq "Debug") { "build-mingw-debug" } else { "build-mingw-release" }
+          $exe = Get-ChildItem -Path "$buildDir/bin" -Filter "QuarkEngine.exe" -File -Recurse | Select-Object -First 1
           if ($null -eq $exe) {
-            throw "QuarkEngine.exe was not found under build/bin"
+            throw "QuarkEngine.exe was not found under $buildDir/bin"
           }
           $src = $exe.Directory.FullName
 

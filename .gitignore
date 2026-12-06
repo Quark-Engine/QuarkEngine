@@ -1,4 +1,7 @@
 build/
+/build-mingw-debug/
+/build-mingw-release/
+/build-msvc/
 /build-vs
 build-plugin/
 build-tests/

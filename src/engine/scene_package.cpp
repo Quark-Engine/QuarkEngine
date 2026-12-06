@@ -61,12 +61,17 @@ namespace quark
             {
                 break;
             }
+            const std::string directoryName = entry.path().filename().string();
             if (entry.is_directory() &&
-                (relativePath == "Build" || relativePath == "resources"))
+                (directoryName == "Build" || directoryName == "build" ||
+                 directoryName == ".script_build" || directoryName == ".git" ||
+                 directoryName == "cmake-build" || directoryName == "resources"))
             {
                 iterator.disable_recursion_pending();
             }
             if (relativePath.empty() || *relativePath.begin() == "Build" ||
+                *relativePath.begin() == "build" || *relativePath.begin() == ".script_build" ||
+                *relativePath.begin() == ".git" || *relativePath.begin() == "cmake-build" ||
                 *relativePath.begin() == "resources")
             {
                 iterator.increment(error);

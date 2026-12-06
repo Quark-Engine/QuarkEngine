@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -182,14 +183,10 @@ namespace quark
                 }
 
 #ifdef _WIN32
-                char* pWinDir = nullptr;
-                size_t winDirLen = 0;
-                _dupenv_s(&pWinDir, &winDirLen, "WINDIR");
-                const std::string winFontsDir = (pWinDir && winDirLen > 0) ? (std::string(pWinDir) + "\\Fonts\\") : "C:\\Windows\\Fonts\\";
-                if (pWinDir)
-                {
-                    free(pWinDir);
-                }
+                const char* pWinDir = std::getenv("WINDIR");
+                const std::string winFontsDir = (pWinDir && pWinDir[0] != '\0')
+                    ? (std::string(pWinDir) + "\\Fonts\\")
+                    : "C:\\Windows\\Fonts\\";
                 const std::string winCandidate = winFontsDir + requestedFont;
                 if (std::filesystem::exists(winCandidate, ec) && !ec)
                 {

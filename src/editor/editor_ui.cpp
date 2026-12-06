@@ -2151,7 +2151,8 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
     if (isOpen)
     {
         m_Ui.m_GameViewport.m_Visible = true;
-        m_GameViewActive = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+        m_GameViewActive = m_IsPlaying ||
+            ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
         if (!m_IsPlaying && m_GameViewActive)
         {
             camera.ReleaseCapture();
