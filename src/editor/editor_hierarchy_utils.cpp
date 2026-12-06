@@ -18,6 +18,24 @@ std::vector<int> GetEntityChildren(const CScene& scene, int parentId)
     return vChildren;
 }
 
+void BuildEntityChildIndex(const CScene& scene, std::vector<std::vector<int>>& vvChildrenByParent)
+{
+    const int entityCount = static_cast<int>(scene.m_vEntities.size());
+    vvChildrenByParent.resize(static_cast<size_t>(entityCount) + 1);
+    for (std::vector<int>& vChildren : vvChildrenByParent)
+    {
+        vChildren.clear();
+    }
+    for (int i = 0; i < entityCount; i++)
+    {
+        const int parentId = scene.m_vEntities[i].m_ParentId;
+        if (parentId >= -1 && parentId < entityCount)
+        {
+            vvChildrenByParent[static_cast<size_t>(parentId) + 1].push_back(i);
+        }
+    }
+}
+
 std::vector<int> GetEntityDescendants(const CScene& scene, int entityId)
 {
     std::vector<int> vDescendants;

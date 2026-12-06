@@ -65,6 +65,7 @@ public:
     bool m_ShowCameras = false;
     int m_RendererBackend = 1;
     int m_MsaaSamples = 1;
+    int m_GpuPreference = 0;
     int m_TextureFilter = 1;
     bool m_ConfirmExit = true;
     bool m_OpenLastProject = false;

@@ -257,6 +257,7 @@ extern "C"
                 consoleEnabled = proj["console_enabled"].get<bool>();
         }
         SetMSAASamples(preferences.m_MsaaSamples);
+        SetGpuPreference(preferences.m_GpuPreference);
         SetTextureFilterMode(preferences.m_TextureFilter == 0 ? TEXTURE_FILTER_POINT
                                                               : TEXTURE_FILTER_BILINEAR);
         RendererType rendererType = RendererType::Auto;

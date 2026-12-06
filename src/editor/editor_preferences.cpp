@@ -227,6 +227,10 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_MsaaSamples = (*pPreferences)["msaa_samples"].get<int>();
     }
+    if (pPreferences->contains("gpu_preference") && (*pPreferences)["gpu_preference"].is_number_integer())
+    {
+        preferences.m_GpuPreference = (*pPreferences)["gpu_preference"].get<int>();
+    }
     if (pPreferences->contains("texture_filter"))
     {
         preferences.m_TextureFilter = (*pPreferences)["texture_filter"].get<int>();
@@ -289,6 +293,10 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     if (preferences.m_MsaaSamples != 1 && preferences.m_MsaaSamples != 2 && preferences.m_MsaaSamples != 4 && preferences.m_MsaaSamples != 8)
     {
         preferences.m_MsaaSamples = 1;
+    }
+    if (preferences.m_GpuPreference < 0 || preferences.m_GpuPreference > 2)
+    {
+        preferences.m_GpuPreference = 0;
     }
     if (preferences.m_TextureFilter < 0 || preferences.m_TextureFilter > 1)
     {
@@ -374,6 +382,7 @@ void CPreferences::Save() const
             { "show_cameras", m_ShowCameras },
             { "renderer_backend", m_RendererBackend },
             { "msaa_samples", m_MsaaSamples },
+            { "gpu_preference", m_GpuPreference },
             { "texture_filter", m_TextureFilter },
             { "confirm_exit", m_ConfirmExit },
             { "open_last_project", m_OpenLastProject },

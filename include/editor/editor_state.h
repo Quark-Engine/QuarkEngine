@@ -135,6 +135,7 @@ struct SHierarchyUiState
     char m_aSearchBuffer[128] = {};
     int m_SelectionAnchorIndex = -1;
     std::vector<int> m_vVisibleOrder;
+    std::vector<std::vector<int>> m_vvChildrenByParent;
 };
 
 struct SInspectorUiState

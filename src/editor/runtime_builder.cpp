@@ -954,6 +954,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
     runtimeConfig["editor_preferences"] = {
         { "renderer_backend", preferences.m_RendererBackend },
         { "msaa_samples", preferences.m_MsaaSamples },
+        { "gpu_preference", preferences.m_GpuPreference },
         { "texture_filter", preferences.m_TextureFilter },
         { "vsync_enabled", buildSettings.m_VsyncEnabled },
         { "limit_fps", preferences.m_LimitFps },

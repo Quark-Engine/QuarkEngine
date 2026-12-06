@@ -239,6 +239,7 @@ private:
     void HierarchyDrawCreateMenu(int parentIndex);
     void HierarchyDrawEntityItem(int entityIndex, bool dimText);
     void HierarchyDrawEntityTree(int parentId);
+    const std::vector<int>& HierarchyChildren(int parentId) const;
     void HierarchySelectRange(int targetIndex, bool additive);
     void HierarchyHandleItemClick(int entityIndex);
     bool HierarchyEntityMatchesFilter(int entityIndex) const;

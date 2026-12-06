@@ -8,6 +8,7 @@
 #include <vector>
 
 std::vector<int> GetEntityChildren(const CScene& scene, int parentId);
+void BuildEntityChildIndex(const CScene& scene, std::vector<std::vector<int>>& vvChildrenByParent);
 std::vector<int> GetEntityDescendants(const CScene& scene, int entityId);
 std::vector<int> GetRootEntities(const CScene& scene);
 void EraseEntityAndDescendants(

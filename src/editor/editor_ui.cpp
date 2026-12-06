@@ -931,6 +931,7 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
     ImGui::Separator();
 
     hierarchy.m_vVisibleOrder.clear();
+    BuildEntityChildIndex(m_Scene, hierarchy.m_vvChildrenByParent);
     HierarchyDrawEntityTree(-1);
 
     const ImVec2 hierarchySpace = ImGui::GetContentRegionAvail();
@@ -1402,8 +1403,7 @@ bool CEditor::HierarchySubtreeMatchesFilter(int entityIndex) const
         return true;
     }
 
-    const auto vChildren = GetEntityChildren(m_Scene, entityIndex);
-    for (int childIndex : vChildren)
+    for (int childIndex : HierarchyChildren(entityIndex))
     {
         if (HierarchySubtreeMatchesFilter(childIndex))
         {
@@ -1411,6 +1411,18 @@ bool CEditor::HierarchySubtreeMatchesFilter(int entityIndex) const
         }
     }
     return false;
+}
+
+const std::vector<int>& CEditor::HierarchyChildren(int parentId) const
+{
+    static const std::vector<int> s_vNoChildren;
+    const std::vector<std::vector<int>>& vvChildrenByParent = m_Ui.m_Hierarchy.m_vvChildrenByParent;
+    const size_t slot = static_cast<size_t>(parentId + 1);
+    if (parentId < -1 || slot >= vvChildrenByParent.size())
+    {
+        return s_vNoChildren;
+    }
+    return vvChildrenByParent[slot];
 }
 
 void CEditor::HierarchyReparentPayload(int droppedIndex, int targetParentIndex)
@@ -1615,9 +1627,12 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
 void CEditor::HierarchyDrawEntityTree(int parentId)
 {
     const bool filterActive = m_Ui.m_Hierarchy.m_aSearchBuffer[0] != '\0';
-    const auto vChildren = GetEntityChildren(m_Scene, parentId);
-    for (int childIndex : vChildren)
+    for (int childIndex : HierarchyChildren(parentId))
     {
+        if (childIndex >= static_cast<int>(m_Scene.m_vEntities.size()))
+        {
+            continue;
+        }
         if (filterActive && !HierarchySubtreeMatchesFilter(childIndex))
         {
             continue;
@@ -1763,9 +1778,20 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
         }
         else
         {
-            HierarchyDrawEntityItem(childIndex, !directMatch);
-            const auto vNestedChildren = GetEntityChildren(m_Scene, childIndex);
-            if (!vNestedChildren.empty())
+            const float rowHeight = ImGui::GetTextLineHeight();
+            const ImGuiPayload* pDragPayload = ImGui::GetDragDropPayload();
+            const bool isDragSource = pDragPayload != nullptr && pDragPayload->IsDataType("ENTITY_INDEX") &&
+                pDragPayload->DataSize == sizeof(int) &&
+                *static_cast<const int*>(pDragPayload->Data) == childIndex;
+            if (isDragSource || ImGui::IsRectVisible(ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x), rowHeight)))
+            {
+                HierarchyDrawEntityItem(childIndex, !directMatch);
+            }
+            else
+            {
+                ImGui::Dummy(ImVec2(1.0f, rowHeight));
+            }
+            if (!HierarchyChildren(childIndex).empty())
             {
                 ImGui::Indent();
                 HierarchyDrawEntityTree(childIndex);
@@ -2741,6 +2767,16 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
             : msaaIndex == 3                                              ? 8
                                                                           : 1;
         changed = true;
+    }
+
+    const char* apGpuNames[] = { lang.Word("gpu_preference_display"),
+                                 lang.Word("gpu_preference_high_performance"),
+                                 lang.Word("gpu_preference_low_power") };
+    ImGui::TextUnformatted(lang.Word("gpu_preference_restart"));
+    changed |= ImGui::Combo("##gpu_preference", &m_Preferences.m_GpuPreference, apGpuNames, 3);
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("%s", lang.Word("gpu_preference_tooltip"));
     }
 
     const char* apFilterNames[] = { lang.Word("nearest"), lang.Word("linear") };

@@ -102,11 +102,22 @@ namespace
             ? reinterpret_cast<FCreateDxgiFactory1>(GetProcAddress(s_pDxgiModule, "CreateDXGIFactory1"))
             : nullptr;
         static IDXGIAdapter3* s_pPrimaryAdapter = nullptr;
+        static std::string s_ProbedRendererGpu;
         static bool s_AdapterProbed = false;
 
-        if (!s_AdapterProbed)
+        const std::string rendererGpu = GetRendererGpuName();
+        if (!s_AdapterProbed || rendererGpu != s_ProbedRendererGpu)
         {
             s_AdapterProbed = true;
+            s_ProbedRendererGpu = rendererGpu;
+            if (s_pPrimaryAdapter != nullptr)
+            {
+                s_pPrimaryAdapter->Release();
+                s_pPrimaryAdapter = nullptr;
+            }
+            s_CachedSample.m_GpuName = rendererGpu;
+            s_CachedSample.m_VramUsedMb = 0.0f;
+            s_CachedSample.m_VramBudgetMb = 0.0f;
             if (s_pfnCreateFactory1 != nullptr)
             {
                 IDXGIFactory4* pFactory = nullptr;
@@ -117,21 +128,26 @@ namespace
                     for (UINT idx = 0; pFactory->EnumAdapters1(idx, &pAdapter1) != DXGI_ERROR_NOT_FOUND; ++idx)
                     {
                         DXGI_ADAPTER_DESC1 desc{};
+                        char aUtf8Name[256] = {};
+                        bool matches = false;
                         if (SUCCEEDED(pAdapter1->GetDesc1(&desc)) && (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0)
                         {
-                            IDXGIAdapter3* pAdapter3 = nullptr;
-                            if (SUCCEEDED(pAdapter1->QueryInterface(__uuidof(IDXGIAdapter3),
-                                                                    reinterpret_cast<void**>(&pAdapter3))) &&
-                                pAdapter3 != nullptr)
-                            {
-                                s_pPrimaryAdapter = pAdapter3;
-                                char aUtf8Name[256] = {};
-                                WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1,
-                                                    aUtf8Name, sizeof(aUtf8Name), nullptr, nullptr);
-                                s_CachedSample.m_GpuName = aUtf8Name;
-                                pAdapter1->Release();
-                                break;
-                            }
+                            WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1,
+                                                aUtf8Name, sizeof(aUtf8Name), nullptr, nullptr);
+                            matches = rendererGpu.empty()
+                                ? s_pPrimaryAdapter == nullptr
+                                : rendererGpu.rfind(aUtf8Name, 0) == 0;
+                        }
+                        IDXGIAdapter3* pAdapter3 = nullptr;
+                        if (matches &&
+                            SUCCEEDED(pAdapter1->QueryInterface(__uuidof(IDXGIAdapter3),
+                                                                reinterpret_cast<void**>(&pAdapter3))) &&
+                            pAdapter3 != nullptr)
+                        {
+                            s_pPrimaryAdapter = pAdapter3;
+                            s_CachedSample.m_GpuName = aUtf8Name;
+                            pAdapter1->Release();
+                            break;
                         }
                         pAdapter1->Release();
                     }
@@ -309,6 +325,7 @@ void CApplication::Initialize()
     }
 
     SetMSAASamples(m_Editor.m_Preferences.m_MsaaSamples);
+    SetGpuPreference(m_Editor.m_Preferences.m_GpuPreference);
     SetTextureFilterMode(m_Editor.m_Preferences.m_TextureFilter == 0
                              ? TEXTURE_FILTER_POINT
                              : TEXTURE_FILTER_BILINEAR);
