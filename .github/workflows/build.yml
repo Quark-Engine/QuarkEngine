@@ -82,6 +82,9 @@ jobs:
           $dir = "$buildDir/bin/${{ matrix.build_type }}"
           $testExe = "$dir/QuarkEngineTests.exe"
           if (!(Test-Path $testExe)) { $testExe = "$buildDir/bin/QuarkEngineTests.exe" }
+          if (!(Test-Path $testExe)) { throw "QuarkEngineTests.exe was not found under $buildDir/bin" }
+          $testDir = Split-Path $testExe -Parent
+          Get-ChildItem -Path $mingwDepsBin -Filter "*.dll" -File | Copy-Item -Destination $testDir -Force
           & $testExe
           if ($LASTEXITCODE -ne 0) {
             Write-Error "QuarkEngineTests exited with code $LASTEXITCODE"

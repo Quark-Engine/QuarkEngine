@@ -15,6 +15,7 @@
 #include "project.h"
 #include "hub.h"
 #include "tex.h"
+#include "engine/frustum.h"
 #include "engine/transform.h"
 #include "engine/scene_runtime.h"
 #include "engine/canvas_system.h"
@@ -787,8 +788,15 @@ void CApplication::RenderFrame()
 
             if (m_Editor.m_Preferences.m_ShowSelectionVisualization || m_Editor.m_Preferences.m_ShowBoundingBoxes)
             {
+                const quark::SFrustum viewFrustum = quark::BuildCameraFrustum(renderCamera, aspectRatio);
                 for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()); ++entityIndex)
                 {
+                    const bool drawSelection = m_Editor.m_Preferences.m_ShowSelectionVisualization &&
+                        m_Editor.m_Scene.IsSelected(entityIndex);
+                    if (!drawSelection && !m_Editor.m_Preferences.m_ShowBoundingBoxes)
+                    {
+                        continue;
+                    }
                     auto& e = m_Editor.m_Scene.m_vEntities[entityIndex];
                     CMeshComponent* pMesh = e.GetMeshComponent();
                     CTransformComponent* pTransform = e.GetTransformComponent();
@@ -796,11 +804,11 @@ void CApplication::RenderFrame()
                     {
                         continue;
                     }
-                    if (!m_SceneRenderer.IsMeshVisible(entityIndex, renderCamera, aspectRatio))
+                    if (!m_SceneRenderer.IsMeshVisible(entityIndex, viewFrustum))
                     {
                         continue;
                     }
-                    if (m_Editor.m_Preferences.m_ShowSelectionVisualization && m_Editor.m_Scene.IsSelected(entityIndex))
+                    if (drawSelection)
                     {
                         PushMatrix();
                         MultMatrix(m_SceneRenderer.GetCachedMeshWorldTransform(entityIndex));

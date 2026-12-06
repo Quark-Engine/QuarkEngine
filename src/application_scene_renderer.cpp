@@ -17,6 +17,7 @@
 #include <cmath>
 #include <algorithm>
 #include <chrono>
+#include <future>
 #include <string>
 namespace
 {
@@ -798,6 +799,16 @@ bool CSceneRenderer::IsMeshVisible(int entityIndex, const Camera3D& camera, floa
     return IsBoundsVisible(m_vFrameData[entityIndex].m_WorldBounds, camera, aspectRatio);
 }
 
+bool CSceneRenderer::IsMeshVisible(int entityIndex, const quark::SFrustum& frustum) const
+{
+    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_vFrameData.size()) ||
+        !m_vFrameData[entityIndex].m_HasMesh)
+    {
+        return false;
+    }
+    return quark::IntersectsAabb(frustum, m_vFrameData[entityIndex].m_WorldBounds);
+}
+
 const Mat4& CSceneRenderer::GetCachedWorldTransform(int entityIndex) const
 {
     static const Mat4 s_Identity = Mat4::identity();
@@ -1076,65 +1087,32 @@ void CSceneRenderer::RenderSkybox(const Camera3D& camera, const CPreferences* pP
     EnableBackfaceCulling();
 }
 
-void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, float aspectRatio,
-                                       const CPreferences* pPreferences, bool drawEditorOverlays)
+bool CSceneRenderer::NeedsRenderStateRefresh(const CMeshComponent& mesh) const
 {
-    m_vRenderCommands.clear();
-    m_LastBatchStats = {};
-
-    Vec3 sunDir = { 0.4f, 0.75f, 0.5f };
-    for (const CEntity& entity : scene.m_vEntities)
+    if (mesh.m_UvDirty || !mesh.m_ShaderAssigned)
     {
-        const CLightComponent* pLight = entity.GetLightComponent();
-        if (pLight && pLight->m_Enabled && pLight->m_Light.m_Light.type == LIGHT_TYPE_DIRECTIONAL)
-        {
-            const Vec3 dir = pLight->m_Light.m_Position - pLight->m_Light.m_Target;
-            if (dir.length() > 0.0001f)
-            {
-                sunDir = dir.normalized();
-                break;
-            }
-        }
+        return true;
     }
-    m_SunDirection = sunDir;
+    const Shader* pShader = mesh.m_Model.materials[0].shader;
+    return pShader == nullptr || pShader->id != m_LightingShader.id;
+}
 
-    const float exposure = pPreferences ? pPreferences->m_Exposure : 1.05f;
-    const bool toneMapEnabled = pPreferences ? pPreferences->m_ToneMappingEnabled : true;
-    const float bloomStrength = pPreferences ? pPreferences->m_BloomStrength : 0.25f;
-    const bool skyboxEnabled = pPreferences ? pPreferences->m_SkyboxEnabled : true;
-    if (m_PostParamsLoc >= 0)
+void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
+                                           int beginIndex, int endIndex, bool deferRefresh,
+                                           SCollectChunk& chunk) const
+{
+    chunk.m_vCommands.clear();
+    chunk.m_vDeferredEntities.clear();
+    chunk.m_Stats = {};
+    chunk.m_OrderSignature = 1469598103934665603ull;
+    chunk.m_HasTransparent = false;
+
+    for (int entityIndex = beginIndex; entityIndex < endIndex; ++entityIndex)
     {
-        SetShaderValue(m_LightingShader, m_PostParamsLoc,
-                       Vec4{ exposure, toneMapEnabled ? 1.0f : 0.0f, bloomStrength, skyboxEnabled ? 1.0f : 0.0f });
-    }
-    if (m_VulkanBackend)
-    {
-        const float packedExposure = toneMapEnabled ? exposure : -exposure;
-        if (m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW] >= 0)
-        {
-            SetShaderValue(m_LightingShader, m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW],
-                           Vec4{ camera.position.x, camera.position.y, camera.position.z, packedExposure });
-        }
-        if (m_AmbientLoc >= 0)
-        {
-            SetShaderValue(m_LightingShader, m_AmbientLoc, Vec4{ 0.025f, 0.025f, 0.025f, bloomStrength });
-        }
-    }
-
-    RenderSkybox(camera, pPreferences);
-
-    const bool frustumCullingEnabled = pPreferences ? pPreferences->m_FrustumCullingEnabled : true;
-    const quark::SFrustum cameraFrustum = frustumCullingEnabled
-        ? quark::BuildCameraFrustum(camera, aspectRatio)
-        : quark::SFrustum{};
-
-    const int entityCount = static_cast<int>(scene.m_vEntities.size());
-    for (int entityIndex = 0; entityIndex < entityCount; ++entityIndex)
-    {
-        CEntity& entity = scene.m_vEntities[entityIndex];
-        CMeshComponent* pMeshComp = entity.GetMeshComponent();
-        CTransformComponent* pTransform = entity.GetTransformComponent();
-        CMaterialComponent* pMatComp = entity.GetMaterialComponent();
+        const CEntity& entity = scene.m_vEntities[entityIndex];
+        const CMeshComponent* pMeshComp = entity.GetMeshComponent();
+        const CTransformComponent* pTransform = entity.GetTransformComponent();
+        const CMaterialComponent* pMatComp = entity.GetMaterialComponent();
         if (!pMeshComp || !pMeshComp->m_Enabled || !pTransform || !pMatComp)
         {
             continue;
@@ -1145,27 +1123,31 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             continue;
         }
 
-        if (frustumCullingEnabled)
+        if (pFrustum != nullptr)
         {
             bool visible = true;
             if (entityIndex < static_cast<int>(m_vFrameData.size()) && m_vFrameData[entityIndex].m_HasMesh)
             {
-                visible = quark::IntersectsAabb(cameraFrustum, m_vFrameData[entityIndex].m_WorldBounds);
+                visible = quark::IntersectsAabb(*pFrustum, m_vFrameData[entityIndex].m_WorldBounds);
             }
             if (!visible)
             {
-                ++m_LastBatchStats.m_CulledMeshCount;
+                ++chunk.m_Stats.m_CulledMeshCount;
                 for (int meshIndex = 0; meshIndex < pMeshComp->m_Model.meshCount; ++meshIndex)
                 {
-                    m_LastBatchStats.m_CulledTriangleCount += pMeshComp->m_Model.meshes[meshIndex].triangleCount;
+                    chunk.m_Stats.m_CulledTriangleCount += pMeshComp->m_Model.meshes[meshIndex].triangleCount;
                 }
                 continue;
             }
         }
 
-        CEntityTextureService::RefreshEntityRenderState(entity);
-        EnsureLightingShader(pMeshComp);
-        ++m_LastBatchStats.m_VisibleMeshCount;
+        if (deferRefresh && NeedsRenderStateRefresh(*pMeshComp))
+        {
+            chunk.m_vDeferredEntities.push_back(entityIndex);
+            continue;
+        }
+
+        ++chunk.m_Stats.m_VisibleMeshCount;
 
         const Mat4& meshWorldTransform = GetCachedMeshWorldTransform(entityIndex);
         const bool hasOverride = CMeshOverrideService::Has(entity);
@@ -1193,7 +1175,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             {
                 continue;
             }
-            m_LastBatchStats.m_TriangleCount += mesh.triangleCount;
+            chunk.m_Stats.m_TriangleCount += mesh.triangleCount;
 
             int materialIndex = 0;
             if (pMeshComp->m_Model.meshMaterial &&
@@ -1298,46 +1280,201 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             cmd.m_Transform = meshWorldTransform;
             cmd.m_pMesh = &mesh;
             cmd.m_Material = material;
-            m_vRenderCommands.push_back(cmd);
+            HashValue(chunk.m_OrderSignature, cmd.m_EntityIndex);
+            HashValue(chunk.m_OrderSignature, cmd.m_MeshIndex);
+            HashValue(chunk.m_OrderSignature, cmd.m_ShaderId);
+            HashValue(chunk.m_OrderSignature, cmd.m_MaterialId);
+            HashValue(chunk.m_OrderSignature, cmd.m_TextureId);
+            HashValue(chunk.m_OrderSignature, cmd.m_MeshId);
+            HashValue(chunk.m_OrderSignature, cmd.m_HasTexture);
+            HashValue(chunk.m_OrderSignature, cmd.m_DisableBackfaceCulling);
+            HashValue(chunk.m_OrderSignature, cmd.m_CanInstance);
+            chunk.m_HasTransparent = chunk.m_HasTransparent || cmd.m_IsTransparent;
+            chunk.m_vCommands.push_back(cmd);
+        }
+    }
+}
+
+void CSceneRenderer::BuildRenderCommands(CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum)
+{
+    const int entityCount = static_cast<int>(scene.m_vEntities.size());
+    constexpr int MIN_ENTITIES_PER_CHUNK = 1024;
+    const int workerCount = static_cast<int>(CTaskPool::DefaultWorkerCount());
+    int chunkCount = 1;
+    if (m_pTaskPool != nullptr && workerCount > 1)
+    {
+        chunkCount = std::clamp(entityCount / MIN_ENTITIES_PER_CHUNK, 1, workerCount);
+    }
+    if (static_cast<int>(m_vCollectChunks.size()) < chunkCount)
+    {
+        m_vCollectChunks.resize(static_cast<std::size_t>(chunkCount));
+    }
+
+    std::vector<std::future<void>> vFutures;
+    vFutures.reserve(static_cast<std::size_t>(chunkCount - 1));
+    for (int chunkIndex = 1; chunkIndex < chunkCount; ++chunkIndex)
+    {
+        const int beginIndex = (chunkIndex * entityCount) / chunkCount;
+        const int endIndex = ((chunkIndex + 1) * entityCount) / chunkCount;
+        SCollectChunk* pChunk = &m_vCollectChunks[static_cast<std::size_t>(chunkIndex)];
+        vFutures.push_back(m_pTaskPool->Submit("Collect render commands",
+                                               [this, &scene, &camera, pFrustum, beginIndex, endIndex, pChunk]()
+                                               {
+                                                   CollectRenderCommands(scene, camera, pFrustum, beginIndex, endIndex,
+                                                                         true, *pChunk);
+                                               }));
+    }
+    CollectRenderCommands(scene, camera, pFrustum, 0, entityCount / chunkCount, true, m_vCollectChunks[0]);
+    for (std::future<void>& future : vFutures)
+    {
+        future.get();
+    }
+
+    m_vRenderCommands.clear();
+    std::uint64_t orderSignature = 1469598103934665603ull;
+    bool hasTransparent = false;
+    for (int chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex)
+    {
+        AppendCollectChunk(m_vCollectChunks[static_cast<std::size_t>(chunkIndex)], orderSignature, hasTransparent);
+    }
+
+    for (int chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex)
+    {
+        for (int entityIndex : m_vCollectChunks[static_cast<std::size_t>(chunkIndex)].m_vDeferredEntities)
+        {
+            CEntity& entity = scene.m_vEntities[entityIndex];
+            CEntityTextureService::RefreshEntityRenderState(entity);
+            EnsureLightingShader(entity.GetMeshComponent());
+            CollectRenderCommands(scene, camera, pFrustum, entityIndex, entityIndex + 1, false, m_DeferredChunk);
+            AppendCollectChunk(m_DeferredChunk, orderSignature, hasTransparent);
+        }
+    }
+    HashValue(orderSignature, m_vRenderCommands.size());
+
+    SortRenderCommands(orderSignature, hasTransparent);
+}
+
+void CSceneRenderer::AppendCollectChunk(const SCollectChunk& chunk, std::uint64_t& orderSignature, bool& hasTransparent)
+{
+    m_vRenderCommands.insert(m_vRenderCommands.end(), chunk.m_vCommands.begin(), chunk.m_vCommands.end());
+    m_LastBatchStats.m_VisibleMeshCount += chunk.m_Stats.m_VisibleMeshCount;
+    m_LastBatchStats.m_CulledMeshCount += chunk.m_Stats.m_CulledMeshCount;
+    m_LastBatchStats.m_TriangleCount += chunk.m_Stats.m_TriangleCount;
+    m_LastBatchStats.m_CulledTriangleCount += chunk.m_Stats.m_CulledTriangleCount;
+    HashValue(orderSignature, chunk.m_OrderSignature);
+    hasTransparent = hasTransparent || chunk.m_HasTransparent;
+}
+
+void CSceneRenderer::SortRenderCommands(std::uint64_t orderSignature, bool hasTransparent)
+{
+    if (!hasTransparent && orderSignature == m_DrawOrderSignature && m_vDrawOrder.size() == m_vRenderCommands.size())
+    {
+        return;
+    }
+
+    m_vDrawOrder.resize(m_vRenderCommands.size());
+    for (std::size_t i = 0; i < m_vDrawOrder.size(); ++i)
+    {
+        m_vDrawOrder[i] = static_cast<std::uint32_t>(i);
+    }
+
+    const auto isDrawnBefore = [](const SRenderCommand& a, const SRenderCommand& b)
+    {
+        if (a.m_IsTransparent != b.m_IsTransparent)
+        {
+            return !a.m_IsTransparent;
+        }
+        if (a.m_IsTransparent)
+        {
+            if (a.m_DistanceSq != b.m_DistanceSq)
+            {
+                return a.m_DistanceSq > b.m_DistanceSq;
+            }
+        }
+        if (a.m_ShaderId != b.m_ShaderId)
+        {
+            return a.m_ShaderId < b.m_ShaderId;
+        }
+        if (a.m_MaterialId != b.m_MaterialId)
+        {
+            return a.m_MaterialId < b.m_MaterialId;
+        }
+        if (a.m_TextureId != b.m_TextureId)
+        {
+            return a.m_TextureId < b.m_TextureId;
+        }
+        if (a.m_MeshId != b.m_MeshId)
+        {
+            return a.m_MeshId < b.m_MeshId;
+        }
+        if (a.m_DisableBackfaceCulling != b.m_DisableBackfaceCulling)
+        {
+            return !a.m_DisableBackfaceCulling;
+        }
+        return a.m_DistanceSq < b.m_DistanceSq;
+    };
+
+    std::sort(m_vDrawOrder.begin(), m_vDrawOrder.end(),
+              [this, &isDrawnBefore](std::uint32_t a, std::uint32_t b)
+              {
+                  return isDrawnBefore(m_vRenderCommands[a], m_vRenderCommands[b]);
+              });
+    m_DrawOrderSignature = hasTransparent ? 0 : orderSignature;
+}
+
+void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, float aspectRatio,
+                                       const CPreferences* pPreferences, bool drawEditorOverlays)
+{
+    m_LastBatchStats = {};
+
+    Vec3 sunDir = { 0.4f, 0.75f, 0.5f };
+    for (const CEntity& entity : scene.m_vEntities)
+    {
+        const CLightComponent* pLight = entity.GetLightComponent();
+        if (pLight && pLight->m_Enabled && pLight->m_Light.m_Light.type == LIGHT_TYPE_DIRECTIONAL)
+        {
+            const Vec3 dir = pLight->m_Light.m_Position - pLight->m_Light.m_Target;
+            if (dir.length() > 0.0001f)
+            {
+                sunDir = dir.normalized();
+                break;
+            }
+        }
+    }
+    m_SunDirection = sunDir;
+
+    const float exposure = pPreferences ? pPreferences->m_Exposure : 1.05f;
+    const bool toneMapEnabled = pPreferences ? pPreferences->m_ToneMappingEnabled : true;
+    const float bloomStrength = pPreferences ? pPreferences->m_BloomStrength : 0.25f;
+    const bool skyboxEnabled = pPreferences ? pPreferences->m_SkyboxEnabled : true;
+    if (m_PostParamsLoc >= 0)
+    {
+        SetShaderValue(m_LightingShader, m_PostParamsLoc,
+                       Vec4{ exposure, toneMapEnabled ? 1.0f : 0.0f, bloomStrength, skyboxEnabled ? 1.0f : 0.0f });
+    }
+    if (m_VulkanBackend)
+    {
+        const float packedExposure = toneMapEnabled ? exposure : -exposure;
+        if (m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW] >= 0)
+        {
+            SetShaderValue(m_LightingShader, m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW],
+                           Vec4{ camera.position.x, camera.position.y, camera.position.z, packedExposure });
+        }
+        if (m_AmbientLoc >= 0)
+        {
+            SetShaderValue(m_LightingShader, m_AmbientLoc, Vec4{ 0.025f, 0.025f, 0.025f, bloomStrength });
         }
     }
 
-    std::sort(m_vRenderCommands.begin(), m_vRenderCommands.end(),
-              [](const SRenderCommand& a, const SRenderCommand& b)
-              {
-                  if (a.m_IsTransparent != b.m_IsTransparent)
-                  {
-                      return !a.m_IsTransparent;
-                  }
-                  if (a.m_IsTransparent)
-                  {
-                      if (a.m_DistanceSq != b.m_DistanceSq)
-                      {
-                          return a.m_DistanceSq > b.m_DistanceSq;
-                      }
-                  }
-                  if (a.m_ShaderId != b.m_ShaderId)
-                  {
-                      return a.m_ShaderId < b.m_ShaderId;
-                  }
-                  if (a.m_MaterialId != b.m_MaterialId)
-                  {
-                      return a.m_MaterialId < b.m_MaterialId;
-                  }
-                  if (a.m_TextureId != b.m_TextureId)
-                  {
-                      return a.m_TextureId < b.m_TextureId;
-                  }
-                  if (a.m_MeshId != b.m_MeshId)
-                  {
-                      return a.m_MeshId < b.m_MeshId;
-                  }
-                  if (a.m_DisableBackfaceCulling != b.m_DisableBackfaceCulling)
-                  {
-                      return !a.m_DisableBackfaceCulling;
-                  }
-                  return a.m_DistanceSq < b.m_DistanceSq;
-              });
+    RenderSkybox(camera, pPreferences);
+
+    const bool frustumCullingEnabled = pPreferences ? pPreferences->m_FrustumCullingEnabled : true;
+    const quark::SFrustum cameraFrustum = frustumCullingEnabled
+        ? quark::BuildCameraFrustum(camera, aspectRatio)
+        : quark::SFrustum{};
+
+    BuildRenderCommands(scene, camera, frustumCullingEnabled ? &cameraFrustum : nullptr);
+    const int entityCount = static_cast<int>(scene.m_vEntities.size());
 
     m_LastBatchStats.m_SubmittedCommands = static_cast<int>(m_vRenderCommands.size());
     m_LastUseTexState = -1;
@@ -1346,11 +1483,11 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
 
     BeginLightingPass();
 
-    const size_t commandCount = m_vRenderCommands.size();
+    const size_t commandCount = m_vDrawOrder.size();
     size_t index = 0;
     while (index < commandCount)
     {
-        const SRenderCommand& first = m_vRenderCommands[index];
+        const SRenderCommand& first = m_vRenderCommands[m_vDrawOrder[index]];
 
         if (first.m_DisableBackfaceCulling != backfaceCullingDisabled)
         {
@@ -1405,7 +1542,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
         {
             while (batchEnd < commandCount)
             {
-                const SRenderCommand& next = m_vRenderCommands[batchEnd];
+                const SRenderCommand& next = m_vRenderCommands[m_vDrawOrder[batchEnd]];
                 if (!next.m_CanInstance ||
                     next.m_IsTransparent ||
                     next.m_ShaderId != first.m_ShaderId ||
@@ -1437,7 +1574,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             m_vInstanceTransforms.reserve(batchSize);
             for (size_t i = index; i < batchEnd; ++i)
             {
-                m_vInstanceTransforms.push_back(m_vRenderCommands[i].m_Transform);
+                m_vInstanceTransforms.push_back(m_vRenderCommands[m_vDrawOrder[i]].m_Transform);
             }
             DrawMeshInstanced(*first.m_pMesh, batchMaterial, m_vInstanceTransforms.data(),
                               static_cast<int>(m_vInstanceTransforms.size()));

@@ -15,6 +15,11 @@ class CMeshComponent;
 class CPreferences;
 class CTaskPool;
 
+namespace quark
+{
+    struct SFrustum;
+} // quark
+
 struct SSceneRendererTimings
 {
     float m_UpdateMs = 0.0f;
@@ -91,6 +96,7 @@ public:
     bool IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTransform,
                        const Camera3D& camera, float aspectRatio) const;
     bool IsMeshVisible(int entityIndex, const Camera3D& camera, float aspectRatio) const;
+    bool IsMeshVisible(int entityIndex, const quark::SFrustum& frustum) const;
 
     const Mat4& GetCachedWorldTransform(int entityIndex) const;
     const Mat4& GetCachedMeshWorldTransform(int entityIndex) const;
@@ -120,6 +126,15 @@ public:
     void Unload();
 
 private:
+    struct alignas(64) SCollectChunk
+    {
+        std::vector<SRenderCommand> m_vCommands;
+        std::vector<int> m_vDeferredEntities;
+        SRenderBatchStats m_Stats{};
+        std::uint64_t m_OrderSignature = 0;
+        bool m_HasTransparent = false;
+    };
+
     struct SBloomTargetSet
     {
         RenderTexture2D m_HalfA{};
@@ -136,6 +151,12 @@ private:
     void RenderSkybox(const Camera3D& camera, const CPreferences* pPreferences);
     void WriteVulkanGlobals(CScene& scene, bool shadowsEnabled,
                             float shadowBias, int shadowFilterQuality);
+    bool NeedsRenderStateRefresh(const CMeshComponent& mesh) const;
+    void CollectRenderCommands(const CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
+                               int beginIndex, int endIndex, bool deferRefresh, SCollectChunk& chunk) const;
+    void AppendCollectChunk(const SCollectChunk& chunk, std::uint64_t& orderSignature, bool& hasTransparent);
+    void BuildRenderCommands(CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum);
+    void SortRenderCommands(std::uint64_t orderSignature, bool hasTransparent);
 
     Shader m_LightingShader{};
     Shader m_ShadowShader{};
@@ -181,6 +202,10 @@ private:
     bool m_ShadowBindingsAssigned = false;
     std::vector<SSceneEntityFrameData> m_vFrameData;
     std::vector<SRenderCommand> m_vRenderCommands;
+    std::vector<SCollectChunk> m_vCollectChunks;
+    SCollectChunk m_DeferredChunk;
+    std::vector<std::uint32_t> m_vDrawOrder;
+    std::uint64_t m_DrawOrderSignature = 0;
     std::vector<Matrix> m_vInstanceTransforms;
     SSceneRendererTimings m_Timings{};
     SRenderBatchStats m_LastBatchStats{};
