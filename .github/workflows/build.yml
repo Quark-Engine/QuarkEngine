@@ -76,6 +76,9 @@ jobs:
         shell: pwsh
         run: |
           $buildDir = if ("${{ matrix.build_type }}" -eq "Debug") { "build-mingw-debug" } else { "build-mingw-release" }
+          $mingwBin = Join-Path $env:GITHUB_WORKSPACE "toolchain/windows/devkit/bin"
+          $mingwDepsBin = Join-Path $env:GITHUB_WORKSPACE "quark-libs/QuarkCore/external/mingw64/bin"
+          $env:PATH = "$mingwBin;$mingwDepsBin;$env:PATH"
           $dir = "$buildDir/bin/${{ matrix.build_type }}"
           $testExe = "$dir/QuarkEngineTests.exe"
           if (!(Test-Path $testExe)) { $testExe = "$buildDir/bin/QuarkEngineTests.exe" }
