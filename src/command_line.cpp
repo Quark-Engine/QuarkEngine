@@ -29,6 +29,7 @@ void CCommandLineParser::PrintUsage(const char* pProgramName)
                                               "  --headless                Run without a window / editor UI\n"
                                               "  --test                    Run a minimal startup check and exit (implies --headless)\n"
                                               "  --new-project             Force-recreate the project even if a valid one exists\n"
+                                              "  --build-game              Build the project's game and exit (implies --headless)\n"
                                               "  -h, --help                Show this help text and exit\n"
                                               "  --version                 Show the engine version and exit\n"
                                               "\n"
@@ -63,6 +64,10 @@ SCommandLineOptions CCommandLineParser::Parse(int argc, char** ppArgv)
         else if (argument == "--test")
         {
             options.m_TestMode = true;
+        }
+        else if (argument == "--build-game")
+        {
+            options.m_BuildGame = true;
         }
         else if (argument == "--new-project")
         {
@@ -197,7 +202,7 @@ SCommandLineOptions CCommandLineParser::Parse(int argc, char** ppArgv)
         }
     }
 
-    options.m_Headless = options.m_Headless || options.m_TestMode;
+    options.m_Headless = options.m_Headless || options.m_TestMode || options.m_BuildGame;
 
     if (options.m_HelpRequested)
     {

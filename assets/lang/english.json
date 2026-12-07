@@ -51,6 +51,7 @@
     "show_coordinate_axes": "Show coordinate axes",
     "limit_frame_rate": "Limit frame rate",
     "target_fps": "Target FPS",
+    "match_monitor_refresh_rate": "Match monitor refresh rate",
     "camera_speed": "Camera speed",
     "camera_sensitivity": "Camera sensitivity",
     "zoom_sensitivity": "Zoom sensitivity",

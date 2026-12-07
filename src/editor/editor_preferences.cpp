@@ -1,6 +1,8 @@
 #include "editor/editor_preferences.h"
+#include "QuarkCore/QuarkCore.hpp"
 #include "nlohmann/json.hpp"
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -323,6 +325,17 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_ShadowMapSize = 1024;
     }
+}
+
+int CPreferences::ResolveTargetFps() const
+{
+    constexpr int FALLBACK_REFRESH_RATE = 60;
+    if (m_TargetFps > 0)
+    {
+        return m_TargetFps;
+    }
+    const int refreshRate = static_cast<int>(std::lround(GetCurrentMonitorRefreshRate()));
+    return refreshRate > 0 ? refreshRate : FALLBACK_REFRESH_RATE;
 }
 
 void CPreferences::Save() const

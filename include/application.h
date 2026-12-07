@@ -29,8 +29,14 @@ public:
 
     void Unload();
 
+    int GetExitCode() const
+    {
+        return m_ExitCode;
+    }
+
 private:
     void UpdateFrame();
+    bool BuildGame();
     void RenderFrame();
 
     SCommandLineOptions m_Options;
@@ -52,6 +58,7 @@ private:
     int m_LastSelectedEntity = -1;
 
     bool m_Headless = false;
+    int m_ExitCode = 0;
     bool m_ReadyToRun = false;
     bool m_WindowOpen = false;
     bool m_GameCursorCaptured = false;

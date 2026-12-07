@@ -36,6 +36,7 @@ struct SCommandLineOptions
 
     bool m_NoAutosave = false;
     bool m_NewProject = false;
+    bool m_BuildGame = false;
 
     bool m_HelpRequested = false;
     bool m_VersionRequested = false;

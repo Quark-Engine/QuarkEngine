@@ -47,6 +47,7 @@
     "show_coordinate_axes":  "Показать оси координат",
     "limit_frame_rate":  "Ограничить FPS",
     "target_fps":  "Целевой FPS",
+    "match_monitor_refresh_rate":  "По частоте монитора",
     "camera_speed":  "Скорость камеры",
     "camera_sensitivity":  "Чувствительность камеры",
     "zoom_sensitivity":  "Чувствительность зума",

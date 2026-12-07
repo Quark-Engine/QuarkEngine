@@ -360,7 +360,7 @@ extern "C"
         }
 #endif
         SetVSync(preferences.m_VsyncEnabled);
-        SetTargetFPS(preferences.m_LimitFps ? preferences.m_TargetFps : 0);
+        SetTargetFPS(preferences.m_LimitFps ? preferences.ResolveTargetFps() : 0);
 
         CFreetypeTextMesh textMesh;
         textMesh.Init();

@@ -10,5 +10,5 @@ int main(int argc, char** ppArgv)
     app.Initialize();
     app.Run();
     app.Shutdown();
-    return 0;
+    return app.GetExitCode();
 }

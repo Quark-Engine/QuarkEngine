@@ -685,13 +685,21 @@ namespace
         }
 #endif
 
-        const bool isReleaseProfile = (buildSettings.m_Profile == EProjectBuildProfile::RELEASE);
-        std::string scriptBuildError;
-        if (!quark::script::CScriptEngine::Get().BuildScriptDll(
-                projectRoot.string(), gameName, scriptBuildError, progressCallback, isReleaseProfile))
+        quark::script::CScriptEngine& scriptEngine = quark::script::CScriptEngine::Get();
+        if (scriptEngine.HasScriptSources(projectRoot.string()))
         {
-            errorMessage = "Failed to build game scripts: " + scriptBuildError;
-            return false;
+            const bool isReleaseProfile = (buildSettings.m_Profile == EProjectBuildProfile::RELEASE);
+            std::string scriptBuildError;
+            if (!scriptEngine.BuildScriptDll(
+                    projectRoot.string(), gameName, scriptBuildError, progressCallback, isReleaseProfile))
+            {
+                errorMessage = "Failed to build game scripts: " + scriptBuildError;
+                return false;
+            }
+        }
+        else if (progressCallback)
+        {
+            progressCallback("No game scripts found, skipping script build");
         }
 
         const std::string libExt =

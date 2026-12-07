@@ -67,6 +67,8 @@ struct SSceneEntityFrameData
     Mat4 m_WorldTransform{};
     Mat4 m_MeshWorldTransform{};
     BoundingBox m_WorldBounds{};
+    const Mesh* m_pMeshes = nullptr;
+    int m_MeshCount = 0;
     bool m_HasMesh = false;
 };
 
@@ -195,8 +197,8 @@ private:
     std::array<int, QC_MAX_LIGHTS> m_aLightViewLocations{};
     std::array<int, QC_MAX_LIGHTS> m_aLightProjectionLocations{};
     std::array<std::uint64_t, QC_MAX_LIGHTS> m_aShadowSignatures{};
-    std::uint64_t m_LastTransformRevision = 0;
-    std::uint64_t m_LastGeometrySignature = 0;
+    std::uint64_t m_GeometryRevision = 0;
+    std::uint64_t m_LastGeometryRevision = 0;
     BoundingBox m_LastSceneBounds = { { -5.0f, -5.0f, -5.0f }, { 5.0f, 5.0f, 5.0f } };
     bool m_ShadowCacheValid = false;
     bool m_ShadowBindingsAssigned = false;

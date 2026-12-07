@@ -2718,7 +2718,20 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
     changed |= ImGui::Checkbox(lang.Word("show_coordinate_axes"), &m_Preferences.m_ShowAxes);
     changed |= ImGui::Checkbox(lang.Word("limit_frame_rate"), &m_Preferences.m_LimitFps);
     ImGui::BeginDisabled(!m_Preferences.m_LimitFps);
-    changed |= ImGui::SliderInt(lang.Word("target_fps"), &m_Preferences.m_TargetFps, 30, 240);
+    bool matchMonitor = m_Preferences.m_TargetFps <= 0;
+    if (ImGui::Checkbox(lang.Word("match_monitor_refresh_rate"), &matchMonitor))
+    {
+        m_Preferences.m_TargetFps = matchMonitor ? 0 : std::clamp(m_Preferences.ResolveTargetFps(), 30, 240);
+        changed = true;
+    }
+    ImGui::BeginDisabled(matchMonitor);
+    int targetFps = m_Preferences.ResolveTargetFps();
+    if (ImGui::SliderInt(lang.Word("target_fps"), &targetFps, 30, 240) && !matchMonitor)
+    {
+        m_Preferences.m_TargetFps = targetFps;
+        changed = true;
+    }
+    ImGui::EndDisabled();
     ImGui::EndDisabled();
     changed |= ImGui::SliderFloat(lang.Word("camera_speed"), &m_Preferences.m_CameraSpeed, 0.1f, 20.0f, "%.1f");
     changed |= ImGui::SliderFloat(lang.Word("camera_sensitivity"), &m_Preferences.m_CameraSensitivity, 0.0005f, 0.02f, "%.4f");
@@ -2823,7 +2836,7 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
 
     if (changed)
     {
-        SetTargetFPS(m_Preferences.m_LimitFps ? m_Preferences.m_TargetFps : 0);
+        SetTargetFPS(m_Preferences.m_LimitFps ? m_Preferences.ResolveTargetFps() : 0);
     }
     return changed;
 }

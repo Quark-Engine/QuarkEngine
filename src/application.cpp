@@ -17,7 +17,9 @@
 #include "tex.h"
 #include "engine/frustum.h"
 #include "engine/transform.h"
+#include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
+#include "editor/runtime_builder.h"
 #include "engine/canvas_system.h"
 #include <algorithm>
 #include <cfloat>
@@ -336,11 +338,6 @@ void CApplication::Initialize()
     m_WindowOpen = true;
     m_Camera.InitializeCursors();
 
-    if (m_Options.m_FpsOverride < 0 && m_Editor.m_Preferences.m_TargetFps <= 0)
-    {
-        m_Editor.m_Preferences.m_TargetFps = static_cast<int>(GetCurrentMonitorRefreshRate());
-    }
-
     const bool vsyncEnabled = m_Options.m_VsyncOverride == ETriState::ON ? true
         : m_Options.m_VsyncOverride == ETriState::OFF                    ? false
                                                                          : m_Editor.m_Preferences.m_VsyncEnabled;
@@ -352,7 +349,7 @@ void CApplication::Initialize()
     }
     else
     {
-        SetTargetFPS(m_Editor.m_Preferences.m_LimitFps ? m_Editor.m_Preferences.m_TargetFps : 0);
+        SetTargetFPS(m_Editor.m_Preferences.m_LimitFps ? m_Editor.m_Preferences.ResolveTargetFps() : 0);
     }
 
     if (!vsyncEnabled)
@@ -455,6 +452,10 @@ void CApplication::Initialize()
 
     if (m_Headless)
     {
+        if (m_Options.m_BuildGame)
+        {
+            m_ExitCode = BuildGame() ? 0 : 1;
+        }
         Unload();
         return;
     }
@@ -1354,6 +1355,31 @@ void CApplication::RenderFrame()
         profilerStats.m_DrawCalls += profilerStats.m_VisibleMeshCount * profilerStats.m_ActiveLightCount;
     }
     m_Editor.RecordProfilerSample(profilerStats);
+}
+
+bool CApplication::BuildGame()
+{
+    if (!CProjectService::LoadBuildSettings(m_ProjectPath, m_Editor.m_BuildSettings))
+    {
+        std::cerr << "Build failed: could not load project build settings\n";
+        return false;
+    }
+
+    const CRuntimeBuilder::FProgressCallback pfnProgressCallback = [](const std::string& line)
+    {
+        std::cout << line << '\n';
+    };
+    std::string outputPath;
+    std::string errorMessage;
+    const std::string sceneDocument = quark::CSceneDocument::Serialize(m_Editor.m_Scene);
+    if (!CRuntimeBuilder::Build(m_ProjectPath, sceneDocument, m_Editor.m_Preferences, m_Editor.m_BuildSettings,
+                                outputPath, errorMessage, pfnProgressCallback))
+    {
+        std::cerr << "Build failed: " << errorMessage << '\n';
+        return false;
+    }
+    std::cout << "Build succeeded: " << outputPath << '\n';
+    return true;
 }
 
 void CApplication::Run()

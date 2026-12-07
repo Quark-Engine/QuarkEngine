@@ -2989,6 +2989,28 @@ namespace quark::script
         }
     }
 
+    bool CScriptEngine::HasScriptSources(const std::string& projectPath) const
+    {
+        std::error_code ec;
+        for (fs::recursive_directory_iterator iterator(
+                 fs::path(projectPath), fs::directory_options::skip_permission_denied, ec), end;
+             !ec && iterator != end; iterator.increment(ec))
+        {
+            const fs::directory_entry& entry = *iterator;
+            if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
+            {
+                iterator.disable_recursion_pending();
+                continue;
+            }
+            if (!ec && entry.is_regular_file(ec) && entry.path().extension() == ".cpp")
+            {
+                return true;
+            }
+            ec.clear();
+        }
+        return false;
+    }
+
     bool CScriptEngine::BuildScriptDll(const std::string& projectPath, const std::string& gameName,
                                        std::string& errorMessage,
                                        const FProgressCallback& progressCallback,

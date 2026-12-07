@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <chrono>
 #include <future>
+#include <unordered_map>
 #include <string>
 namespace
 {
@@ -44,34 +45,6 @@ namespace
     void HashValue(std::uint64_t& hash, const T& value)
     {
         HashBytes(hash, &value, sizeof(value));
-    }
-
-    std::uint64_t ComputeSceneGeometrySignature(const CScene& scene,
-                                                const std::vector<SSceneEntityFrameData>& vFrameData)
-    {
-        std::uint64_t hash = 1469598103934665603ull;
-        for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
-        {
-            const CEntity& entity = scene.m_vEntities[entityIndex];
-            const CMeshComponent* pMesh = entity.GetMeshComponent();
-            const CTransformComponent* pTransform = entity.GetTransformComponent();
-            if (!pMesh || !pTransform)
-            {
-                continue;
-            }
-
-            HashValue(hash, entityIndex);
-            HashValue(hash, pMesh->m_Enabled);
-            HashValue(hash, pMesh->m_BoundsDirty);
-            HashValue(hash, pMesh->m_Model.meshCount);
-            HashValue(hash, pMesh->m_Model.meshes);
-            HashValue(hash, pMesh->m_Model.transform.m);
-            if (entityIndex < static_cast<int>(vFrameData.size()))
-            {
-                HashValue(hash, vFrameData[entityIndex].m_WorldTransform.m);
-            }
-        }
-        return hash;
     }
 
     std::uint64_t CombineHash(std::uint64_t hash, const void* pData, std::size_t size)
@@ -455,6 +428,31 @@ namespace
         shadowCamera.fovy = std::clamp(requiredFovDeg, 55.0f, 125.0f);
     }
 
+    struct SShadowBatch
+    {
+        const Mesh* m_pMesh = nullptr;
+        std::vector<Matrix> m_vTransforms;
+    };
+
+    std::uint64_t ShadowGeometryKey(const CMeshComponent& mesh, int meshIndex)
+    {
+        std::uint64_t key = 1469598103934665603ull;
+        if (!mesh.m_AssetName.empty())
+        {
+            HashBytes(key, mesh.m_AssetName.data(), mesh.m_AssetName.size());
+        }
+        else
+        {
+            HashValue(key, static_cast<int>(mesh.m_Type));
+            HashValue(key, mesh.m_Segments);
+        }
+        const Mesh& source = mesh.m_Model.meshes[meshIndex];
+        HashValue(key, meshIndex);
+        HashValue(key, source.vertexCount);
+        HashValue(key, source.triangleCount);
+        return key;
+    }
+
     void RenderSceneShadowMaps(CScene& scene, Shader shadowShader,
                                std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
                                std::array<Camera3D, QC_MAX_LIGHTS>& aShadowCameras,
@@ -465,11 +463,13 @@ namespace
                                std::array<int, QC_MAX_LIGHTS>& aLightViewLocations,
                                std::array<int, QC_MAX_LIGHTS>& aLightProjectionLocations,
                                const std::array<bool, QC_MAX_LIGHTS>& aRenderSlots,
-                               const std::vector<SSceneEntityFrameData>& vFrameData)
+                               const std::vector<SSceneEntityFrameData>& vFrameData,
+                               bool instancedShadows)
     {
         std::array<bool, QC_MAX_LIGHTS> aRendered = {};
         Material shadowMaterial = {};
         shadowMaterial.shader = &shadowShader;
+        std::unordered_map<std::uint64_t, SShadowBatch> shadowBatches;
 
         for (auto& entity : scene.m_vEntities)
         {
@@ -502,6 +502,11 @@ namespace
             Mat4 lightProjection;
             const quark::SFrustum shadowFrustum = quark::BuildCameraFrustum(
                 aShadowCameras[slot], 1.0f, 0.05f, 1000.0f);
+            for (auto& [key, batch] : shadowBatches)
+            {
+                (void)key;
+                batch.m_vTransforms.clear();
+            }
             for (int sourceIndex = 0; sourceIndex < static_cast<int>(scene.m_vEntities.size()); ++sourceIndex)
             {
                 auto& source = scene.m_vEntities[sourceIndex];
@@ -520,6 +525,19 @@ namespace
 
                 const Mat4& entityTransform = vFrameData[sourceIndex].m_MeshWorldTransform;
                 const bool mirroredTransform = quark::HasNegativeDeterminant(entityTransform);
+                if (instancedShadows && !mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source))
+                {
+                    for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
+                    {
+                        SShadowBatch& batch = shadowBatches[ShadowGeometryKey(*pMesh, meshIndex)];
+                        if (batch.m_vTransforms.empty())
+                        {
+                            batch.m_pMesh = &pMesh->m_Model.meshes[meshIndex];
+                        }
+                        batch.m_vTransforms.push_back(entityTransform);
+                    }
+                    continue;
+                }
                 if (mirroredTransform)
                 {
                     DisableBackfaceCulling();
@@ -531,6 +549,20 @@ namespace
                 if (mirroredTransform)
                 {
                     EnableBackfaceCulling();
+                }
+            }
+
+            for (const auto& [key, batch] : shadowBatches)
+            {
+                (void)key;
+                const int instanceCount = static_cast<int>(batch.m_vTransforms.size());
+                if (instanceCount == 1)
+                {
+                    DrawMesh(*batch.m_pMesh, shadowMaterial, batch.m_vTransforms[0]);
+                }
+                else if (instanceCount > 1)
+                {
+                    DrawMeshInstanced(*batch.m_pMesh, shadowMaterial, batch.m_vTransforms.data(), instanceCount);
                 }
             }
 
@@ -734,10 +766,14 @@ void CSceneRenderer::PrepareFrameCache(CScene& scene)
             const bool meshTransformChanged =
                 !frameData.m_HasMesh ||
                 pMesh->m_BoundsDirty ||
+                frameData.m_pMeshes != pMesh->m_Model.meshes ||
+                frameData.m_MeshCount != pMesh->m_Model.meshCount ||
                 std::memcmp(frameData.m_MeshWorldTransform.m, newMeshWorldTransform.m, sizeof(newMeshWorldTransform.m)) != 0;
             if (meshTransformChanged)
             {
                 frameData.m_HasMesh = true;
+                frameData.m_pMeshes = pMesh->m_Model.meshes;
+                frameData.m_MeshCount = pMesh->m_Model.meshCount;
                 frameData.m_MeshWorldTransform = newMeshWorldTransform;
                 frameData.m_WorldBounds = GetWorldBounds(pMesh, newMeshWorldTransform);
                 localChanged = true;
@@ -776,6 +812,7 @@ void CSceneRenderer::PrepareFrameCache(CScene& scene)
             }
             if (anyChanged.load(std::memory_order_relaxed))
             {
+                ++m_GeometryRevision;
                 scene.BumpTransformRevision();
             }
             return;
@@ -785,6 +822,7 @@ void CSceneRenderer::PrepareFrameCache(CScene& scene)
     prepareRange(0, entityCount);
     if (anyChanged.load(std::memory_order_relaxed))
     {
+        ++m_GeometryRevision;
         scene.BumpTransformRevision();
     }
 }
@@ -835,19 +873,14 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
 {
     const auto updateStart = std::chrono::steady_clock::now();
     m_Timings = {};
-    const std::uint64_t currentTransformRevision = scene.GetTransformRevision();
-    std::uint64_t geometrySignature = m_LastGeometrySignature;
-    BoundingBox sceneBounds = m_LastSceneBounds;
-    if (!m_ShadowCacheValid ||
-        currentTransformRevision != m_LastTransformRevision ||
-        m_LastGeometrySignature == 0)
+    if (m_GeometryRevision != m_LastGeometryRevision)
     {
-        geometrySignature = ComputeSceneGeometrySignature(scene, m_vFrameData);
-        sceneBounds = ComputeSceneBounds(scene, m_vFrameData);
-        m_LastTransformRevision = currentTransformRevision;
-        m_LastGeometrySignature = geometrySignature;
-        m_LastSceneBounds = sceneBounds;
+        m_LastSceneBounds = ComputeSceneBounds(scene, m_vFrameData);
+        m_LastGeometryRevision = m_GeometryRevision;
     }
+    const BoundingBox& sceneBounds = m_LastSceneBounds;
+    const std::uint64_t geometrySignature =
+        CombineHash(1469598103934665603ull, &m_GeometryRevision, sizeof(m_GeometryRevision));
     const Vec3 sceneCenter = {
         (sceneBounds.min.x + sceneBounds.max.x) * 0.5f,
         (sceneBounds.min.y + sceneBounds.max.y) * 0.5f,
@@ -906,7 +939,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
                               m_LightingShader, m_aCachedLightViews, m_aCachedLightProjections,
                               m_aLightViewLocations,
                               m_aLightProjectionLocations, aRenderSlots,
-                              m_vFrameData);
+                              m_vFrameData, !m_VulkanBackend);
         m_Timings.m_ShadowPassMs = ElapsedMilliseconds(shadowStart);
         m_aShadowSignatures = aNextSignatures;
         m_ShadowCacheValid = true;

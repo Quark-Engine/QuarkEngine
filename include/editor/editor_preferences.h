@@ -12,6 +12,7 @@ public:
     void LoadFromPath(const std::filesystem::path& configPath);
 
     void Save() const;
+    int ResolveTargetFps() const;
 
     bool m_WireframeEnabled = false;
     bool m_ShowGrid = true;

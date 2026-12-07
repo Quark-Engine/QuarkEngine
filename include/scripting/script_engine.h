@@ -90,6 +90,7 @@ namespace quark::script
 
         static CScriptEngine& Get();
 
+        bool HasScriptSources(const std::string& projectPath) const;
         bool BuildScriptDll(const std::string& projectPath, const std::string& gameName,
                             std::string& errorMessage,
                             const FProgressCallback& progressCallback = nullptr,
