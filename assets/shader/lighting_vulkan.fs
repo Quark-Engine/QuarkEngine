@@ -7,6 +7,7 @@ struct Light {
     float attenuation;
     int   enabled;
     int   type;
+    float spotAngle;
 };
 
 layout(set = 0, binding = 1) uniform sampler2D albedo;
@@ -17,11 +18,28 @@ layout(set = 0, binding = 3) uniform ShadowMatrices {
 };
 layout(set = 0, binding = 4) uniform LightsBlock {
     vec4  ambient;
-    vec4  colDiffuse;
+    vec4  postParams;
     vec4  viewPos;
     Light lights[4];
 };
+layout(set = 0, binding = 5) uniform sampler2D metalnessMap;
 layout(set = 0, binding = 6) uniform sampler2D normalMap;
+layout(set = 0, binding = 7) uniform sampler2D roughnessMap;
+layout(set = 0, binding = 8) uniform sampler2D occlusionMap;
+layout(set = 0, binding = 9) uniform sampler2D emissionMap;
+
+layout(push_constant) uniform MeshTransform {
+    mat4 modelViewProjection;
+    mat4 model;
+    vec4 materialColor;
+    int objectSpaceTransform;
+    int useInstanceBuffer;
+    int _padding1;
+    int _padding2;
+    vec4 uvParams;
+    vec4 emissionParams;
+    vec4 pbrParams;
+} meshTransform;
 
 layout(location = 0) in vec2 fragTexCoord;
 layout(location = 1) in vec4 fragColor;
@@ -46,16 +64,12 @@ vec3 decodeLightColor(int lightIndex)
 
 float decodeLightRange(int lightIndex)
 {
-    float packed = lights[lightIndex].attenuation;
-    float rangePart = floor(packed * 0.001);
-    return max(rangePart - 1.0, 0.001);
+    return max(lights[lightIndex].color.a, 0.001);
 }
 
 float decodeSpotAngle(int lightIndex)
 {
-    float packed = lights[lightIndex].attenuation;
-    float rangePart = floor(packed * 0.001);
-    return packed - rangePart * 1000.0;
+    return lights[lightIndex].spotAngle;
 }
 
 #define SHADOW_DEPTH_RANGE 1000.0
@@ -111,6 +125,48 @@ float sampleShadowBilinear(int lightIndex, vec2 uv, ivec2 mapSize, float current
     return mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y);
 }
 
+#define POINT_SHADOW_GRID vec2(3.0, 2.0)
+#define POINT_SHADOW_EDGE_TEXELS 4.0
+
+const vec3 POINT_SHADOW_FORWARD[6] = vec3[6](
+    vec3(1.0, 0.0, 0.0), vec3(-1.0, 0.0, 0.0),
+    vec3(0.0, 1.0, 0.0), vec3(0.0, -1.0, 0.0),
+    vec3(0.0, 0.0, 1.0), vec3(0.0, 0.0, -1.0));
+const vec3 POINT_SHADOW_UP[6] = vec3[6](
+    vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0),
+    vec3(0.0, 0.0, -1.0), vec3(0.0, 0.0, 1.0),
+    vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0));
+
+vec4 PointShadowClip(int lightIndex, vec3 worldPosition, vec2 mapSize)
+{
+    vec3 rel = (lightViews[lightIndex] * vec4(worldPosition, 1.0)).xyz;
+    vec3 axisWeight = abs(rel);
+    int face;
+    if (axisWeight.x >= axisWeight.y && axisWeight.x >= axisWeight.z)
+    {
+        face = rel.x > 0.0 ? 0 : 1;
+    }
+    else if (axisWeight.y >= axisWeight.z)
+    {
+        face = rel.y > 0.0 ? 2 : 3;
+    }
+    else
+    {
+        face = rel.z > 0.0 ? 4 : 5;
+    }
+
+    vec3 forward = POINT_SHADOW_FORWARD[face];
+    vec3 side = normalize(cross(forward, POINT_SHADOW_UP[face]));
+    vec3 upAxis = cross(side, forward);
+    vec4 clip = lightProjections[lightIndex] * vec4(dot(side, rel), dot(upAxis, rel), -dot(forward, rel), 1.0);
+
+    vec2 limit = vec2(1.0) - POINT_SHADOW_EDGE_TEXELS * 2.0 * POINT_SHADOW_GRID / max(mapSize, vec2(1.0));
+    clip.xy = clamp(clip.xy / clip.w, -limit, limit) * clip.w;
+    vec2 cell = vec2(float(face % 3), float(face / 3));
+    clip.xy = clip.xy / POINT_SHADOW_GRID + ((2.0 * cell + 1.0) / POINT_SHADOW_GRID - 1.0) * clip.w;
+    return clip;
+}
+
 float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightDir,
     float shadowBias, int filterQuality)
 {
@@ -118,8 +174,10 @@ float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightD
     if (NdotL <= 0.0001) return 1.0;
     float baseBias = max(shadowBias, 0.0005);
 
-    vec4 lightSpacePosition = lightProjections[lightIndex] * lightViews[lightIndex]
-        * vec4(worldPosition, 1.0);
+    bool pointLight = (lights[lightIndex].type & 3) == LIGHT_POINT;
+    vec4 lightSpacePosition = pointLight
+        ? PointShadowClip(lightIndex, worldPosition, vec2(textureSize(shadowMaps[lightIndex], 0)))
+        : lightProjections[lightIndex] * lightViews[lightIndex] * vec4(worldPosition, 1.0);
     if (lightSpacePosition.w <= 0.0) return 0.0;
 
     vec3 projected = lightSpacePosition.xyz / lightSpacePosition.w;
@@ -166,7 +224,7 @@ float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightD
                      smoothstep(1.0, 0.95, projected.x) *
                      smoothstep(0.0, 0.05, projected.y) *
                      smoothstep(1.0, 0.95, projected.y);
-    return shadow * edgeFade;
+    return pointLight ? shadow : shadow * edgeFade;
 }
 
 void main()
@@ -190,10 +248,11 @@ void main()
 
     vec3 viewD      = normalize(viewPos.xyz - fragPosition);
     vec3 baseColor  = texelColor.rgb * tint;
-    int packedPbr   = lights[2].type >> 2;
-    float metallic  = clamp(float(packedPbr & 0xFF) / 255.0, 0.0, 1.0);
-    int roughByte   = (packedPbr >> 8) & 0xFF;
-    float roughness = clamp(roughByte > 0 ? (float(roughByte) / 255.0) : 0.5, 0.04, 1.0);
+    vec4 pbrParams  = meshTransform.pbrParams;
+    float metallic  = clamp(pbrParams.x * texture(metalnessMap, fragTexCoord).r, 0.0, 1.0);
+    float roughness = clamp((pbrParams.y > 0.001 ? pbrParams.y : 0.5) * texture(roughnessMap, fragTexCoord).r, 0.04, 1.0);
+    float ao        = clamp(texture(occlusionMap, fragTexCoord).r, 0.0, 1.0);
+    vec3 mapEmission = texture(emissionMap, fragTexCoord).rgb;
     vec3 F0         = mix(vec3(0.04), baseColor, metallic);
     vec3 lightAccum = vec3(0.0);
     vec3 specular   = vec3(0.0);
@@ -288,7 +347,7 @@ void main()
 
     float hemiFactor = normal.y * 0.5 + 0.5;
     vec3 skyAmbient = mix(vec3(0.035, 0.035, 0.04), vec3(0.075, 0.095, 0.13), hemiFactor);
-    vec3 envAmbient = max(vec3(0.025), skyAmbient * 0.85);
+    vec3 envAmbient = max(ambient.rgb, skyAmbient * (postParams.w > 0.5 ? 1.0 : 0.45));
 
     vec3 reflDir = reflect(-viewD, normal);
     float reflHemi = reflDir.y * 0.5 + 0.5;
@@ -297,13 +356,12 @@ void main()
     vec3 FEnv = F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(clamp(1.0 - NdotVEnv, 0.0, 1.0), 5.0);
     vec3 kD = (vec3(1.0) - FEnv) * (1.0 - metallic);
 
-    vec3 color = baseColor * kD * (envAmbient + lightAccum) + specular + envRefl * FEnv * (1.0 - roughness * 0.7);
-    color += max(ambient.rgb - vec3(0.025), vec3(0.0));
+    vec3 color = baseColor * kD * (envAmbient * ao + lightAccum) + specular + envRefl * FEnv * ao * (1.0 - roughness * 0.7);
+    color += mapEmission + meshTransform.emissionParams.rgb * max(meshTransform.emissionParams.w, 0.0);
 
-    float packedExposure = viewPos.w;
-    bool useToneMap = packedExposure >= 0.0;
-    float exposure = abs(packedExposure) > 0.001 ? abs(packedExposure) : 1.05;
-    float bloomStrength = ambient.a > 0.0 ? ambient.a : 0.25;
+    float exposure = postParams.x > 0.001 ? postParams.x : 1.05;
+    bool useToneMap = postParams.x > 0.001 ? postParams.y > 0.5 : true;
+    float bloomStrength = postParams.x > 0.001 ? max(postParams.z, 0.0) : 0.25;
 
     color *= exposure;
     vec3 bloomExcess = max(color - vec3(1.0), vec3(0.0));

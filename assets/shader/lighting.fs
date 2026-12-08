@@ -100,14 +100,58 @@ float sampleShadowBilinear(int lightIndex, vec2 uv, ivec2 mapSize, float current
     return mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y);
 }
 
+#define POINT_SHADOW_GRID vec2(3.0, 2.0)
+#define POINT_SHADOW_EDGE_TEXELS 4.0
+
+const vec3 POINT_SHADOW_FORWARD[6] = vec3[6](
+    vec3(1.0, 0.0, 0.0), vec3(-1.0, 0.0, 0.0),
+    vec3(0.0, 1.0, 0.0), vec3(0.0, -1.0, 0.0),
+    vec3(0.0, 0.0, 1.0), vec3(0.0, 0.0, -1.0));
+const vec3 POINT_SHADOW_UP[6] = vec3[6](
+    vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0),
+    vec3(0.0, 0.0, -1.0), vec3(0.0, 0.0, 1.0),
+    vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0));
+
+vec4 PointShadowClip(int lightIndex, vec3 worldPosition, vec2 mapSize)
+{
+    vec3 rel = (lightViews[lightIndex] * vec4(worldPosition, 1.0)).xyz;
+    vec3 axisWeight = abs(rel);
+    int face;
+    if (axisWeight.x >= axisWeight.y && axisWeight.x >= axisWeight.z)
+    {
+        face = rel.x > 0.0 ? 0 : 1;
+    }
+    else if (axisWeight.y >= axisWeight.z)
+    {
+        face = rel.y > 0.0 ? 2 : 3;
+    }
+    else
+    {
+        face = rel.z > 0.0 ? 4 : 5;
+    }
+
+    vec3 forward = POINT_SHADOW_FORWARD[face];
+    vec3 side = normalize(cross(forward, POINT_SHADOW_UP[face]));
+    vec3 upAxis = cross(side, forward);
+    vec4 clip = lightProjections[lightIndex] * vec4(dot(side, rel), dot(upAxis, rel), -dot(forward, rel), 1.0);
+
+    vec2 limit = vec2(1.0) - POINT_SHADOW_EDGE_TEXELS * 2.0 * POINT_SHADOW_GRID / max(mapSize, vec2(1.0));
+    clip.xy = clamp(clip.xy / clip.w, -limit, limit) * clip.w;
+    vec2 cell = vec2(float(face % 3), float(face / 3));
+    clip.xy = clip.xy / POINT_SHADOW_GRID + ((2.0 * cell + 1.0) / POINT_SHADOW_GRID - 1.0) * clip.w;
+    return clip;
+}
+
 float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightDir)
 {
     float NdotL = clamp(dot(normal, lightDir), 0.0, 1.0);
     if (NdotL <= 0.0001) return 1.0;
     float baseBias = max(shadowBias, 0.0005);
 
-    vec4 lightSpacePosition = lightProjections[lightIndex] * lightViews[lightIndex]
-        * vec4(worldPosition, 1.0);
+    bool pointLight = lights[lightIndex].type == LIGHT_POINT;
+    vec4 lightSpacePosition = pointLight
+        ? PointShadowClip(lightIndex, worldPosition, vec2(textureSize(shadowMaps[lightIndex], 0)))
+        : lightProjections[lightIndex] * lightViews[lightIndex] * vec4(worldPosition, 1.0);
     if (lightSpacePosition.w <= 0.0) return 0.0;
 
     vec3 projected = lightSpacePosition.xyz / lightSpacePosition.w;
@@ -153,7 +197,7 @@ float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightD
                      smoothstep(1.0, 0.95, projected.x) *
                      smoothstep(0.0, 0.05, projected.y) *
                      smoothstep(1.0, 0.95, projected.y);
-    return shadow * edgeFade;
+    return pointLight ? shadow : shadow * edgeFade;
 }
 
 void main()

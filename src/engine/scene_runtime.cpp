@@ -102,7 +102,7 @@ namespace quark
         }
         else if (pMesh->m_pAsset->m_IsProcedural)
         {
-            pMesh->m_Model = pMesh->m_pAsset->pfnGenerator(pMesh->m_Segments);
+            CSharedModelCache::Acquire(*pMesh->m_pAsset, pMesh->m_Segments, pMesh->m_Model);
             pMesh->m_OwnsModelInstance = true;
             CEntityTextureService::StoreUV(&entity);
             CEntityTextureService::StoreMaterialTextures(&entity);
@@ -111,7 +111,7 @@ namespace quark
         }
         else
         {
-            if (!CModelService::LoadInstance(*pMesh->m_pAsset, pMesh->m_Model))
+            if (!CSharedModelCache::Acquire(*pMesh->m_pAsset, pMesh->m_Segments, pMesh->m_Model))
             {
                 pMesh->m_pAsset = nullptr;
                 pMesh->m_AssetName.clear();

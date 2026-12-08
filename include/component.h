@@ -6,6 +6,7 @@
 #include "lighting.h"
 #include "nlohmann/json.hpp"
 #include "editable_mesh.h"
+#include "shared_model_cache.h"
 #include <array>
 #include <string>
 #include <vector>
@@ -429,7 +430,7 @@ public:
 
         if (m_OwnsModelInstance && m_Model.meshCount > 0 && m_Model.meshes)
         {
-            UnloadModel(m_Model);
+            CSharedModelCache::Release(m_Model);
         }
 
         m_Model = {};

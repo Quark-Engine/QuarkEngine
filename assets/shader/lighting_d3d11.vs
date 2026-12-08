@@ -26,7 +26,7 @@ cbuffer LightingParams : register(b0)
     int shadowsEnabled;
     float shadowBias;
     int shadowFilterQuality;
-    float _padGlobal;
+    float renderTargetHeight;
     float4x4 model;
     float4x4 mvp;
     float4x4 normalMatrix;
@@ -34,6 +34,9 @@ cbuffer LightingParams : register(b0)
     int useInstancing;
     int instanceBase;
     int2 _padInst;
+    float4 postParams;
+    float4 pbrParams;
+    float4 uvParams;
 };
 
 struct InstanceTransform
@@ -65,6 +68,36 @@ struct VSOutput
     float3 fragTangent  : TANGENT;
 };
 
+float2 ApplyUvParams(float2 texCoord, float3 localPosition, float3 localNormal, float4x4 activeModel)
+{
+    if (uvParams.z < 0.5)
+    {
+        return texCoord;
+    }
+
+    float3 scale = float3(length(activeModel._11_21_31), length(activeModel._12_22_32), length(activeModel._13_23_33));
+    if (uvParams.z < 1.5)
+    {
+        return texCoord * uvParams.xy * scale.xy;
+    }
+
+    float3 axisWeight = abs(localNormal);
+    float2 projected;
+    if (axisWeight.y > axisWeight.x && axisWeight.y > axisWeight.z)
+    {
+        projected = float2(localPosition.x * scale.x, localPosition.z * scale.z);
+    }
+    else if (axisWeight.x > axisWeight.z)
+    {
+        projected = float2(localPosition.z * scale.z, localPosition.y * scale.y);
+    }
+    else
+    {
+        projected = float2(localPosition.x * scale.x, localPosition.y * scale.y);
+    }
+    return projected * uvParams.xy;
+}
+
 VSOutput main(VSInput input)
 {
     float4x4 activeModel  = model;
@@ -80,7 +113,7 @@ VSOutput main(VSInput input)
 
     VSOutput output;
     output.position     = mul(activeMvp, input.aPosition);
-    output.fragTexCoord = input.aTexCoord0;
+    output.fragTexCoord = ApplyUvParams(input.aTexCoord0, input.aPosition.xyz, input.aNormal.xyz, activeModel);
     output.fragColor    = input.aColor * colDiffuse;
     output.fragNormal   = normalize(mul((float3x3)activeNormal, input.aNormal.xyz));
     output.fragPosition = mul(activeModel, input.aPosition).xyz;

@@ -75,7 +75,7 @@ CEntity CEntityFactory::FromAsset(CScene& scene, CModelAsset& asset)
 
     if (asset.m_IsProcedural)
     {
-        pMesh->m_Model = asset.pfnGenerator(pMesh->m_Segments);
+        CSharedModelCache::Acquire(asset, pMesh->m_Segments, pMesh->m_Model);
         pMesh->m_OwnsModelInstance = true;
         CMeshOverrideService::Clear(entity);
         CEntityTextureService::StoreUV(&entity);
@@ -91,7 +91,7 @@ CEntity CEntityFactory::FromAsset(CScene& scene, CModelAsset& asset)
     }
     else
     {
-        if (!CModelService::LoadInstance(asset, pMesh->m_Model))
+        if (!CSharedModelCache::Acquire(asset, pMesh->m_Segments, pMesh->m_Model))
         {
             pMesh->m_pAsset = nullptr;
             pMesh->m_AssetName.clear();

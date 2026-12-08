@@ -169,7 +169,7 @@ void CMeshEditor::ResetModel(CEntity& entity, const CFreetypeTextMesh& textMesh)
         CEntityTextureService::RestoreModelTextures(&entity);
         pMesh->ReleaseOwnedResources();
 
-        if (!CModelService::LoadInstance(*pMesh->m_pAsset, pMesh->m_Model))
+        if (!CSharedModelCache::Acquire(*pMesh->m_pAsset, pMesh->m_Segments, pMesh->m_Model))
         {
             pMesh->m_pAsset = nullptr;
             pMesh->m_AssetName.clear();

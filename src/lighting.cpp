@@ -25,15 +25,8 @@ void UpdateLighting(Shader shader, CLightState& l)
         aColor[0] *= lightEnergy;
         aColor[1] *= lightEnergy;
         aColor[2] *= lightEnergy;
-
-        const float packedRange = std::clamp(range, 0.0f, 1000.0f);
-        const float packedAngle = std::clamp(l.m_SpotAngle, 0.0f, 999.0f);
-        l.m_Light.attenuation = (packedRange + 1.0f) * 1000.0f + packedAngle;
     }
-    else
-    {
-        l.m_Light.attenuation = 1.0f / (range * range > 0.0001f ? range * range : 0.0001f);
-    }
+    l.m_Light.attenuation = 1.0f / (range * range > 0.0001f ? range * range : 0.0001f);
 
     SetShaderValue(shader, l.m_Light.enabledLoc, &enabledInt, SHADER_UNIFORM_INT);
     SetShaderValue(shader, l.m_Light.typeLoc, &type, SHADER_UNIFORM_INT);

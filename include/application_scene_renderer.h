@@ -186,8 +186,6 @@ private:
     int m_EmissionColorLoc = -1;
     int m_EmissionPowerLoc = -1;
     int m_PbrParamsLoc = -1;
-    int m_VulkanPbrLoc = -1;
-    int m_VulkanLight2Type = 0;
     std::array<int, QC_MAX_LIGHTS> m_aLightEnabledLocations{};
 
     std::array<RenderTexture2D, QC_MAX_LIGHTS> m_aShadowMaps{};

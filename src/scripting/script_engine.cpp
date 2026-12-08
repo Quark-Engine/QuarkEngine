@@ -706,7 +706,7 @@ namespace quark::script
             {
                 if (::IsWindowReady())
                 {
-                    pMesh->m_Model = pMesh->m_pAsset->pfnGenerator(std::max(3, pMesh->m_Segments));
+                    CSharedModelCache::Acquire(*pMesh->m_pAsset, std::max(3, pMesh->m_Segments), pMesh->m_Model);
                     pMesh->m_OwnsModelInstance = true;
                     pMesh->m_BoundsDirty = true;
                     pMesh->m_ShaderAssigned = false;

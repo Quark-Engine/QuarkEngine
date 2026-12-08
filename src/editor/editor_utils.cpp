@@ -61,6 +61,8 @@ void ApplyNegativeScaleWinding(CEntity* pEntity)
         return;
     }
 
+    CSharedModelCache::MakeUnique(pMeshComp->m_Model);
+
     for (int m = 0; m < pMeshComp->m_Model.meshCount; m++)
     {
         Mesh& mesh = pMeshComp->m_Model.meshes[m];

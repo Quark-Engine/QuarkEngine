@@ -150,6 +150,7 @@ add_library(QuarkEngineRuntime SHARED
     src/entity.cpp
     src/lighting.cpp
     src/models.cpp
+    src/shared_model_cache.cpp
     src/input_map.cpp
     src/project.cpp
     src/scene.cpp
@@ -498,6 +499,7 @@ if(BUILD_ENGINE)
         src/language_manager.cpp
         src/main.cpp
         src/models.cpp
+        src/shared_model_cache.cpp
         src/project.cpp
         src/qcImGui.cpp
         src/plugins/plugin_manager.cpp

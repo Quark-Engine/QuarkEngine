@@ -453,6 +453,101 @@ namespace
         return key;
     }
 
+    static constexpr int POINT_SHADOW_FACE_COUNT = 6;
+    static constexpr int POINT_SHADOW_FACE_CODE = 10;
+
+    Camera3D BuildPointShadowFaceCamera(const Vec3& lightPosition, int face)
+    {
+        static const Vec3 s_aFaceForward[POINT_SHADOW_FACE_COUNT] = {
+            { 1.0f, 0.0f, 0.0f }, { -1.0f, 0.0f, 0.0f },
+            { 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f },
+            { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f }
+        };
+        static const Vec3 s_aFaceUp[POINT_SHADOW_FACE_COUNT] = {
+            { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 0.0f },
+            { 0.0f, 0.0f, -1.0f }, { 0.0f, 0.0f, 1.0f },
+            { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }
+        };
+
+        Camera3D camera = CreateCamera3D();
+        camera.position = lightPosition;
+        camera.target = lightPosition + s_aFaceForward[face];
+        camera.up = s_aFaceUp[face];
+        camera.fovy = 90.0f;
+        camera.projection = CAMERA_PERSPECTIVE;
+        return camera;
+    }
+
+    void DrawShadowCasters(CScene& scene, const std::vector<SSceneEntityFrameData>& vFrameData,
+                           const Camera3D& shadowCamera, const Material& shadowMaterial,
+                           std::unordered_map<std::uint64_t, SShadowBatch>& shadowBatches)
+    {
+        const quark::SFrustum shadowFrustum = quark::BuildCameraFrustum(shadowCamera, 1.0f, 0.05f, 1000.0f);
+        for (auto& [key, batch] : shadowBatches)
+        {
+            (void)key;
+            batch.m_vTransforms.clear();
+        }
+        for (int sourceIndex = 0; sourceIndex < static_cast<int>(scene.m_vEntities.size()); ++sourceIndex)
+        {
+            auto& source = scene.m_vEntities[sourceIndex];
+            CMeshComponent* pMesh = source.GetMeshComponent();
+            CTransformComponent* pSourceTransform = source.GetTransformComponent();
+            if (!pMesh || !pMesh->m_Enabled || !pSourceTransform ||
+                pMesh->m_Model.meshCount <= 0 || !pMesh->m_Model.meshes)
+            {
+                continue;
+            }
+            if (sourceIndex < static_cast<int>(vFrameData.size()) && vFrameData[sourceIndex].m_HasMesh &&
+                !quark::IntersectsAabb(shadowFrustum, vFrameData[sourceIndex].m_WorldBounds))
+            {
+                continue;
+            }
+
+            const Mat4& entityTransform = vFrameData[sourceIndex].m_MeshWorldTransform;
+            const bool mirroredTransform = quark::HasNegativeDeterminant(entityTransform);
+            if (!mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source))
+            {
+                for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
+                {
+                    SShadowBatch& batch = shadowBatches[ShadowGeometryKey(*pMesh, meshIndex)];
+                    if (batch.m_vTransforms.empty())
+                    {
+                        batch.m_pMesh = &pMesh->m_Model.meshes[meshIndex];
+                    }
+                    batch.m_vTransforms.push_back(entityTransform);
+                }
+                continue;
+            }
+            if (mirroredTransform)
+            {
+                DisableBackfaceCulling();
+            }
+            for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
+            {
+                DrawMesh(pMesh->m_Model.meshes[meshIndex], shadowMaterial, entityTransform);
+            }
+            if (mirroredTransform)
+            {
+                EnableBackfaceCulling();
+            }
+        }
+
+        for (const auto& [key, batch] : shadowBatches)
+        {
+            (void)key;
+            const int instanceCount = static_cast<int>(batch.m_vTransforms.size());
+            if (instanceCount == 1)
+            {
+                DrawMesh(*batch.m_pMesh, shadowMaterial, batch.m_vTransforms[0]);
+            }
+            else if (instanceCount > 1)
+            {
+                DrawMeshInstanced(*batch.m_pMesh, shadowMaterial, batch.m_vTransforms.data(), instanceCount);
+            }
+        }
+    }
+
     void RenderSceneShadowMaps(CScene& scene, Shader shadowShader,
                                std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
                                std::array<Camera3D, QC_MAX_LIGHTS>& aShadowCameras,
@@ -468,6 +563,9 @@ namespace
         std::array<bool, QC_MAX_LIGHTS> aRendered = {};
         Material shadowMaterial = {};
         shadowMaterial.shader = &shadowShader;
+        Material pointShadowMaterial = shadowMaterial;
+        std::array<MaterialMap, MATERIAL_MAP_BRDF + 1> aPointShadowMaps = {};
+        pointShadowMaterial.maps = aPointShadowMaps.data();
         std::unordered_map<std::uint64_t, SShadowBatch> shadowBatches;
 
         for (auto& entity : scene.m_vEntities)
@@ -489,95 +587,53 @@ namespace
             const int lightEntityIndex = static_cast<int>(&entity - scene.m_vEntities.data());
             const Mat4& lightTransform = vFrameData[lightEntityIndex].m_WorldTransform;
             const Vec3 lightWorldPos = Vec3(lightTransform * Vec3{ 0.0f, 0.0f, 0.0f });
-            ConfigureShadowCameraForLight(scene, vFrameData, *pLight, lightWorldPos, sceneCenter, aShadowCameras[slot]);
+            const bool pointLight = pLight->m_Light.m_Light.type == LIGHT_TYPE_POINT;
             aRendered[slot] = true;
-
-            BeginTextureMode(aShadowMaps[slot]);
-            ClearBackground(WHITE);
-            BeginMode3D(aShadowCameras[slot]);
-            BeginShaderMode(shadowShader);
 
             Mat4 lightView;
             Mat4 lightProjection;
-            const quark::SFrustum shadowFrustum = quark::BuildCameraFrustum(
-                aShadowCameras[slot], 1.0f, 0.05f, 1000.0f);
-            for (auto& [key, batch] : shadowBatches)
+            BeginTextureMode(aShadowMaps[slot]);
+            ClearBackground(WHITE);
+            if (pointLight)
             {
-                (void)key;
-                batch.m_vTransforms.clear();
-            }
-            for (int sourceIndex = 0; sourceIndex < static_cast<int>(scene.m_vEntities.size()); ++sourceIndex)
-            {
-                auto& source = scene.m_vEntities[sourceIndex];
-                CMeshComponent* pMesh = source.GetMeshComponent();
-                CTransformComponent* pSourceTransform = source.GetTransformComponent();
-                if (!pMesh || !pMesh->m_Enabled || !pSourceTransform ||
-                    pMesh->m_Model.meshCount <= 0 || !pMesh->m_Model.meshes)
+                for (int face = 0; face < POINT_SHADOW_FACE_COUNT; ++face)
                 {
-                    continue;
-                }
-                if (sourceIndex < static_cast<int>(vFrameData.size()) && vFrameData[sourceIndex].m_HasMesh &&
-                    !quark::IntersectsAabb(shadowFrustum, vFrameData[sourceIndex].m_WorldBounds))
-                {
-                    continue;
-                }
-
-                const Mat4& entityTransform = vFrameData[sourceIndex].m_MeshWorldTransform;
-                const bool mirroredTransform = quark::HasNegativeDeterminant(entityTransform);
-                if (!mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source))
-                {
-                    for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
+                    const Camera3D faceCamera = BuildPointShadowFaceCamera(lightWorldPos, face);
+                    aPointShadowMaps[MATERIAL_MAP_ALBEDO].color =
+                        Color{ static_cast<unsigned char>(POINT_SHADOW_FACE_CODE + face), 0, 0, 255 };
+                    BeginMode3D(faceCamera);
+                    BeginShaderMode(shadowShader);
+                    DrawShadowCasters(scene, vFrameData, faceCamera, pointShadowMaterial, shadowBatches);
+                    for (int i = 0; i < 16; ++i)
                     {
-                        SShadowBatch& batch = shadowBatches[ShadowGeometryKey(*pMesh, meshIndex)];
-                        if (batch.m_vTransforms.empty())
-                        {
-                            batch.m_pMesh = &pMesh->m_Model.meshes[meshIndex];
-                        }
-                        batch.m_vTransforms.push_back(entityTransform);
+                        lightProjection.m[i] = GetMatrixProjection()[i];
                     }
-                    continue;
+                    EndShaderMode();
+                    EndMode3D();
                 }
-                if (mirroredTransform)
-                {
-                    DisableBackfaceCulling();
-                }
-                for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
-                {
-                    DrawMesh(pMesh->m_Model.meshes[meshIndex], shadowMaterial, entityTransform);
-                }
-                if (mirroredTransform)
-                {
-                    EnableBackfaceCulling();
-                }
+                aShadowCameras[slot] = BuildPointShadowFaceCamera(lightWorldPos, 0);
+                lightView = Mat4::translation(-lightWorldPos.x, -lightWorldPos.y, -lightWorldPos.z);
             }
-
-            for (const auto& [key, batch] : shadowBatches)
+            else
             {
-                (void)key;
-                const int instanceCount = static_cast<int>(batch.m_vTransforms.size());
-                if (instanceCount == 1)
+                ConfigureShadowCameraForLight(scene, vFrameData, *pLight, lightWorldPos, sceneCenter, aShadowCameras[slot]);
+                BeginMode3D(aShadowCameras[slot]);
+                BeginShaderMode(shadowShader);
+                DrawShadowCasters(scene, vFrameData, aShadowCameras[slot], shadowMaterial, shadowBatches);
+                for (int i = 0; i < 16; ++i)
                 {
-                    DrawMesh(*batch.m_pMesh, shadowMaterial, batch.m_vTransforms[0]);
+                    lightView.m[i] = GetMatrixModelview()[i];
+                    lightProjection.m[i] = GetMatrixProjection()[i];
                 }
-                else if (instanceCount > 1)
-                {
-                    DrawMeshInstanced(*batch.m_pMesh, shadowMaterial, batch.m_vTransforms.data(), instanceCount);
-                }
+                EndShaderMode();
+                EndMode3D();
             }
+            EndTextureMode();
 
-            for (int i = 0; i < 16; ++i)
-            {
-                lightView.m[i] = GetMatrixModelview()[i];
-                lightProjection.m[i] = GetMatrixProjection()[i];
-            }
             aCachedLightViews[slot] = lightView;
             aCachedLightProjections[slot] = lightProjection;
             SetShaderValueMatrix(lightingShader, aLightViewLocations[slot], lightView.m);
             SetShaderValueMatrix(lightingShader, aLightProjectionLocations[slot], lightProjection.m);
-
-            EndShaderMode();
-            EndMode3D();
-            EndTextureMode();
         }
     }
 
@@ -700,9 +756,6 @@ void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled,
     m_EmissionColorLoc = GetShaderLocation(m_LightingShader, "emissionColor");
     m_EmissionPowerLoc = GetShaderLocation(m_LightingShader, "emissionPower");
     m_PbrParamsLoc = GetShaderLocation(m_LightingShader, "pbrParams");
-    m_VulkanPbrLoc = m_VulkanBackend
-        ? GetShaderLocation(m_LightingShader, "lights[2].type")
-        : -1;
     SetShaderValue(m_LightingShader, m_AmbientLoc, Vec4{ 0.025f, 0.025f, 0.025f, 1.0f });
     SetShaderValue(m_LightingShader, m_EmissionColorLoc, Vec3{ 0.0f, 0.0f, 0.0f });
     SetShaderValue(m_LightingShader, m_EmissionPowerLoc, 0.0f);
@@ -980,20 +1033,12 @@ void CSceneRenderer::WriteVulkanGlobals(CScene& scene, bool shadowsEnabled,
     }
 
     int lightType = 0;
-    m_VulkanLight2Type = 0;
     for (const auto& entity : scene.m_vEntities)
     {
         const CLightComponent* pLight = entity.GetLightComponent();
-        if (pLight && pLight->m_Created)
+        if (pLight && pLight->m_Created && pLight->m_Light.m_Id == 3)
         {
-            if (pLight->m_Light.m_Id == 3)
-            {
-                lightType = pLight->m_Light.m_Light.type;
-            }
-            else if (pLight->m_Light.m_Id == 2)
-            {
-                m_VulkanLight2Type = pLight->m_Light.m_Light.type;
-            }
+            lightType = pLight->m_Light.m_Light.type;
         }
     }
 
@@ -1292,6 +1337,9 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
             HashValue(materialId, static_cast<int>(pMatComp->m_EmissionIntensity * 100.0f));
             HashValue(materialId, static_cast<int>(pMatComp->m_Metallic * 255.0f));
             HashValue(materialId, static_cast<int>(pMatComp->m_Roughness * 255.0f));
+            cmd.m_Material = material;
+            CEntityTextureService::WriteUvParams(pMatComp, cmd.m_Material.params);
+            HashBytes(materialId, cmd.m_Material.params, sizeof(cmd.m_Material.params));
             cmd.m_MaterialId = materialId;
             cmd.m_TextureId = textureId;
             cmd.m_MeshId = meshId;
@@ -1311,7 +1359,6 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
             cmd.m_Roughness = std::clamp(pMatComp->m_Roughness, 0.04f, 1.0f);
             cmd.m_Transform = meshWorldTransform;
             cmd.m_pMesh = &mesh;
-            cmd.m_Material = material;
             HashValue(chunk.m_OrderSignature, cmd.m_EntityIndex);
             HashValue(chunk.m_OrderSignature, cmd.m_MeshIndex);
             HashValue(chunk.m_OrderSignature, cmd.m_ShaderId);
@@ -1484,19 +1531,6 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
         SetShaderValue(m_LightingShader, m_PostParamsLoc,
                        Vec4{ exposure, toneMapEnabled ? 1.0f : 0.0f, bloomStrength, skyboxEnabled ? 1.0f : 0.0f });
     }
-    if (m_VulkanBackend)
-    {
-        const float packedExposure = toneMapEnabled ? exposure : -exposure;
-        if (m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW] >= 0)
-        {
-            SetShaderValue(m_LightingShader, m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW],
-                           Vec4{ camera.position.x, camera.position.y, camera.position.z, packedExposure });
-        }
-        if (m_AmbientLoc >= 0)
-        {
-            SetShaderValue(m_LightingShader, m_AmbientLoc, Vec4{ 0.025f, 0.025f, 0.025f, bloomStrength });
-        }
-    }
 
     RenderSkybox(camera, pPreferences);
 
@@ -1536,37 +1570,18 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
 
         SetUseTexture(first.m_HasTexture);
 
-        if (m_VulkanBackend)
+        if (m_EmissionColorLoc >= 0)
         {
-            if (m_AmbientLoc >= 0)
-            {
-                const Vec3 em = first.m_EmissionColor * first.m_EmissionIntensity;
-                SetShaderValue(m_LightingShader, m_AmbientLoc,
-                               Vec4{ 0.025f + em.x, 0.025f + em.y, 0.025f + em.z, bloomStrength });
-            }
-            if (m_VulkanPbrLoc >= 0)
-            {
-                const int mByte = static_cast<int>(std::clamp(first.m_Metallic, 0.0f, 1.0f) * 255.0f + 0.5f) & 0xFF;
-                const int rByte = static_cast<int>(std::clamp(first.m_Roughness, 0.04f, 1.0f) * 255.0f + 0.5f) & 0xFF;
-                const int packedPbr = (m_VulkanLight2Type & 3) | (mByte << 2) | (rByte << 10);
-                SetShaderValue(m_LightingShader, m_VulkanPbrLoc, &packedPbr, SHADER_UNIFORM_INT);
-            }
+            SetShaderValue(m_LightingShader, m_EmissionColorLoc, first.m_EmissionColor);
         }
-        else
+        if (m_EmissionPowerLoc >= 0)
         {
-            if (m_EmissionColorLoc >= 0)
-            {
-                SetShaderValue(m_LightingShader, m_EmissionColorLoc, first.m_EmissionColor);
-            }
-            if (m_EmissionPowerLoc >= 0)
-            {
-                SetShaderValue(m_LightingShader, m_EmissionPowerLoc, first.m_EmissionIntensity);
-            }
-            if (m_PbrParamsLoc >= 0)
-            {
-                SetShaderValue(m_LightingShader, m_PbrParamsLoc,
-                               Vec4{ first.m_Metallic, first.m_Roughness, 0.0f, 0.0f });
-            }
+            SetShaderValue(m_LightingShader, m_EmissionPowerLoc, first.m_EmissionIntensity);
+        }
+        if (m_PbrParamsLoc >= 0)
+        {
+            SetShaderValue(m_LightingShader, m_PbrParamsLoc,
+                           Vec4{ first.m_Metallic, first.m_Roughness, 0.0f, 0.0f });
         }
 
         size_t batchEnd = index + 1;

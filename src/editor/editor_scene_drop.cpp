@@ -348,22 +348,16 @@ bool CSceneAssetDrop::ApplyModelToEntity(CEditor& editor, CEntity& entity,
         return false;
     }
 
-    Model newModel = {};
-    if (pAsset->m_IsProcedural)
+    if (pAsset->m_IsProcedural && !pAsset->pfnGenerator)
     {
-        if (!pAsset->pfnGenerator)
-        {
-            return false;
-        }
-        newModel = pAsset->pfnGenerator(pMesh->m_Segments);
-    }
-    else
-    {
-        CModelService::LoadInstance(*pAsset, newModel);
+        return false;
     }
 
+    Model newModel = {};
+    CSharedModelCache::Acquire(*pAsset, pMesh->m_Segments, newModel);
     if (!HasValidModelData(newModel))
     {
+        CSharedModelCache::Release(newModel);
         return false;
     }
 

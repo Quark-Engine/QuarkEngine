@@ -195,86 +195,32 @@ void CTextureMetadataStore::ApplyToTexture(Texture2D& texture, const STextureMet
     }
 }
 
-void CEntityTextureService::ApplyTextureRepeat(CEntity& entity)
+void CEntityTextureService::WriteUvParams(const CMaterialComponent* pMaterial, float* pParams)
 {
-    CMeshComponent* pMeshComponent = entity.GetMeshComponent();
-    CMaterialComponent* pMatComponent = entity.GetMaterialComponent();
-    const CTransformComponent* pTransform = entity.GetTransformComponent();
-    if (!pMeshComponent || !pTransform || !pMatComponent)
+    if (!pParams)
     {
         return;
     }
 
-    for (int m = 0; m < pMeshComponent->m_Model.meshCount; m++)
+    pParams[0] = 0.0f;
+    pParams[1] = 0.0f;
+    pParams[2] = 0.0f;
+    if (!pMaterial || pMaterial->m_TextureStretch)
     {
-        Mesh& mesh = pMeshComponent->m_Model.meshes[m];
-        if (!mesh.texcoords)
-        {
-            continue;
-        }
+        return;
+    }
 
-        for (int i = 0; i < mesh.vertexCount; i++)
-        {
-            float u, v;
-
-            if (pMatComponent->m_AutoUv)
-            {
-                Vec3 pos = {
-                    mesh.vertices[i * 3 + 0],
-                    mesh.vertices[i * 3 + 1],
-                    mesh.vertices[i * 3 + 2]
-                };
-
-                Vec3 normal = {
-                    mesh.normals[i * 3 + 0],
-                    mesh.normals[i * 3 + 1],
-                    mesh.normals[i * 3 + 2]
-                };
-
-                float ax = fabs(normal.x);
-                float ay = fabs(normal.y);
-                float az = fabs(normal.z);
-
-                float sx = pTransform->m_Scale.x;
-                float sy = pTransform->m_Scale.y;
-                float sz = pTransform->m_Scale.z;
-
-                if (ay > ax && ay > az)
-                {
-                    u = pos.x * sx;
-                    v = pos.z * sz;
-                }
-                else if (ax > az)
-                {
-                    u = pos.z * sz;
-                    v = pos.y * sy;
-                }
-                else
-                {
-                    u = pos.x * sx;
-                    v = pos.y * sy;
-                }
-
-                u *= pMatComponent->m_UvScale.x;
-                v *= pMatComponent->m_UvScale.y;
-            }
-            else
-            {
-                if (m >= pMatComponent->m_vOriginalTexcoords.size())
-                {
-                    continue;
-                }
-                auto& vBase = pMatComponent->m_vOriginalTexcoords[m];
-
-                u = vBase[i * 2 + 0] * pMatComponent->m_TextureRepeatU * pTransform->m_Scale.x;
-                v = vBase[i * 2 + 1] * pMatComponent->m_TextureRepeatV * pTransform->m_Scale.y;
-            }
-
-            mesh.texcoords[i * 2 + 0] = u;
-            mesh.texcoords[i * 2 + 1] = v;
-        }
-
-        UpdateMeshBuffer(mesh, 2, mesh.texcoords, mesh.vertexCount * 2 * sizeof(float), 0);
+    if (pMaterial->m_AutoUv)
+    {
+        pParams[0] = pMaterial->m_UvScale.x;
+        pParams[1] = pMaterial->m_UvScale.y;
+        pParams[2] = UV_MODE_AUTO;
+    }
+    else
+    {
+        pParams[0] = pMaterial->m_TextureRepeatU;
+        pParams[1] = pMaterial->m_TextureRepeatV;
+        pParams[2] = UV_MODE_REPEAT;
     }
 }
 
@@ -420,23 +366,9 @@ void CEntityTextureService::RefreshEntityRenderState(CEntity& entity)
         }
     }
 
-    if (pMat->m_TextureStretch)
+    for (int i = 0; i < pMesh->m_Model.materialCount; i++)
     {
-        for (int m = 0; m < pMesh->m_Model.meshCount; m++)
-        {
-            Mesh& modelMesh = pMesh->m_Model.meshes[m];
-            if (!modelMesh.texcoords || m >= pMat->m_vOriginalTexcoords.size())
-            {
-                continue;
-            }
-
-            memcpy(modelMesh.texcoords, pMat->m_vOriginalTexcoords[m].data(), modelMesh.vertexCount * 2 * sizeof(float));
-            UpdateMeshBuffer(modelMesh, 2, modelMesh.texcoords, modelMesh.vertexCount * 2 * sizeof(float), 0);
-        }
-    }
-    else
-    {
-        CEntityTextureService::ApplyTextureRepeat(entity);
+        WriteUvParams(pMat, pMesh->m_Model.materials[i].params);
     }
 
     pMesh->m_UvDirty = false;

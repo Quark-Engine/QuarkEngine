@@ -44,7 +44,7 @@ void CCommandLineParser::PrintUsage(const char* pProgramName)
                                               "\n"
                                               "Misc:\n"
                                               "  --lang <code>               Override the editor language\n"
-                                              "  --log-level <level>         Set log verbosity (trace|info|warn|error)\n"
+                                              "  --log-level <level>         Set log verbosity (trace|info|warn|error|none)\n"
                                               "  --no-autosave                Disable autosave for this session\n"
                                               "  --dump-frame [n]             Print full render state for the first n frames, then exit (debug)\n";
 }

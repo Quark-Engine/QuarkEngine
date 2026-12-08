@@ -74,14 +74,7 @@ CEntity CSceneEntityCommands::CloneInstance(const CEntity& source, CScene& scene
 
         if (pMesh->m_pAsset && (pMesh->m_pAsset->m_IsProcedural ? static_cast<bool>(pMesh->m_pAsset->pfnGenerator) : !pMesh->m_pAsset->m_FilePath.empty()))
         {
-            if (pMesh->m_pAsset->m_IsProcedural)
-            {
-                pMesh->m_Model = pMesh->m_pAsset->pfnGenerator(pMesh->m_Segments);
-            }
-            else
-            {
-                CModelService::LoadInstance(*pMesh->m_pAsset, pMesh->m_Model);
-            }
+            CSharedModelCache::Acquire(*pMesh->m_pAsset, pMesh->m_Segments, pMesh->m_Model);
             pMesh->m_OwnsModelInstance = pMesh->m_Model.meshes != nullptr;
             CEntityTextureService::StoreUV(&copy);
             CEntityTextureService::StoreMaterialTextures(&copy);

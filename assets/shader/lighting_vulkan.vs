@@ -26,6 +26,9 @@ layout(push_constant) uniform MeshTransform {
     int useInstanceBuffer;
     int _padding1;
     int _padding2;
+    vec4 uvParams;
+    vec4 emissionParams;
+    vec4 pbrParams;
 } meshTransform;
 
 layout(location = 0) out vec2 fragTexCoord;
@@ -33,6 +36,36 @@ layout(location = 1) out vec4 fragColor;
 layout(location = 2) out vec3 fragNormal;
 layout(location = 3) out vec3 fragPosition;
 layout(location = 4) out vec3 fragTangent;
+
+vec2 ApplyUvParams(vec2 texCoord, vec3 localPosition, vec3 localNormal, mat4 activeModel, vec4 params)
+{
+    if (params.z < 0.5)
+    {
+        return texCoord;
+    }
+
+    vec3 scale = vec3(length(activeModel[0].xyz), length(activeModel[1].xyz), length(activeModel[2].xyz));
+    if (params.z < 1.5)
+    {
+        return texCoord * params.xy * scale.xy;
+    }
+
+    vec3 axisWeight = abs(localNormal);
+    vec2 projected;
+    if (axisWeight.y > axisWeight.x && axisWeight.y > axisWeight.z)
+    {
+        projected = vec2(localPosition.x * scale.x, localPosition.z * scale.z);
+    }
+    else if (axisWeight.x > axisWeight.z)
+    {
+        projected = vec2(localPosition.z * scale.z, localPosition.y * scale.y);
+    }
+    else
+    {
+        projected = vec2(localPosition.x * scale.x, localPosition.y * scale.y);
+    }
+    return projected * params.xy;
+}
 
 void main()
 {
@@ -45,11 +78,13 @@ void main()
             ? instances[gl_InstanceIndex].model
             : meshTransform.model;
 
+        fragTexCoord = ApplyUvParams(aTexCoord0, aPosition.xyz, aNormal.xyz, activeModel, meshTransform.uvParams);
         gl_Position  = activeMvp * aPosition;
         fragColor    = aColor * meshTransform.materialColor;
-        fragNormal   = normalize(mat3(activeModel) * aNormal.xyz);
+        mat3 activeNormal = transpose(inverse(mat3(activeModel)));
+        fragNormal   = normalize(activeNormal * aNormal.xyz);
         fragPosition = (activeModel * aPosition).xyz;
-        fragTangent  = normalize(mat3(activeModel) * aTangent.xyz);
+        fragTangent  = normalize(activeNormal * aTangent.xyz);
     } else {
         gl_Position  = aPosition;
         fragColor    = aColor;

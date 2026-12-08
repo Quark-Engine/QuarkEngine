@@ -45,7 +45,10 @@ public:
 class CEntityTextureService
 {
 public:
-    static void ApplyTextureRepeat(CEntity& entity);
+    static constexpr float UV_MODE_REPEAT = 1.0f;
+    static constexpr float UV_MODE_AUTO = 2.0f;
+
+    static void WriteUvParams(const CMaterialComponent* pMaterial, float* pParams);
     static void StoreUV(CEntity* pEntity);
     static void MarkEntityUVDirty(CEntity* pEntity);
     static void MarkEntityBoundsDirty(CEntity* pEntity);

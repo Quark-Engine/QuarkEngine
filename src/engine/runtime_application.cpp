@@ -3,6 +3,7 @@
 #include "editor/editor_preferences.h"
 #include "engine/canvas_system.h"
 #include "engine/cpu_task_pool.h"
+#include "engine/log_level.h"
 #include "engine/runtime_console.h"
 #include "engine/scene_package.h"
 #include "engine/scene_runtime.h"
@@ -98,6 +99,7 @@ extern "C"
 #endif
     int QuarkEngineRunGame()
     {
+        quark::ApplyLogLevel({});
         fs::path executablePath;
 #ifdef _WIN32
         std::wstring executableBuffer(32768, L'\0');

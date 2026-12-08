@@ -21,6 +21,7 @@
 #include "engine/scene_runtime.h"
 #include "editor/runtime_builder.h"
 #include "engine/canvas_system.h"
+#include "engine/log_level.h"
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
@@ -265,18 +266,10 @@ CApplication::~CApplication()
 {
 }
 
-static void ApplyLogLevel(const std::string& level)
-{
-    if (level.empty())
-    {
-        return;
-    }
-    std::cout << "[log-level] requested '" << level << "\n";
-}
-
 void CApplication::Initialize()
 {
     InitializeEngineLog();
+    quark::ApplyLogLevel(m_Options.m_LogLevel);
 
     if (m_Options.m_HelpRequested || m_Options.m_VersionRequested)
     {
@@ -290,8 +283,6 @@ void CApplication::Initialize()
     {
         return;
     }
-
-    ApplyLogLevel(m_Options.m_LogLevel);
 
     std::string langCode = LoadOrCreateConfig();
     if (!m_Options.m_LangOverride.empty())

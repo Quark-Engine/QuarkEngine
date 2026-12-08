@@ -3,6 +3,8 @@
 #define SHADOW_DEPTH_RANGE 1000.0
 
 layout(location = 0) in vec3 vNormal;
+layout(location = 1) in vec3 vFaceClip;
+layout(location = 2) in float vPointFace;
 
 layout(location = 0) out vec4 finalColor;
 
@@ -16,6 +18,10 @@ vec3 packDepth24(float value)
 
 void main()
 {
+    if (vPointFace > 0.5 && (abs(vFaceClip.x) > vFaceClip.z || abs(vFaceClip.y) > vFaceClip.z))
+    {
+        discard;
+    }
     float linearDepth = (1.0 / gl_FragCoord.w) / SHADOW_DEPTH_RANGE;
     finalColor = vec4(packDepth24(linearDepth), 1.0);
 }

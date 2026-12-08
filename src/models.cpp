@@ -368,6 +368,7 @@ bool CMeshOverrideService::Apply(CEntity& entity)
         return false;
     }
 
+    CSharedModelCache::MakeUnique(pMeshComponent->m_Model);
     if (pMeshComponent->m_MeshTrianglesDetached)
     {
         DetachTriangles(entity);
@@ -416,6 +417,7 @@ bool CMeshOverrideService::DetachTriangles(CEntity& entity)
         return false;
     }
 
+    CSharedModelCache::MakeUnique(pMeshComponent->m_Model);
     bool detachedAny = false;
     for (int meshIndex = 0; meshIndex < pMeshComponent->m_Model.meshCount; meshIndex++)
     {
@@ -556,7 +558,7 @@ void CModelService::UpdateModel(CEntity* pEntity, const CFreetypeTextMesh& textM
         pMesh->m_Segments = maxSeg;
     }
 
-    pMesh->m_Model = pMesh->m_pAsset->pfnGenerator(pMesh->m_Segments);
+    CSharedModelCache::Acquire(*pMesh->m_pAsset, pMesh->m_Segments, pMesh->m_Model);
     pMesh->m_OwnsModelInstance = true;
 
     ApplyNegativeScaleWinding(pEntity);

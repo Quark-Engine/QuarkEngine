@@ -42,7 +42,7 @@ cbuffer LightingParams : register(b0)
     int shadowsEnabled;
     float shadowBias;
     int shadowFilterQuality;
-    float _padGlobal;
+    float renderTargetHeight;
     float4x4 model;
     float4x4 mvp;
     float4x4 normalMatrix;
@@ -52,6 +52,7 @@ cbuffer LightingParams : register(b0)
     int2 _padInst;
     float4 postParams;
     float4 pbrParams;
+    float4 uvParams;
 };
 
 struct PSInput
@@ -138,6 +139,47 @@ float SampleShadowBilinear(int index, float2 uv, int2 mapSize, float currentDept
     return lerp(lerp(s00, s10, f.x), lerp(s01, s11, f.x), f.y);
 }
 
+#define POINT_SHADOW_EDGE_TEXELS 4.0
+static const float2 POINT_SHADOW_GRID = float2(3.0, 2.0);
+static const float3 POINT_SHADOW_FORWARD[6] = {
+    float3(1.0, 0.0, 0.0), float3(-1.0, 0.0, 0.0),
+    float3(0.0, 1.0, 0.0), float3(0.0, -1.0, 0.0),
+    float3(0.0, 0.0, 1.0), float3(0.0, 0.0, -1.0)};
+static const float3 POINT_SHADOW_UP[6] = {
+    float3(0.0, 1.0, 0.0), float3(0.0, 1.0, 0.0),
+    float3(0.0, 0.0, -1.0), float3(0.0, 0.0, 1.0),
+    float3(0.0, 1.0, 0.0), float3(0.0, 1.0, 0.0)};
+
+float4 PointShadowClip(int index, float3 fragPosition, float2 mapSize)
+{
+    float3 rel = mul(lightViews[index], float4(fragPosition, 1.0)).xyz;
+    float3 axisWeight = abs(rel);
+    int face;
+    if (axisWeight.x >= axisWeight.y && axisWeight.x >= axisWeight.z)
+    {
+        face = rel.x > 0.0 ? 0 : 1;
+    }
+    else if (axisWeight.y >= axisWeight.z)
+    {
+        face = rel.y > 0.0 ? 2 : 3;
+    }
+    else
+    {
+        face = rel.z > 0.0 ? 4 : 5;
+    }
+
+    float3 forward = POINT_SHADOW_FORWARD[face];
+    float3 side = normalize(cross(forward, POINT_SHADOW_UP[face]));
+    float3 upAxis = cross(side, forward);
+    float4 clip = mul(lightProjections[index], float4(dot(side, rel), dot(upAxis, rel), -dot(forward, rel), 1.0));
+
+    float2 limit = float2(1.0, 1.0) - POINT_SHADOW_EDGE_TEXELS * 2.0 * POINT_SHADOW_GRID / max(mapSize, float2(1.0, 1.0));
+    clip.xy = clamp(clip.xy / clip.w, -limit, limit) * clip.w;
+    float2 cell = float2((float)(face % 3), (float)(face / 3));
+    clip.xy = clip.xy / POINT_SHADOW_GRID + ((2.0 * cell + 1.0) / POINT_SHADOW_GRID - 1.0) * clip.w;
+    return clip;
+}
+
 float shadow_factor(int index, float3 fragPosition, float3 normal, float3 lightDir, float2 screenPos)
 {
     if (shadowsEnabled == 0)
@@ -153,7 +195,10 @@ float shadow_factor(int index, float3 fragPosition, float3 normal, float3 lightD
     float2 texelSize = GetShadowTexelSize(index);
     float baseBias = max(shadowBias, 0.0005);
 
-    float4 lightClip = mul(lightProjections[index], mul(lightViews[index], float4(fragPosition, 1.0)));
+    bool pointLight = lights[index].type == LIGHT_POINT;
+    float4 lightClip = pointLight
+        ? PointShadowClip(index, fragPosition, 1.0 / texelSize)
+        : mul(lightProjections[index], mul(lightViews[index], float4(fragPosition, 1.0)));
     if (lightClip.w <= 0.0)
     {
         return 0.0;
@@ -183,7 +228,7 @@ float shadow_factor(int index, float3 fragPosition, float3 normal, float3 lightD
     {
         int tapCount = (shadowFilterQuality == 1) ? 8 : 16;
         float spreadTexels = (shadowFilterQuality == 1) ? 1.65 : 2.75;
-        float angle = InterleavedGradientNoise(screenPos) * 6.2831853;
+        float angle = InterleavedGradientNoise(float2(screenPos.x, renderTargetHeight - screenPos.y)) * 6.2831853;
         float s = sin(angle);
         float c = cos(angle);
 
@@ -203,7 +248,7 @@ float shadow_factor(int index, float3 fragPosition, float3 normal, float3 lightD
                      smoothstep(1.0, 0.95, projected.x) *
                      smoothstep(0.0, 0.05, projected.y) *
                      smoothstep(1.0, 0.95, projected.y);
-    return shadow * edgeFade;
+    return pointLight ? shadow : shadow * edgeFade;
 }
 
 float3 perturb_normal(float3 geometricNormal, float3 tangent, float2 uv)

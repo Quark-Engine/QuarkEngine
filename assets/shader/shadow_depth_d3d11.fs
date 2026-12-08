@@ -4,6 +4,8 @@ struct PSInput
 {
     float4 position : SV_POSITION;
     float3 vNormal  : NORMAL;
+    float3 faceClip : TEXCOORD1;
+    float pointFace : TEXCOORD2;
 };
 
 float3 packDepth24(float value)
@@ -16,6 +18,10 @@ float3 packDepth24(float value)
 
 float4 main(PSInput input) : SV_TARGET
 {
+    if (input.pointFace > 0.5 && (abs(input.faceClip.x) > input.faceClip.z || abs(input.faceClip.y) > input.faceClip.z))
+    {
+        discard;
+    }
     float linearDepth = input.position.w / SHADOW_DEPTH_RANGE;
     return float4(packDepth24(linearDepth), 1.0);
 }
