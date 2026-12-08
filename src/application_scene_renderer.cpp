@@ -463,8 +463,7 @@ namespace
                                std::array<int, QC_MAX_LIGHTS>& aLightViewLocations,
                                std::array<int, QC_MAX_LIGHTS>& aLightProjectionLocations,
                                const std::array<bool, QC_MAX_LIGHTS>& aRenderSlots,
-                               const std::vector<SSceneEntityFrameData>& vFrameData,
-                               bool instancedShadows)
+                               const std::vector<SSceneEntityFrameData>& vFrameData)
     {
         std::array<bool, QC_MAX_LIGHTS> aRendered = {};
         Material shadowMaterial = {};
@@ -525,7 +524,7 @@ namespace
 
                 const Mat4& entityTransform = vFrameData[sourceIndex].m_MeshWorldTransform;
                 const bool mirroredTransform = quark::HasNegativeDeterminant(entityTransform);
-                if (instancedShadows && !mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source))
+                if (!mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source))
                 {
                     for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
                     {
@@ -939,7 +938,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
                               m_LightingShader, m_aCachedLightViews, m_aCachedLightProjections,
                               m_aLightViewLocations,
                               m_aLightProjectionLocations, aRenderSlots,
-                              m_vFrameData, !m_VulkanBackend);
+                              m_vFrameData);
         m_Timings.m_ShadowPassMs = ElapsedMilliseconds(shadowStart);
         m_aShadowSignatures = aNextSignatures;
         m_ShadowCacheValid = true;
