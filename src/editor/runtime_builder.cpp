@@ -1,6 +1,7 @@
 #include "editor/runtime_builder.h"
 #include "scripting/script_engine.h"
 
+#include "engine/bundled_devkit.h"
 #include "engine/scene_package.h"
 #include "input_map.h"
 #include "nlohmann/json.hpp"
@@ -169,27 +170,6 @@ namespace
         return fs::canonical("/proc/self/exe").parent_path();
 #endif
     }
-
-#ifdef _WIN32
-    fs::path FindWindowsDevkitArchive(const fs::path& executableDirectory)
-    {
-        const fs::path archivePath = executableDirectory / "devkit-runtime.zip";
-        return fs::is_regular_file(archivePath) ? archivePath : fs::path{};
-    }
-
-    fs::path GetWindowsTarExecutable()
-    {
-        std::wstring systemDirectory(MAX_PATH, L'\0');
-        const UINT pathLength = GetSystemDirectoryW(systemDirectory.data(),
-                                                    static_cast<UINT>(systemDirectory.size()));
-        if (pathLength == 0 || pathLength >= systemDirectory.size())
-        {
-            return {};
-        }
-        systemDirectory.resize(pathLength);
-        return fs::path(systemDirectory) / "tar.exe";
-    }
-#endif
 
     bool CopyRuntimeFile(const fs::path& executableDirectory,
                          const fs::path& outputDirectory,
@@ -573,31 +553,16 @@ namespace
             " -DGAME_OUTPUT_DIR=" + QuotePath(buildRoot) +
             " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName);
 #ifdef _WIN32
-        const fs::path devkitArchive = FindWindowsDevkitArchive(executableDirectory);
-        if (devkitArchive.empty())
-        {
-            errorMessage = "The bundled Windows runtime toolchain archive is missing next to the engine executable: devkit-runtime.zip";
-            return false;
-        }
-        const fs::path tarExecutable = GetWindowsTarExecutable();
-        if (tarExecutable.empty() || !fs::is_regular_file(tarExecutable))
-        {
-            errorMessage = "Could not find Windows tar.exe to extract the bundled runtime toolchain";
-            return false;
-        }
-
         if (progressCallback)
         {
-            progressCallback("Extracting bundled Windows runtime toolchain...");
+            progressCallback("Preparing bundled Windows runtime toolchain...");
         }
-        const std::string extractCommand = QuotePath(tarExecutable) + " -xf " + QuotePath(devkitArchive) +
-            " -C " + QuotePath(generatedProject);
-        if (!RunCommand(extractCommand, errorMessage, progressCallback))
+        if (!quark::ExtractBundledDevkit(executableDirectory, errorMessage))
         {
             return false;
         }
 
-        const fs::path devkitPath = generatedProject / "devkit";
+        const fs::path devkitPath = quark::BundledDevkitDirectory(executableDirectory);
         const fs::path toolchainBin = devkitPath / "bin";
         const fs::path toolchainAr = toolchainBin / "ar.exe";
         const fs::path toolchainRanlib = toolchainBin / "ranlib.exe";
@@ -608,7 +573,7 @@ namespace
             !fs::is_regular_file(toolchainRanlib) ||
             !fs::is_regular_file(toolchainBin / "cmake.exe"))
         {
-            errorMessage = "The bundled Windows runtime toolchain archive is incomplete";
+            errorMessage = "The bundled Windows runtime toolchain is incomplete: " + devkitPath.string();
             return false;
         }
         cmakeCommand = QuotePath(toolchainBin / "cmake.exe");

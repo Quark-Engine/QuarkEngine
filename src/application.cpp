@@ -22,6 +22,7 @@
 #include "editor/runtime_builder.h"
 #include "engine/canvas_system.h"
 #include "engine/log_level.h"
+#include "engine/bundled_devkit.h"
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
@@ -29,6 +30,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_video.h>
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -282,6 +284,16 @@ void CApplication::Initialize()
     if (m_Options.m_TestMode)
     {
         return;
+    }
+
+    const char* pBasePath = SDL_GetBasePath();
+    if (pBasePath)
+    {
+        std::string devkitError;
+        if (!quark::ExtractBundledDevkit(fs::path(std::u8string(reinterpret_cast<const char8_t*>(pBasePath))), devkitError))
+        {
+            TraceLog(LogLevel::Warn, "DEVKIT", devkitError.c_str());
+        }
     }
 
     std::string langCode = LoadOrCreateConfig();

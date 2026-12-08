@@ -3,13 +3,13 @@ $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $devkitSource = Join-Path $repositoryRoot "toolchain\windows\devkit"
 $archiveToolsSource = Join-Path $repositoryRoot "quark-libs\QuarkCore\external\mingw64\bin"
-$archiveOutput = if ($args.Count -gt 0) { $args[0] } else { Join-Path $repositoryRoot "toolchain\windows\devkit-runtime.zip" }
+$archiveOutput = if ($args.Count -gt 0) { $args[0] } else { Join-Path $devkitSource "devkit.zip" }
 $archiveOutput = [System.IO.Path]::GetFullPath($archiveOutput)
 $zipExecutable = Join-Path $devkitSource "bin\zip.exe"
 $tempRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
 $stageRoot = Join-Path $tempRoot ("QuarkRuntimeDevkit-" + [guid]::NewGuid().ToString("N"))
 $stagedDevkit = Join-Path $stageRoot "devkit"
-$tempArchive = Join-Path $stageRoot "devkit-runtime.zip"
+$tempArchive = Join-Path $stageRoot "devkit.zip"
 
 if (-not (Test-Path -LiteralPath (Join-Path $devkitSource "bin\g++.exe")))
 {

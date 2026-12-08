@@ -161,6 +161,7 @@ add_library(QuarkEngineRuntime SHARED
     src/gui/gui_renderer_bridge.cpp
     src/scripting/script_component.cpp
     src/scripting/script_engine.cpp
+    src/engine/bundled_devkit.cpp
 )
 
 add_library(QuarkEngineGUI SHARED
@@ -403,6 +404,8 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/input_map.cpp
         src/scripting/script_component.cpp
         src/scripting/script_engine.cpp
+        src/engine/bundled_devkit.cpp
+        src/shared_model_cache.cpp
     )
 
     target_include_directories(QuarkEngineCore PUBLIC
@@ -499,7 +502,6 @@ if(BUILD_ENGINE)
         src/language_manager.cpp
         src/main.cpp
         src/models.cpp
-        src/shared_model_cache.cpp
         src/project.cpp
         src/qcImGui.cpp
         src/plugins/plugin_manager.cpp
@@ -630,14 +632,21 @@ if(BUILD_ENGINE)
     )
 
     if(WIN32)
-        set(QUARK_RUNTIME_DEVKIT_ARCHIVE "${CMAKE_SOURCE_DIR}/toolchain/windows/devkit-runtime.zip")
-        add_custom_target(QuarkRuntimeDevkitPackage ALL
-            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/bin/$<CONFIG>"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        set(QUARK_RUNTIME_DEVKIT_ARCHIVE "${CMAKE_SOURCE_DIR}/toolchain/windows/devkit/devkit.zip")
+        set(QUARK_RUNTIME_DEVKIT_OUTPUT "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/toolchain/windows/devkit")
+        set(QUARK_RUNTIME_DEVKIT_STAMP "${CMAKE_BINARY_DIR}/devkit-$<CONFIG>.stamp")
+        add_custom_command(
+            OUTPUT "${QUARK_RUNTIME_DEVKIT_STAMP}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${QUARK_RUNTIME_DEVKIT_OUTPUT}"
+            COMMAND ${CMAKE_COMMAND} -E copy
                 "${QUARK_RUNTIME_DEVKIT_ARCHIVE}"
-                "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/devkit-runtime.zip"
+                "${QUARK_RUNTIME_DEVKIT_OUTPUT}/devkit.zip"
+            COMMAND ${CMAKE_COMMAND} -E touch "${QUARK_RUNTIME_DEVKIT_STAMP}"
             DEPENDS "${QUARK_RUNTIME_DEVKIT_ARCHIVE}"
             VERBATIM
+        )
+        add_custom_target(QuarkRuntimeDevkitPackage ALL
+            DEPENDS "${QUARK_RUNTIME_DEVKIT_STAMP}"
         )
         add_dependencies(${PROJECT_NAME} QuarkRuntimeDevkitPackage)
     endif()
@@ -891,6 +900,14 @@ if(QUARK_BUILD_TESTS)
                 "${VULKAN_RUNTIME_DLL}"
                 $<TARGET_FILE_DIR:QuarkEngineTests>
         )
+        if(MINGW)
+            add_custom_command(TARGET QuarkEngineTests POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "$<TARGET_FILE:freetype>"
+                    "$<TARGET_FILE_DIR:QuarkEngineTests>/$<IF:$<CONFIG:Debug>,libfreetyped.dll,libfreetype.dll>"
+                VERBATIM
+            )
+        endif()
         if(WIN32)
             add_custom_command(TARGET QuarkEngineTests POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different

@@ -1,6 +1,7 @@
 #include "scripting/script_engine.h"
 #include "QuarkEngine/SDK.h"
 #include "editor/editor_hierarchy_utils.h"
+#include "engine/bundled_devkit.h"
 #include "engine/component_factory_registry.h"
 #include "engine/scene_document.h"
 #include "engine/transform.h"
@@ -3375,60 +3376,21 @@ namespace quark::script
         std::string cmakeCommand = "cmake";
         std::string configureCmd;
 #if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
-        const fs::path toolchainRoot = buildDir / "devkit";
+        if (progressCallback)
+        {
+            progressCallback("Preparing bundled MinGW toolchain for script compilation...");
+        }
+        if (!quark::ExtractBundledDevkit(executableDir, errorMessage))
+        {
+            return false;
+        }
+        const fs::path toolchainRoot = quark::BundledDevkitDirectory(executableDir);
         const fs::path toolchainBin = toolchainRoot / "bin";
         const fs::path toolchainCmake = toolchainBin / "cmake.exe";
         const fs::path toolchainCompiler = toolchainBin / "g++.exe";
         const fs::path toolchainCCompiler = toolchainBin / "gcc.exe";
         const fs::path toolchainNinja = toolchainBin / "ninja.exe";
         const fs::path toolchainWindres = toolchainBin / "windres.exe";
-        if (!fs::is_regular_file(toolchainCmake) ||
-            !fs::is_regular_file(toolchainCompiler) ||
-            !fs::is_regular_file(toolchainCCompiler) ||
-            !fs::is_regular_file(toolchainNinja) ||
-            !fs::is_regular_file(toolchainWindres))
-        {
-            const fs::path archivePath = executableDir / "devkit-runtime.zip";
-            std::wstring systemDirectory(MAX_PATH, L'\0');
-            const UINT systemDirectoryLength = GetSystemDirectoryW(
-                systemDirectory.data(), static_cast<UINT>(systemDirectory.size()));
-            if (!fs::is_regular_file(archivePath) || systemDirectoryLength == 0 ||
-                systemDirectoryLength >= systemDirectory.size())
-            {
-                errorMessage = "The MinGW engine needs devkit-runtime.zip next to the executable and "
-                    "Windows tar.exe to build scripts";
-                return false;
-            }
-
-            systemDirectory.resize(systemDirectoryLength);
-            const fs::path tarExecutable = fs::path(systemDirectory) / "tar.exe";
-            if (!fs::is_regular_file(tarExecutable))
-            {
-                errorMessage = "Could not find Windows tar.exe to extract the bundled MinGW toolchain";
-                return false;
-            }
-
-            fs::create_directories(buildDir, ec);
-            if (progressCallback)
-            {
-                progressCallback("Extracting bundled MinGW toolchain for script compilation...");
-            }
-            const std::string extractCommand = QuotePath(tarExecutable) + " -xf " +
-                QuotePath(archivePath) + " -C " + QuotePath(buildDir);
-            if (!RunBuildCommand(extractCommand, errorMessage, progressCallback))
-            {
-                return false;
-            }
-            if (!fs::is_regular_file(toolchainCmake) ||
-                !fs::is_regular_file(toolchainCompiler) ||
-                !fs::is_regular_file(toolchainCCompiler) ||
-                !fs::is_regular_file(toolchainNinja) ||
-                !fs::is_regular_file(toolchainWindres))
-            {
-                errorMessage = "The bundled MinGW toolchain archive is incomplete";
-                return false;
-            }
-        }
 
         cmakeCommand = QuotePath(toolchainCmake);
         const fs::path toolchainAr = toolchainCmake.parent_path() / "ar.exe";

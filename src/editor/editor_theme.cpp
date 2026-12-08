@@ -287,7 +287,7 @@ namespace
         }
         else if (component == "tab")
         {
-            aColorSlots = { ImGuiCol_Tab, ImGuiCol_TabHovered, ImGuiCol_TabActive };
+            aColorSlots = { ImGuiCol_Tab, ImGuiCol_TabHovered, ImGuiCol_TabSelected };
         }
         else
         {
@@ -1059,9 +1059,9 @@ void CThemeManager::Apply(bool lightTheme)
         pColors[ImGuiCol_HeaderActive] = ImVec4(0.62f, 0.75f, 0.92f, 1.0f);
         pColors[ImGuiCol_Tab] = ImVec4(0.84f, 0.87f, 0.91f, 1.0f);
         pColors[ImGuiCol_TabHovered] = ImVec4(0.72f, 0.81f, 0.93f, 1.0f);
-        pColors[ImGuiCol_TabActive] = ImVec4(0.96f, 0.97f, 0.99f, 1.0f);
-        pColors[ImGuiCol_TabUnfocused] = ImVec4(0.86f, 0.88f, 0.92f, 1.0f);
-        pColors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.92f, 0.94f, 0.97f, 1.0f);
+        pColors[ImGuiCol_TabSelected] = ImVec4(0.96f, 0.97f, 0.99f, 1.0f);
+        pColors[ImGuiCol_TabDimmed] = ImVec4(0.86f, 0.88f, 0.92f, 1.0f);
+        pColors[ImGuiCol_TabDimmedSelected] = ImVec4(0.92f, 0.94f, 0.97f, 1.0f);
         pColors[ImGuiCol_CheckMark] = ImVec4(0.12f, 0.45f, 0.85f, 1.0f);
         pColors[ImGuiCol_SliderGrab] = ImVec4(0.35f, 0.56f, 0.84f, 1.0f);
         pColors[ImGuiCol_SliderGrabActive] = ImVec4(0.20f, 0.42f, 0.73f, 1.0f);
@@ -1131,9 +1131,9 @@ void CThemeManager::Apply(bool lightTheme)
     // ====== TABS ======
     pColors[ImGuiCol_Tab] = ImVec4(0.20f, 0.21f, 0.23f, 1.00f); // #333538FF
     pColors[ImGuiCol_TabHovered] = ImVec4(0.36f, 0.39f, 0.43f, 1.00f);
-    pColors[ImGuiCol_TabActive] = ImVec4(0.27f, 0.30f, 0.34f, 1.00f);
-    pColors[ImGuiCol_TabUnfocused] = ImVec4(0.17f, 0.18f, 0.20f, 1.00f);
-    pColors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.22f, 0.24f, 0.27f, 1.00f);
+    pColors[ImGuiCol_TabSelected] = ImVec4(0.27f, 0.30f, 0.34f, 1.00f);
+    pColors[ImGuiCol_TabDimmed] = ImVec4(0.17f, 0.18f, 0.20f, 1.00f);
+    pColors[ImGuiCol_TabDimmedSelected] = ImVec4(0.22f, 0.24f, 0.27f, 1.00f);
 
     // ====== CHECKBOX ======
     pColors[ImGuiCol_CheckMark] = ImVec4(0.0f, 0.6f, 1.0f, 1.0f); // #0099ffff
