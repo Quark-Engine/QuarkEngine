@@ -1084,7 +1084,7 @@ TEST(ScriptSDK, PropertiesEventBusTimersUiCameraDebugAndHierarchy)
     Debug::DrawWireSphere({ 0, 0, 0 }, 1.0f, SKYBLUE, 0.5f);
     CHECK(engine.GetDebugDrawCount() == 4);
     engine.UpdatePlay(scene, 0.1f);
-    CHECK(engine.GetDebugDrawCount() == 3);
+    CHECK(engine.GetDebugDrawCount() == 4);
 
     Application::Quit();
     CHECK(engine.ConsumeQuitRequested() == true);

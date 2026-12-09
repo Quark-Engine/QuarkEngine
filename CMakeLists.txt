@@ -162,6 +162,7 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_component.cpp
     src/scripting/script_engine.cpp
     src/engine/bundled_devkit.cpp
+    src/engine/scene_debug_draw.cpp
 )
 
 add_library(QuarkEngineGUI SHARED
@@ -841,6 +842,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_bundled_devkit.cpp
         tests/test_editable_mesh.cpp
         tests/test_component_properties.cpp
+        tests/test_script_lifecycle.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE

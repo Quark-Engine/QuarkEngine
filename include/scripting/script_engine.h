@@ -3,6 +3,7 @@
 
 #include "dynamic_library.h"
 #include "engine/physics_world.h"
+#include "engine/scene_debug_draw.h"
 #include "input_map.h"
 #include "scene.h"
 #include "scripting/script_component.h"
@@ -30,23 +31,6 @@ namespace quark::script
         double m_Timestamp = 0.0;
     };
 
-    enum class EScriptDebugDrawType
-    {
-        LINE = 0,
-        WIRE_BOX = 1,
-        WIRE_SPHERE = 2
-    };
-
-    struct SScriptDebugDrawCommand
-    {
-        EScriptDebugDrawType m_Type = EScriptDebugDrawType::LINE;
-        Vec3 m_A = { 0.0f, 0.0f, 0.0f };
-        Vec3 m_B = { 0.0f, 0.0f, 0.0f };
-        float m_Radius = 0.5f;
-        Color m_Color = GREEN;
-        float m_RemainingSeconds = 0.0f;
-    };
-
     struct SScriptTimerEntry
     {
         std::uint64_t m_Id = 0;
@@ -66,6 +50,8 @@ namespace quark::script
         void (*m_pfnInvoke)(const char*, void*) = nullptr;
         void (*m_pfnDestroy)(void*) = nullptr;
         void* m_pUserData = nullptr;
+        IScript* m_pOwner = nullptr;
+        bool m_Removed = false;
     };
 
     struct SParsedScriptInfo
@@ -102,6 +88,22 @@ namespace quark::script
 
         IScript* CreateScript(const std::string& scriptName);
         void DestroyScript(const std::string& scriptName, IScript* pScript);
+        void ApplyScriptFields(CScriptComponent& scriptComponent);
+
+        IScript* GetCurrentScript() const
+        {
+            return m_pCurrentScript;
+        }
+        IScript* SetCurrentScript(IScript* pScript)
+        {
+            IScript* pPrevious = m_pCurrentScript;
+            m_pCurrentScript = pScript;
+            return pPrevious;
+        }
+
+        void RequestDestroyEntity(int entityId);
+        bool IsEntityPendingDestroy(int entityId) const;
+        void FlushPendingDestroys(CScene& scene);
 
         void StartPlay(CScene& scene, const std::string& projectPath,
                        CDynamicLibrary* pExternalDll = nullptr,
@@ -199,12 +201,12 @@ namespace quark::script
             return m_ViewportSize;
         }
 
-        void RenderDebugDraw() const;
-        void AddDebugDrawCommand(const SScriptDebugDrawCommand& command);
+        void RenderDebugDraw();
+        void AddDebugDrawShape(const quark::SSceneDebugShape& shape);
         void ClearDebugDraw();
         size_t GetDebugDrawCount() const
         {
-            return m_vDebugDrawCommands.size();
+            return m_DebugDraw.GetCount();
         }
 
         std::uint64_t AddTimer(IScript* pOwner, float delay, float repeatInterval,
@@ -218,8 +220,10 @@ namespace quark::script
                                      void (*pfnDestroy)(void*),
                                      void* pUserData);
         void UnsubscribeEvent(std::uint64_t subscriptionId);
+        void UnsubscribeOwnerEvents(IScript* pOwner);
         void EmitEvent(const char* pEventName, const char* pPayload);
         void ClearEvents();
+        size_t GetEventSubscriptionCount() const;
 
         void RequestApplicationQuit()
         {
@@ -258,6 +262,8 @@ namespace quark::script
         CScriptEngine& operator=(const CScriptEngine&) = delete;
 
         bool ExecuteLoadScene(CScene& scene, const std::string& resolvedScenePath);
+        void DestroyEntitiesNow(CScene& scene, const std::vector<int>& vEntityIds);
+        void PurgeRemovedEventSubscriptions();
         std::string ResolveSceneFilePath(const std::string& scenePath) const;
         void UpdateActiveSceneIdentity(const std::string& resolvedScenePath);
 
@@ -279,7 +285,6 @@ namespace quark::script
         std::vector<SParsedScriptInfo> m_vAvailableScripts;
         std::vector<int> m_vPendingDestroyIds;
         std::string m_PendingLoadScenePath;
-        std::vector<std::string> m_vCachedSceneList;
         std::unordered_set<int> m_DontDestroyEntityIds;
         std::unordered_map<std::string, std::string> m_PersistentStrings;
         std::unordered_map<std::string, int> m_PersistentInts;
@@ -288,7 +293,10 @@ namespace quark::script
         std::vector<SScriptLogEntry> m_vLogs;
         std::vector<SScriptTimerEntry> m_vTimers;
         std::vector<SScriptEventSubscription> m_vEventSubscriptions;
-        std::vector<SScriptDebugDrawCommand> m_vDebugDrawCommands;
+        int m_EventDispatchDepth = 0;
+        IScript* m_pCurrentScript = nullptr;
+        std::unordered_set<std::string> m_WarnedUnlistedFields;
+        quark::CSceneDebugDraw m_DebugDraw;
         std::uint64_t m_NextTimerId = 1;
         std::uint64_t m_NextEventId = 1;
         Vec2 m_ViewportPos = { 0.0f, 0.0f };
@@ -297,6 +305,26 @@ namespace quark::script
         CInputMap m_InputMap;
         std::string m_ShadowDllPath;
         std::uint64_t m_ShadowDllCounter = 0;
+    };
+
+    class CScriptCallScope
+    {
+    public:
+        explicit CScriptCallScope(IScript* pScript)
+            : m_pPrevious(CScriptEngine::Get().SetCurrentScript(pScript))
+        {
+        }
+
+        ~CScriptCallScope()
+        {
+            CScriptEngine::Get().SetCurrentScript(m_pPrevious);
+        }
+
+        CScriptCallScope(const CScriptCallScope&) = delete;
+        CScriptCallScope& operator=(const CScriptCallScope&) = delete;
+
+    private:
+        IScript* m_pPrevious = nullptr;
     };
 
 } // quark::script

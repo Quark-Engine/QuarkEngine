@@ -6,6 +6,7 @@
 #include "gui/gui_renderer_bridge.h"
 #include "models.h"
 #include "scripting/script_component.h"
+#include "scripting/script_engine.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1599,6 +1600,7 @@ namespace quark::ui
 
             if (pScript && pScript->m_Enabled && pScript->m_pInstance)
             {
+                quark::script::CScriptCallScope scope(pScript->m_pInstance);
                 pScript->m_pInstance->OnUIEvent(GetUiEventName(event), callback.m_Action);
                 actionDispatched = true;
             }
@@ -1622,6 +1624,7 @@ namespace quark::ui
                 });
             if (!hasClickBinding && pScript && pScript->m_Enabled && pScript->m_pInstance)
             {
+                quark::script::CScriptCallScope scope(pScript->m_pInstance);
                 pScript->m_pInstance->OnUIEvent("click", pButton->m_OnClickAction);
                 actionDispatched = true;
             }
@@ -2074,6 +2077,7 @@ namespace quark::ui
                 if (CScriptComponent* pScript = sliderEntity.GetScriptComponent();
                     pScript && pScript->m_Enabled && pScript->m_pInstance)
                 {
+                    quark::script::CScriptCallScope scope(pScript->m_pInstance);
                     pScript->m_pInstance->OnUIEvent(
                         "value_changed",
                         pSlider->m_OnValueChangedAction.empty() ? "slider_changed" : pSlider->m_OnValueChangedAction);
@@ -2203,6 +2207,7 @@ namespace quark::ui
                         if (CScriptComponent* pScript = pressedEntity.GetScriptComponent();
                             pScript && pScript->m_Enabled && pScript->m_pInstance)
                         {
+                            quark::script::CScriptCallScope scope(pScript->m_pInstance);
                             pScript->m_pInstance->OnUIEvent(
                                 "value_changed",
                                 pToggle->m_OnValueChangedAction.empty() ? "toggle_changed" : pToggle->m_OnValueChangedAction);

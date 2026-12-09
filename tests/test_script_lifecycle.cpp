@@ -1,0 +1,280 @@
+#include "test_harness.h"
+
+#include "QuarkEngine/SDK.h"
+#include "scene.h"
+#include "scripting/script_engine.h"
+
+#include <memory>
+#include <string>
+
+namespace
+{
+    struct SLifecycleProbe
+    {
+        int m_DestroyCalls = 0;
+        int m_EventHits = 0;
+        int m_UpdatesAfterDestroy = 0;
+        bool m_TargetHiddenAfterDestroy = false;
+        size_t m_EntityCountDuringFrame = 0;
+        std::string m_SelfNameAfterDestroy;
+    };
+
+    SLifecycleProbe g_Probe;
+
+    class CEventListenerScript : public IScript
+    {
+    public:
+        void OnStart() override
+        {
+            EventBus::Subscribe("Ping", [](const std::string&) { ++g_Probe.m_EventHits; });
+        }
+
+        void OnDestroy() override
+        {
+            ++g_Probe.m_DestroyCalls;
+        }
+    };
+
+    class CTargetDestroyerScript : public IScript
+    {
+    public:
+        bool m_Done = false;
+
+        void OnUpdate(float) override
+        {
+            if (m_Done)
+            {
+                return;
+            }
+            m_Done = true;
+            Scene::Destroy(Scene::FindEntityByName("Target"));
+            g_Probe.m_TargetHiddenAfterDestroy = Scene::FindEntityByName("Target") == nullptr;
+            CScene* pScene = quark::script::CScriptEngine::Get().GetActiveScene();
+            g_Probe.m_EntityCountDuringFrame = pScene ? pScene->m_vEntities.size() : 0;
+        }
+    };
+
+    class CSelfDestroyScript : public IScript
+    {
+    public:
+        bool m_Destroyed = false;
+
+        void OnUpdate(float) override
+        {
+            if (m_Destroyed)
+            {
+                ++g_Probe.m_UpdatesAfterDestroy;
+                return;
+            }
+            m_Destroyed = true;
+            Scene::Destroy(m_Entity);
+            g_Probe.m_SelfNameAfterDestroy = m_Entity->GetName();
+        }
+
+        void OnDestroy() override
+        {
+            ++g_Probe.m_DestroyCalls;
+        }
+    };
+
+    class CUnlistedFieldScript : public IScript
+    {
+    public:
+        float m_Speed = 1.0f;
+    };
+
+    class CListedFieldScript : public IScript
+    {
+    public:
+        float m_Speed = 1.0f;
+
+        QUARK_PROPERTIES(QUARK_FIELD(m_Speed))
+    };
+
+    template <typename TScript>
+    void RegisterScript(const char* pName)
+    {
+        quark::script::CScriptRegistry::Get().Register(
+            pName, []() -> IScript* { return new TScript(); }, [](IScript* p) { delete p; });
+    }
+
+    CEntity& AddNamedEntity(CScene& scene, const std::string& name, const char* pScriptName = nullptr)
+    {
+        CEntity entity(static_cast<int>(scene.m_vEntities.size()));
+        entity.m_Name = name;
+        if (pScriptName)
+        {
+            auto pScriptComp = std::make_shared<CScriptComponent>();
+            pScriptComp->m_ScriptName = pScriptName;
+            entity.GetComponents()->AddComponent(pScriptComp);
+        }
+        scene.m_vEntities.push_back(std::move(entity));
+        return scene.m_vEntities.back();
+    }
+
+    void AddFloatField(CEntity& entity, const std::string& fieldName, float value)
+    {
+        quark::script::SScriptField field;
+        field.m_Name = fieldName;
+        field.m_Type = quark::script::EScriptFieldType::FLOAT;
+        field.m_FloatValue = value;
+        entity.GetScriptComponent()->m_vFields.push_back(field);
+    }
+
+    size_t CountLogsContaining(const std::string& text)
+    {
+        size_t count = 0;
+        for (const quark::script::SScriptLogEntry& entry : quark::script::CScriptEngine::Get().GetLogs())
+        {
+            if (entry.m_Message.find(text) != std::string::npos)
+            {
+                ++count;
+            }
+        }
+        return count;
+    }
+} // anonymous
+
+TEST(ScriptLifecycle, EventSubscriptionsAreRemovedWithTheirScript)
+{
+    g_Probe = {};
+    RegisterScript<CEventListenerScript>("CEventListenerScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "Listener", "CEventListenerScript");
+    AddNamedEntity(scene, "Other");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    const std::uint64_t externalId = EventBus::Subscribe("Ping", [](const std::string&) {});
+    CHECK(engine.GetEventSubscriptionCount() == 2);
+
+    EventBus::Emit("Ping");
+    CHECK(g_Probe.m_EventHits == 1);
+
+    Scene::Destroy(Scene::FindEntityByName("Listener"));
+    CHECK(g_Probe.m_DestroyCalls == 1);
+    CHECK(scene.m_vEntities.size() == 1);
+    CHECK(engine.GetEventSubscriptionCount() == 1);
+
+    EventBus::Emit("Ping");
+    CHECK(g_Probe.m_EventHits == 1);
+
+    EventBus::Unsubscribe(externalId);
+    CHECK(engine.GetEventSubscriptionCount() == 0);
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, EmitToleratesUnsubscribeInsideCallback)
+{
+    CScene scene;
+    AddNamedEntity(scene, "Holder");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+
+    int firstHits = 0;
+    int secondHits = 0;
+    std::uint64_t secondId = 0;
+    const std::uint64_t firstId = EventBus::Subscribe("Tick", [&](const std::string&)
+    {
+        ++firstHits;
+        EventBus::Unsubscribe(secondId);
+    });
+    secondId = EventBus::Subscribe("Tick", [&](const std::string&) { ++secondHits; });
+
+    EventBus::Emit("Tick");
+    CHECK(firstHits == 1);
+    CHECK(secondHits == 0);
+    CHECK(engine.GetEventSubscriptionCount() == 1);
+
+    EventBus::Unsubscribe(firstId);
+    CHECK(engine.GetEventSubscriptionCount() == 0);
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, DestroyDuringUpdateIsDeferredToEndOfFrame)
+{
+    g_Probe = {};
+    RegisterScript<CTargetDestroyerScript>("CTargetDestroyerScript");
+    RegisterScript<CEventListenerScript>("CEventListenerScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "Destroyer", "CTargetDestroyerScript");
+    CEntity& target = AddNamedEntity(scene, "Target", "CEventListenerScript");
+    AddNamedEntity(scene, "TargetChild").m_ParentId = target.m_Id;
+    AddNamedEntity(scene, "Survivor", "CEventListenerScript");
+    AddNamedEntity(scene, "Plain");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+
+    CScriptEntity* pSurvivor = Scene::FindEntityByName("Survivor");
+    CScriptEntity* pPlain = Scene::FindEntityByName("Plain");
+    CHECK(pSurvivor != nullptr && pPlain != nullptr);
+
+    engine.UpdatePlay(scene, 0.016f);
+    CHECK(g_Probe.m_TargetHiddenAfterDestroy);
+    CHECK(g_Probe.m_EntityCountDuringFrame == 5);
+    CHECK(g_Probe.m_DestroyCalls == 1);
+    CHECK(scene.m_vEntities.size() == 3);
+    CHECK(Scene::FindEntityByName("TargetChild") == nullptr);
+
+    CHECK(pSurvivor->GetName() == "Survivor");
+    CHECK(pSurvivor->GetId() == 1);
+    CHECK(pPlain->GetName() == "Plain");
+    CHECK(pPlain->GetId() == 2);
+    CHECK(Scene::FindEntityByName("Survivor") == pSurvivor);
+    CHECK(Scene::FindEntityByName("Plain") == pPlain);
+
+    EventBus::Emit("Ping");
+    CHECK(g_Probe.m_EventHits == 1);
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, SelfDestroyKeepsEntityUsableUntilFrameEnds)
+{
+    g_Probe = {};
+    RegisterScript<CSelfDestroyScript>("CSelfDestroyScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "Bomb", "CSelfDestroyScript");
+    AddNamedEntity(scene, "Floor");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    engine.UpdatePlay(scene, 0.016f);
+
+    CHECK(g_Probe.m_SelfNameAfterDestroy == "Bomb");
+    CHECK(g_Probe.m_DestroyCalls == 1);
+    CHECK(g_Probe.m_UpdatesAfterDestroy == 0);
+    CHECK(scene.m_vEntities.size() == 1);
+    CHECK(scene.m_vEntities[0].m_Name == "Floor");
+    CHECK(scene.m_vEntities[0].m_Id == 0);
+
+    engine.UpdatePlay(scene, 0.016f);
+    CHECK(g_Probe.m_UpdatesAfterDestroy == 0);
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, WarnsAboutFieldsMissingFromQuarkProperties)
+{
+    RegisterScript<CUnlistedFieldScript>("CUnlistedFieldScript");
+    RegisterScript<CListedFieldScript>("CListedFieldScript");
+
+    CScene scene;
+    AddFloatField(AddNamedEntity(scene, "A", "CUnlistedFieldScript"), "m_Speed", 3.0f);
+    AddFloatField(AddNamedEntity(scene, "B", "CUnlistedFieldScript"), "m_Speed", 4.0f);
+    AddFloatField(AddNamedEntity(scene, "C", "CListedFieldScript"), "m_Speed", 5.0f);
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.ClearLogs();
+    engine.StartPlay(scene, "");
+
+    CHECK(CountLogsContaining("Field 'm_Speed' of 'CUnlistedFieldScript' is not listed in QUARK_PROPERTIES") == 1);
+    CHECK(CountLogsContaining("'CListedFieldScript'") == 0);
+
+    CListedFieldScript* pListed = Scene::FindEntityByName("C")->GetScript<CListedFieldScript>();
+    CHECK(pListed != nullptr && pListed->m_Speed == 5.0f);
+    engine.StopPlay(scene);
+}
