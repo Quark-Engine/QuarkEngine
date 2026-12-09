@@ -715,7 +715,7 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
 
                 pDraw->PathClear();
                 pDraw->PathArcTo(center, r, -PI_F * 0.85f, -PI_F * 0.12f, 12);
-                pDraw->PathStroke(iconCol, 0, 1.5f);
+                pDraw->PathStroke(iconCol, 1.5f);
                 const float a1 = -PI_F * 0.12f;
                 const ImVec2 tip1(center.x + std::cos(a1) * r, center.y + std::sin(a1) * r);
                 addCwTriangle(ImVec2(tip1.x + 1.0f, tip1.y + 1.2f),
@@ -724,7 +724,7 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
 
                 pDraw->PathClear();
                 pDraw->PathArcTo(center, r, PI_F * 0.15f, PI_F * 0.88f, 12);
-                pDraw->PathStroke(iconCol, 0, 1.5f);
+                pDraw->PathStroke(iconCol, 1.5f);
                 const float a2 = PI_F * 0.88f;
                 const ImVec2 tip2(center.x + std::cos(a2) * r, center.y + std::sin(a2) * r);
                 addCwTriangle(ImVec2(tip2.x - 1.0f, tip2.y - 1.2f),
