@@ -16,3 +16,4 @@ engine_log.txt
 imgui_log.txt
 /assets/scenes
 /quark-engine.github.io
+/build-docs/

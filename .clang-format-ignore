@@ -1,0 +1,12 @@
+imgui/*
+quark-libs/imgui/*
+quark-libs/imgui/*/*
+include/nlohmann/*
+include/ImGuizmo.h
+src/ImGuizmo.cpp
+quark-libs/QuarkCore/external/**
+quark-libs/QuarkCore/include/stb/*
+quark-libs/QuarkCore/include/zlib.h
+quark-libs/QuarkCore/include/zconf.h
+quark-libs/QuarkCore/src/Renderer/DebugFont.h
+quark-libs/QuarkCore/src/Renderer/DefaultFont.h

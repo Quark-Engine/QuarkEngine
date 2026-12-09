@@ -413,7 +413,7 @@ struct SPluginContext
     /**
      * @brief Number of entities in the scene associated with this context.
      * @note When this value is positive, valid current entity indices are in
-     *       the half-open range [0, entityCount). Re-read it after operations
+     *       the half-open range [0, m_EntityCount). Re-read it after operations
      *       that add or remove entities.
      */
     int m_EntityCount;
@@ -647,8 +647,8 @@ struct SPluginContext
      *
      * The returned string refers directly to the entity's host-owned name.
      *
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Valid zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Valid zero-based entity index in [0, m_EntityCount).
      * @return Pointer to a null-terminated host-owned name. Do not modify or
      *         free it; renaming or removing the entity, or changing the scene,
      *         may invalidate the pointer.
@@ -663,8 +663,8 @@ struct SPluginContext
      * For an entity with a parent, these are coordinates relative to that
      * parent; they are not the composed world-space position.
      *
-     * @param pScene Scene to query; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pX Non-null output pointer for the local X coordinate.
      * @param pY Non-null output pointer for the local Y coordinate.
      * @param pZ Non-null output pointer for the local Z coordinate.
@@ -682,8 +682,8 @@ struct SPluginContext
      * transform component. For children, these are local rotations relative to
      * the parent, not a decomposed world rotation.
      *
-     * @param pScene Scene to query; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pX Non-null output pointer for the X rotation component.
      * @param pY Non-null output pointer for the Y rotation component.
      * @param pZ Non-null output pointer for the Z rotation component.
@@ -696,8 +696,8 @@ struct SPluginContext
 
     /**
      * @brief Reads an entity's stored local scale into three output values.
-     * @param pScene Scene to query; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pX Non-null output pointer for the local X scale.
      * @param pY Non-null output pointer for the local Y scale.
      * @param pZ Non-null output pointer for the local Z scale.
@@ -710,8 +710,8 @@ struct SPluginContext
 
     /**
      * @brief Reads an entity's material tint into four output channels.
-     * @param pScene Scene to query; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pR Non-null output pointer for red, in [0, 255].
      * @param pG Non-null output pointer for green, in [0, 255].
      * @param pB Non-null output pointer for blue, in [0, 255].
@@ -735,8 +735,8 @@ struct SPluginContext
      * This clears any local-matrix override and notifies plugins that the
      * transform changed.
      *
-     * @param pScene Scene to mutate; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param x New local X coordinate.
      * @param y New local Y coordinate.
      * @param z New local Z coordinate.
@@ -753,8 +753,8 @@ struct SPluginContext
      * transform component. This clears any local-matrix override and notifies
      * plugins that the transform changed.
      *
-     * @param pScene Scene to mutate; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param x New X rotation component.
      * @param y New Y rotation component.
      * @param z New Z rotation component.
@@ -770,8 +770,8 @@ struct SPluginContext
      * For a child entity, the scale is relative to its parent. This clears any
      * local-matrix override and notifies plugins that the transform changed.
      *
-     * @param pScene Scene to mutate; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param x New local X scale.
      * @param y New local Y scale.
      * @param z New local Z scale.
@@ -783,8 +783,8 @@ struct SPluginContext
 
     /**
      * @brief Sets an entity's material tint color.
-     * @param pScene Scene to mutate; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param r Red channel in [0, 255].
      * @param g Green channel in [0, 255].
      * @param b Blue channel in [0, 255].
@@ -799,8 +799,8 @@ struct SPluginContext
 
     /**
      * @brief Replaces an entity's display name.
-     * @param pScene Scene to mutate; normally pass the current ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass the current ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pName Null-terminated name string. The host copies the value
      *              before returning; the caller may release its buffer after
      *              the call. It must not be null.
@@ -829,7 +829,7 @@ struct SPluginContext
      *
      * @param pProjectPath Null-terminated project directory/path used by the
      *                     host serialization service.
-     * @param pScene Scene to serialize; normally pass the current ctx->pScene.
+     * @param pScene Scene to serialize; normally pass the current ctx->m_pScene.
      * @note The path and scene must remain valid for the duration of this call.
      */
     void (*pfnSceneSave)(const char* pProjectPath, CScene* pScene);
@@ -841,8 +841,8 @@ struct SPluginContext
      * event is dispatched. The new entity uses the asset's default transform.
      *
      * @param pAssets Asset library in which to resolve @p pAssetName; normally
-     *                pass ctx->pAssets.
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
+     *                pass ctx->m_pAssets.
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
      * @param pAssetName Null-terminated model asset name.
      * @return The appended entity's zero-based index, or -1 if an argument is
      *         null, the asset is unknown, or the asset has no usable mesh.
@@ -858,11 +858,11 @@ struct SPluginContext
      * Out-of-range indices are ignored. This function does not provide an
      * operation result.
      *
-     * @param pScene Scene to mutate; normally pass ctx->pScene. Must be valid.
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene. Must be valid.
      * @param index Zero-based index of the entity to remove.
      * @warning Erasing the entity can shift later indices and invalidate
      *          references into scene storage. Re-query cached indices and
-     *          entityCount after the call.
+     *          m_EntityCount after the call.
      */
     void (*pfnSceneDelete)(CScene* pScene, int index);
 
@@ -913,8 +913,8 @@ struct SPluginContext
 
     /**
      * @brief Gets an entity's parent index in the scene hierarchy.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @return Parent entity index, -1 when the entity is a root, or -1 when
      *         the scene/index is invalid. A returned index is transient and
      *         may change after scene edits.
@@ -927,7 +927,7 @@ struct SPluginContext
      * The host reparents through its hierarchy operation, preserving the
      * entity's world transform where the operation succeeds.
      *
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
      * @param index Zero-based entity index to reparent.
      * @param parentIndex Zero-based new parent index, or -1 to make the entity
      *                    a root.
@@ -940,8 +940,8 @@ struct SPluginContext
 
     /**
      * @brief Counts the components attached to an entity.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @return Number of attached components, or 0 for a null scene, invalid
      *         entity index, or entity without a component manager.
      */
@@ -949,8 +949,8 @@ struct SPluginContext
 
     /**
      * @brief Gets the registered type name of one attached component.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param componentIndex Zero-based position in the component list.
      * @return Pointer to a thread-local copy of the type name, or nullptr for
      *         invalid arguments or a missing component. The pointer is
@@ -961,8 +961,8 @@ struct SPluginContext
 
     /**
      * @brief Checks whether an entity has a component of the requested type.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pTypeName Null-terminated, exact registered component type name.
      * @return true when a component of that type is attached; false for a
      *         null scene/name, invalid entity index, or no matching component.
@@ -976,8 +976,8 @@ struct SPluginContext
      * registered by the host or a plugin. Existing components of the same
      * type are not duplicated by this helper.
      *
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pTypeName Null-terminated, exact registered component type name.
      * @return true if a new component was created and attached; false if the
      *         arguments are invalid, the type is unavailable, or attachment
@@ -987,8 +987,8 @@ struct SPluginContext
 
     /**
      * @brief Removes the first component whose type name matches.
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pTypeName Null-terminated, exact component type name to remove.
      * @return true when a component was removed; false for invalid arguments,
      *         an entity without a component manager, or no match.
@@ -1004,8 +1004,8 @@ struct SPluginContext
      * Disabling a component does not remove it from the entity or unregister
      * its type.
      *
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pTypeName Null-terminated, exact component type name.
      * @param enabled New enabled state.
      * @return true when a matching component was found and updated; false
@@ -1016,16 +1016,16 @@ struct SPluginContext
 
     /**
      * @brief Counts the tags attached to an entity.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @return Tag count, or 0 for a null scene or invalid entity index.
      */
     int (*pfnEntityGetTagCount)(CScene* pScene, int index);
 
     /**
      * @brief Gets a tag string by its position in an entity's tag list.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param tagIndex Zero-based tag index in
      *                 [0, pfnEntityGetTagCount(pScene, index)).
      * @return Pointer to the host-owned, null-terminated tag, or nullptr for
@@ -1036,8 +1036,8 @@ struct SPluginContext
 
     /**
      * @brief Checks whether an entity has an exact matching tag.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pTag Null-terminated tag value to find.
      * @return true if the tag is present; false for null arguments, an invalid
      *         index, or when no exact match exists.
@@ -1050,8 +1050,8 @@ struct SPluginContext
      * Existing tags are not duplicated. The host copies the tag string into
      * scene-owned storage before returning.
      *
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pTag Null-terminated tag value to add; empty strings are rejected.
      * @return true when the tag was added; false for invalid arguments or
      *         when the entity already has that tag.
@@ -1060,8 +1060,8 @@ struct SPluginContext
 
     /**
      * @brief Removes an exact matching tag from an entity.
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @param pTag Null-terminated tag value to remove.
      * @return true when the tag was found and removed; false for invalid
      *         arguments or when there is no match.
@@ -1070,7 +1070,7 @@ struct SPluginContext
 
     /**
      * @brief Gets the number of model assets currently registered.
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @return Registered model count, or 0 when @p pAssets is null.
      * @note This count describes model assets, not every file in the project.
      */
@@ -1078,7 +1078,7 @@ struct SPluginContext
 
     /**
      * @brief Gets a model asset's registered name by index.
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @param index Zero-based asset index in [0, pfnAssetGetCount(pAssets)).
      * @return Pointer to a host-owned, null-terminated asset name, or nullptr
      *         for invalid arguments. Do not modify or free the string; asset
@@ -1088,7 +1088,7 @@ struct SPluginContext
 
     /**
      * @brief Gets the host's numeric EObjectType for a model asset.
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @param index Zero-based asset index in [0, pfnAssetGetCount(pAssets)).
      * @return Integer representation of the asset's EObjectType, or -1 for a
      *         null asset library or invalid index. Interpret the result using
@@ -1098,7 +1098,7 @@ struct SPluginContext
 
     /**
      * @brief Checks whether a model asset is registered under a given name.
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @param pName Null-terminated asset name to find.
      * @return true when an exact registered model name is found; false when
      *         either argument is null or the name is unknown.
@@ -1114,8 +1114,8 @@ struct SPluginContext
      * changed event when a transform is present.
      *
      * @param pAssets Asset library in which to resolve @p pAssetName; normally
-     *                pass ctx->pAssets.
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
+     *                pass ctx->m_pAssets.
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
      * @param pAssetName Null-terminated registered model asset name.
      * @param x Local X position to assign.
      * @param y Local Y position to assign.
@@ -1130,7 +1130,7 @@ struct SPluginContext
 
     /**
      * @brief Gets the primary selected entity index.
-     * @param pScene Scene to query; normally pass ctx->pScene.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
      * @return Primary selected index, or -1 when the scene is null or has no
      *         primary selection. Re-query after scene edits because indices
      *         may shift.
@@ -1144,7 +1144,7 @@ struct SPluginContext
      * selection toggles the specified entity in the multi-selection. Every
      * accepted selection operation dispatches an entity-selected event.
      *
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
      * @param index Zero-based entity index, or -1 to clear the full selection
      *              when @p additive is false.
      * @param additive If false, replace selection; if true, toggle the indexed
@@ -1156,14 +1156,14 @@ struct SPluginContext
 
     /**
      * @brief Gets the number of entities in the current multi-selection.
-     * @param pScene Scene to query; normally pass ctx->pScene.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
      * @return Selection count, or 0 when @p pScene is null.
      */
     int (*pfnSceneGetSelectionCount)(CScene* pScene);
 
     /**
      * @brief Gets a selected entity by its position in the selection list.
-     * @param pScene Scene to query; normally pass ctx->pScene.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
      * @param selectionIndex Zero-based selection-list index in
      *                      [0, pfnSceneGetSelectionCount(pScene)).
      * @return The selected entity's current index, or -1 for a null scene or
@@ -1178,7 +1178,7 @@ struct SPluginContext
      * into one undo step, and always pair it with pfnSceneEndCommand(). The
      * host accepts commands only for its currently managed scene.
      *
-     * @param pScene Scene to mutate; normally pass ctx->pScene.
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
      * @param pDescription Reserved for a human-readable command label. The
      *                     current host bridge ignores this value.
      * @note Nested command starts are ignored by the host. The host records
@@ -1195,7 +1195,7 @@ struct SPluginContext
      * managed scene.
      *
      * @param pScene Scene associated with the command; normally pass
-     *               ctx->pScene.
+     *               ctx->m_pScene.
      * @note Calling when no matching command is active is safe.
      */
     void (*pfnSceneEndCommand)(CScene* pScene);
@@ -1220,7 +1220,7 @@ struct SPluginContext
 
     /**
      * @brief Reports the editor's dirty state for the supplied scene.
-     * @param pScene Scene to query; normally pass ctx->pScene.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
      * @return true when the editor identifies this as its current scene and
      *         that scene has unsaved changes; false otherwise.
      */
@@ -1293,8 +1293,8 @@ struct SPluginContext
 
     /**
      * @brief Gets the asset name associated with an entity's mesh component.
-     * @param pScene Scene to query; normally pass ctx->pScene.
-     * @param index Zero-based entity index in [0, entityCount).
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
      * @return Pointer to a host-owned, null-terminated asset name, or nullptr
      *         when the scene/index is invalid, no mesh exists, or the mesh has
      *         no asset name. Do not free or modify the returned string.
@@ -1803,7 +1803,7 @@ struct SPluginContext
      * the host resolves and draws the corresponding texture without
      * transferring ownership.
      *
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @param textureIndex Zero-based index in [0, TextureCount()).
      * @param width Requested image width in UI units.
      * @param height Requested image height in UI units.
@@ -1819,7 +1819,7 @@ struct SPluginContext
      * @brief Displays a clickable image button backed by a loaded host texture.
      * @param pLabel Null-terminated widget label and identifier. Use a unique
      *               identifier when multiple buttons are drawn in a loop.
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @param textureIndex Zero-based index in [0, TextureCount()).
      * @param width Requested image width in UI units, excluding button padding.
      * @param height Requested image height in UI units, excluding button
@@ -1834,7 +1834,7 @@ struct SPluginContext
 
     /**
      * @brief Gets the number of loaded textures in the host asset library.
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @return Number of loaded textures, or zero when @p pAssets is null.
      * @note Texture indices are valid only until the host refreshes the asset
      *       library. Re-query the count and indices after a refresh.
@@ -1843,7 +1843,7 @@ struct SPluginContext
 
     /**
      * @brief Gets a loaded texture's display name by index.
-     * @param pAssets Host asset library; normally pass ctx->pAssets.
+     * @param pAssets Host asset library; normally pass ctx->m_pAssets.
      * @param textureIndex Zero-based index in
      *                     [0, pfnAssetGetTextureCount(pAssets)).
      * @return Pointer to a host-owned, null-terminated name, or nullptr for
@@ -4071,7 +4071,7 @@ struct SPlugin
 
     /**
      * @brief Human-readable plugin version, conventionally semantic versioning.
-     * @note Displayed with @ref pName and borrowed by the host; keep the string
+     * @note Displayed with @ref m_pName and borrowed by the host; keep the string
      *       valid until the library is unloaded.
      */
     const char* m_pVersion;
@@ -4106,7 +4106,7 @@ struct SPlugin
     /**
      * @brief Called by the host once per simulation frame before rendering.
      *
-     * Use the per-frame @c pCtx->deltaTime value for time-based updates. Keep
+     * Use the per-frame @c pCtx->m_DeltaTime value for time-based updates. Keep
      * the callback bounded and non-blocking; perform expensive file I/O or
      * independent CPU work through appropriate asynchronous facilities, and
      * avoid concurrently mutating the host scene.
