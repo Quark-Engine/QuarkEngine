@@ -21,6 +21,7 @@ public:
     void SetFrameTimings(const SPluginFrameTimings& timings);
 
     void Update(CEditor& editor, CPluginManager& pluginManager);
+    void RenderSceneDebugDraw();
 
     void Reset();
 

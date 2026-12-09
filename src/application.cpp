@@ -992,6 +992,7 @@ void CApplication::RenderFrame()
             {
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
             }
+            m_PluginBridge.RenderSceneDebugDraw();
             EndMode3D();
             m_FrameTimings.m_Main3dPassMs = ElapsedMilliseconds(main3dStart);
 

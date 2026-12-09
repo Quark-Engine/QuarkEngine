@@ -406,6 +406,8 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_engine.cpp
         src/engine/bundled_devkit.cpp
         src/shared_model_cache.cpp
+        src/engine/component_properties.cpp
+        src/engine/scene_debug_draw.cpp
     )
 
     target_include_directories(QuarkEngineCore PUBLIC
@@ -838,6 +840,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_shared_model_cache.cpp
         tests/test_bundled_devkit.cpp
         tests/test_editable_mesh.cpp
+        tests/test_component_properties.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE

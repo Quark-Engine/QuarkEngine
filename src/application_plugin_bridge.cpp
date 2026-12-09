@@ -6,21 +6,29 @@
 #include "editor/editor_entity.h"
 #include "editor/editor_hierarchy_utils.h"
 #include "editor/editor_viewers.h"
+#include "editor/editor_scene_picker.h"
 #include "camera.h"
+#include "engine/component_properties.h"
+#include "engine/scene_debug_draw.h"
+#include "engine/scene_runtime.h"
 #include "engine/transform.h"
+#include "tex.h"
 #include "project.h"
 #include "qcImGui.h"
 
 #include "imgui.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cstring>
 #include <limits>
+#include <string>
 namespace
 {
     CEditor* s_pEditor = nullptr;
     CFlyCamera* s_pCamera = nullptr;
     SPluginContext* s_pPluginContext = nullptr;
+    quark::CSceneDebugDraw s_SceneDebugDraw;
 
     bool TryGetImGuiCondition(EPluginUiCondition condition, ImGuiCond* pCondition)
     {
@@ -3046,6 +3054,339 @@ namespace
         pCtx->pfnEditorOpenAsset = EditorOpenAsset;
     }
 
+    void RefreshComponentRuntime(CScene* pScene, int index, IComponent& component, const std::string& property)
+    {
+        CEntity& entity = pScene->m_vEntities[index];
+        const std::string typeName = component.GetTypeName();
+        const bool editorScene = s_pEditor && pScene == &s_pEditor->m_Scene;
+        if (typeName == "Transform")
+        {
+            if (property != "local_matrix_override")
+            {
+                static_cast<CTransformComponent&>(component).ClearLocalMatrixOverride();
+            }
+            CEntityTextureService::MarkEntityBoundsDirty(&entity);
+            CEntityTextureService::MarkEntityUVDirty(&entity);
+            pScene->BumpTransformRevision();
+            DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED, index);
+        }
+        else if (typeName == "Mesh" && editorScene)
+        {
+            quark::CSceneRuntime::RestoreEntityModel(entity, s_pEditor->m_Assets);
+            CEntityTextureService::MarkEntityBoundsDirty(&entity);
+            CEntityTextureService::MarkEntityUVDirty(&entity);
+        }
+        else if (typeName == "Material" && editorScene)
+        {
+            quark::CSceneRuntime::RestoreEntityMaterial(entity, s_pEditor->m_Assets);
+            CEntityTextureService::MarkEntityUVDirty(&entity);
+        }
+        if (editorScene)
+        {
+            s_pEditor->RequestSceneRedraw();
+        }
+    }
+
+    const char* StoreThreadLocalString(std::string value)
+    {
+        static thread_local std::string s_Value;
+        s_Value = std::move(value);
+        return s_Value.c_str();
+    }
+
+    bool GetComponentProperty(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                              nlohmann::json& outValue)
+    {
+        const IComponent* pComponent = FindEntityComponent(pScene, index, pTypeName);
+        return pComponent && pProperty && quark::CComponentProperties::Get(*pComponent, pProperty, outValue);
+    }
+
+    bool SetComponentProperty(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                              const nlohmann::json& value)
+    {
+        IComponent* pComponent = FindEntityComponent(pScene, index, pTypeName);
+        if (!pComponent || !pProperty || !quark::CComponentProperties::Set(*pComponent, pProperty, value))
+        {
+            return false;
+        }
+        RefreshComponentRuntime(pScene, index, *pComponent, pProperty);
+        return true;
+    }
+
+    int ComponentGetPropertyCount(CScene* pScene, int index, const char* pTypeName)
+    {
+        const IComponent* pComponent = FindEntityComponent(pScene, index, pTypeName);
+        return pComponent ? static_cast<int>(quark::CComponentProperties::GetNames(*pComponent).size()) : 0;
+    }
+
+    const char* ComponentGetPropertyName(CScene* pScene, int index, const char* pTypeName, int propertyIndex)
+    {
+        const IComponent* pComponent = FindEntityComponent(pScene, index, pTypeName);
+        if (!pComponent || propertyIndex < 0)
+        {
+            return nullptr;
+        }
+        std::vector<std::string> vNames = quark::CComponentProperties::GetNames(*pComponent);
+        if (propertyIndex >= static_cast<int>(vNames.size()))
+        {
+            return nullptr;
+        }
+        return StoreThreadLocalString(std::move(vNames[propertyIndex]));
+    }
+
+    const char* ComponentGetPropertyJson(CScene* pScene, int index, const char* pTypeName, const char* pProperty)
+    {
+        nlohmann::json value;
+        if (!GetComponentProperty(pScene, index, pTypeName, pProperty, value))
+        {
+            return nullptr;
+        }
+        return StoreThreadLocalString(value.dump());
+    }
+
+    bool ComponentSetPropertyJson(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                                  const char* pJsonValue)
+    {
+        if (!pJsonValue)
+        {
+            return false;
+        }
+        const nlohmann::json value = nlohmann::json::parse(pJsonValue, nullptr, false);
+        if (value.is_discarded())
+        {
+            return false;
+        }
+        return SetComponentProperty(pScene, index, pTypeName, pProperty, value);
+    }
+
+    bool ComponentGetFloat(CScene* pScene, int index, const char* pTypeName, const char* pProperty, float* pValue)
+    {
+        nlohmann::json value;
+        if (!pValue || !GetComponentProperty(pScene, index, pTypeName, pProperty, value))
+        {
+            return false;
+        }
+        if (value.is_boolean())
+        {
+            *pValue = value.get<bool>() ? 1.0f : 0.0f;
+            return true;
+        }
+        if (!value.is_number())
+        {
+            return false;
+        }
+        *pValue = value.get<float>();
+        return true;
+    }
+
+    bool ComponentSetFloat(CScene* pScene, int index, const char* pTypeName, const char* pProperty, float value)
+    {
+        return SetComponentProperty(pScene, index, pTypeName, pProperty, nlohmann::json(value));
+    }
+
+    int ComponentGetFloats(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                           float* pValues, int maxCount)
+    {
+        nlohmann::json value;
+        if (!GetComponentProperty(pScene, index, pTypeName, pProperty, value) || !value.is_array())
+        {
+            return -1;
+        }
+        for (const nlohmann::json& element : value)
+        {
+            if (!element.is_number())
+            {
+                return -1;
+            }
+        }
+        const int count = static_cast<int>(value.size());
+        if (pValues)
+        {
+            for (int elementIndex = 0; elementIndex < std::min(count, maxCount); ++elementIndex)
+            {
+                pValues[elementIndex] = value[elementIndex].get<float>();
+            }
+        }
+        return count;
+    }
+
+    bool ComponentSetFloats(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                            const float* pValues, int count)
+    {
+        if (!pValues || count < 0)
+        {
+            return false;
+        }
+        nlohmann::json value = nlohmann::json::array();
+        for (int elementIndex = 0; elementIndex < count; ++elementIndex)
+        {
+            value.push_back(pValues[elementIndex]);
+        }
+        return SetComponentProperty(pScene, index, pTypeName, pProperty, value);
+    }
+
+    const char* ComponentGetString(CScene* pScene, int index, const char* pTypeName, const char* pProperty)
+    {
+        nlohmann::json value;
+        if (!GetComponentProperty(pScene, index, pTypeName, pProperty, value) || !value.is_string())
+        {
+            return nullptr;
+        }
+        return StoreThreadLocalString(value.get<std::string>());
+    }
+
+    bool ComponentSetString(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                            const char* pValue)
+    {
+        return pValue && SetComponentProperty(pScene, index, pTypeName, pProperty, nlohmann::json(pValue));
+    }
+
+    Color UnpackPluginColor(unsigned int packedColor)
+    {
+        const ImVec4 color = ImGui::ColorConvertU32ToFloat4(packedColor);
+        return Color{
+            static_cast<unsigned char>(std::clamp(color.x, 0.0f, 1.0f) * 255.0f + 0.5f),
+            static_cast<unsigned char>(std::clamp(color.y, 0.0f, 1.0f) * 255.0f + 0.5f),
+            static_cast<unsigned char>(std::clamp(color.z, 0.0f, 1.0f) * 255.0f + 0.5f),
+            static_cast<unsigned char>(std::clamp(color.w, 0.0f, 1.0f) * 255.0f + 0.5f)
+        };
+    }
+
+    void SceneDrawLine(float startX, float startY, float startZ, float endX, float endY, float endZ,
+                       unsigned int packedColor, float duration)
+    {
+        quark::SSceneDebugShape shape;
+        shape.m_Shape = quark::ESceneDebugShape::LINE;
+        shape.m_A = Vec3(startX, startY, startZ);
+        shape.m_B = Vec3(endX, endY, endZ);
+        shape.m_Color = UnpackPluginColor(packedColor);
+        shape.m_RemainingSeconds = duration;
+        s_SceneDebugDraw.Add(shape);
+    }
+
+    void SceneDrawWireBox(float centerX, float centerY, float centerZ, float sizeX, float sizeY, float sizeZ,
+                          unsigned int packedColor, float duration)
+    {
+        quark::SSceneDebugShape shape;
+        shape.m_Shape = quark::ESceneDebugShape::WIRE_BOX;
+        shape.m_A = Vec3(centerX, centerY, centerZ);
+        shape.m_B = Vec3(sizeX, sizeY, sizeZ);
+        shape.m_Color = UnpackPluginColor(packedColor);
+        shape.m_RemainingSeconds = duration;
+        s_SceneDebugDraw.Add(shape);
+    }
+
+    void SceneDrawWireSphere(float centerX, float centerY, float centerZ, float radius,
+                             unsigned int packedColor, float duration)
+    {
+        quark::SSceneDebugShape shape;
+        shape.m_Shape = quark::ESceneDebugShape::WIRE_SPHERE;
+        shape.m_A = Vec3(centerX, centerY, centerZ);
+        shape.m_Radius = radius;
+        shape.m_Color = UnpackPluginColor(packedColor);
+        shape.m_RemainingSeconds = duration;
+        s_SceneDebugDraw.Add(shape);
+    }
+
+    bool IsSceneView3DAvailable()
+    {
+        return s_pEditor && s_pCamera && !s_pEditor->m_Scene2DMode &&
+            s_pEditor->m_Ui.m_Viewport.m_WindowSize.x > 1.0f && s_pEditor->m_Ui.m_Viewport.m_WindowSize.y > 1.0f;
+    }
+
+    bool SceneViewGetMouseRay(float* pOrigin, float* pDirection)
+    {
+        if (!pOrigin || !pDirection || !IsSceneView3DAvailable() || !s_pEditor->m_Ui.m_Viewport.m_Hovered)
+        {
+            return false;
+        }
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const Ray ray = CScenePicker::ScreenToWorldRay(s_pEditor->m_Ui.m_Viewport, { mouse.x, mouse.y },
+                                                       s_pCamera->GetCamera());
+        pOrigin[0] = ray.position.x;
+        pOrigin[1] = ray.position.y;
+        pOrigin[2] = ray.position.z;
+        pDirection[0] = ray.direction.x;
+        pDirection[1] = ray.direction.y;
+        pDirection[2] = ray.direction.z;
+        return true;
+    }
+
+    bool SceneViewWorldToScreen(float x, float y, float z, float* pScreenX, float* pScreenY)
+    {
+        Vec2 screen;
+        if (!pScreenX || !pScreenY || !IsSceneView3DAvailable() ||
+            !CScenePicker::WorldToVisibleScreen(s_pEditor->m_Ui.m_Viewport, Vec3(x, y, z),
+                                                s_pCamera->GetCamera(), screen))
+        {
+            return false;
+        }
+        *pScreenX = screen.x;
+        *pScreenY = screen.y;
+        return true;
+    }
+
+    bool SceneRaycast(CScene* pScene, const float* pOrigin, const float* pDirection,
+                      int* pEntityIndex, float* pDistance)
+    {
+        if (!pScene || !pOrigin || !pDirection)
+        {
+            return false;
+        }
+        const Vec3 direction = Vec3(pDirection[0], pDirection[1], pDirection[2]);
+        if (direction.lengthSquared() <= 0.0f)
+        {
+            return false;
+        }
+        const Ray ray{ Vec3(pOrigin[0], pOrigin[1], pOrigin[2]), direction.normalized() };
+
+        int bestEntity = -1;
+        float bestDistance = FLT_MAX;
+        for (int entityIndex = 0; entityIndex < static_cast<int>(pScene->m_vEntities.size()); ++entityIndex)
+        {
+            float distance = 0.0f;
+            if (CScenePicker::RaycastEntity(*pScene, pScene->m_vEntities[entityIndex], ray, distance) &&
+                distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestEntity = entityIndex;
+            }
+        }
+        if (bestEntity < 0)
+        {
+            return false;
+        }
+        if (pEntityIndex)
+        {
+            *pEntityIndex = bestEntity;
+        }
+        if (pDistance)
+        {
+            *pDistance = bestDistance;
+        }
+        return true;
+    }
+
+    void AssignComponentPropertyAndSceneDrawCallbacks(SPluginContext* pCtx)
+    {
+        pCtx->pfnComponentGetPropertyCount = ComponentGetPropertyCount;
+        pCtx->pfnComponentGetPropertyName = ComponentGetPropertyName;
+        pCtx->pfnComponentGetPropertyJson = ComponentGetPropertyJson;
+        pCtx->pfnComponentSetPropertyJson = ComponentSetPropertyJson;
+        pCtx->pfnComponentGetFloat = ComponentGetFloat;
+        pCtx->pfnComponentSetFloat = ComponentSetFloat;
+        pCtx->pfnComponentGetFloats = ComponentGetFloats;
+        pCtx->pfnComponentSetFloats = ComponentSetFloats;
+        pCtx->pfnComponentGetString = ComponentGetString;
+        pCtx->pfnComponentSetString = ComponentSetString;
+        pCtx->pfnSceneDrawLine = SceneDrawLine;
+        pCtx->pfnSceneDrawWireBox = SceneDrawWireBox;
+        pCtx->pfnSceneDrawWireSphere = SceneDrawWireSphere;
+        pCtx->pfnSceneViewGetMouseRay = SceneViewGetMouseRay;
+        pCtx->pfnSceneViewWorldToScreen = SceneViewWorldToScreen;
+        pCtx->pfnSceneRaycast = SceneRaycast;
+    }
+
     void AssignPluginHostCallbacks(SPluginContext* pCtx, CEditor& editor, CPluginManager& pluginManager)
     {
         s_pEditor = &editor;
@@ -3102,6 +3443,7 @@ void CPluginBridge::SyncContext(CEditor& editor, CPluginManager& pluginManager)
 
     AssignUiCallbacks(&ctx);
     AssignEntityAndSceneCallbacks(&ctx);
+    AssignComponentPropertyAndSceneDrawCallbacks(&ctx);
     AssignPluginHostCallbacks(&ctx, editor, pluginManager);
 }
 
@@ -3134,14 +3476,21 @@ void CPluginBridge::Update(CEditor& editor, CPluginManager& pluginManager)
     }
 
     m_pContext->m_DeltaTime = GetFrameTime();
+    s_SceneDebugDraw.Tick(m_pContext->m_DeltaTime);
     SyncContext(editor, pluginManager);
 
     pluginManager.UpdateAll(*m_pContext);
     pluginManager.DrawUiAll(*m_pContext);
 }
 
+void CPluginBridge::RenderSceneDebugDraw()
+{
+    s_SceneDebugDraw.Render();
+}
+
 void CPluginBridge::Reset()
 {
+    s_SceneDebugDraw.Clear();
     s_pCamera = nullptr;
     s_pEditor = nullptr;
     s_pPluginContext = nullptr;

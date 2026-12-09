@@ -3774,6 +3774,279 @@ struct SPluginContext
     void (*pfnUiColorUnpackRgba)(unsigned int packedColor,
                                  float* pRed, float* pGreen,
                                  float* pBlue, float* pAlpha);
+
+    /**
+     * @brief Counts the named properties of one attached component.
+     *
+     * Properties are the top-level keys the component writes when the scene
+     * is saved, such as "light_intensity" on "Light" or "position" on
+     * "Transform". Plugin components expose the keys of their own
+     * serialization.
+     *
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @return Number of properties, or 0 for a null scene/name, an invalid
+     *         entity index, or no component of that type.
+     * @note This field is appended for ABI compatibility with older plugins.
+     */
+    int (*pfnComponentGetPropertyCount)(CScene* pScene, int index, const char* pTypeName);
+    /**
+     * @brief Gets the name of one component property.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param propertyIndex Zero-based index in
+     *                      [0, pfnComponentGetPropertyCount()).
+     * @return Pointer to a thread-local copy of the property name, or nullptr
+     *         for invalid arguments or an out-of-range property index. The
+     *         pointer is overwritten by the next call to any component
+     *         property getter that returns a string on the same thread.
+     * @note The order follows the component's serialized keys and can change
+     *       when properties are added; look properties up by name.
+     */
+    const char* (*pfnComponentGetPropertyName)(CScene* pScene, int index, const char* pTypeName,
+                                               int propertyIndex);
+    /**
+     * @brief Reads a component property of any kind as JSON text.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated property name.
+     * @return Pointer to a thread-local, compact JSON representation of the
+     *         value, or nullptr when the component or property does not
+     *         exist. The pointer is overwritten by the next string-returning
+     *         property getter on the same thread; copy it if it must be kept.
+     */
+    const char* (*pfnComponentGetPropertyJson)(CScene* pScene, int index, const char* pTypeName,
+                                               const char* pProperty);
+    /**
+     * @brief Writes a component property from JSON text.
+     *
+     * The new value must have the same shape as the current one: a number for
+     * a number, a boolean or number for a boolean, a string for a string, and
+     * an array of the same length for an array. Numbers are converted to the
+     * stored kind, so integer properties are rounded. For an object property,
+     * only the members to change need to be given; every given member must
+     * already exist. The component's own validation still applies, for
+     * example clamping a value to its allowed range.
+     *
+     * After a successful write the host refreshes dependent state: a
+     * "Transform" write clears the stored local matrix override and emits
+     * PLUGIN_EVENT_TRANSFORM_CHANGED, a "Mesh" write reloads the model, and a
+     * "Material" write reloads the material textures.
+     *
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated name of an existing property.
+     * @param pJsonValue Null-terminated JSON text of the new value.
+     * @return true when the value was applied; false for invalid arguments,
+     *         malformed JSON, an unknown property, a value of a different
+     *         shape, or a value the component rejected. On false the
+     *         component is left unchanged.
+     * @note Wrap writes in pfnSceneBeginCommand()/pfnSceneEndCommand() to make
+     *       them undoable.
+     */
+    bool (*pfnComponentSetPropertyJson)(CScene* pScene, int index, const char* pTypeName,
+                                        const char* pProperty, const char* pJsonValue);
+    /**
+     * @brief Reads a numeric or boolean component property as a float.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated property name.
+     * @param pValue Non-null output receiving the value; booleans read as 0.0
+     *               or 1.0. Left unchanged on failure.
+     * @return true when the property exists and is a number or boolean.
+     */
+    bool (*pfnComponentGetFloat)(CScene* pScene, int index, const char* pTypeName,
+                                 const char* pProperty, float* pValue);
+    /**
+     * @brief Writes a numeric or boolean component property.
+     *
+     * Follows the rules of pfnComponentSetPropertyJson(). Integer properties
+     * are rounded to the nearest integer; boolean properties become false
+     * for 0.0 and true for any other value.
+     *
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated name of an existing property.
+     * @param value New value; must be finite.
+     * @return true when the value was applied; false otherwise, leaving the
+     *         component unchanged.
+     */
+    bool (*pfnComponentSetFloat)(CScene* pScene, int index, const char* pTypeName,
+                                 const char* pProperty, float value);
+    /**
+     * @brief Reads an array-of-numbers component property, such as a position
+     *        or a color.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated property name.
+     * @param pValues Output buffer receiving up to @p maxCount elements, or
+     *                nullptr to query the length only.
+     * @param maxCount Capacity of @p pValues in elements.
+     * @return The full array length, which may exceed @p maxCount, or -1 when
+     *         the property does not exist or is not an array of numbers.
+     */
+    int (*pfnComponentGetFloats)(CScene* pScene, int index, const char* pTypeName,
+                                 const char* pProperty, float* pValues, int maxCount);
+    /**
+     * @brief Writes an array-of-numbers component property.
+     *
+     * @p count must equal the current array length. Follows the rules of
+     * pfnComponentSetPropertyJson(); integer elements such as color channels
+     * are rounded.
+     *
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated name of an existing array property.
+     * @param pValues Non-null array of @p count finite values.
+     * @param count Number of elements in @p pValues.
+     * @return true when the value was applied; false otherwise, leaving the
+     *         component unchanged.
+     */
+    bool (*pfnComponentSetFloats)(CScene* pScene, int index, const char* pTypeName,
+                                  const char* pProperty, const float* pValues, int count);
+    /**
+     * @brief Reads a string component property.
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated property name.
+     * @return Pointer to a thread-local copy of the string, or nullptr when
+     *         the property does not exist or is not a string. The pointer is
+     *         overwritten by the next string-returning property getter on
+     *         the same thread.
+     */
+    const char* (*pfnComponentGetString)(CScene* pScene, int index, const char* pTypeName,
+                                         const char* pProperty);
+    /**
+     * @brief Writes a string component property.
+     *
+     * Follows the rules of pfnComponentSetPropertyJson(). The component may
+     * still reject the text, for example a light color that is not a valid
+     * hexadecimal RGBA value.
+     *
+     * @param pScene Scene to mutate; normally pass ctx->m_pScene.
+     * @param index Zero-based entity index in [0, m_EntityCount).
+     * @param pTypeName Null-terminated, exact registered component type name.
+     * @param pProperty Null-terminated name of an existing string property.
+     * @param pValue Null-terminated new value; the host copies it.
+     * @return true when the value was applied; false otherwise, leaving the
+     *         component unchanged.
+     */
+    bool (*pfnComponentSetString)(CScene* pScene, int index, const char* pTypeName,
+                                  const char* pProperty, const char* pValue);
+
+    /**
+     * @brief Draws a world-space line in the editor scene view.
+     *
+     * Shapes are depth-tested against the scene, are shown only in the
+     * editor scene view, and are never saved or shown in the game. The host
+     * keeps at most 8192 shapes at once; further calls are ignored until
+     * older shapes expire.
+     *
+     * @param startX Line start, X coordinate in world units.
+     * @param startY Line start, Y coordinate in world units.
+     * @param startZ Line start, Z coordinate in world units.
+     * @param endX Line end, X coordinate in world units.
+     * @param endY Line end, Y coordinate in world units.
+     * @param endZ Line end, Z coordinate in world units.
+     * @param packedColor Color returned by pfnUiColorPackRgba().
+     * @param duration Seconds to keep the shape. 0 draws it for one frame;
+     *                 call again every frame, for example from pfnOnUpdate(),
+     *                 to keep it visible.
+     */
+    void (*pfnSceneDrawLine)(float startX, float startY, float startZ,
+                             float endX, float endY, float endZ,
+                             unsigned int packedColor, float duration);
+    /**
+     * @brief Draws an axis-aligned wireframe box in the editor scene view.
+     *
+     * Follows the visibility and lifetime rules of pfnSceneDrawLine().
+     *
+     * @param centerX Box center, X coordinate in world units.
+     * @param centerY Box center, Y coordinate in world units.
+     * @param centerZ Box center, Z coordinate in world units.
+     * @param sizeX Full box size along X in world units.
+     * @param sizeY Full box size along Y in world units.
+     * @param sizeZ Full box size along Z in world units.
+     * @param packedColor Color returned by pfnUiColorPackRgba().
+     * @param duration Seconds to keep the shape; 0 draws it for one frame.
+     */
+    void (*pfnSceneDrawWireBox)(float centerX, float centerY, float centerZ,
+                                float sizeX, float sizeY, float sizeZ,
+                                unsigned int packedColor, float duration);
+    /**
+     * @brief Draws a wireframe sphere in the editor scene view.
+     *
+     * Follows the visibility and lifetime rules of pfnSceneDrawLine().
+     *
+     * @param centerX Sphere center, X coordinate in world units.
+     * @param centerY Sphere center, Y coordinate in world units.
+     * @param centerZ Sphere center, Z coordinate in world units.
+     * @param radius Sphere radius in world units; negative values draw a
+     *               zero-radius sphere.
+     * @param packedColor Color returned by pfnUiColorPackRgba().
+     * @param duration Seconds to keep the shape; 0 draws it for one frame.
+     */
+    void (*pfnSceneDrawWireSphere)(float centerX, float centerY, float centerZ, float radius,
+                                   unsigned int packedColor, float duration);
+    /**
+     * @brief Gets the world-space ray under the mouse cursor in the scene view.
+     * @param pOrigin Non-null array of three floats receiving the ray origin.
+     * @param pDirection Non-null array of three floats receiving the
+     *                   normalized ray direction.
+     * @return true when the mouse is over the 3D scene view; false when it is
+     *         elsewhere, a popup covers the view, the view is in 2D mode, or
+     *         the view has no size. The outputs are left unchanged on false.
+     * @note Pass the result to pfnSceneRaycast() to find the entity under the
+     *       cursor.
+     */
+    bool (*pfnSceneViewGetMouseRay)(float* pOrigin, float* pDirection);
+    /**
+     * @brief Projects a world-space point to screen coordinates of the scene view.
+     *
+     * The result uses the same coordinate space as pfnUiDrawLine() and the
+     * other pfnUiDraw* functions, so it can position labels or markers over
+     * the scene.
+     *
+     * @param x Point X coordinate in world units.
+     * @param y Point Y coordinate in world units.
+     * @param z Point Z coordinate in world units.
+     * @param pScreenX Non-null output receiving the screen X coordinate.
+     * @param pScreenY Non-null output receiving the screen Y coordinate.
+     * @return true when the point is in front of the scene camera; false when
+     *         it is behind the camera, the view is in 2D mode, or the view has
+     *         no size. The point may still be outside the visible rectangle
+     *         when this returns true.
+     */
+    bool (*pfnSceneViewWorldToScreen)(float x, float y, float z, float* pScreenX, float* pScreenY);
+    /**
+     * @brief Finds the nearest mesh hit by a world-space ray.
+     *
+     * Tests the triangles of every enabled mesh component in the scene. The
+     * cost grows with the scene's triangle count, so avoid calling it many
+     * times per frame on large scenes.
+     *
+     * @param pScene Scene to query; normally pass ctx->m_pScene.
+     * @param pOrigin Non-null array of three floats with the ray origin.
+     * @param pDirection Non-null array of three floats with the ray
+     *                   direction; it does not need to be normalized but must
+     *                   not be zero.
+     * @param pEntityIndex Optional output receiving the hit entity index.
+     * @param pDistance Optional output receiving the distance from the origin
+     *                  to the hit point along the normalized direction.
+     * @return true when a mesh was hit; false for invalid arguments or no hit,
+     *         leaving the outputs unchanged.
+     */
+    bool (*pfnSceneRaycast)(CScene* pScene, const float* pOrigin, const float* pDirection,
+                            int* pEntityIndex, float* pDistance);
 };
 
 /**

@@ -2091,7 +2091,7 @@ void CEditor::DrawScenePanel(CFlyCamera& camera, SPluginContext* pPluginCtx)
     if (ImGui::Begin(lang.Word("scene"), &m_Preferences.m_ShowScene, sceneWindowFlags))
     {
         viewport.m_Visible = true;
-        m_pPluginManager->DrawUiRegion(UI_INSPECTOR, *pPluginCtx);
+        m_pPluginManager->DrawUiRegion(UI_SCENE, *pPluginCtx);
         if (!m_IsPlaying)
         {
             const bool twoDButtonActive = m_Scene2DMode;
