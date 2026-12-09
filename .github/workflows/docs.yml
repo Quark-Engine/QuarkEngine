@@ -1,0 +1,53 @@
+name: Docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "include/**"
+      - "Doxyfile"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "include/**"
+      - "Doxyfile"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOXYGEN_VERSION: 1.15.0
+
+jobs:
+  doxygen:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Doxygen
+        run: |
+          tag="Release_${DOXYGEN_VERSION//./_}"
+          curl -fsSL -o doxygen.tar.gz \
+            "https://github.com/doxygen/doxygen/releases/download/${tag}/doxygen-${DOXYGEN_VERSION}.linux.bin.tar.gz"
+          mkdir -p "$RUNNER_TEMP/doxygen"
+          tar -xzf doxygen.tar.gz -C "$RUNNER_TEMP/doxygen" --strip-components=1
+          rm doxygen.tar.gz
+          echo "$RUNNER_TEMP/doxygen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate documentation
+        run: |
+          doxygen --version
+          ( cat Doxyfile; echo "WARN_AS_ERROR = FAIL_ON_WARNINGS" ) | doxygen -
+
+      - name: Upload documentation
+        uses: actions/upload-artifact@v7
+        with:
+          name: quark-engine-docs
+          path: build-docs/html
+          if-no-files-found: error
+          retention-days: 30
