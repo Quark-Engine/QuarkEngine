@@ -17,6 +17,9 @@ namespace
         bool m_TargetHiddenAfterDestroy = false;
         size_t m_EntityCountDuringFrame = 0;
         std::string m_SelfNameAfterDestroy;
+        int m_CreateCalls = 0;
+        int m_StartCalls = 0;
+        int m_TimerHits = 0;
     };
 
     SLifecycleProbe g_Probe;
@@ -74,6 +77,49 @@ namespace
         void OnDestroy() override
         {
             ++g_Probe.m_DestroyCalls;
+        }
+    };
+
+    class CCountingScript : public IScript
+    {
+    public:
+        void OnCreate() override
+        {
+            ++g_Probe.m_CreateCalls;
+        }
+
+        void OnStart() override
+        {
+            ++g_Probe.m_StartCalls;
+        }
+    };
+
+    class CSpawnOnCreateScript : public IScript
+    {
+    public:
+        void OnCreate() override
+        {
+            Scene::Instantiate(Scene::FindEntityByName("Template"));
+        }
+    };
+
+    class CNoisyScript : public IScript
+    {
+    public:
+        void OnStart() override
+        {
+            InvokeRepeating(0.0f, 0.001f, []() { ++g_Probe.m_TimerHits; });
+            EventBus::Subscribe("Ping", [](const std::string&) { ++g_Probe.m_EventHits; });
+        }
+    };
+
+    class CKillNoisyScript : public IScript
+    {
+    public:
+        void OnUpdate(float) override
+        {
+            Scene::Destroy(Scene::FindEntityByName("Noisy"));
+            EventBus::Emit("Ping");
         }
     };
 
@@ -276,5 +322,48 @@ TEST(ScriptLifecycle, WarnsAboutFieldsMissingFromQuarkProperties)
 
     CListedFieldScript* pListed = Scene::FindEntityByName("C")->GetScript<CListedFieldScript>();
     CHECK(pListed != nullptr && pListed->m_Speed == 5.0f);
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, InstantiateFromOnCreateDuringStartPlay)
+{
+    g_Probe = {};
+    RegisterScript<CSpawnOnCreateScript>("CSpawnOnCreateScript");
+    RegisterScript<CCountingScript>("CCountingScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "Spawner", "CSpawnOnCreateScript");
+    AddNamedEntity(scene, "Template", "CCountingScript");
+    scene.m_vEntities.shrink_to_fit();
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+
+    CHECK(scene.m_vEntities.size() == 3);
+    CHECK(g_Probe.m_CreateCalls == 2);
+    CHECK(g_Probe.m_StartCalls == 2);
+    CHECK(Scene::FindEntityByName("Template") != nullptr);
+    CHECK(Scene::FindEntityByName("Template")->GetName() == "Template");
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, PendingScriptsGetNoTimersOrEvents)
+{
+    g_Probe = {};
+    RegisterScript<CKillNoisyScript>("CKillNoisyScript");
+    RegisterScript<CNoisyScript>("CNoisyScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "Killer", "CKillNoisyScript");
+    AddNamedEntity(scene, "Noisy", "CNoisyScript");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    engine.UpdatePlay(scene, 0.016f);
+
+    CHECK(g_Probe.m_TimerHits == 0);
+    CHECK(g_Probe.m_EventHits == 0);
+    CHECK(scene.m_vEntities.size() == 1);
+    CHECK(engine.GetEventSubscriptionCount() == 0);
     engine.StopPlay(scene);
 }

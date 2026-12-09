@@ -2367,7 +2367,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
         editor.m_SceneDirty = true;
         if (editor.m_IsPlaying && pScript->m_pInstance)
         {
-            pScript->ApplyFieldsToInstance();
+            quark::script::CScriptEngine::Get().ApplyScriptFields(*pScript);
         }
     }
 }

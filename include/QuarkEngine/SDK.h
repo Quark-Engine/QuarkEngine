@@ -3104,11 +3104,10 @@ namespace quark::script
          *
          * Called from a script callback, a timer or an event, the call only marks the entities:
          * their components are disabled at once, the Find*() functions and GetChildren() stop
-         * returning them, and the scripts on them receive no more update, physics or UI
-         * callbacks; their timers and event subscriptions stay active until then. At the end of the
-         * frame, after OnLateUpdate(), OnDestroy() is called on their scripts, the entities are
-         * removed and the remaining entities are renumbered. Called outside play callbacks, for
-         * example from engine code, the entity is destroyed at once.
+         * returning them, and the scripts on them receive no more callbacks, timers or events.
+         * At the end of the frame, after OnLateUpdate(), OnDestroy() is called on their scripts,
+         * the entities are removed and the remaining entities are renumbered. Called outside play
+         * callbacks, for example from engine code, the entity is destroyed at once.
          *
          * Destroying the script's own entity is safe; the rest of the callback may keep using
          * m_Entity. The subscriptions and timers of a destroyed script are removed together with

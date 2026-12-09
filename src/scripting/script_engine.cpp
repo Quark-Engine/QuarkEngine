@@ -3704,6 +3704,7 @@ namespace quark::script
         }
         CancelOwnerTimers(pScript);
         UnsubscribeOwnerEvents(pScript);
+        m_PendingDestroyScripts.erase(pScript);
         if (m_pCurrentScript == pScript)
         {
             m_pCurrentScript = nullptr;
@@ -3832,6 +3833,7 @@ namespace quark::script
         m_WarnedUnlistedFields.clear();
         ResetEntityWrappers();
         m_vPendingDestroyIds.clear();
+        m_PendingDestroyScripts.clear();
         m_pCurrentScript = nullptr;
         m_EventDispatchDepth = 0;
         ClearAllTimers();
@@ -4063,8 +4065,10 @@ namespace quark::script
             }
         }
 
-        for (auto& entity : scene.m_vEntities)
+        const size_t sceneEntityCount = scene.m_vEntities.size();
+        for (size_t i = 0; i < sceneEntityCount && i < scene.m_vEntities.size(); ++i)
         {
+            CEntity& entity = scene.m_vEntities[i];
             CScriptComponent* pScriptComp = entity.GetScriptComponent();
             if (!pScriptComp || pScriptComp->m_ScriptName.empty())
             {
@@ -4098,9 +4102,9 @@ namespace quark::script
             pInstance->OnCreate();
         }
 
-        for (auto& entity : scene.m_vEntities)
+        for (size_t i = 0; i < sceneEntityCount && i < scene.m_vEntities.size(); ++i)
         {
-            CScriptComponent* pScriptComp = entity.GetScriptComponent();
+            CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
             {
                 CScriptCallScope scope(pScriptComp->m_pInstance);
@@ -4274,6 +4278,7 @@ namespace quark::script
         s_DiscardMouseDeltaFrames = 0;
         ResetEntityWrappers();
         m_vPendingDestroyIds.clear();
+        m_PendingDestroyScripts.clear();
         m_pCurrentScript = nullptr;
         ClearAllTimers();
         ClearEvents();
@@ -4494,7 +4499,12 @@ namespace quark::script
         m_vPendingDestroyIds.push_back(entityId);
         for (int index : CollectEntitySubtree(scene, { entityIndex }))
         {
-            SetEntityComponentsEnabled(&scene.m_vEntities[static_cast<size_t>(index)], false);
+            CEntity& entity = scene.m_vEntities[static_cast<size_t>(index)];
+            SetEntityComponentsEnabled(&entity, false);
+            if (CScriptComponent* pScriptComp = entity.GetScriptComponent(); pScriptComp && pScriptComp->m_pInstance)
+            {
+                m_PendingDestroyScripts.insert(pScriptComp->m_pInstance);
+            }
         }
     }
 
@@ -4514,6 +4524,7 @@ namespace quark::script
             DestroyEntitiesNow(scene, vEntityIds);
         }
         m_vPendingDestroyIds.clear();
+        m_PendingDestroyScripts.clear();
     }
 
     void CScriptEngine::DestroyEntitiesNow(CScene& scene, const std::vector<int>& vEntityIds)
@@ -5025,7 +5036,7 @@ namespace quark::script
                 {
                     m_vTimers[i].m_Cancelled = true;
                 }
-                if (pfnInvoke)
+                if (pfnInvoke && m_PendingDestroyScripts.count(pOwner) == 0)
                 {
                     CScriptCallScope scope(pOwner);
                     pfnInvoke(pUserData);
@@ -5161,7 +5172,7 @@ namespace quark::script
                     break;
                 }
             }
-            if (pfnInvoke)
+            if (pfnInvoke && m_PendingDestroyScripts.count(pOwner) == 0)
             {
                 CScriptCallScope scope(pOwner);
                 pfnInvoke(payload.c_str(), pUserData);

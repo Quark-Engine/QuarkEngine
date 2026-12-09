@@ -295,6 +295,7 @@ namespace quark::script
         std::vector<SScriptEventSubscription> m_vEventSubscriptions;
         int m_EventDispatchDepth = 0;
         IScript* m_pCurrentScript = nullptr;
+        std::unordered_set<IScript*> m_PendingDestroyScripts;
         std::unordered_set<std::string> m_WarnedUnlistedFields;
         quark::CSceneDebugDraw m_DebugDraw;
         std::uint64_t m_NextTimerId = 1;
