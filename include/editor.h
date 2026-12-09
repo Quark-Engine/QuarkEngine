@@ -104,6 +104,7 @@ public:
     void RequestSceneRedraw();
     void PollHistoryRestore();
     void PollScriptHotReload();
+    void PollDevkitExtraction();
     void SyncSceneScriptFields();
     bool IsHistoryRestorePending() const;
     bool BeginPlayMode();
@@ -190,6 +191,7 @@ public:
     double m_LastScriptWatchTime = 0.0;
     bool m_ScriptHotReloadInProgress = false;
     bool m_ScriptHotReloadPending = false;
+    bool m_DevkitStatusShown = false;
     bool m_PendingPlayStart = false;
     std::future<SScriptHotReloadResult> m_ScriptHotReloadFuture;
 

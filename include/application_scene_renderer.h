@@ -151,8 +151,7 @@ private:
     void UnloadShadowMaps();
     void UnloadBloomTargets();
     void RenderSkybox(const Camera3D& camera, const CPreferences* pPreferences);
-    void WriteVulkanGlobals(CScene& scene, bool shadowsEnabled,
-                            float shadowBias, int shadowFilterQuality);
+    void WriteVulkanGlobals(CScene& scene, bool shadowsEnabled, int shadowFilterQuality);
     bool NeedsRenderStateRefresh(const CMeshComponent& mesh) const;
     void CollectRenderCommands(const CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
                                int beginIndex, int endIndex, bool deferRefresh, SCollectChunk& chunk) const;

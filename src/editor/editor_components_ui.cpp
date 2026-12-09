@@ -12,6 +12,7 @@
 #include "entity.h"
 #include "engine/physics_world.h"
 #include "engine/transform.h"
+#include "engine/scene_runtime.h"
 #include "editor/editor.h"
 #include "application_plugin_bridge.h"
 #include "language_manager.h"
@@ -641,12 +642,14 @@ void CComponentUIHelper::DrawTransformComponent(CEditor& editor, CEntity& entity
 
     if (ImGui::DragFloat3(lang.Word("scale"), aScale, 0.1f))
     {
+        const Vec3 previousScale = pTransform->m_Scale;
         pTransform->ClearLocalMatrixOverride();
         pTransform->m_Scale = Vec3(aScale[0], aScale[1], aScale[2]);
         DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED,
                             static_cast<int>(&entity - editor.m_Scene.m_vEntities.data()));
         CEntityTextureService::MarkEntityBoundsDirty(&entity);
         CEntityTextureService::MarkEntityUVDirty(&entity);
+        CEntityTextureService::EnableWorldUvOnStretch(&entity, previousScale);
     }
     trackTransformEdit();
 }
@@ -820,22 +823,60 @@ void CComponentUIHelper::DrawMeshComponent(CEditor& editor, CEntity& entity, CMe
     if (pMesh->m_VertexGizmo)
     {
         ImGui::Text(lang.Word("vertices"), (int)pMesh->m_EditableMesh.m_vVertices.size());
-        ImGui::Text(lang.Word("triangles"), (int)pMesh->m_EditableMesh.m_vTriangles.size());
+        ImGui::Text("%s: %d", lang.Word("triangles"), (int)pMesh->m_EditableMesh.m_vTriangles.size());
 
-        if (!edit.m_vSelectedVertices.empty())
+        const std::vector<int> vStrayVertices = FindStrayEditableVertices(pMesh->m_EditableMesh);
+        if (!vStrayVertices.empty())
+        {
+            ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), lang.Word("stray_vertices"), (int)vStrayVertices.size());
+            if (ImGui::Button(lang.Word("select_stray_vertex")))
+            {
+                edit.m_vSelectedVertices.assign(1, vStrayVertices.front());
+            }
+        }
+
+        if (!pMesh->m_AssetName.empty() && ImGui::Button(lang.Word("reset_editable_mesh")))
+        {
+            editor.SaveState();
+            pMesh->m_EditableMesh = {};
+            pMesh->m_IsEditableMesh = false;
+            pMesh->m_VertexGizmo = false;
+            edit.m_vSelectedVertices.clear();
+            quark::CSceneRuntime::RestoreEntityModel(entity, editor.m_Assets);
+            CEntityTextureService::MarkEntityBoundsDirty(&entity);
+            CEntityTextureService::MarkEntityUVDirty(&entity);
+            return;
+        }
+
+        if (!edit.m_vSelectedVertices.empty() &&
+            edit.m_vSelectedVertices[0] >= 0 &&
+            edit.m_vSelectedVertices[0] < (int)pMesh->m_EditableMesh.m_vVertices.size())
         {
             SEditableVertex& selectedVertex = pMesh->m_EditableMesh.m_vVertices[edit.m_vSelectedVertices[0]];
-            float aVertexPos[3] = { selectedVertex.m_Position.x, selectedVertex.m_Position.y, selectedVertex.m_Position.z };
+            const Mat4 meshWorld = quark::ComposeMeshWorld(editor.m_Scene, entity);
+            const Vec3 worldPosition = Vec3Transform(selectedVertex.m_Position, meshWorld);
+            float aVertexPos[3] = { worldPosition.x, worldPosition.y, worldPosition.z };
 
             ImGui::Separator();
 
-            if (ImGui::DragFloat3("##vertex_position", aVertexPos, 0.1f))
+            const bool changed = ImGui::DragFloat3("##vertex_position", aVertexPos, 0.1f);
+            if (ImGui::IsItemActivated() || !ImGui::IsItemActive())
             {
-                editor.SaveState();
+                edit.m_InspectorDragSaved = false;
+            }
+            const Vec3 requestedWorld(aVertexPos[0], aVertexPos[1], aVertexPos[2]);
+            const Vec3 requestedLocal = Vec3Transform(requestedWorld, meshWorld.inverted());
+            const bool reachable = (Vec3Transform(requestedLocal, meshWorld) - requestedWorld).length() <=
+                0.001f * std::max(1.0f, requestedWorld.length());
+            if (changed && reachable)
+            {
+                if (!edit.m_InspectorDragSaved)
+                {
+                    editor.SaveState();
+                    edit.m_InspectorDragSaved = true;
+                }
 
-                selectedVertex.m_Position = Vec3(aVertexPos[0],
-                                                 aVertexPos[1],
-                                                 aVertexPos[2]);
+                selectedVertex.m_Position = requestedLocal;
 
                 RebuildMeshFromEditable(pMesh->m_Model, pMesh->m_EditableMesh);
 
@@ -960,7 +1001,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
                 {
                     ImGui::GetWindowDrawList()->AddRect(
                         ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
-                        IM_COL32(80, 180, 255, 255), 3.0f, 0, 2.0f);
+                        IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
                     if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
                     {
                         CSceneAssetDrop::ApplyMaterialToEntity(editor, entity, draggedPath, slot);
@@ -1118,7 +1159,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         {
             ImGui::GetWindowDrawList()->AddRect(
                 ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
-                IM_COL32(80, 180, 255, 255), 3.0f, 0, 2.0f);
+                IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             {
                 CSceneAssetDrop::ApplyTextureToEntitySlot(editor, entity, draggedPath, CSceneAssetDrop::ETextureDropSlot::NORMAL);
@@ -1181,7 +1222,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
             {
                 ImGui::GetWindowDrawList()->AddRect(
                     ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
-                    IM_COL32(80, 180, 255, 255), 3.0f, 0, 2.0f);
+                    IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
                 if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
                 {
                     CSceneAssetDrop::ApplyTextureToEntitySlot(editor, entity, draggedPath, dropSlot);
@@ -1261,7 +1302,23 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
     {
         trackMaterialEdit();
         pMat->m_AutoUv = autoUv;
+        if (autoUv)
+        {
+            pMat->m_TextureStretch = false;
+        }
         uvChanged = true;
+    }
+
+    const CTransformComponent* pUvTransform = entity.GetTransformComponent();
+    if (pMat->m_TextureStretch && pUvTransform && CEntityTextureService::IsStretchedScale(pUvTransform->m_Scale))
+    {
+        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "%s", lang.Word("stretched_texture_hint"));
+        if (ImGui::Button(lang.Word("use_world_uv")))
+        {
+            editor.SaveState();
+            CEntityTextureService::EnableWorldUv(&entity);
+            uvChanged = true;
+        }
     }
 
     ImGui::Spacing();

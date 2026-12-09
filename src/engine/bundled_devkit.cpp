@@ -1,5 +1,7 @@
 #include "engine/bundled_devkit.h"
 
+#include "QuarkCore/QuarkCore.hpp"
+
 #include <system_error>
 
 #ifdef _WIN32
@@ -69,16 +71,53 @@ namespace quark
 #endif
     } // anonymous
 
-    fs::path BundledDevkitDirectory(const fs::path& executableDirectory)
+    CBundledDevkit& CBundledDevkit::Get()
+    {
+        static CBundledDevkit s_Instance;
+        return s_Instance;
+    }
+
+    fs::path CBundledDevkit::Directory(const fs::path& executableDirectory)
     {
         return executableDirectory / "toolchain" / "windows" / "devkit";
     }
 
-    bool ExtractBundledDevkit(const fs::path& executableDirectory, std::string& errorMessage)
+    fs::path CBundledDevkit::Archive(const fs::path& executableDirectory)
     {
+        return Directory(executableDirectory) / "devkit.zip";
+    }
+
+    void CBundledDevkit::StartExtraction(const fs::path& executableDirectory)
+    {
+        std::error_code ec;
+        if (m_Extracting || !fs::is_regular_file(Archive(executableDirectory), ec))
+        {
+            return;
+        }
+        m_Extracting = true;
+        m_Extraction = std::async(std::launch::async,
+                                  [this, executableDirectory]()
+                                  {
+                                      std::string errorMessage;
+                                      if (!Extract(executableDirectory, errorMessage))
+                                      {
+                                          TraceLog(LogLevel::Warn, "DEVKIT", errorMessage.c_str());
+                                      }
+                                      m_Extracting = false;
+                                  });
+    }
+
+    bool CBundledDevkit::IsExtracting() const
+    {
+        return m_Extracting;
+    }
+
+    bool CBundledDevkit::Extract(const fs::path& executableDirectory, std::string& errorMessage)
+    {
+        const std::lock_guard<std::mutex> lock(m_ExtractMutex);
 #ifdef _WIN32
-        const fs::path devkitDirectory = BundledDevkitDirectory(executableDirectory);
-        const fs::path archivePath = devkitDirectory / "devkit.zip";
+        const fs::path devkitDirectory = Directory(executableDirectory);
+        const fs::path archivePath = Archive(executableDirectory);
         std::error_code ec;
         if (!fs::is_regular_file(archivePath, ec))
         {

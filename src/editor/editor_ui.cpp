@@ -957,7 +957,6 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
                     dropZone.Max,
                     IM_COL32(80, 180, 255, 255),
                     2.0f,
-                    0,
                     2.0f);
             }
             ImGui::EndDragDropTarget();
@@ -972,7 +971,6 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
                 dropZone.Max,
                 IM_COL32(80, 180, 255, 255),
                 2.0f,
-                0,
                 2.0f);
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             {
@@ -1054,7 +1052,6 @@ void CEditor::HierarchyAcceptEntityDrop(int targetIndex)
             ImGui::GetItemRectMax(),
             IM_COL32(80, 180, 255, 255),
             2.0f,
-            0,
             2.0f);
         if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
         {
@@ -1099,7 +1096,6 @@ void CEditor::HierarchyAcceptEntityDrop(int targetIndex)
             ImGui::GetItemRectMax(),
             IM_COL32(80, 180, 255, 255),
             2.0f,
-            0,
             2.0f);
     }
 
@@ -2058,7 +2054,6 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
                     ImVec2(winMin.x + winSize.x, winMin.y + winSize.y),
                     IM_COL32(80, 180, 255, 220),
                     4.0f,
-                    0,
                     2.5f);
 
                 if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
@@ -2302,7 +2297,7 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera,
                                                   badgeMin.y + textSize.y + 8.0f);
                             ImDrawList* pDraw = ImGui::GetWindowDrawList();
                             pDraw->AddRectFilled(badgeMin, badgeMax, IM_COL32(18, 20, 26, 205), 4.0f);
-                            pDraw->AddRect(badgeMin, badgeMax, stateCol, 4.0f, 0, 1.25f);
+                            pDraw->AddRect(badgeMin, badgeMax, stateCol, 4.0f, 1.25f);
                             pDraw->AddText(ImVec2(badgeMin.x + 7.0f, badgeMin.y + 4.0f), stateCol, aBadge);
                         }
                     }

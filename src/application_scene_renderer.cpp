@@ -956,7 +956,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
     }
     if (m_VulkanBackend)
     {
-        WriteVulkanGlobals(scene, shadowsEnabled, shadowBias, shadowFilterQuality);
+        WriteVulkanGlobals(scene, shadowsEnabled, shadowFilterQuality);
     }
     if (shadowsEnabled)
     {
@@ -1024,8 +1024,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
     m_Timings.m_UpdateMs = ElapsedMilliseconds(updateStart);
 }
 
-void CSceneRenderer::WriteVulkanGlobals(CScene& scene, bool shadowsEnabled,
-                                        float shadowBias, int shadowFilterQuality)
+void CSceneRenderer::WriteVulkanGlobals(CScene& scene, bool shadowsEnabled, int shadowFilterQuality)
 {
     if (m_GlobalParamsLoc < 0)
     {
@@ -1045,10 +1044,6 @@ void CSceneRenderer::WriteVulkanGlobals(CScene& scene, bool shadowsEnabled,
     std::uint32_t globals = 0;
     globals |= shadowsEnabled ? 1u : 0u;
     globals |= (static_cast<std::uint32_t>(std::clamp(shadowFilterQuality, 0, 3)) & 3u) << 1;
-    const std::uint32_t bias = static_cast<std::uint32_t>(
-                                   std::lround(std::max(shadowBias, 0.0f) * 100000.0f)) &
-        0xFFFFu;
-    globals |= bias << 3;
     globals |= 1u << 20;
 
     const int packed = static_cast<int>(

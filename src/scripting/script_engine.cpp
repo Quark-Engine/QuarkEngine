@@ -220,6 +220,40 @@ namespace quark::script
             return "\"" + path.generic_string() + "\"";
         }
 
+#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
+        void ResetCacheForOtherCompiler(const fs::path& cmakeBuild, const fs::path& compiler)
+        {
+            std::ifstream cacheFile(cmakeBuild / "CMakeCache.txt");
+            if (!cacheFile)
+            {
+                return;
+            }
+            const std::string prefix = "CMAKE_CXX_COMPILER:";
+            std::string line;
+            while (std::getline(cacheFile, line))
+            {
+                if (line.rfind(prefix, 0) != 0)
+                {
+                    continue;
+                }
+                const size_t valueStart = line.find('=');
+                std::string cachedCompiler = valueStart == std::string::npos ? std::string() : line.substr(valueStart + 1);
+                while (!cachedCompiler.empty() && (cachedCompiler.back() == '\r' || cachedCompiler.back() == ' '))
+                {
+                    cachedCompiler.pop_back();
+                }
+                cacheFile.close();
+                if (cachedCompiler != compiler.generic_string())
+                {
+                    std::error_code ec;
+                    fs::remove(cmakeBuild / "CMakeCache.txt", ec);
+                    fs::remove_all(cmakeBuild / "CMakeFiles", ec);
+                }
+                return;
+            }
+        }
+#endif
+
         fs::path FindFirstExistingFile(const fs::path& directory,
                                        const std::vector<std::string>& vFileNames)
         {
@@ -3380,11 +3414,11 @@ namespace quark::script
         {
             progressCallback("Preparing bundled MinGW toolchain for script compilation...");
         }
-        if (!quark::ExtractBundledDevkit(executableDir, errorMessage))
+        if (!quark::CBundledDevkit::Get().Extract(executableDir, errorMessage))
         {
             return false;
         }
-        const fs::path toolchainRoot = quark::BundledDevkitDirectory(executableDir);
+        const fs::path toolchainRoot = quark::CBundledDevkit::Directory(executableDir);
         const fs::path toolchainBin = toolchainRoot / "bin";
         const fs::path toolchainCmake = toolchainBin / "cmake.exe";
         const fs::path toolchainCompiler = toolchainBin / "g++.exe";
@@ -3400,6 +3434,7 @@ namespace quark::script
             errorMessage = "The bundled MinGW toolchain archive is missing ar.exe or ranlib.exe";
             return false;
         }
+        ResetCacheForOtherCompiler(cmakeBuild, toolchainCompiler);
         configureCmd = cmakeCommand + " -G Ninja -S " + QuotePath(buildDir) +
             " -B " + QuotePath(cmakeBuild) +
             " -DCMAKE_BUILD_TYPE=" + buildConfig +

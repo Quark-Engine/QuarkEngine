@@ -130,3 +130,59 @@ void RebuildMeshFromEditable(Model& model, CEditableMesh& editableMesh)
 {
     UploadEditableMeshData(model, BuildEditableMeshData(editableMesh));
 }
+
+namespace
+{
+    constexpr float STRAY_VERTEX_DISTANCE_RATIO = 10.0f;
+
+    float Median(std::vector<float> vValues)
+    {
+        const size_t middle = vValues.size() / 2;
+        std::nth_element(vValues.begin(), vValues.begin() + static_cast<std::ptrdiff_t>(middle), vValues.end());
+        return vValues[middle];
+    }
+} // anonymous
+
+std::vector<int> FindStrayEditableVertices(const CEditableMesh& editableMesh)
+{
+    const std::vector<SEditableVertex>& vVertices = editableMesh.m_vVertices;
+    if (vVertices.size() < 4)
+    {
+        return {};
+    }
+
+    std::vector<float> vX, vY, vZ;
+    vX.reserve(vVertices.size());
+    vY.reserve(vVertices.size());
+    vZ.reserve(vVertices.size());
+    for (const SEditableVertex& vertex : vVertices)
+    {
+        vX.push_back(vertex.m_Position.x);
+        vY.push_back(vertex.m_Position.y);
+        vZ.push_back(vertex.m_Position.z);
+    }
+    const Vec3 center(Median(std::move(vX)), Median(std::move(vY)), Median(std::move(vZ)));
+
+    std::vector<float> vDistances;
+    vDistances.reserve(vVertices.size());
+    for (const SEditableVertex& vertex : vVertices)
+    {
+        vDistances.push_back((vertex.m_Position - center).length());
+    }
+
+    const float typicalDistance = Median(vDistances);
+    if (typicalDistance <= std::numeric_limits<float>::epsilon())
+    {
+        return {};
+    }
+
+    std::vector<int> vStray;
+    for (size_t vertexIndex = 0; vertexIndex < vDistances.size(); ++vertexIndex)
+    {
+        if (vDistances[vertexIndex] > typicalDistance * STRAY_VERTEX_DISTANCE_RATIO)
+        {
+            vStray.push_back(static_cast<int>(vertexIndex));
+        }
+    }
+    return vStray;
+}

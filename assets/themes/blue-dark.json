@@ -117,7 +117,6 @@
         "separator_text_padding": [20, 3],
         "touch_extra_padding": [0, 0],
         "anti_aliased_lines": true,
-        "anti_aliased_lines_use_tex": true,
         "anti_aliased_fill": true,
         "button_text_align": [0.5, 0.5],
         "selectable_text_align": [0.0, 0.0]

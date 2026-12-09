@@ -165,7 +165,7 @@ namespace
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         const ImVec2 anchorScreenMin = canvasToScreen(aAnchorCanvasPts[0].x, aAnchorCanvasPts[2].y);
         const ImVec2 anchorScreenMax = canvasToScreen(aAnchorCanvasPts[2].x, aAnchorCanvasPts[0].y);
-        pDrawList->AddRect(anchorScreenMin, anchorScreenMax, IM_COL32(0, 220, 255, 130), 0.0f, 0, 1.0f);
+        pDrawList->AddRect(anchorScreenMin, anchorScreenMax, IM_COL32(0, 220, 255, 130), 0.0f, 1.0f);
 
         const ImVec2 mousePos = ImGui::GetIO().MousePos;
         int hoveredHandle = -1;
@@ -219,7 +219,7 @@ namespace
             const ImU32 fillCol = activeOrHovered ? IM_COL32(255, 255, 255, 255) : IM_COL32(255, 200, 50, 240);
             const float r = activeOrHovered ? 5.5f : 4.5f;
             pDrawList->AddRectFilled(ImVec2(sp.x - r, sp.y - r), ImVec2(sp.x + r, sp.y + r), fillCol);
-            pDrawList->AddRect(ImVec2(sp.x - r, sp.y - r), ImVec2(sp.x + r, sp.y + r), IM_COL32(25, 25, 30, 255), 0.0f, 0, 1.2f);
+            pDrawList->AddRect(ImVec2(sp.x - r, sp.y - r), ImVec2(sp.x + r, sp.y + r), IM_COL32(25, 25, 30, 255), 0.0f, 1.2f);
         }
 
         s_HoveredUiHandle = (hoveredHandle >= 0);
@@ -445,7 +445,7 @@ namespace
             pDrawList->AddRect(
                 ImVec2(aHandleScreen[i].x - r, aHandleScreen[i].y - r),
                 ImVec2(aHandleScreen[i].x + r, aHandleScreen[i].y + r),
-                IM_COL32(15, 35, 20, 255), 0.0f, 0, 1.3f);
+                IM_COL32(15, 35, 20, 255), 0.0f, 1.3f);
         }
 
         s_HoveredColliderHandle = (hoveredHandle >= 0);
@@ -862,7 +862,6 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                     editor.m_Preferences.m_SelectionBlue,
                     255),
                 0.0f,
-                0,
                 1.5f);
         }
 
@@ -1247,12 +1246,14 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                             const Mat4 selParentWorld = quark::ParentWorld(editor.m_Scene, selectedEntity);
                             const Mat4 selCurrentWorld = quark::ComposeWorld(editor.m_Scene, selectedEntity);
                             const Mat4 selNextWorld = worldDeltaMat * selCurrentWorld;
+                            const Vec3 selPreviousScale = pSelectedTransform->m_Scale;
                             quark::DecomposeLocal(selParentWorld, selNextWorld, *pSelectedTransform);
                             pSelectedTransform->m_Scale.x = clampNonZeroScale(pSelectedTransform->m_Scale.x);
                             pSelectedTransform->m_Scale.y = clampNonZeroScale(pSelectedTransform->m_Scale.y);
                             pSelectedTransform->m_Scale.z = clampNonZeroScale(pSelectedTransform->m_Scale.z);
                             pSelectedTransform->ClearLocalMatrixOverride();
                             pSelectedTransform->SetLocalMatrixOverride(quark::ComposeLocal(*pSelectedTransform));
+                            CEntityTextureService::EnableWorldUvOnStretch(&selectedEntity, selPreviousScale);
                             DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED, selectedIndex);
                             CEntityTextureService::MarkEntityBoundsDirty(&selectedEntity);
                             if (CMaterialComponent* pSelectedMaterial = selectedEntity.GetMaterialComponent();
@@ -1285,6 +1286,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 }
                 else
                 {
+                    const Vec3 previousScale = pTransform->m_Scale;
                     quark::DecomposeLocal(parentWorld, worldTransform, *pTransform);
                     constexpr float MIN_SCALE_COMPONENT = 0.001f;
                     auto clampNonZeroScale = [MIN_SCALE_COMPONENT](float s) -> float
@@ -1300,6 +1302,10 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                     pTransform->m_Scale.z = clampNonZeroScale(pTransform->m_Scale.z);
                     pTransform->ClearLocalMatrixOverride();
                     pTransform->SetLocalMatrixOverride(quark::ComposeLocal(*pTransform));
+                    if (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::SCALE)
+                    {
+                        CEntityTextureService::EnableWorldUvOnStretch(pEntity, previousScale);
+                    }
                 }
 
                 DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED,

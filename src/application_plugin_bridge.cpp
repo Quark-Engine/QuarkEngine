@@ -1047,7 +1047,7 @@ namespace
             if (thickness > 0.0f)
             {
                 ImGui::GetWindowDrawList()->AddRect(ImVec2(x1, y1), ImVec2(x2, y2),
-                                                    ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), 0.0f, 0, thickness);
+                                                    ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), 0.0f, thickness);
             }
         };
         pCtx->pfnUiDrawRectFilled = [](float x1, float y1, float x2, float y2,

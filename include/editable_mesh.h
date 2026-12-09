@@ -37,5 +37,6 @@ struct SEditableMeshBuildData
 SEditableMeshBuildData BuildEditableMeshData(const CEditableMesh& editableMesh);
 void UploadEditableMeshData(Model& model, const SEditableMeshBuildData& buildData);
 void RebuildMeshFromEditable(Model& model, CEditableMesh& editableMesh);
+std::vector<int> FindStrayEditableVertices(const CEditableMesh& editableMesh);
 
 #endif // __EDITABLE_MESH_H__

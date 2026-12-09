@@ -47,8 +47,12 @@ class CEntityTextureService
 public:
     static constexpr float UV_MODE_REPEAT = 1.0f;
     static constexpr float UV_MODE_AUTO = 2.0f;
+    static constexpr float STRETCHED_SCALE_RATIO = 4.0f;
 
     static void WriteUvParams(const CMaterialComponent* pMaterial, float* pParams);
+    static bool IsStretchedScale(const Vec3& scale);
+    static void EnableWorldUv(CEntity* pEntity);
+    static void EnableWorldUvOnStretch(CEntity* pEntity, const Vec3& previousScale);
     static void StoreUV(CEntity* pEntity);
     static void MarkEntityUVDirty(CEntity* pEntity);
     static void MarkEntityBoundsDirty(CEntity* pEntity);

@@ -3,6 +3,8 @@
 #include "engine/transform.h"
 #include "models.h"
 #include "editor/editor_preferences.h"
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <random>
@@ -222,6 +224,47 @@ void CEntityTextureService::WriteUvParams(const CMaterialComponent* pMaterial, f
         pParams[1] = pMaterial->m_TextureRepeatV;
         pParams[2] = UV_MODE_REPEAT;
     }
+}
+
+bool CEntityTextureService::IsStretchedScale(const Vec3& scale)
+{
+    const float x = std::fabs(scale.x);
+    const float y = std::fabs(scale.y);
+    const float z = std::fabs(scale.z);
+    const float smallest = std::min({ x, y, z });
+    const float largest = std::max({ x, y, z });
+    if (!std::isfinite(smallest) || !std::isfinite(largest) || largest <= 0.0f)
+    {
+        return false;
+    }
+    return largest > smallest * STRETCHED_SCALE_RATIO;
+}
+
+void CEntityTextureService::EnableWorldUv(CEntity* pEntity)
+{
+    CMaterialComponent* pMaterial = pEntity ? pEntity->GetMaterialComponent() : nullptr;
+    if (!pMaterial)
+    {
+        return;
+    }
+    pMaterial->m_TextureStretch = false;
+    pMaterial->m_AutoUv = true;
+    MarkEntityUVDirty(pEntity);
+}
+
+void CEntityTextureService::EnableWorldUvOnStretch(CEntity* pEntity, const Vec3& previousScale)
+{
+    CTransformComponent* pTransform = pEntity ? pEntity->GetTransformComponent() : nullptr;
+    CMaterialComponent* pMaterial = pEntity ? pEntity->GetMaterialComponent() : nullptr;
+    if (!pTransform || !pMaterial || !pMaterial->m_TextureStretch)
+    {
+        return;
+    }
+    if (IsStretchedScale(previousScale) || !IsStretchedScale(pTransform->m_Scale))
+    {
+        return;
+    }
+    EnableWorldUv(pEntity);
 }
 
 void CEntityTextureService::StoreUV(CEntity* pEntity)

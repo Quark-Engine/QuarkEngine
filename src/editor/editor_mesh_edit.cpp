@@ -217,32 +217,45 @@ void CMeshEditor::DrawOverlay(CEditor& editor, const Camera3D& camera)
         return;
     }
 
-    ImDrawList* pDrawList = ImGui::GetForegroundDrawList();
+    ImDrawList* pDrawList = ImGui::GetWindowDrawList();
+    pDrawList->PushClipRect(ImVec2(viewport.m_WindowPos.x, viewport.m_WindowPos.y),
+                            ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
+                                   viewport.m_WindowPos.y + viewport.m_WindowSize.y),
+                            true);
+    Vec3 aWorldPoints[3] = {};
     Vec2 aScreenPoints[3] = {};
+    bool aVisible[3] = {};
 
     for (int i = 0; i < 3; i++)
     {
-        const Vec3 wp = GetVertexWorldPosition(editor.m_Scene, *pEntity, edit.m_MeshIndex, aTriangleVertices[i]);
-        aScreenPoints[i] = CScenePicker::WorldToScreen(viewport, wp, camera);
+        aWorldPoints[i] = GetVertexWorldPosition(editor.m_Scene, *pEntity, edit.m_MeshIndex, aTriangleVertices[i]);
+        aVisible[i] = CScenePicker::WorldToVisibleScreen(viewport, aWorldPoints[i], camera, aScreenPoints[i]);
     }
 
     for (int i = 0; i < 3; i++)
     {
         const int next = (i + 1) % 3;
-        pDrawList->AddLine(
-            ImVec2(aScreenPoints[i].x, aScreenPoints[i].y),
-            ImVec2(aScreenPoints[next].x, aScreenPoints[next].y),
-            IM_COL32(255, 210, 120, 220), 2.0f);
+        Vec2 from;
+        Vec2 to;
+        if (CScenePicker::WorldSegmentToScreen(viewport, aWorldPoints[i], aWorldPoints[next], camera, from, to))
+        {
+            pDrawList->AddLine(ImVec2(from.x, from.y), ImVec2(to.x, to.y), IM_COL32(255, 210, 120, 220), 2.0f);
+        }
     }
 
     for (int i = 0; i < 3; i++)
     {
+        if (!aVisible[i])
+        {
+            continue;
+        }
         const bool selected = edit.m_VertexCorner == i;
         const ImU32 fill = selected ? IM_COL32(255, 170, 64, 255) : IM_COL32(70, 180, 255, 240);
         const float radius = selected ? 8.0f : 6.0f;
         pDrawList->AddCircleFilled(ImVec2(aScreenPoints[i].x, aScreenPoints[i].y), radius, fill);
         pDrawList->AddCircle(ImVec2(aScreenPoints[i].x, aScreenPoints[i].y), radius, IM_COL32(20, 20, 20, 255), 0, 2.0f);
     }
+    pDrawList->PopClipRect();
 
     if (ImGuizmo::IsOver() || ImGuizmo::IsUsing())
     {
@@ -263,6 +276,10 @@ void CMeshEditor::DrawOverlay(CEditor& editor, const Camera3D& camera)
 
     for (int i = 0; i < 3; i++)
     {
+        if (!aVisible[i])
+        {
+            continue;
+        }
         const float dx = mouse.x - aScreenPoints[i].x;
         const float dy = mouse.y - aScreenPoints[i].y;
         if (sqrtf(dx * dx + dy * dy) < bestDistance)

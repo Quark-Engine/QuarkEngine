@@ -88,7 +88,7 @@ namespace
     const TFloatStyleNames& GetFloatStyleNames()
     {
         static const TFloatStyleNames s_Styles = {
-            { "alpha", &ImGuiStyle::Alpha }, { "disabled_alpha", &ImGuiStyle::DisabledAlpha }, { "window_rounding", &ImGuiStyle::WindowRounding }, { "window_border_size", &ImGuiStyle::WindowBorderSize }, { "child_rounding", &ImGuiStyle::ChildRounding }, { "child_border_size", &ImGuiStyle::ChildBorderSize }, { "popup_rounding", &ImGuiStyle::PopupRounding }, { "popup_border_size", &ImGuiStyle::PopupBorderSize }, { "frame_rounding", &ImGuiStyle::FrameRounding }, { "frame_border_size", &ImGuiStyle::FrameBorderSize }, { "indent_spacing", &ImGuiStyle::IndentSpacing }, { "scrollbar_size", &ImGuiStyle::ScrollbarSize }, { "scrollbar_rounding", &ImGuiStyle::ScrollbarRounding }, { "grab_min_size", &ImGuiStyle::GrabMinSize }, { "grab_rounding", &ImGuiStyle::GrabRounding }, { "image_rounding", &ImGuiStyle::ImageRounding }, { "image_border_size", &ImGuiStyle::ImageBorderSize }, { "scrollbar_padding", &ImGuiStyle::ScrollbarPadding }, { "columns_min_spacing", &ImGuiStyle::ColumnsMinSpacing }, { "log_slider_deadzone", &ImGuiStyle::LogSliderDeadzone }, { "tab_rounding", &ImGuiStyle::TabRounding }, { "tab_border_size", &ImGuiStyle::TabBorderSize }, { "tab_close_button_min_width_selected", &ImGuiStyle::TabCloseButtonMinWidthSelected }, { "tab_close_button_min_width_unselected", &ImGuiStyle::TabCloseButtonMinWidthUnselected }, { "hub_card_rounding", &ImGuiStyle::HubCardRounding }, { "hub_card_border_size", &ImGuiStyle::HubCardBorderSize }, { "tab_min_width_base", &ImGuiStyle::TabMinWidthBase }, { "tab_min_width_shrink", &ImGuiStyle::TabMinWidthShrink }, { "tab_bar_border_size", &ImGuiStyle::TabBarBorderSize }, { "tab_bar_overline_size", &ImGuiStyle::TabBarOverlineSize }, { "tree_lines_size", &ImGuiStyle::TreeLinesSize }, { "tree_lines_rounding", &ImGuiStyle::TreeLinesRounding }, { "separator_size", &ImGuiStyle::SeparatorSize }, { "separator_text_border_size", &ImGuiStyle::SeparatorTextBorderSize }, { "docking_separator_size", &ImGuiStyle::DockingSeparatorSize }, { "drag_drop_target_rounding", &ImGuiStyle::DragDropTargetRounding }, { "drag_drop_target_border_size", &ImGuiStyle::DragDropTargetBorderSize }, { "drag_drop_target_padding", &ImGuiStyle::DragDropTargetPadding }, { "color_marker_size", &ImGuiStyle::ColorMarkerSize }, { "mouse_cursor_scale", &ImGuiStyle::MouseCursorScale }, { "curve_tessellation_tol", &ImGuiStyle::CurveTessellationTol }, { "circle_tessellation_max_error", &ImGuiStyle::CircleTessellationMaxError }, { "table_angled_headers_angle", &ImGuiStyle::TableAngledHeadersAngle }
+            { "alpha", &ImGuiStyle::Alpha }, { "disabled_alpha", &ImGuiStyle::DisabledAlpha }, { "window_rounding", &ImGuiStyle::WindowRounding }, { "window_border_size", &ImGuiStyle::WindowBorderSize }, { "child_rounding", &ImGuiStyle::ChildRounding }, { "child_border_size", &ImGuiStyle::ChildBorderSize }, { "popup_rounding", &ImGuiStyle::PopupRounding }, { "popup_border_size", &ImGuiStyle::PopupBorderSize }, { "frame_rounding", &ImGuiStyle::FrameRounding }, { "frame_border_size", &ImGuiStyle::FrameBorderSize }, { "indent_spacing", &ImGuiStyle::IndentSpacing }, { "scrollbar_size", &ImGuiStyle::ScrollbarSize }, { "scrollbar_rounding", &ImGuiStyle::ScrollbarRounding }, { "grab_min_size", &ImGuiStyle::GrabMinSize }, { "grab_rounding", &ImGuiStyle::GrabRounding }, { "image_rounding", &ImGuiStyle::ImageRounding }, { "image_border_size", &ImGuiStyle::ImageBorderSize }, { "scrollbar_padding", &ImGuiStyle::ScrollbarPadding }, { "columns_min_spacing", &ImGuiStyle::ColumnsMinSpacing }, { "log_slider_deadzone", &ImGuiStyle::LogSliderDeadzone }, { "tab_rounding", &ImGuiStyle::TabRounding }, { "tab_border_size", &ImGuiStyle::TabBorderSize }, { "tab_close_button_min_width_selected", &ImGuiStyle::TabCloseButtonMinWidthSelected }, { "tab_close_button_min_width_unselected", &ImGuiStyle::TabCloseButtonMinWidthUnselected }, { "hub_card_rounding", &ImGuiStyle::HubCardRounding }, { "hub_card_border_size", &ImGuiStyle::HubCardBorderSize }, { "tab_min_width_base", &ImGuiStyle::TabMinWidthBase }, { "tab_min_width_shrink", &ImGuiStyle::TabMinWidthShrink }, { "tab_bar_border_size", &ImGuiStyle::TabBarBorderSize }, { "tab_bar_overline_size", &ImGuiStyle::TabBarOverlineSize }, { "tree_lines_size", &ImGuiStyle::TreeLinesSize }, { "tree_lines_rounding", &ImGuiStyle::TreeLinesRounding }, { "separator_size", &ImGuiStyle::SeparatorSize }, { "separator_text_border_size", &ImGuiStyle::SeparatorTextBorderSize }, { "docking_separator_size", &ImGuiStyle::DockingSeparatorSize }, { "drag_drop_target_rounding", &ImGuiStyle::DragDropTargetRounding }, { "drag_drop_target_border_size", &ImGuiStyle::DragDropTargetBorderSize }, { "drag_drop_target_padding", &ImGuiStyle::DragDropTargetPadding }, { "color_marker_size", &ImGuiStyle::ColorMarkerSize }, { "mouse_cursor_scale", &ImGuiStyle::MouseCursorScale }, { "curve_tessellation_max_error", &ImGuiStyle::CurveTessellationMaxError }, { "circle_tessellation_max_error", &ImGuiStyle::CircleTessellationMaxError }, { "table_angled_headers_angle", &ImGuiStyle::TableAngledHeadersAngle }
         };
         return s_Styles;
     }
@@ -123,10 +123,14 @@ namespace
             { "docking_tab_gradient", &ImGuiStyle::DockingTabGradient },
             { "docking_node_has_close_button", &ImGuiStyle::DockingNodeHasCloseButton },
             { "anti_aliased_lines", &ImGuiStyle::AntiAliasedLines },
-            { "anti_aliased_lines_use_tex", &ImGuiStyle::AntiAliasedLinesUseTex },
             { "anti_aliased_fill", &ImGuiStyle::AntiAliasedFill }
         };
         return s_Styles;
+    }
+
+    bool IsRetiredStyleName(const std::string& name)
+    {
+        return name == "anti_aliased_lines_use_tex" || name == "curve_tessellation_tol";
     }
 
     const TStyleColorNames& GetStyleColorNames()
@@ -791,7 +795,7 @@ namespace
                     }
                     overrides.m_vStyleColors.emplace_back(styleColor->second, parsed);
                 }
-                else
+                else if (!IsRetiredStyleName(name))
                 {
                     error = "unknown style property: " + name;
                     return false;
@@ -807,27 +811,6 @@ namespace
             languageCode == "korean" ||
             languageCode == "simplified_chinese" ||
             languageCode == "traditional_chinese";
-    }
-
-    const ImWchar* GetMsPgothicGlyphRanges(ImGuiIO& io, const std::string& languageCode)
-    {
-        if (languageCode == "japanese")
-        {
-            return io.Fonts->GetGlyphRangesJapanese();
-        }
-        if (languageCode == "korean")
-        {
-            return io.Fonts->GetGlyphRangesKorean();
-        }
-        if (languageCode == "simplified_chinese")
-        {
-            return io.Fonts->GetGlyphRangesChineseSimplifiedCommon();
-        }
-        if (languageCode == "traditional_chinese")
-        {
-            return io.Fonts->GetGlyphRangesChineseFull();
-        }
-        return nullptr;
     }
 
     bool ReloadEditorFonts(const SThemeOverrides& overrides, std::string& error)
@@ -855,11 +838,10 @@ namespace
                 pDefaultFont = io.Fonts->AddFontDefault();
             }
             io.FontDefault = pDefaultFont;
-            io.Fonts->Build();
             return false;
         }
 
-        const auto mergeFont = [&io, &overrides](const std::string& path, const ImWchar* pGlyphRanges)
+        const auto mergeFont = [&io, &overrides](const std::string& path)
         {
             if (path.empty() || path == overrides.m_FontPath)
             {
@@ -868,27 +850,21 @@ namespace
             ImFontConfig config = {};
             config.MergeMode = true;
             config.PixelSnapH = true;
-            io.Fonts->AddFontFromFileTTF(path.c_str(), overrides.m_FontSize, &config, pGlyphRanges);
+            io.Fonts->AddFontFromFileTTF(path.c_str(), overrides.m_FontSize, &config);
         };
 
         const std::string mergeFontPath = CLanguageManager::Get().EditorFontMergePath();
         if (!mergeFontPath.empty())
         {
-            mergeFont(mergeFontPath, nullptr);
+            mergeFont(mergeFontPath);
         }
         if (LanguageUsesMsPgothic(languageCode) &&
             fontPath != "assets/font/MS-Pgothic-Regular.ttf")
         {
-            mergeFont("assets/font/MS-Pgothic-Regular.ttf",
-                      GetMsPgothicGlyphRanges(io, languageCode));
+            mergeFont("assets/font/MS-Pgothic-Regular.ttf");
         }
 
         io.FontDefault = pDefaultFont;
-        if (!io.Fonts->Build())
-        {
-            error = "failed to build the font atlas";
-            return false;
-        }
         return true;
     }
 

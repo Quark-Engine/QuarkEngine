@@ -19,7 +19,8 @@ layout(set = 0, binding = 3) uniform ShadowMatrices {
 layout(set = 0, binding = 4) uniform LightsBlock {
     vec4  ambient;
     vec4  postParams;
-    vec4  viewPos;
+    vec3  viewPos;
+    float shadowBias;
     Light lights[4];
 };
 layout(set = 0, binding = 5) uniform sampler2D metalnessMap;
@@ -54,8 +55,6 @@ layout(location = 0) out vec4 finalColor;
 #define LIGHT_POINT       1
 #define LIGHT_SPOT        2
 #define LIGHT_AREA        3
-
-#define GLOBAL_SHADOW_BIAS_SCALE 100000.0
 
 vec3 decodeLightColor(int lightIndex)
 {
@@ -167,8 +166,7 @@ vec4 PointShadowClip(int lightIndex, vec3 worldPosition, vec2 mapSize)
     return clip;
 }
 
-float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightDir,
-    float shadowBias, int filterQuality)
+float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightDir, int filterQuality)
 {
     float NdotL = clamp(dot(normal, lightDir), 0.0, 1.0);
     if (NdotL <= 0.0001) return 1.0;
@@ -232,7 +230,6 @@ void main()
     int globalFlags = lights[3].type >> 2;
     bool shadowsEnabled = (globalFlags & 1) != 0;
     int shadowFilterQuality = (globalFlags >> 1) & 3;
-    float shadowBias = float((globalFlags >> 3) & 0xFFFF) / GLOBAL_SHADOW_BIAS_SCALE;
 
     vec4 texelColor = texture(albedo, fragTexCoord);
 
@@ -246,7 +243,7 @@ void main()
         normal = normalize(mat3(tangent, bitangent, normal) * mapNormal);
     }
 
-    vec3 viewD      = normalize(viewPos.xyz - fragPosition);
+    vec3 viewD      = normalize(viewPos - fragPosition);
     vec3 baseColor  = texelColor.rgb * tint;
     vec4 pbrParams  = meshTransform.pbrParams;
     float metallic  = clamp(pbrParams.x * texture(metalnessMap, fragTexCoord).r, 0.0, 1.0);
@@ -312,8 +309,7 @@ void main()
 
         float directLight = max(dot(normal, lightDir), 0.0);
         float shadow = (shadowsEnabled && directLight > 0.0001)
-            ? shadow_factor(i, fragPosition, normalize(fragNormal), lightDir,
-                shadowBias, shadowFilterQuality) : 0.0;
+            ? shadow_factor(i, fragPosition, normalize(fragNormal), lightDir, shadowFilterQuality) : 0.0;
         float wrappedLight = clamp((dot(normal, lightDir) + 0.50) / 1.50, 0.0, 1.0);
         float directTerm = directLight * (1.0 - shadow);
         float wrapTerm = wrappedLight * 0.30 * (1.0 - shadow * clamp(directLight * 4.0, 0.0, 1.0));

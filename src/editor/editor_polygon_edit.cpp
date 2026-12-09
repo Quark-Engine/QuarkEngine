@@ -60,7 +60,10 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
         edit.m_vSelectedVertices.push_back(0);
     }
 
-    ImDrawList* pDraw = ImGui::GetForegroundDrawList();
+    ImDrawList* pDraw = ImGui::GetWindowDrawList();
+    pDraw->PushClipRect({ viewport.m_WindowPos.x, viewport.m_WindowPos.y },
+                        { viewport.m_WindowPos.x + viewport.m_WindowSize.x, viewport.m_WindowPos.y + viewport.m_WindowSize.y },
+                        true);
     const Mat4 meshWorldTransform = quark::ComposeMeshWorld(editor.m_Scene, *pEntity);
     const auto toWorld = [&meshWorldTransform](const Vec3& localPosition)
     {
@@ -82,18 +85,29 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
             continue;
         }
 
-        Vec2 p1 = CScenePicker::WorldToScreen(viewport, toWorld(eMesh.m_vVertices[tri.m_A].m_Position), camera);
-        Vec2 p2 = CScenePicker::WorldToScreen(viewport, toWorld(eMesh.m_vVertices[tri.m_B].m_Position), camera);
-        Vec2 p3 = CScenePicker::WorldToScreen(viewport, toWorld(eMesh.m_vVertices[tri.m_C].m_Position), camera);
-
-        pDraw->AddLine({ p1.x, p1.y }, { p2.x, p2.y }, IM_COL32(0, 255, 0, 255), 2.0f);
-        pDraw->AddLine({ p2.x, p2.y }, { p3.x, p3.y }, IM_COL32(0, 255, 0, 255), 2.0f);
-        pDraw->AddLine({ p3.x, p3.y }, { p1.x, p1.y }, IM_COL32(0, 255, 0, 255), 2.0f);
+        const Vec3 aCorners[3] = {
+            toWorld(eMesh.m_vVertices[tri.m_A].m_Position),
+            toWorld(eMesh.m_vVertices[tri.m_B].m_Position),
+            toWorld(eMesh.m_vVertices[tri.m_C].m_Position)
+        };
+        for (int corner = 0; corner < 3; ++corner)
+        {
+            Vec2 from;
+            Vec2 to;
+            if (CScenePicker::WorldSegmentToScreen(viewport, aCorners[corner], aCorners[(corner + 1) % 3], camera, from, to))
+            {
+                pDraw->AddLine({ from.x, from.y }, { to.x, to.y }, IM_COL32(0, 255, 0, 255), 2.0f);
+            }
+        }
     }
 
     for (int i = 0; i < (int)eMesh.m_vVertices.size(); i++)
     {
-        const Vec2 screen = CScenePicker::WorldToScreen(viewport, toWorld(eMesh.m_vVertices[i].m_Position), camera);
+        Vec2 screen;
+        if (!CScenePicker::WorldToVisibleScreen(viewport, toWorld(eMesh.m_vVertices[i].m_Position), camera, screen))
+        {
+            continue;
+        }
 
         bool selected = false;
         for (int si : edit.m_vSelectedVertices)
@@ -110,6 +124,7 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
         pDraw->AddCircleFilled({ screen.x, screen.y }, radius, fill);
         pDraw->AddCircle({ screen.x, screen.y }, radius, IM_COL32(20, 20, 20, 255), 0, 2.0f);
     }
+    pDraw->PopClipRect();
 
     if (edit.m_vSelectedVertices.size() == 1 && poly != POLY_CREATE)
     {
@@ -195,7 +210,11 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
 
         for (int i = 0; i < (int)eMesh.m_vVertices.size(); i++)
         {
-            const Vec2 sp = CScenePicker::WorldToScreen(viewport, toWorld(eMesh.m_vVertices[i].m_Position), camera);
+            Vec2 sp;
+            if (!CScenePicker::WorldToVisibleScreen(viewport, toWorld(eMesh.m_vVertices[i].m_Position), camera, sp))
+            {
+                continue;
+            }
             const float dx = mouse.x - sp.x, dy = mouse.y - sp.y;
             const float d = sqrtf(dx * dx + dy * dy);
             if (d < bestDist)

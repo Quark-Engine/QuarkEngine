@@ -310,7 +310,7 @@ namespace
         pDraw->AddRect(
             ImVec2(minPt.x + size * 0.08f, minPt.y + size * 0.28f),
             ImVec2(minPt.x + size * 0.92f, minPt.y + size * 0.86f),
-            borderCol, 2.0f, 0, 1.0f);
+            borderCol, 2.0f, 1.0f);
     }
 
     void DrawPrefabCubeIcon(ImDrawList* pDraw, ImVec2 minPt, float size)
@@ -361,7 +361,7 @@ namespace
         const ImVec2 docMin(minPt.x + size * 0.16f, minPt.y + size * 0.08f);
         const ImVec2 docMax(minPt.x + size * 0.84f, minPt.y + size * 0.92f);
         pDraw->AddRectFilled(docMin, docMax, IM_COL32(230, 236, 242, 255), 1.5f);
-        pDraw->AddRect(docMin, docMax, IM_COL32(90, 100, 115, 255), 1.5f, 0, 1.0f);
+        pDraw->AddRect(docMin, docMax, IM_COL32(90, 100, 115, 255), 1.5f, 1.0f);
         pDraw->AddRectFilled(
             ImVec2(docMin.x, docMin.y + size * 0.35f),
             ImVec2(docMax.x, docMax.y),
@@ -463,7 +463,7 @@ namespace
 
         if (editor.m_Ui.m_Layout.m_FileDragging && ImGui::IsMouseHoveringRect(itemMin, itemMax))
         {
-            ImGui::GetWindowDrawList()->AddRect(itemMin, itemMax, IM_COL32(100, 200, 100, 220), 2.0f, 0, 1.5f);
+            ImGui::GetWindowDrawList()->AddRect(itemMin, itemMax, IM_COL32(100, 200, 100, 220), 2.0f, 1.5f);
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !drag.m_FilePath.empty())
             {
                 const fs::path dest = node.m_FolderPath / drag.m_FilePath.filename();
@@ -1360,7 +1360,6 @@ void DrawAssetsUi(CEditor& editor)
                     ImGui::GetItemRectMax(),
                     IM_COL32(80, 180, 255, 255),
                     2.0f,
-                    0,
                     2.0f);
             }
 
@@ -1509,7 +1508,6 @@ void DrawAssetsUi(CEditor& editor)
                             ImVec2(pos.x + size.x, pos.y + size.y),
                             IM_COL32(80, 180, 255, 255),
                             2.0f,
-                            0,
                             2.0f);
                     }
                     ImGui::EndDragDropTarget();
@@ -2041,7 +2039,6 @@ void DrawAssetsUi(CEditor& editor)
                     assetDropZone.Max,
                     IM_COL32(80, 180, 255, 255),
                     2.0f,
-                    0,
                     2.0f);
             }
             ImGui::EndDragDropTarget();
@@ -2050,7 +2047,10 @@ void DrawAssetsUi(CEditor& editor)
         ImGui::SetNextItemAllowOverlap();
         ImGui::SetCursorPos(ImVec2(0, 0));
 
-        ImVec2 bgSize = ImGui::GetContentRegionMax();
+        const ImVec2 cursorScreen = ImGui::GetCursorScreenPos();
+        const ImVec2 windowPos = ImGui::GetWindowPos();
+        const ImVec2 available = ImGui::GetContentRegionAvail();
+        ImVec2 bgSize(available.x + cursorScreen.x - windowPos.x, available.y + cursorScreen.y - windowPos.y);
         if (bgSize.x < 1.f)
         {
             bgSize.x = 1.f;

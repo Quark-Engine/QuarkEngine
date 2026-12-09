@@ -289,11 +289,8 @@ void CApplication::Initialize()
     const char* pBasePath = SDL_GetBasePath();
     if (pBasePath)
     {
-        std::string devkitError;
-        if (!quark::ExtractBundledDevkit(fs::path(std::u8string(reinterpret_cast<const char8_t*>(pBasePath))), devkitError))
-        {
-            TraceLog(LogLevel::Warn, "DEVKIT", devkitError.c_str());
-        }
+        quark::CBundledDevkit::Get().StartExtraction(
+            fs::path(std::u8string(reinterpret_cast<const char8_t*>(pBasePath))));
     }
 
     std::string langCode = LoadOrCreateConfig();

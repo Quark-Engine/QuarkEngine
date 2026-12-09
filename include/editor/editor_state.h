@@ -76,6 +76,7 @@ struct SVertexEditState
     int m_MeshIndex = 0;
     int m_TriangleIndex = 0;
     int m_VertexCorner = 0;
+    bool m_InspectorDragSaved = false;
 
     std::vector<int> m_vSelectedVertices;
 };

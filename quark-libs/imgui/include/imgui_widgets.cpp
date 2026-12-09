@@ -888,12 +888,12 @@ bool ImGui::ButtonEx(const char* label, const ImVec2& size_arg, ImGuiButtonFlags
         else
         {
             draw->AddRectFilled(bb.Min, bb.Max, GetColorU32(color),
-                style.FrameRounding, ImDrawFlags_RoundCornersAll);
+                style.FrameRounding, ImDrawFlags_RoundAll);
         }
         if (style.FrameBorderSize > 0.0f)
         {
             draw->AddRect(bb.Min, bb.Max, GetColorU32(ImGuiCol_Border),
-                style.FrameRounding, ImDrawFlags_RoundCornersAll, style.FrameBorderSize);
+                style.FrameRounding, style.FrameBorderSize, ImDrawFlags_RoundAll);
         }
 
         const ImVec2 text_pos = ImVec2(
@@ -2136,7 +2136,7 @@ bool ImGui::BeginCombo(const char* label, const char* preview_value, ImGuiComboF
             {
                 window->DrawList->AddRectFilled(bb.Min, preview_max, frame_col,
                     style.FrameRounding, (flags & ImGuiComboFlags_NoArrowButton)
-                        ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersLeft);
+                        ? ImDrawFlags_RoundAll : ImDrawFlags_RoundLeft);
             }
         }
         if (!(flags & ImGuiComboFlags_NoArrowButton))
@@ -2154,7 +2154,7 @@ bool ImGui::BeginCombo(const char* label, const char* preview_value, ImGuiComboF
             else
             {
                 window->DrawList->AddRectFilled(arrow_min, bb.Max, bg_col, style.FrameRounding,
-                    (w <= arrow_size) ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersRight);
+                    (w <= arrow_size) ? ImDrawFlags_RoundAll : ImDrawFlags_RoundRight);
             }
             if (value_x2 + arrow_size - style.FramePadding.x <= bb.Max.x)
                 RenderArrow(window->DrawList, ImVec2(value_x2 + style.FramePadding.y, bb.Min.y + style.FramePadding.y), text_col, ImGuiDir_Down, 1.0f);
@@ -2444,12 +2444,12 @@ bool ImGui::Combo(const char* label, int* current_item,
         else
         {
             draw->AddRectFilled(bb.Min, bb.Max, GetColorU32(combo_color),
-                style.FrameRounding, ImDrawFlags_RoundCornersAll);
+                style.FrameRounding, ImDrawFlags_RoundAll);
         }
         if (style.FrameBorderSize > 0.0f)
         {
             draw->AddRect(bb.Min, bb.Max, GetColorU32(ImGuiCol_Border),
-                style.FrameRounding, ImDrawFlags_RoundCornersAll, style.FrameBorderSize);
+                style.FrameRounding, style.FrameBorderSize, ImDrawFlags_RoundAll);
         }
 
         const ImU32 arrow_color = GetColorU32(held ? ImGuiCol_ButtonActive
@@ -2463,7 +2463,7 @@ bool ImGui::Combo(const char* label, int* current_item,
         else
         {
             draw->AddRectFilled(arrow_bb.Min, arrow_bb.Max, arrow_color,
-                style.FrameRounding, ImDrawFlags_RoundCornersRight);
+                style.FrameRounding, ImDrawFlags_RoundRight);
         }
         draw->AddLine(arrow_bb.Min, ImVec2(arrow_bb.Min.x, arrow_bb.Max.y),
             GetColorU32(ImGuiCol_Border));

@@ -509,7 +509,7 @@ void CHubApp::DrawProjectCard(int index)
     {
         pDrawList->AddRect(
             cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border),
-            style.HubCardRounding, 0, style.HubCardBorderSize);
+            style.HubCardRounding, style.HubCardBorderSize);
     }
 
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
@@ -922,7 +922,7 @@ void CHubApp::DrawPluginManager()
                 {
                     pDrawList->AddRect(
                         cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border),
-                        style.HubCardRounding, 0, style.HubCardBorderSize);
+                        style.HubCardRounding, style.HubCardBorderSize);
                 }
 
                 const ImVec4 badge = PluginBadgeColor(plugin.m_Name);

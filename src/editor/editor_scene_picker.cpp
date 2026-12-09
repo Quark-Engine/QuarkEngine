@@ -19,27 +19,87 @@ Vec3 CScenePicker::RayPlaneHit(Ray ray)
     };
 }
 
+namespace
+{
+    constexpr float VIEWPORT_NEAR_PLANE = 0.1f;
+    constexpr float VIEWPORT_FAR_PLANE = 1000.0f;
+
+    Vec4 WorldToClip(const CViewportState& viewport, const Vec3& world, const Camera3D& camera)
+    {
+        const Mat4 view = Mat4::lookAt(camera.position, camera.target, camera.up);
+        const Mat4 projection = Mat4::perspective(
+            camera.fovy * DEG2RAD,
+            viewport.m_WindowSize.x / viewport.m_WindowSize.y,
+            VIEWPORT_NEAR_PLANE,
+            VIEWPORT_FAR_PLANE);
+        return projection * (view * Vec4{ world.x, world.y, world.z, 1.0f });
+    }
+
+    Vec2 ClipToScreen(const CViewportState& viewport, const Vec4& clip)
+    {
+        if (fabsf(clip.w) <= 0.000001f)
+        {
+            return { viewport.m_WindowPos.x, viewport.m_WindowPos.y };
+        }
+
+        const float nx = clip.x / clip.w * 0.5f + 0.5f;
+        const float ny = -clip.y / clip.w * 0.5f + 0.5f;
+        return {
+            viewport.m_WindowPos.x + nx * viewport.m_WindowSize.x,
+            viewport.m_WindowPos.y + ny * viewport.m_WindowSize.y
+        };
+    }
+
+    Vec4 ClipToNearPlane(const Vec4& behind, const Vec4& front)
+    {
+        const float t = (VIEWPORT_NEAR_PLANE - behind.w) / (front.w - behind.w);
+        return Vec4{
+            behind.x + (front.x - behind.x) * t,
+            behind.y + (front.y - behind.y) * t,
+            behind.z + (front.z - behind.z) * t,
+            VIEWPORT_NEAR_PLANE
+        };
+    }
+} // anonymous
+
 Vec2 CScenePicker::WorldToScreen(const CViewportState& viewport, const Vec3& world,
                                  const Camera3D& camera)
 {
-    const Mat4 view = Mat4::lookAt(camera.position, camera.target, camera.up);
-    const Mat4 projection = Mat4::perspective(
-        camera.fovy * DEG2RAD,
-        viewport.m_WindowSize.x / viewport.m_WindowSize.y,
-        0.1f,
-        1000.0f);
-    const Vec4 clip = projection * (view * Vec4{ world.x, world.y, world.z, 1.0f });
-    if (fabsf(clip.w) <= 0.000001f)
-    {
-        return { viewport.m_WindowPos.x, viewport.m_WindowPos.y };
-    }
+    return ClipToScreen(viewport, WorldToClip(viewport, world, camera));
+}
 
-    const float nx = clip.x / clip.w * 0.5f + 0.5f;
-    const float ny = -clip.y / clip.w * 0.5f + 0.5f;
-    return {
-        viewport.m_WindowPos.x + nx * viewport.m_WindowSize.x,
-        viewport.m_WindowPos.y + ny * viewport.m_WindowSize.y
-    };
+bool CScenePicker::WorldToVisibleScreen(const CViewportState& viewport, const Vec3& world,
+                                        const Camera3D& camera, Vec2& outScreen)
+{
+    const Vec4 clip = WorldToClip(viewport, world, camera);
+    if (clip.w < VIEWPORT_NEAR_PLANE)
+    {
+        return false;
+    }
+    outScreen = ClipToScreen(viewport, clip);
+    return true;
+}
+
+bool CScenePicker::WorldSegmentToScreen(const CViewportState& viewport, const Vec3& from, const Vec3& to,
+                                        const Camera3D& camera, Vec2& outFrom, Vec2& outTo)
+{
+    Vec4 clipFrom = WorldToClip(viewport, from, camera);
+    Vec4 clipTo = WorldToClip(viewport, to, camera);
+    if (clipFrom.w < VIEWPORT_NEAR_PLANE && clipTo.w < VIEWPORT_NEAR_PLANE)
+    {
+        return false;
+    }
+    if (clipFrom.w < VIEWPORT_NEAR_PLANE)
+    {
+        clipFrom = ClipToNearPlane(clipFrom, clipTo);
+    }
+    else if (clipTo.w < VIEWPORT_NEAR_PLANE)
+    {
+        clipTo = ClipToNearPlane(clipTo, clipFrom);
+    }
+    outFrom = ClipToScreen(viewport, clipFrom);
+    outTo = ClipToScreen(viewport, clipTo);
+    return true;
 }
 
 Ray CScenePicker::ScreenToWorldRay(const CViewportState& viewport, const Vec2& mouse,

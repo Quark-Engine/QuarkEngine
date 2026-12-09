@@ -833,10 +833,16 @@ if(QUARK_BUILD_TESTS)
         tests/test_cpu_task_pool.cpp
         tests/test_canvas_system.cpp
         tests/test_physics.cpp
+        tests/test_mip_chain.cpp
+        tests/test_mesh_hash.cpp
+        tests/test_shared_model_cache.cpp
+        tests/test_bundled_devkit.cpp
+        tests/test_editable_mesh.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE
         ${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/include
+        ${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/src
         ${CMAKE_SOURCE_DIR}/quark-libs/imgui/include
         ${CMAKE_SOURCE_DIR}/imgui
         ${CMAKE_SOURCE_DIR}/include

@@ -214,9 +214,16 @@
     "polygon_create": "Polygon Create",
     "polygon_none": "Polygon None",
     "vertices": "Vertices: %d",
-    "triangles": "Triangles: %d",
 
     "vertex_gizmo": "Vertex Gizmo",
+
+    "reset_editable_mesh": "Restore Original Mesh",
+
+    "stray_vertices": "%d vertices are far from the rest of the mesh",
+
+    "select_stray_vertex": "Select Stray Vertex",
+
+    "vertex_position": "Vertex Position",
 
     "asset": "Asset",
     "none": "None",
@@ -246,6 +253,8 @@
     "stretch_texture": "Stretch Texture",
     "uv_settings": "UV Settings",
     "auto_uv": "Auto UV",
+    "stretched_texture_hint": "Texture is stretched: the object is scaled unevenly",
+    "use_world_uv": "Use World UV",
     "uv_scale_x": "UV Scale X",
     "uv_scale_y": "UV Scale Y",
     "repeat_u": "Repeat U",
@@ -420,6 +429,7 @@
     "reset_defaults": "Reset Defaults",
     "press_any_input": "Press key / mouse / gamepad...",
     "rebuilding_scripts": "Rebuilding scripts...",
+    "preparing_toolchain": "Preparing compiler...",
     "scripts_reloaded": "Scripts reloaded",
     "scripts_rebuilt_next_play": "Scripts rebuilt (applies on next Play)",
     "script_hot_reload_failed": "Script hot-reload failed (see Console)",

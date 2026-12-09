@@ -14,6 +14,7 @@
 #include "imgui.h"
 #include "editor/editor_preferences.h"
 #include "application_plugin_bridge.h"
+#include "engine/bundled_devkit.h"
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "plugins/plugin_manager.h"
@@ -749,6 +750,7 @@ void CEditor::HandleInput()
         }
     }
 
+    PollDevkitExtraction();
     PollScriptHotReload();
 }
 
@@ -781,6 +783,24 @@ void CEditor::SyncSceneScriptFields()
             pScript->m_ScriptPath = headerPath;
             pScript->SyncWithHeaderFields(parsedInfo.m_vFields);
         }
+    }
+}
+
+void CEditor::PollDevkitExtraction()
+{
+    const bool extracting = quark::CBundledDevkit::Get().IsExtracting();
+    if (extracting && !m_DevkitStatusShown)
+    {
+        SetStatusMessage(CLanguageManager::Get().Word("preparing_toolchain"));
+        m_DevkitStatusShown = true;
+    }
+    else if (!extracting && m_DevkitStatusShown)
+    {
+        if (m_StatusMessage == CLanguageManager::Get().Word("preparing_toolchain"))
+        {
+            SetStatusMessage("");
+        }
+        m_DevkitStatusShown = false;
     }
 }
 

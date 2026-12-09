@@ -557,12 +557,12 @@ namespace
         {
             progressCallback("Preparing bundled Windows runtime toolchain...");
         }
-        if (!quark::ExtractBundledDevkit(executableDirectory, errorMessage))
+        if (!quark::CBundledDevkit::Get().Extract(executableDirectory, errorMessage))
         {
             return false;
         }
 
-        const fs::path devkitPath = quark::BundledDevkitDirectory(executableDirectory);
+        const fs::path devkitPath = quark::CBundledDevkit::Directory(executableDirectory);
         const fs::path toolchainBin = devkitPath / "bin";
         const fs::path toolchainAr = toolchainBin / "ar.exe";
         const fs::path toolchainRanlib = toolchainBin / "ranlib.exe";
