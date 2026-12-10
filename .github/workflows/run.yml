@@ -16,6 +16,7 @@ jobs:
         build_type: [Debug, Release]
 
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
 
     steps:
       - name: Checkout

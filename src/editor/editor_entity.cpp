@@ -731,6 +731,7 @@ bool CEntityFactory::RevertPrefabInstance(CScene& scene, CAssetLibrary& assets, 
             const int targetSceneIdx = vExistingChildren[childIdx];
             vMappedSceneIndices[prefabEntityIndex] = targetSceneIdx;
             prefabChild.m_Id = scene.m_vEntities[targetSceneIdx].m_Id;
+            prefabChild.m_Name = scene.m_vEntities[targetSceneIdx].m_Name;
             prefabChild.m_ParentId = mappedParentSceneIdx;
             quark::ReleaseEntityResources(scene.m_vEntities[targetSceneIdx]);
             scene.m_vEntities[targetSceneIdx] = std::move(prefabChild);
