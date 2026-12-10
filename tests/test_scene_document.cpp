@@ -74,12 +74,8 @@ TEST(CSceneDocumentParse, rejects_invalid_documents)
 {
     CHECK(!quark::CSceneDocument::Parse("not json").m_IsValid);
     CHECK(!quark::CSceneDocument::Parse("{\"version\":\"1\"}").m_IsValid);
-    CHECK(!quark::CSceneDocument::Parse(
-               "{\"entities\":[{\"components\":{}}]}")
-               .m_IsValid);
-    CHECK(!quark::CSceneDocument::Parse(
-               "{\"entities\":[{\"tags\":[1]}]}")
-               .m_IsValid);
+    CHECK(!quark::CSceneDocument::Parse("{\"entities\":[{\"components\":{}}]}").m_IsValid);
+    CHECK(!quark::CSceneDocument::Parse("{\"entities\":[{\"tags\":[1]}]}").m_IsValid);
 }
 
 TEST(SceneSnapshot, round_trips_entity_identity_and_hierarchy)
@@ -127,8 +123,7 @@ TEST(SceneSnapshot, round_trips_camera_component)
     source.m_vEntities[index].GetComponents()->AddComponent(pCamera);
 
     CScene restored;
-    CHECK(quark::CSceneDocument::Deserialize(
-        quark::CSceneDocument::Serialize(source), restored, registry));
+    CHECK(quark::CSceneDocument::Deserialize(quark::CSceneDocument::Serialize(source), restored, registry));
 
     const CCameraComponent* pRestoredCamera = restored.m_vEntities[0].GetCameraComponent();
     CHECK(pRestoredCamera != nullptr);
@@ -613,7 +608,8 @@ namespace
 TEST(ComponentFactory, registered_custom_component_survives_a_snapshot_round_trip)
 {
     CComponentFactoryRegistry registry;
-    registry.Register(s_pGaugeTypeName, []()
+    registry.Register(s_pGaugeTypeName,
+                      []()
                       {
                           return std::make_shared<CTestGaugeComponent>();
                       });
@@ -666,7 +662,8 @@ TEST(ComponentFactory, unregistered_custom_component_is_dropped_without_losing_t
 TEST(ComponentFactory, built_in_type_names_keep_resolving_alongside_plugin_registrations)
 {
     CComponentFactoryRegistry registry;
-    registry.Register(s_pGaugeTypeName, []()
+    registry.Register(s_pGaugeTypeName,
+                      []()
                       {
                           return std::make_shared<CTestGaugeComponent>();
                       });
@@ -689,7 +686,8 @@ TEST(ComponentFactory, built_in_type_names_keep_resolving_alongside_plugin_regis
 TEST(ComponentFactory, empty_registrations_are_ignored)
 {
     CComponentFactoryRegistry registry;
-    CHECK(!registry.Register("", []()
+    CHECK(!registry.Register("",
+                             []()
                              {
                                  return std::make_shared<CTestGaugeComponent>();
                              }));
@@ -719,7 +717,8 @@ TEST(ComponentFactory, built_in_type_names_cannot_be_replaced_or_unregistered)
 TEST(ComponentFactory, IsBuiltIn_separates_reserved_type_names_from_registered_ones)
 {
     CComponentFactoryRegistry registry;
-    registry.Register(s_pGaugeTypeName, []()
+    registry.Register(s_pGaugeTypeName,
+                      []()
                       {
                           return std::make_shared<CTestGaugeComponent>();
                       });
@@ -763,7 +762,8 @@ TEST(ComponentFactory, TypeNames_lists_built_ins_and_registrations_in_a_stable_o
     CHECK(vBuiltIns.back() == "Vertical Layout Group");
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Camera") != vBuiltIns.end());
 
-    registry.Register(s_pGaugeTypeName, []()
+    registry.Register(s_pGaugeTypeName,
+                      []()
                       {
                           return std::make_shared<CTestGaugeComponent>();
                       });
@@ -788,9 +788,14 @@ TEST(ComponentFactory, legacy_ui_fields_migrate_to_text_and_rect_transform)
 {
     CComponentFactoryRegistry registry;
     CComponentManager components;
-    nlohmann::json legacyComponents = {
-        { "components", nlohmann::json::array({ { { "type", "UI" }, { "data", { { "widget_type", static_cast<int>(EGuiWidgetType::BUTTON) }, { "position", { 12.0f, 34.0f } }, { "size", { 210.0f, 44.0f } }, { "text", "Legacy button" } } } } }) }
-    };
+    nlohmann::json legacyComponents = { { "components",
+                                          nlohmann::json::array(
+                                              { { { "type", "UI" },
+                                                  { "data",
+                                                    { { "widget_type", static_cast<int>(EGuiWidgetType::BUTTON) },
+                                                      { "position", { 12.0f, 34.0f } },
+                                                      { "size", { 210.0f, 44.0f } },
+                                                      { "text", "Legacy button" } } } } }) } };
 
     components.Deserialize(legacyComponents, registry);
     auto pUi = components.GetComponentOfType<CUiComponent>();
@@ -847,7 +852,8 @@ TEST(ComponentFactory, separate_registries_do_not_share_registrations)
     CComponentFactoryRegistry hostRegistry;
     CComponentFactoryRegistry pluginRegistry;
 
-    CHECK(hostRegistry.Register(s_pGaugeTypeName, []()
+    CHECK(hostRegistry.Register(s_pGaugeTypeName,
+                                []()
                                 {
                                     return std::make_shared<CTestGaugeComponent>();
                                 }));
@@ -860,7 +866,8 @@ TEST(ComponentFactory, separate_registries_do_not_share_registrations)
 TEST(PrefabDocument, serializes_and_instantiates_hierarchy_branch_with_descendants)
 {
     CComponentFactoryRegistry registry;
-    registry.Register(s_pGaugeTypeName, []()
+    registry.Register(s_pGaugeTypeName,
+                      []()
                       {
                           return std::make_shared<CTestGaugeComponent>();
                       });

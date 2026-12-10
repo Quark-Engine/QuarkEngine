@@ -79,9 +79,8 @@ TEST(ComposeLocal, entity_overload_reads_the_transform_component)
 TEST(ComposeLocal, local_matrix_override_survives_serialization)
 {
     CTransformComponent transform;
-    Mat4 local = Mat4::translation(3.0f, -2.0f, 7.0f) *
-        Mat4::rotationY(35.0f * DEG2RAD) *
-        Mat4::scale(2.0f, 0.5f, 3.0f);
+    Mat4 local =
+        Mat4::translation(3.0f, -2.0f, 7.0f) * Mat4::rotationY(35.0f * DEG2RAD) * Mat4::scale(2.0f, 0.5f, 3.0f);
     local.m[1] += 0.25f;
     transform.SetLocalMatrixOverride(local);
 
@@ -99,8 +98,8 @@ TEST(ComposeWorld, root_entity_world_equals_its_local_transform)
     CScene sceneUnderTest;
     const int index = PushEntity(sceneUnderTest, { 4.0f, 5.0f, 6.0f }, { 0.0f, 45.0f, 0.0f }, { 1.0f, 1.0f, 1.0f }, -1);
 
-    ExpectMatNear(quark::ComposeWorld(sceneUnderTest, index),
-                  quark::ComposeLocal(sceneUnderTest.m_vEntities[index]), 1e-6);
+    ExpectMatNear(quark::ComposeWorld(sceneUnderTest, index), quark::ComposeLocal(sceneUnderTest.m_vEntities[index]),
+                  1e-6);
 }
 
 TEST(ComposeWorld, child_world_is_parent_world_times_child_local)
@@ -109,7 +108,8 @@ TEST(ComposeWorld, child_world_is_parent_world_times_child_local)
     PushEntity(sceneUnderTest, { 10.0f, 0.0f, 0.0f }, { 0.0f, 90.0f, 0.0f }, { 2.0f, 2.0f, 2.0f }, -1);
     const int child = PushEntity(sceneUnderTest, { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f }, 0);
 
-    const Mat4 expected = quark::ComposeWorld(sceneUnderTest, 0) * quark::ComposeLocal(sceneUnderTest.m_vEntities[child]);
+    const Mat4 expected =
+        quark::ComposeWorld(sceneUnderTest, 0) * quark::ComposeLocal(sceneUnderTest.m_vEntities[child]);
     ExpectMatNear(quark::ComposeWorld(sceneUnderTest, child), expected, 1e-5);
 }
 
@@ -138,8 +138,8 @@ TEST(ComposeWorld, self_parent_is_treated_as_a_root)
     CScene sceneUnderTest;
     const int index = PushEntity(sceneUnderTest, { 2.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 3.0f, 3.0f, 3.0f }, 0);
 
-    ExpectMatNear(quark::ComposeWorld(sceneUnderTest, index),
-                  quark::ComposeLocal(sceneUnderTest.m_vEntities[index]), 1e-6);
+    ExpectMatNear(quark::ComposeWorld(sceneUnderTest, index), quark::ComposeLocal(sceneUnderTest.m_vEntities[index]),
+                  1e-6);
 }
 
 TEST(ComposeWorld, two_node_cycle_terminates_with_a_finite_matrix)
@@ -183,8 +183,7 @@ TEST(ComposeWorld, foreign_entity_falls_back_to_its_local_transform)
     CEntity foreign;
     SetTransform(foreign, { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f });
 
-    ExpectMatNear(quark::ComposeWorld(sceneUnderTest, foreign),
-                  quark::ComposeLocal(foreign), 1e-6);
+    ExpectMatNear(quark::ComposeWorld(sceneUnderTest, foreign), quark::ComposeLocal(foreign), 1e-6);
 }
 
 TEST(ComposeWorld, entity_overload_matches_index_overload)
@@ -208,7 +207,8 @@ TEST(ComposeMeshWorld, multiplies_by_the_model_local_matrix)
     const Mat4 expected = quark::ComposeWorld(sceneUnderTest, index) * pMesh->m_Model.transform;
     ExpectMatNear(quark::ComposeMeshWorld(sceneUnderTest, sceneUnderTest.m_vEntities[index]), expected, 1e-5);
 
-    const Vec3 origin = quark::ComposeMeshWorld(sceneUnderTest, sceneUnderTest.m_vEntities[index]) * Vec3{ 0.0f, 0.0f, 0.0f };
+    const Vec3 origin =
+        quark::ComposeMeshWorld(sceneUnderTest, sceneUnderTest.m_vEntities[index]) * Vec3{ 0.0f, 0.0f, 0.0f };
     ExpectVecNear(origin, Vec3{ 7.0f, 0.0f, 0.0f }, 1e-4);
 }
 
@@ -320,9 +320,11 @@ TEST(ParentWorld, times_local_equals_compose_world)
 {
     CScene sceneUnderTest;
     PushEntity(sceneUnderTest, { 10.0f, -4.0f, 2.0f }, { 0.0f, 65.0f, 0.0f }, { 2.0f, 2.0f, 2.0f }, -1);
-    const int child = PushEntity(sceneUnderTest, { 1.0f, 2.0f, 3.0f }, { 15.0f, 0.0f, -30.0f }, { 1.0f, 1.0f, 1.0f }, 0);
+    const int child =
+        PushEntity(sceneUnderTest, { 1.0f, 2.0f, 3.0f }, { 15.0f, 0.0f, -30.0f }, { 1.0f, 1.0f, 1.0f }, 0);
 
-    const Mat4 handRolled = quark::ParentWorld(sceneUnderTest, sceneUnderTest.m_vEntities[child]) * quark::ComposeLocal(sceneUnderTest.m_vEntities[child]);
+    const Mat4 handRolled = quark::ParentWorld(sceneUnderTest, sceneUnderTest.m_vEntities[child]) *
+        quark::ComposeLocal(sceneUnderTest.m_vEntities[child]);
 
     ExpectMatNear(handRolled, quark::ComposeWorld(sceneUnderTest, child), 1e-4);
 }
@@ -358,14 +360,16 @@ TEST(DecomposeLocal, gizmo_edit_round_trip_keeps_the_world_transform_stable)
 {
     CScene sceneUnderTest;
     PushEntity(sceneUnderTest, { 6.0f, -2.0f, 4.0f }, { 0.0f, 50.0f, 0.0f }, { 1.5f, 1.5f, 1.5f }, -1);
-    const int child = PushEntity(sceneUnderTest, { 1.0f, 2.0f, 3.0f }, { 15.0f, 0.0f, -30.0f }, { 1.0f, 1.0f, 1.0f }, 0);
+    const int child =
+        PushEntity(sceneUnderTest, { 1.0f, 2.0f, 3.0f }, { 15.0f, 0.0f, -30.0f }, { 1.0f, 1.0f, 1.0f }, 0);
 
     const Mat4 before = quark::ComposeWorld(sceneUnderTest, child);
 
     CTransformComponent edited;
     quark::DecomposeLocal(quark::ParentWorld(sceneUnderTest, sceneUnderTest.m_vEntities[child]), before, edited);
 
-    const Mat4 after = quark::ParentWorld(sceneUnderTest, sceneUnderTest.m_vEntities[child]) * quark::ComposeLocal(edited);
+    const Mat4 after =
+        quark::ParentWorld(sceneUnderTest, sceneUnderTest.m_vEntities[child]) * quark::ComposeLocal(edited);
 
     ExpectMatNear(after, before, 1e-2);
 }

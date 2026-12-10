@@ -29,8 +29,8 @@ namespace
         std::mt19937_64 generator(device());
         std::uniform_int_distribution<unsigned long long> distribution;
         std::ostringstream stream;
-        stream << std::hex << std::setfill('0') << std::setw(16) << distribution(generator)
-               << std::setw(16) << distribution(generator);
+        stream << std::hex << std::setfill('0') << std::setw(16) << distribution(generator) << std::setw(16)
+               << distribution(generator);
         return stream.str();
     }
 
@@ -348,8 +348,7 @@ void CEntityTextureService::StoreMaterialTextures(CEntity* pEntity)
             continue;
         }
 
-        pMat->m_vOriginalMaterialTextures.push_back(
-            pMesh->m_Model.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture);
+        pMat->m_vOriginalMaterialTextures.push_back(pMesh->m_Model.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture);
     }
 }
 
@@ -464,10 +463,8 @@ void DrawCollisionDebug(CEntity& entity, const Mat4& worldTransform, const CPref
     {
         case COLLIDER_BOX:
         {
-            DrawCubeWires({ 0.0f, 0.0f, 0.0f },
-                          pCollision->m_Size.x + kWireInflation * 2.0f,
-                          pCollision->m_Size.y + kWireInflation * 2.0f,
-                          pCollision->m_Size.z + kWireInflation * 2.0f,
+            DrawCubeWires({ 0.0f, 0.0f, 0.0f }, pCollision->m_Size.x + kWireInflation * 2.0f,
+                          pCollision->m_Size.y + kWireInflation * 2.0f, pCollision->m_Size.z + kWireInflation * 2.0f,
                           lineColor);
             break;
         }
@@ -533,7 +530,8 @@ void DrawCollisionDebug(CEntity& entity, const Mat4& worldTransform, const CPref
     PopMatrix();
 }
 
-void CEntityTextureService::DrawEntityWithTexture(CEntity& entity, const Mat4& worldTransform, const CPreferences& preferences)
+void CEntityTextureService::DrawEntityWithTexture(CEntity& entity, const Mat4& worldTransform,
+                                                  const CPreferences& preferences)
 {
     RefreshEntityRenderState(entity);
     const CMeshComponent* pMesh = entity.GetMeshComponent();
@@ -546,8 +544,7 @@ void CEntityTextureService::DrawEntityWithTexture(CEntity& entity, const Mat4& w
     PushMatrix();
     MultMatrix(worldTransform);
 
-    const bool disableBackfaceCulling = CMeshOverrideService::Has(entity) ||
-        pMesh->m_MeshTrianglesDetached ||
+    const bool disableBackfaceCulling = CMeshOverrideService::Has(entity) || pMesh->m_MeshTrianglesDetached ||
         quark::HasNegativeDeterminant(worldTransform * pMesh->m_Model.transform);
     if (disableBackfaceCulling)
     {
@@ -557,11 +554,9 @@ void CEntityTextureService::DrawEntityWithTexture(CEntity& entity, const Mat4& w
     DrawModel(pMesh->m_Model, { 0, 0, 0 }, 1.0f, pMat->m_Color);
     if (preferences.m_WireframeEnabled && pMat->m_OutlineColor.a > 0)
     {
-        Color wireframeColor = {
-            static_cast<unsigned char>(preferences.m_WireframeRed),
-            static_cast<unsigned char>(preferences.m_WireframeGreen),
-            static_cast<unsigned char>(preferences.m_WireframeBlue), 255
-        };
+        Color wireframeColor = { static_cast<unsigned char>(preferences.m_WireframeRed),
+                                 static_cast<unsigned char>(preferences.m_WireframeGreen),
+                                 static_cast<unsigned char>(preferences.m_WireframeBlue), 255 };
         DrawModelWires(pMesh->m_Model, { 0, 0, 0 }, 1.0f, wireframeColor);
     }
 
@@ -610,7 +605,8 @@ void CEntityTextureService::CloneModelMaterials(CEntity* pEntity)
     pMesh->m_Model.materials = pCloned;
 
     pMesh->m_Model.meshMaterial = (int*)malloc(pMesh->m_Model.meshCount * sizeof(int));
-    memcpy(pMesh->m_Model.meshMaterial, pMesh->m_pAsset->m_LoadedModel.meshMaterial, pMesh->m_Model.meshCount * sizeof(int));
+    memcpy(pMesh->m_Model.meshMaterial, pMesh->m_pAsset->m_LoadedModel.meshMaterial,
+           pMesh->m_Model.meshCount * sizeof(int));
 
     pMesh->m_OwnsMaterials = true;
 }

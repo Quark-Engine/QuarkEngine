@@ -217,8 +217,7 @@ private:
     void SetScene2DMode(CFlyCamera& camera, bool enabled);
     void StartSnapshotRestore(const quark::SSceneSnapshot& snapshot, bool playRestore);
     void StartHistoryRestore(bool undo);
-    void DrawMainMenuBar(SPluginContext* pCtx, ImGuiID dockspaceId,
-                         CFlyCamera& camera);
+    void DrawMainMenuBar(SPluginContext* pCtx, ImGuiID dockspaceId, CFlyCamera& camera);
     void DrawTopToolbar(CFlyCamera& camera);
     void DrawHierarchyPanel(SPluginContext* pCtx);
     void DrawInspectorPanel(Shader shader, SPluginContext* pCtx);

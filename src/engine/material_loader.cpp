@@ -56,12 +56,9 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
             float r = 1.0f, g = 1.0f, b = 1.0f;
             if (stream >> r >> g >> b)
             {
-                albedo = {
-                    static_cast<unsigned char>(std::clamp(r, 0.0f, 1.0f) * 255.0f),
-                    static_cast<unsigned char>(std::clamp(g, 0.0f, 1.0f) * 255.0f),
-                    static_cast<unsigned char>(std::clamp(b, 0.0f, 1.0f) * 255.0f),
-                    255
-                };
+                albedo = { static_cast<unsigned char>(std::clamp(r, 0.0f, 1.0f) * 255.0f),
+                           static_cast<unsigned char>(std::clamp(g, 0.0f, 1.0f) * 255.0f),
+                           static_cast<unsigned char>(std::clamp(b, 0.0f, 1.0f) * 255.0f), 255 };
             }
         }
         else if (type == "Ke")
@@ -69,12 +66,9 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
             float r = 0.0f, g = 0.0f, b = 0.0f;
             if (stream >> r >> g >> b)
             {
-                emissionColor = {
-                    static_cast<unsigned char>(std::clamp(r, 0.0f, 1.0f) * 255.0f),
-                    static_cast<unsigned char>(std::clamp(g, 0.0f, 1.0f) * 255.0f),
-                    static_cast<unsigned char>(std::clamp(b, 0.0f, 1.0f) * 255.0f),
-                    255
-                };
+                emissionColor = { static_cast<unsigned char>(std::clamp(r, 0.0f, 1.0f) * 255.0f),
+                                  static_cast<unsigned char>(std::clamp(g, 0.0f, 1.0f) * 255.0f),
+                                  static_cast<unsigned char>(std::clamp(b, 0.0f, 1.0f) * 255.0f), 255 };
                 if ((r > 0.0f || g > 0.0f || b > 0.0f) && emissionIntensity <= 0.0f)
                 {
                     emissionIntensity = 1.0f;

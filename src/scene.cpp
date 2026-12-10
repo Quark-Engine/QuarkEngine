@@ -80,9 +80,8 @@ std::string CScene::MakeDefaultNameFor(const CEntity& entity) const
 {
     const CLightComponent* pLight = entity.GetLightComponent();
     const CMeshComponent* pMesh = entity.GetMeshComponent();
-    const std::string baseName = (pLight && pLight->m_Enabled)
-        ? "Light"
-        : ObjectTypeName(pMesh ? pMesh->m_Type : OBJECT_CUBE);
+    const std::string baseName =
+        (pLight && pLight->m_Enabled) ? "Light" : ObjectTypeName(pMesh ? pMesh->m_Type : OBJECT_CUBE);
     return MakeUniqueName(baseName);
 }
 

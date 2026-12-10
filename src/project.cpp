@@ -22,7 +22,8 @@ namespace
     fs::path ProjectManifestPathForRoot(const fs::path& rootPath)
     {
         const std::string rootName = rootPath.filename().string();
-        const std::string manifestName = (rootName.empty() ? std::string("project") : rootName) + QUARK_PROJECT_EXTENSION;
+        const std::string manifestName =
+            (rootName.empty() ? std::string("project") : rootName) + QUARK_PROJECT_EXTENSION;
         return rootPath / manifestName;
     }
 
@@ -246,9 +247,9 @@ std::vector<std::string> CProjectService::GetSceneFiles(const std::string& proje
         }
         const std::string directoryName = iterator->path().filename().string();
         if (iterator->is_directory(error) &&
-            (directoryName == "Build" || directoryName == "build" ||
-             directoryName == ".script_build" || directoryName == "resources" ||
-             directoryName == ".git" || directoryName == "Debug" || directoryName == "Release"))
+            (directoryName == "Build" || directoryName == "build" || directoryName == ".script_build" ||
+             directoryName == "resources" || directoryName == ".git" || directoryName == "Debug" ||
+             directoryName == "Release"))
         {
             iterator.disable_recursion_pending();
         }
@@ -263,8 +264,7 @@ std::vector<std::string> CProjectService::GetSceneFiles(const std::string& proje
     return vSceneFiles;
 }
 
-bool CProjectService::LoadBuildSettings(const std::string& projectPath,
-                                        SProjectBuildSettings& settings)
+bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProjectBuildSettings& settings)
 {
     const fs::path rootPath = ResolveProjectRootPath(fs::path(projectPath));
     if (rootPath.empty())
@@ -273,9 +273,7 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath,
     }
 
     const Json manifest = ReadProjectManifest(rootPath);
-    settings.m_StartScene = fs::relative(
-                                ResolveSceneJsonPath(rootPath), rootPath)
-                                .generic_string();
+    settings.m_StartScene = fs::relative(ResolveSceneJsonPath(rootPath), rootPath).generic_string();
     settings.m_IconPath.clear();
     settings.m_ProductName = rootPath.filename().string();
     settings.m_CompanyName = "DefaultCompany";
@@ -376,7 +374,8 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath,
     {
         settings.m_ShadowBias = std::clamp(manifest["graphics_shadow_bias"].get<float>(), 0.0001f, 0.05f);
     }
-    if (manifest.contains("graphics_shadow_filter_quality") && manifest["graphics_shadow_filter_quality"].is_number_integer())
+    if (manifest.contains("graphics_shadow_filter_quality") &&
+        manifest["graphics_shadow_filter_quality"].is_number_integer())
     {
         settings.m_ShadowFilterQuality = std::clamp(manifest["graphics_shadow_filter_quality"].get<int>(), 0, 2);
     }
@@ -444,9 +443,7 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath,
             settings.m_vInputActions = std::move(vLoadedActions);
         }
     }
-    settings.m_Profile = profile == "Debug"
-        ? EProjectBuildProfile::DEBUG
-        : EProjectBuildProfile::RELEASE;
+    settings.m_Profile = profile == "Debug" ? EProjectBuildProfile::DEBUG : EProjectBuildProfile::RELEASE;
 
     const std::vector<std::string> vSceneFiles = GetSceneFiles(rootPath.string());
     if (std::find(vSceneFiles.begin(), vSceneFiles.end(), settings.m_StartScene) == vSceneFiles.end())
@@ -461,8 +458,7 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath,
     return true;
 }
 
-bool CProjectService::SaveBuildSettings(const std::string& projectPath,
-                                        const SProjectBuildSettings& settings)
+bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SProjectBuildSettings& settings)
 {
     const fs::path rootPath = ResolveProjectRootPath(fs::path(projectPath));
     if (rootPath.empty())
@@ -503,12 +499,8 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath,
     manifest["resources"] = "resources";
     manifest["build_start_scene"] = settings.m_StartScene;
     manifest["build_icon"] = settings.m_IconPath;
-    manifest["build_profile"] = settings.m_Profile == EProjectBuildProfile::DEBUG
-        ? "Debug"
-        : "Release";
-    manifest["product_name"] = settings.m_ProductName.empty()
-        ? rootPath.filename().string()
-        : settings.m_ProductName;
+    manifest["build_profile"] = settings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release";
+    manifest["product_name"] = settings.m_ProductName.empty() ? rootPath.filename().string() : settings.m_ProductName;
     manifest["company_name"] = settings.m_CompanyName;
     manifest["product_version"] = settings.m_Version;
     manifest["window_width"] = std::clamp(settings.m_WindowWidth, 320, 7680);
@@ -686,7 +678,8 @@ bool CProjectService::SaveSceneDocument(const std::string& sceneFilePath, const 
     std::ofstream f(scenePath);
     if (!f.is_open())
     {
-        TraceLog(LogLevel::Error, "PROJECT", TextFormat("Failed to open scene file for writing: %s", sceneFilePath.c_str()));
+        TraceLog(LogLevel::Error, "PROJECT",
+                 TextFormat("Failed to open scene file for writing: %s", sceneFilePath.c_str()));
         return false;
     }
     f << quark::CSceneDocument::Serialize(scene);
@@ -699,8 +692,8 @@ bool CProjectService::SaveSceneDocument(const std::string& sceneFilePath, const 
     return true;
 }
 
-bool CProjectService::Load(const std::string& folderPath, CScene& scene, CAssetLibrary& assets,
-                           CLightRegistry& lights, const CComponentFactoryRegistry& factories)
+bool CProjectService::Load(const std::string& folderPath, CScene& scene, CAssetLibrary& assets, CLightRegistry& lights,
+                           const CComponentFactoryRegistry& factories)
 {
     TraceLog(LogLevel::Info, "PROJECT", TextFormat("Loading project: %s", folderPath.c_str()));
     const fs::path rootPath = ResolveProjectRootPath(fs::path(folderPath));
@@ -790,9 +783,9 @@ bool CProjectService::Load(const std::string& folderPath, CScene& scene, CAssetL
     return true;
 }
 
-bool CProjectService::LoadSceneFile(const std::string& projectPath, const std::string& sceneFilePath,
-                                    CScene& scene, CAssetLibrary& assets,
-                                    CLightRegistry& lights, const CComponentFactoryRegistry& factories)
+bool CProjectService::LoadSceneFile(const std::string& projectPath, const std::string& sceneFilePath, CScene& scene,
+                                    CAssetLibrary& assets, CLightRegistry& lights,
+                                    const CComponentFactoryRegistry& factories)
 {
     const fs::path rootPath = ResolveProjectRootPath(fs::path(projectPath));
     const fs::path jsonPath = fs::path(sceneFilePath);

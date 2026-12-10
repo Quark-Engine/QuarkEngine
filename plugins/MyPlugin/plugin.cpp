@@ -33,10 +33,8 @@ void OnDrawUI(SPluginContext* pCtx)
             float aColor[3] = { 1, 0, 0 };
             if (pCtx->pfnUiColorEdit3("Color", aColor))
             {
-                pCtx->pfnEntitySetColor(pCtx->m_pScene, sel,
-                                        (unsigned char)(aColor[0] * 255),
-                                        (unsigned char)(aColor[1] * 255),
-                                        (unsigned char)(aColor[2] * 255), 255);
+                pCtx->pfnEntitySetColor(pCtx->m_pScene, sel, (unsigned char)(aColor[0] * 255),
+                                        (unsigned char)(aColor[1] * 255), (unsigned char)(aColor[2] * 255), 255);
             }
         }
 
@@ -53,10 +51,7 @@ void OnDrawUI(SPluginContext* pCtx)
     pCtx->pfnUiEnd();
 }
 
-static SPlugin s_Info{
-    "MyPlugin", "0.1",
-    OnLoad, OnUnload, OnUpdate, OnDrawUI
-};
+static SPlugin s_Info{ "MyPlugin", "0.1", OnLoad, OnUnload, OnUpdate, OnDrawUI };
 
 PLUGIN_EXPORT SPlugin* GetPlugin()
 {

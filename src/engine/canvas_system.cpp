@@ -32,16 +32,13 @@ namespace
             return { 0.0f, 0.0f, 0.0f };
         }
 
-        return Vec3{
-            diff.dot(col0) / scaleX2,
-            diff.dot(col1) / scaleY2,
-            diff.dot(col2) / scaleZ2
-        };
+        return Vec3{ diff.dot(col0) / scaleX2, diff.dot(col1) / scaleY2, diff.dot(col2) / scaleZ2 };
     }
 
     void DrawUiButtonRoundedOutline(Rectangle rec, float roundness, float thick, Color color)
     {
-        const float radius = std::clamp(roundness * std::min(rec.width, rec.height) * 0.5f, 0.0f, std::min(rec.width, rec.height) * 0.5f);
+        const float radius = std::clamp(roundness * std::min(rec.width, rec.height) * 0.5f, 0.0f,
+                                        std::min(rec.width, rec.height) * 0.5f);
         if (radius <= 0.0f)
         {
             DrawRectangleLinesEx(rec, thick, color);
@@ -49,24 +46,21 @@ namespace
         }
 
         DrawLineEx(Vec2{ rec.x + radius, rec.y }, Vec2{ rec.x + rec.width - radius, rec.y }, thick, color);
-        DrawLineEx(Vec2{ rec.x + rec.width, rec.y + radius }, Vec2{ rec.x + rec.width, rec.y + rec.height - radius }, thick, color);
-        DrawLineEx(Vec2{ rec.x + rec.width - radius, rec.y + rec.height }, Vec2{ rec.x + radius, rec.y + rec.height }, thick, color);
+        DrawLineEx(Vec2{ rec.x + rec.width, rec.y + radius }, Vec2{ rec.x + rec.width, rec.y + rec.height - radius },
+                   thick, color);
+        DrawLineEx(Vec2{ rec.x + rec.width - radius, rec.y + rec.height }, Vec2{ rec.x + radius, rec.y + rec.height },
+                   thick, color);
         DrawLineEx(Vec2{ rec.x, rec.y + rec.height - radius }, Vec2{ rec.x, rec.y + radius }, thick, color);
 
         auto drawCornerArc = [&](Vec2 center, float startAngle, float endAngle)
         {
             constexpr int kSegments = 8;
-            Vec2 last = Vec2{
-                center.x + std::cos(startAngle * DEG2RAD) * radius,
-                center.y + std::sin(startAngle * DEG2RAD) * radius
-            };
+            Vec2 last = Vec2{ center.x + std::cos(startAngle * DEG2RAD) * radius,
+                              center.y + std::sin(startAngle * DEG2RAD) * radius };
             for (int i = 1; i <= kSegments; ++i)
             {
                 const float a = (startAngle + (endAngle - startAngle) * static_cast<float>(i) / kSegments) * DEG2RAD;
-                const Vec2 cur = Vec2{
-                    center.x + std::cos(a) * radius,
-                    center.y + std::sin(a) * radius
-                };
+                const Vec2 cur = Vec2{ center.x + std::cos(a) * radius, center.y + std::sin(a) * radius };
                 DrawLineEx(last, cur, thick, color);
                 last = cur;
             }
@@ -93,8 +87,7 @@ namespace
         }
     }
 
-    template <typename T>
-    void HashCanvasValue(std::uint64_t& hash, const T& value)
+    template <typename T> void HashCanvasValue(std::uint64_t& hash, const T& value)
     {
         HashCanvasBytes(hash, &value, sizeof(value));
     }
@@ -109,8 +102,8 @@ namespace
         }
     }
 
-    void HashCanvasSubtree(const CScene& scene, int entityIndex, std::uint64_t& hash,
-                           int hoveredEntityIndex, int pressedEntityIndex)
+    void HashCanvasSubtree(const CScene& scene, int entityIndex, std::uint64_t& hash, int hoveredEntityIndex,
+                           int pressedEntityIndex)
     {
         const std::vector<int>& vChildren = scene.GetChildrenIndices(entityIndex);
         HashCanvasValue(hash, vChildren.size());
@@ -280,10 +273,9 @@ namespace
         }
     }
 
-    std::uint64_t ComputeCanvasContentHash(const CScene& scene, int canvasEntityIndex,
-                                           const CCanvasComponent& canvas,
-                                           int targetWidth, int targetHeight, float scale,
-                                           int hoveredEntityIndex, int pressedEntityIndex)
+    std::uint64_t ComputeCanvasContentHash(const CScene& scene, int canvasEntityIndex, const CCanvasComponent& canvas,
+                                           int targetWidth, int targetHeight, float scale, int hoveredEntityIndex,
+                                           int pressedEntityIndex)
     {
         std::uint64_t hash = 1469598103934665603ull;
         HashCanvasValue(hash, targetWidth);
@@ -306,11 +298,8 @@ namespace
         }
 
         const Vec2 localPos = { mouse.x - viewport.m_WindowPos.x, mouse.y - viewport.m_WindowPos.y };
-        return GetScreenToWorldRayEx(
-            localPos,
-            camera,
-            static_cast<int>(viewport.m_WindowSize.x),
-            static_cast<int>(viewport.m_WindowSize.y));
+        return GetScreenToWorldRayEx(localPos, camera, static_cast<int>(viewport.m_WindowSize.x),
+                                     static_cast<int>(viewport.m_WindowSize.y));
     }
 
     int FindButtonEntityIndex(const CScene& scene, int hitIndex)
@@ -346,18 +335,30 @@ namespace
     {
         switch (event)
         {
-            case EUiEventType::POINTER_ENTER: return "pointer_enter";
-            case EUiEventType::POINTER_EXIT: return "pointer_exit";
-            case EUiEventType::POINTER_DOWN: return "pointer_down";
-            case EUiEventType::POINTER_UP: return "pointer_up";
-            case EUiEventType::CLICK: return "click";
-            case EUiEventType::BEGIN_DRAG: return "begin_drag";
-            case EUiEventType::DRAG: return "drag";
-            case EUiEventType::END_DRAG: return "end_drag";
-            case EUiEventType::DROP: return "drop";
-            case EUiEventType::SELECT: return "select";
-            case EUiEventType::DESELECT: return "deselect";
-            case EUiEventType::SUBMIT: return "submit";
+            case EUiEventType::POINTER_ENTER:
+                return "pointer_enter";
+            case EUiEventType::POINTER_EXIT:
+                return "pointer_exit";
+            case EUiEventType::POINTER_DOWN:
+                return "pointer_down";
+            case EUiEventType::POINTER_UP:
+                return "pointer_up";
+            case EUiEventType::CLICK:
+                return "click";
+            case EUiEventType::BEGIN_DRAG:
+                return "begin_drag";
+            case EUiEventType::DRAG:
+                return "drag";
+            case EUiEventType::END_DRAG:
+                return "end_drag";
+            case EUiEventType::DROP:
+                return "drop";
+            case EUiEventType::SELECT:
+                return "select";
+            case EUiEventType::DESELECT:
+                return "deselect";
+            case EUiEventType::SUBMIT:
+                return "submit";
         }
         return "unknown";
     }
@@ -377,25 +378,20 @@ namespace
         const float deltaX = point.x - transform.m[12];
         const float deltaY = point.y - transform.m[13];
         const float inverseDeterminant = 1.0f / determinant;
-        outLocalPoint = {
-            (matrixD * deltaX - matrixB * deltaY) * inverseDeterminant,
-            (matrixA * deltaY - matrixC * deltaX) * inverseDeterminant
-        };
+        outLocalPoint = { (matrixD * deltaX - matrixB * deltaY) * inverseDeterminant,
+                          (matrixA * deltaY - matrixC * deltaX) * inverseDeterminant };
         return true;
     }
 
-    Vec2 TransformCanvasPointToScreen(const Mat4& transform, const Vec2& point,
-                                      float canvasHeight, float originX, float originY)
+    Vec2 TransformCanvasPointToScreen(const Mat4& transform, const Vec2& point, float canvasHeight, float originX,
+                                      float originY)
     {
         const Vec3 transformed = transform * Vec3{ point.x, point.y, 0.0f };
-        return {
-            originX + transformed.x,
-            originY + canvasHeight - transformed.y
-        };
+        return { originX + transformed.x, originY + canvasHeight - transformed.y };
     }
 
-    Rectangle TransformCanvasRectToScreenBounds(const Mat4& transform, const Rectangle& rect,
-                                                 float canvasHeight, float originX, float originY)
+    Rectangle TransformCanvasRectToScreenBounds(const Mat4& transform, const Rectangle& rect, float canvasHeight,
+                                                float originX, float originY)
     {
         const Vec2 aCorners[4] = {
             TransformCanvasPointToScreen(transform, { 0.0f, 0.0f }, canvasHeight, originX, originY),
@@ -418,19 +414,15 @@ namespace
         return { minX, minY, maxX - minX, maxY - minY };
     }
 
-    Rectangle TransformCanvasRectToCanvasBounds(const Mat4& transform, const Rectangle& rect,
-                                                 float canvasHeight)
+    Rectangle TransformCanvasRectToCanvasBounds(const Mat4& transform, const Rectangle& rect, float canvasHeight)
     {
-        Rectangle bounds = TransformCanvasRectToScreenBounds(
-            transform, rect, canvasHeight, 0.0f, 0.0f);
+        Rectangle bounds = TransformCanvasRectToScreenBounds(transform, rect, canvasHeight, 0.0f, 0.0f);
         bounds.y = canvasHeight - bounds.y - bounds.height;
         return bounds;
     }
 
-    void DrawCanvasRect(const Mat4& transform, const Rectangle& rect, float canvasHeight,
-                        float originX, float originY, Color color,
-                        bool rounded = false, float roundness = 0.0f,
-                        bool pixelPerfect = false)
+    void DrawCanvasRect(const Mat4& transform, const Rectangle& rect, float canvasHeight, float originX, float originY,
+                        Color color, bool rounded = false, float roundness = 0.0f, bool pixelPerfect = false)
     {
         Vec2 aCorners[4] = {
             TransformCanvasPointToScreen(transform, { 0.0f, 0.0f }, canvasHeight, originX, originY),
@@ -446,8 +438,7 @@ namespace
                 corner.y = std::round(corner.y);
             }
         }
-        const bool axisAligned = std::fabs(transform.m[1]) <= 1e-5f &&
-            std::fabs(transform.m[4]) <= 1e-5f;
+        const bool axisAligned = std::fabs(transform.m[1]) <= 1e-5f && std::fabs(transform.m[4]) <= 1e-5f;
 
         if (axisAligned)
         {
@@ -479,9 +470,8 @@ namespace
         DrawTriangle(aCorners[0], aCorners[2], aCorners[3], color);
     }
 
-    void DrawCanvasRectOutline(const Mat4& transform, const Rectangle& rect,
-                               float canvasHeight, float originX, float originY,
-                               float thickness, Color color, bool rounded = false,
+    void DrawCanvasRectOutline(const Mat4& transform, const Rectangle& rect, float canvasHeight, float originX,
+                               float originY, float thickness, Color color, bool rounded = false,
                                bool pixelPerfect = false)
     {
         Vec2 aCorners[4] = {
@@ -498,8 +488,7 @@ namespace
                 corner.y = std::round(corner.y);
             }
         }
-        const bool axisAligned = std::fabs(transform.m[1]) <= 1e-5f &&
-            std::fabs(transform.m[4]) <= 1e-5f;
+        const bool axisAligned = std::fabs(transform.m[1]) <= 1e-5f && std::fabs(transform.m[4]) <= 1e-5f;
 
         if (axisAligned && rounded)
         {
@@ -514,21 +503,18 @@ namespace
                 maxX = std::max(maxX, aCorners[cornerIndex].x);
                 maxY = std::max(maxY, aCorners[cornerIndex].y);
             }
-            DrawUiButtonRoundedOutline(
-                Rectangle{ minX, minY, maxX - minX, maxY - minY },
-                0.2f, thickness, color);
+            DrawUiButtonRoundedOutline(Rectangle{ minX, minY, maxX - minX, maxY - minY }, 0.2f, thickness, color);
             return;
         }
 
         for (int cornerIndex = 0; cornerIndex < 4; ++cornerIndex)
         {
-            DrawLineEx(aCorners[cornerIndex], aCorners[(cornerIndex + 1) % 4],
-                       thickness, color);
+            DrawLineEx(aCorners[cornerIndex], aCorners[(cornerIndex + 1) % 4], thickness, color);
         }
     }
 
-    bool EnsureUiTexture(Texture2D& runtimeTexture, bool& textureLoaded,
-                         std::string& loadedTexturePath, const std::string& texturePath)
+    bool EnsureUiTexture(Texture2D& runtimeTexture, bool& textureLoaded, std::string& loadedTexturePath,
+                         const std::string& texturePath)
     {
         if (loadedTexturePath == texturePath)
         {
@@ -551,8 +537,7 @@ namespace
         if (runtimeTexture.id == 0)
         {
             TraceLog(LogLevel::Error, "UI",
-                     TextFormat("[Canvas UI] Failed to load image texture: %s",
-                                texturePath.c_str()));
+                     TextFormat("[Canvas UI] Failed to load image texture: %s", texturePath.c_str()));
             return false;
         }
 
@@ -560,33 +545,25 @@ namespace
         return true;
     }
 
-    void DrawCanvasTextureRegion(const Mat4& transform, float localX, float localY,
-                                 float localWidth, float localHeight,
-                                 float canvasHeight, float originX, float originY,
-                                 const Texture2D& texture, const Rectangle& source,
-                                 Color tint, bool pixelPerfect)
+    void DrawCanvasTextureRegion(const Mat4& transform, float localX, float localY, float localWidth, float localHeight,
+                                 float canvasHeight, float originX, float originY, const Texture2D& texture,
+                                 const Rectangle& source, Color tint, bool pixelPerfect)
     {
-        if (texture.id == 0 || localWidth <= 0.0f || localHeight <= 0.0f ||
-            source.width <= 0.0f || source.height <= 0.0f)
+        if (texture.id == 0 || localWidth <= 0.0f || localHeight <= 0.0f || source.width <= 0.0f ||
+            source.height <= 0.0f)
         {
             return;
         }
 
-        const float scaleX = std::sqrt(
-            transform.m[0] * transform.m[0] + transform.m[1] * transform.m[1]);
-        const float scaleY = std::sqrt(
-            transform.m[4] * transform.m[4] + transform.m[5] * transform.m[5]);
+        const float scaleX = std::sqrt(transform.m[0] * transform.m[0] + transform.m[1] * transform.m[1]);
+        const float scaleY = std::sqrt(transform.m[4] * transform.m[4] + transform.m[5] * transform.m[5]);
         if (scaleX <= 0.000001f || scaleY <= 0.000001f)
         {
             return;
         }
 
-        const Vec2 localCenter = {
-            localX + localWidth * 0.5f,
-            localY + localHeight * 0.5f
-        };
-        Vec2 screenCenter = TransformCanvasPointToScreen(
-            transform, localCenter, canvasHeight, originX, originY);
+        const Vec2 localCenter = { localX + localWidth * 0.5f, localY + localHeight * 0.5f };
+        Vec2 screenCenter = TransformCanvasPointToScreen(transform, localCenter, canvasHeight, originX, originY);
         if (pixelPerfect)
         {
             screenCenter.x = std::round(screenCenter.x);
@@ -595,26 +572,19 @@ namespace
 
         const float screenWidth = localWidth * scaleX;
         const float screenHeight = localHeight * scaleY;
-        const Rectangle destination = {
-            screenCenter.x - screenWidth * 0.5f,
-            screenCenter.y - screenHeight * 0.5f,
-            screenWidth,
-            screenHeight
-        };
+        const Rectangle destination = { screenCenter.x - screenWidth * 0.5f, screenCenter.y - screenHeight * 0.5f,
+                                        screenWidth, screenHeight };
         const Vec2 rotationPivot = { screenWidth * 0.5f, screenHeight * 0.5f };
         const float rotation = std::atan2(-transform.m[1], transform.m[0]) / DEG2RAD;
         DrawTexturePro(texture, source, destination, rotationPivot, rotation, tint);
     }
 
-    void DrawCanvasTexture(const Mat4& transform, const Rectangle& rect,
-                           float canvasHeight, float originX, float originY,
-                           const Texture2D& texture, Color tint,
-                           EUiImageType imageType, bool preserveAspect,
-                           const std::array<float, 4>& border, bool fillCenter,
-                           float fillAmount, bool pixelPerfect)
+    void DrawCanvasTexture(const Mat4& transform, const Rectangle& rect, float canvasHeight, float originX,
+                           float originY, const Texture2D& texture, Color tint, EUiImageType imageType,
+                           bool preserveAspect, const std::array<float, 4>& border, bool fillCenter, float fillAmount,
+                           bool pixelPerfect)
     {
-        if (texture.id == 0 || texture.width <= 0 || texture.height <= 0 ||
-            rect.width <= 0.0f || rect.height <= 0.0f)
+        if (texture.id == 0 || texture.width <= 0 || texture.height <= 0 || rect.width <= 0.0f || rect.height <= 0.0f)
         {
             return;
         }
@@ -628,31 +598,15 @@ namespace
             const float rightSource = std::clamp(border[2], 0.0f, textureWidth * 0.5f);
             const float bottomSource = std::clamp(border[3], 0.0f, textureHeight * 0.5f);
             const float horizontalBorderScale =
-                leftSource + rightSource > rect.width
-                ? rect.width / (leftSource + rightSource)
-                : 1.0f;
+                leftSource + rightSource > rect.width ? rect.width / (leftSource + rightSource) : 1.0f;
             const float verticalBorderScale =
-                topSource + bottomSource > rect.height
-                ? rect.height / (topSource + bottomSource)
-                : 1.0f;
-            const float destinationX[4] = {
-                0.0f,
-                leftSource * horizontalBorderScale,
-                rect.width - rightSource * horizontalBorderScale,
-                rect.width
-            };
-            const float destinationY[4] = {
-                0.0f,
-                topSource * verticalBorderScale,
-                rect.height - bottomSource * verticalBorderScale,
-                rect.height
-            };
-            const float sourceX[4] = {
-                0.0f, leftSource, textureWidth - rightSource, textureWidth
-            };
-            const float sourceY[4] = {
-                0.0f, topSource, textureHeight - bottomSource, textureHeight
-            };
+                topSource + bottomSource > rect.height ? rect.height / (topSource + bottomSource) : 1.0f;
+            const float destinationX[4] = { 0.0f, leftSource * horizontalBorderScale,
+                                            rect.width - rightSource * horizontalBorderScale, rect.width };
+            const float destinationY[4] = { 0.0f, topSource * verticalBorderScale,
+                                            rect.height - bottomSource * verticalBorderScale, rect.height };
+            const float sourceX[4] = { 0.0f, leftSource, textureWidth - rightSource, textureWidth };
+            const float sourceY[4] = { 0.0f, topSource, textureHeight - bottomSource, textureHeight };
 
             for (int row = 0; row < 3; ++row)
             {
@@ -665,16 +619,10 @@ namespace
 
                     const float localWidth = destinationX[column + 1] - destinationX[column];
                     const float localHeight = destinationY[row + 1] - destinationY[row];
-                    const Rectangle source = {
-                        sourceX[column],
-                        sourceY[row],
-                        sourceX[column + 1] - sourceX[column],
-                        sourceY[row + 1] - sourceY[row]
-                    };
-                    DrawCanvasTextureRegion(
-                        transform, destinationX[column], destinationY[row],
-                        localWidth, localHeight, canvasHeight, originX, originY,
-                        texture, source, tint, pixelPerfect);
+                    const Rectangle source = { sourceX[column], sourceY[row], sourceX[column + 1] - sourceX[column],
+                                               sourceY[row + 1] - sourceY[row] };
+                    DrawCanvasTextureRegion(transform, destinationX[column], destinationY[row], localWidth, localHeight,
+                                            canvasHeight, originX, originY, texture, source, tint, pixelPerfect);
                 }
             }
             return;
@@ -688,10 +636,9 @@ namespace
                 for (float localX = 0.0f; localX < rect.width; localX += textureWidth)
                 {
                     const float tileWidth = std::min(textureWidth, rect.width - localX);
-                    DrawCanvasTextureRegion(
-                        transform, localX, localY, tileWidth, tileHeight,
-                        canvasHeight, originX, originY, texture,
-                        { 0.0f, 0.0f, tileWidth, tileHeight }, tint, pixelPerfect);
+                    DrawCanvasTextureRegion(transform, localX, localY, tileWidth, tileHeight, canvasHeight, originX,
+                                            originY, texture, { 0.0f, 0.0f, tileWidth, tileHeight }, tint,
+                                            pixelPerfect);
                 }
             }
             return;
@@ -710,22 +657,18 @@ namespace
             contentY = (rect.height - contentHeight) * 0.5f;
         }
 
-        const float amount = imageType == EUiImageType::FILLED
-            ? std::clamp(fillAmount, 0.0f, 1.0f)
-            : 1.0f;
-        DrawCanvasTextureRegion(
-            transform, contentX, contentY, contentWidth * amount, contentHeight,
-            canvasHeight, originX, originY, texture,
-            { 0.0f, 0.0f, textureWidth * amount, textureHeight },
-            tint, pixelPerfect);
+        const float amount = imageType == EUiImageType::FILLED ? std::clamp(fillAmount, 0.0f, 1.0f) : 1.0f;
+        DrawCanvasTextureRegion(transform, contentX, contentY, contentWidth * amount, contentHeight, canvasHeight,
+                                originX, originY, texture, { 0.0f, 0.0f, textureWidth * amount, textureHeight }, tint,
+                                pixelPerfect);
     }
 } // anonymous
 
 namespace quark::ui
 {
     SUiViewport::SUiViewport(const CViewportState& viewport)
-        : m_WindowPos{ viewport.m_WindowPos.x, viewport.m_WindowPos.y }
-        , m_WindowSize{ viewport.m_WindowSize.x, viewport.m_WindowSize.y }
+        : m_WindowPos{ viewport.m_WindowPos.x, viewport.m_WindowPos.y },
+          m_WindowSize{ viewport.m_WindowSize.x, viewport.m_WindowSize.y }
     {
     }
 
@@ -869,8 +812,8 @@ namespace quark::ui
             }
 
             Vec2 canvasSize = { pCanvas->m_Width, pCanvas->m_Height };
-            if (pCanvas->m_RenderMode != ECanvasRenderMode::WORLD_SPACE &&
-                viewportSize.x > 0.0f && viewportSize.y > 0.0f)
+            if (pCanvas->m_RenderMode != ECanvasRenderMode::WORLD_SPACE && viewportSize.x > 0.0f &&
+                viewportSize.y > 0.0f)
             {
                 const float scale = ComputeScreenSpaceCanvasScale(*pCanvas, viewportSize);
                 canvasSize = { viewportSize.x / scale, viewportSize.y / scale };
@@ -934,8 +877,8 @@ namespace quark::ui
             }
         };
 
-        auto applyChildSlot = [](CUiRectTransformComponent& childRect, float slotX, float slotY,
-                                 float width, float height, bool controlW, bool controlH)
+        auto applyChildSlot = [](CUiRectTransformComponent& childRect, float slotX, float slotY, float width,
+                                 float height, bool controlW, bool controlH)
         {
             if (controlW)
             {
@@ -947,10 +890,8 @@ namespace quark::ui
             }
             childRect.m_AnchorMin = { 0.0f, 0.0f };
             childRect.m_AnchorMax = { 0.0f, 0.0f };
-            const Vec2 newAnchoredPos = {
-                slotX + childRect.m_Size.x * childRect.m_Pivot.x,
-                slotY + childRect.m_Size.y * childRect.m_Pivot.y
-            };
+            const Vec2 newAnchoredPos = { slotX + childRect.m_Size.x * childRect.m_Pivot.x,
+                                          slotY + childRect.m_Size.y * childRect.m_Pivot.y };
             childRect.SetAnchoredPosition(newAnchoredPos);
         };
 
@@ -1023,9 +964,8 @@ namespace quark::ui
                     const float h = (pHLayout->m_ChildControlHeight && pHLayout->m_ChildForceExpandHeight)
                         ? std::max(1.0f, availH)
                         : std::max(1.0f, pChildRect->m_Size.y);
-                    const float scaleX = pHLayout->m_ChildScaleWidth
-                        ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.x))
-                        : 1.0f;
+                    const float scaleX =
+                        pHLayout->m_ChildScaleWidth ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.x)) : 1.0f;
                     vWidths[i] = w;
                     vEffWidths[i] = w * scaleX;
                     vHeights[i] = h;
@@ -1041,18 +981,16 @@ namespace quark::ui
 
                 for (int i = 0; i < count; ++i)
                 {
-                    CUiRectTransformComponent* pChildRect =
-                        scene.m_vEntities[vChildren[i]].GetRectTransformComponent();
-                    const float scaleY = pHLayout->m_ChildScaleHeight
-                        ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.y))
-                        : 1.0f;
+                    CUiRectTransformComponent* pChildRect = scene.m_vEntities[vChildren[i]].GetRectTransformComponent();
+                    const float scaleY =
+                        pHLayout->m_ChildScaleHeight ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.y)) : 1.0f;
                     const float effH = vHeights[i] * scaleY;
                     const float slotX = cursorX + extraAdvance * alignX;
                     const float topOffset = pad.m_Top + (availH - effH) * topFactor;
                     const float slotY = parentH - topOffset - effH;
 
-                    applyChildSlot(*pChildRect, slotX, slotY, vWidths[i], vHeights[i],
-                                   pHLayout->m_ChildControlWidth, pHLayout->m_ChildControlHeight);
+                    applyChildSlot(*pChildRect, slotX, slotY, vWidths[i], vHeights[i], pHLayout->m_ChildControlWidth,
+                                   pHLayout->m_ChildControlHeight);
                     cursorX += vEffWidths[i] + extraAdvance + pHLayout->m_Spacing;
                 }
             }
@@ -1088,9 +1026,8 @@ namespace quark::ui
                     const float h = (pVLayout->m_ChildControlHeight && pVLayout->m_ChildForceExpandHeight)
                         ? std::max(1.0f, (availH - totalSpacing) / static_cast<float>(count))
                         : std::max(1.0f, pChildRect->m_Size.y);
-                    const float scaleY = pVLayout->m_ChildScaleHeight
-                        ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.y))
-                        : 1.0f;
+                    const float scaleY =
+                        pVLayout->m_ChildScaleHeight ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.y)) : 1.0f;
                     vWidths[i] = w;
                     vHeights[i] = h;
                     vEffHeights[i] = h * scaleY;
@@ -1106,18 +1043,16 @@ namespace quark::ui
 
                 for (int i = 0; i < count; ++i)
                 {
-                    CUiRectTransformComponent* pChildRect =
-                        scene.m_vEntities[vChildren[i]].GetRectTransformComponent();
-                    const float scaleX = pVLayout->m_ChildScaleWidth
-                        ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.x))
-                        : 1.0f;
+                    CUiRectTransformComponent* pChildRect = scene.m_vEntities[vChildren[i]].GetRectTransformComponent();
+                    const float scaleX =
+                        pVLayout->m_ChildScaleWidth ? std::max(0.01f, std::fabs(pChildRect->m_Scale2D.x)) : 1.0f;
                     const float effW = vWidths[i] * scaleX;
                     const float slotX = pad.m_Left + (availW - effW) * alignX;
                     const float childTop = cursorTop + extraAdvance * topFactor;
                     const float slotY = parentH - childTop - vEffHeights[i];
 
-                    applyChildSlot(*pChildRect, slotX, slotY, vWidths[i], vHeights[i],
-                                   pVLayout->m_ChildControlWidth, pVLayout->m_ChildControlHeight);
+                    applyChildSlot(*pChildRect, slotX, slotY, vWidths[i], vHeights[i], pVLayout->m_ChildControlWidth,
+                                   pVLayout->m_ChildControlHeight);
                     cursorTop += vEffHeights[i] + extraAdvance + pVLayout->m_Spacing;
                 }
             }
@@ -1146,16 +1081,16 @@ namespace quark::ui
                 {
                     if (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL)
                     {
-                        cols = std::max(1, static_cast<int>(std::floor(
-                            (availW + pGLayout->m_Spacing.x + 0.001f) /
-                            std::max(1.0f, cellW + pGLayout->m_Spacing.x))));
+                        cols = std::max(1,
+                                        static_cast<int>(std::floor((availW + pGLayout->m_Spacing.x + 0.001f) /
+                                                                    std::max(1.0f, cellW + pGLayout->m_Spacing.x))));
                         rows = (count + cols - 1) / cols;
                     }
                     else
                     {
-                        rows = std::max(1, static_cast<int>(std::floor(
-                            (availH + pGLayout->m_Spacing.y + 0.001f) /
-                            std::max(1.0f, cellH + pGLayout->m_Spacing.y))));
+                        rows = std::max(1,
+                                        static_cast<int>(std::floor((availH + pGLayout->m_Spacing.y + 0.001f) /
+                                                                    std::max(1.0f, cellH + pGLayout->m_Spacing.y))));
                         cols = (count + rows - 1) / rows;
                     }
                 }
@@ -1163,9 +1098,8 @@ namespace quark::ui
                 const int usedCols = (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL)
                     ? std::min(count, cols)
                     : (count + rows - 1) / rows;
-                const int usedRows = (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL)
-                    ? (count + cols - 1) / cols
-                    : std::min(count, rows);
+                const int usedRows = (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL) ? (count + cols - 1) / cols
+                                                                                             : std::min(count, rows);
 
                 const float gridW = static_cast<float>(usedCols) * cellW +
                     static_cast<float>(std::max(0, usedCols - 1)) * pGLayout->m_Spacing.x;
@@ -1178,21 +1112,15 @@ namespace quark::ui
 
                 const float startLeft = pad.m_Left + (availW - gridW) * alignX;
                 const float startTop = pad.m_Top + (availH - gridH) * topFactor;
-                const bool fromRight =
-                    (pGLayout->m_StartCorner == EUiGridStartCorner::UPPER_RIGHT ||
-                     pGLayout->m_StartCorner == EUiGridStartCorner::LOWER_RIGHT);
-                const bool fromBottom =
-                    (pGLayout->m_StartCorner == EUiGridStartCorner::LOWER_LEFT ||
-                     pGLayout->m_StartCorner == EUiGridStartCorner::LOWER_RIGHT);
+                const bool fromRight = (pGLayout->m_StartCorner == EUiGridStartCorner::UPPER_RIGHT ||
+                                        pGLayout->m_StartCorner == EUiGridStartCorner::LOWER_RIGHT);
+                const bool fromBottom = (pGLayout->m_StartCorner == EUiGridStartCorner::LOWER_LEFT ||
+                                         pGLayout->m_StartCorner == EUiGridStartCorner::LOWER_RIGHT);
 
                 for (int i = 0; i < count; ++i)
                 {
-                    int col = (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL)
-                        ? (i % cols)
-                        : (i / rows);
-                    int row = (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL)
-                        ? (i / cols)
-                        : (i % rows);
+                    int col = (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL) ? (i % cols) : (i / rows);
+                    int row = (pGLayout->m_StartAxis == EUiGridStartAxis::HORIZONTAL) ? (i / cols) : (i % rows);
                     if (fromRight)
                     {
                         col = (usedCols - 1) - col;
@@ -1206,8 +1134,7 @@ namespace quark::ui
                     const float childTop = startTop + static_cast<float>(row) * (cellH + pGLayout->m_Spacing.y);
                     const float slotY = parentH - childTop - cellH;
 
-                    CUiRectTransformComponent* pChildRect =
-                        scene.m_vEntities[vChildren[i]].GetRectTransformComponent();
+                    CUiRectTransformComponent* pChildRect = scene.m_vEntities[vChildren[i]].GetRectTransformComponent();
                     applyChildSlot(*pChildRect, slotX, slotY, cellW, cellH, true, true);
                 }
             }
@@ -1223,8 +1150,7 @@ namespace quark::ui
     Mat4 CCanvasSystem::ComputeElementCanvasTransformRecursive(const CScene& scene, int entityIndex,
                                                                const Vec2& canvasSize, int depth) const
     {
-        if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()) ||
-            depth >= 64)
+        if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()) || depth >= 64)
         {
             return Mat4::identity();
         }
@@ -1244,8 +1170,7 @@ namespace quark::ui
             {
                 const Rectangle parentRect = ComputeElementCanvasRect(scene, parentIndex, canvasSize);
                 parentSize = { parentRect.width, parentRect.height };
-                parentTransform = ComputeElementCanvasTransformRecursive(
-                    scene, parentIndex, canvasSize, depth + 1);
+                parentTransform = ComputeElementCanvasTransformRecursive(scene, parentIndex, canvasSize, depth + 1);
                 if (const CScrollViewComponent* pScroll = scene.m_vEntities[parentIndex].GetScrollViewComponent();
                     pScroll && pScroll->m_Enabled)
                 {
@@ -1255,41 +1180,33 @@ namespace quark::ui
             }
         }
 
-        const Rectangle localRect = pRectTransform
-            ? pRectTransform->CalculateLocalRect(parentSize)
-            : Rectangle{ 0.0f, 0.0f, parentSize.x, parentSize.y };
+        const Rectangle localRect = pRectTransform ? pRectTransform->CalculateLocalRect(parentSize)
+                                                   : Rectangle{ 0.0f, 0.0f, parentSize.x, parentSize.y };
         const Vec2 pivot = pRectTransform
-            ? Vec2{ localRect.width * pRectTransform->m_Pivot.x,
-                    localRect.height * pRectTransform->m_Pivot.y }
+            ? Vec2{ localRect.width * pRectTransform->m_Pivot.x, localRect.height * pRectTransform->m_Pivot.y }
             : Vec2{ 0.0f, 0.0f };
         const float rotation = pRectTransform ? pRectTransform->m_Rotation2D * DEG2RAD : 0.0f;
         const Vec2 scale = pRectTransform ? pRectTransform->m_Scale2D : Vec2{ 1.0f, 1.0f };
 
-        return parentTransform *
-            Mat4::translation(localRect.x, localRect.y, 0.0f) *
-            Mat4::translation(pivot.x, pivot.y, 0.0f) *
-            Mat4::rotationZ(rotation) *
-            Mat4::scale(scale.x, scale.y, 1.0f) *
-            Mat4::translation(-pivot.x, -pivot.y, 0.0f);
+        return parentTransform * Mat4::translation(localRect.x, localRect.y, 0.0f) *
+            Mat4::translation(pivot.x, pivot.y, 0.0f) * Mat4::rotationZ(rotation) *
+            Mat4::scale(scale.x, scale.y, 1.0f) * Mat4::translation(-pivot.x, -pivot.y, 0.0f);
     }
 
-    float CCanvasSystem::ComputeScreenSpaceCanvasScale(const CCanvasComponent& canvas,
-                                                       const Vec2& viewportSize) const
+    float CCanvasSystem::ComputeScreenSpaceCanvasScale(const CCanvasComponent& canvas, const Vec2& viewportSize) const
     {
         const float referenceWidth = std::max(1.0f, canvas.m_ReferenceResolution.x);
         const float referenceHeight = std::max(1.0f, canvas.m_ReferenceResolution.y);
         const float scaleWidth = std::max(0.001f, viewportSize.x / referenceWidth);
         const float scaleHeight = std::max(0.001f, viewportSize.y / referenceHeight);
         const float match = std::clamp(canvas.m_MatchWidthOrHeight, 0.0f, 1.0f);
-        const float scale = std::exp(
-            std::log(scaleWidth) * (1.0f - match) +
-            std::log(scaleHeight) * match);
+        const float scale = std::exp(std::log(scaleWidth) * (1.0f - match) + std::log(scaleHeight) * match);
         return std::max(0.001f, scale * std::max(0.001f, canvas.m_ScaleFactor));
     }
 
     bool CCanvasSystem::RaycastWorldCanvas(const CScene& scene, const CCanvasComponent& canvas,
-                                          const Mat4& canvasWorldTransform, const Ray& ray,
-                                          Vec2& outCanvasPoint, float& outDistance)
+                                           const Mat4& canvasWorldTransform, const Ray& ray, Vec2& outCanvasPoint,
+                                           float& outDistance)
     {
         const Vec2 pivot = { 0.5f, 0.5f };
         const Vec3 planePoint = canvasWorldTransform * Vec3{ 0.0f, 0.0f, 0.0f };
@@ -1314,8 +1231,7 @@ namespace quark::ui
         const float canvasX = hitLocal.x + canvas.m_Width * pivot.x;
         const float canvasY = hitLocal.y + canvas.m_Height * pivot.y;
 
-        if (canvasX >= 0.0f && canvasX <= canvas.m_Width &&
-            canvasY >= 0.0f && canvasY <= canvas.m_Height)
+        if (canvasX >= 0.0f && canvasX <= canvas.m_Width && canvasY >= 0.0f && canvasY <= canvas.m_Height)
         {
             outCanvasPoint = { canvasX, canvasY };
             outDistance = t;
@@ -1326,7 +1242,7 @@ namespace quark::ui
     }
 
     void CCanvasSystem::CollectCanvasElementsRecursive(const CScene& scene, int parentIndex,
-                                                      std::vector<int>& vOutIndices)
+                                                       std::vector<int>& vOutIndices)
     {
         const std::vector<int>& vChildren = scene.GetChildrenIndices(parentIndex);
         for (int childIndex : vChildren)
@@ -1336,8 +1252,8 @@ namespace quark::ui
         }
     }
 
-    SCanvasHitResult CCanvasSystem::PickUiElement(CScene& scene, const Ray& ray,
-                                                 const Camera3D& camera, float maxDistance)
+    SCanvasHitResult CCanvasSystem::PickUiElement(CScene& scene, const Ray& ray, const Camera3D& camera,
+                                                  float maxDistance)
     {
         SCanvasHitResult bestHit;
         float bestDistance = maxDistance;
@@ -1434,16 +1350,15 @@ namespace quark::ui
             {
                 const int childIndex = *it;
                 const CEntity& childEntity = scene.m_vEntities[childIndex];
-                const Rectangle rect = ComputeElementCanvasRect(scene, childIndex, { pCanvas->m_Width, pCanvas->m_Height });
-                const Mat4 elementTransform = ComputeElementCanvasTransform(
-                    scene, childIndex, { pCanvas->m_Width, pCanvas->m_Height });
+                const Rectangle rect =
+                    ComputeElementCanvasRect(scene, childIndex, { pCanvas->m_Width, pCanvas->m_Height });
+                const Mat4 elementTransform =
+                    ComputeElementCanvasTransform(scene, childIndex, { pCanvas->m_Width, pCanvas->m_Height });
                 Vec2 localPoint = { 0.0f, 0.0f };
-                if (IsPointInsideClipHierarchy(
-                        scene, childIndex, entityIndex, { pCanvas->m_Width, pCanvas->m_Height },
-                        hitCanvasPoint) &&
-                    TransformCanvasPointToLocal(elementTransform, hitCanvasPoint, localPoint) &&
-                    localPoint.x >= 0.0f && localPoint.x <= rect.width &&
-                    localPoint.y >= 0.0f && localPoint.y <= rect.height)
+                if (IsPointInsideClipHierarchy(scene, childIndex, entityIndex, { pCanvas->m_Width, pCanvas->m_Height },
+                                               hitCanvasPoint) &&
+                    TransformCanvasPointToLocal(elementTransform, hitCanvasPoint, localPoint) && localPoint.x >= 0.0f &&
+                    localPoint.x <= rect.width && localPoint.y >= 0.0f && localPoint.y <= rect.height)
                 {
                     const auto* pBtn = childEntity.GetButtonComponent();
                     const auto* pImg = childEntity.GetImageComponent();
@@ -1453,8 +1368,7 @@ namespace quark::ui
                     const auto* pTgl = childEntity.GetToggleComponent();
                     const auto* pPrg = childEntity.GetProgressBarComponent();
                     const auto* pScr = childEntity.GetScrollViewComponent();
-                    const bool isRaycastTarget =
-                        (pBtn && pBtn->m_Enabled && pBtn->m_RaycastTarget) ||
+                    const bool isRaycastTarget = (pBtn && pBtn->m_Enabled && pBtn->m_RaycastTarget) ||
                         (pImg && pImg->m_Enabled && pImg->m_RaycastTarget) ||
                         (pPnl && pPnl->m_Enabled && pPnl->m_RaycastTarget) ||
                         (pTxt && pTxt->m_Enabled && pTxt->m_RaycastTarget) ||
@@ -1482,8 +1396,7 @@ namespace quark::ui
         return bestHit;
     }
 
-    SCanvasHitResult CCanvasSystem::PickScreenSpaceUiElement(CScene& scene,
-                                                             const SUiViewport& viewport,
+    SCanvasHitResult CCanvasSystem::PickScreenSpaceUiElement(CScene& scene, const SUiViewport& viewport,
                                                              const Vec2& screenPoint)
     {
         SCanvasHitResult bestHit;
@@ -1493,8 +1406,7 @@ namespace quark::ui
         {
             CEntity& canvasEntity = scene.m_vEntities[canvasIndex];
             CCanvasComponent* pCanvas = canvasEntity.GetCanvasComponent();
-            if (!pCanvas || !pCanvas->m_Enabled ||
-                pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE)
+            if (!pCanvas || !pCanvas->m_Enabled || pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE)
             {
                 continue;
             }
@@ -1504,14 +1416,9 @@ namespace quark::ui
             }
 
             const float scale = ComputeScreenSpaceCanvasScale(*pCanvas, viewport.m_WindowSize);
-            const Vec2 canvasSize = {
-                viewport.m_WindowSize.x / scale,
-                viewport.m_WindowSize.y / scale
-            };
-            const Vec2 canvasPoint = {
-                (screenPoint.x - viewport.m_WindowPos.x) / scale,
-                (viewport.m_WindowSize.y - (screenPoint.y - viewport.m_WindowPos.y)) / scale
-            };
+            const Vec2 canvasSize = { viewport.m_WindowSize.x / scale, viewport.m_WindowSize.y / scale };
+            const Vec2 canvasPoint = { (screenPoint.x - viewport.m_WindowPos.x) / scale,
+                                       (viewport.m_WindowSize.y - (screenPoint.y - viewport.m_WindowPos.y)) / scale };
             ApplyCanvasLayoutGroups(scene, canvasIndex, canvasSize);
             std::vector<int> vElementIndices;
             CollectCanvasElementsRecursive(scene, canvasIndex, vElementIndices);
@@ -1522,14 +1429,11 @@ namespace quark::ui
                 const int elementIndex = *it;
                 const CEntity& element = scene.m_vEntities[elementIndex];
                 const Rectangle rect = ComputeElementCanvasRect(scene, elementIndex, canvasSize);
-                const Mat4 elementTransform = ComputeElementCanvasTransform(
-                    scene, elementIndex, canvasSize);
+                const Mat4 elementTransform = ComputeElementCanvasTransform(scene, elementIndex, canvasSize);
                 Vec2 localPoint = { 0.0f, 0.0f };
-                if (!IsPointInsideClipHierarchy(
-                        scene, elementIndex, canvasIndex, canvasSize, canvasPoint) ||
-                    !TransformCanvasPointToLocal(elementTransform, canvasPoint, localPoint) ||
-                    localPoint.x < 0.0f || localPoint.x > rect.width ||
-                    localPoint.y < 0.0f || localPoint.y > rect.height)
+                if (!IsPointInsideClipHierarchy(scene, elementIndex, canvasIndex, canvasSize, canvasPoint) ||
+                    !TransformCanvasPointToLocal(elementTransform, canvasPoint, localPoint) || localPoint.x < 0.0f ||
+                    localPoint.x > rect.width || localPoint.y < 0.0f || localPoint.y > rect.height)
                 {
                     continue;
                 }
@@ -1542,8 +1446,7 @@ namespace quark::ui
                 const CToggleComponent* pToggle = element.GetToggleComponent();
                 const CProgressBarComponent* pProgress = element.GetProgressBarComponent();
                 const CScrollViewComponent* pScroll = element.GetScrollViewComponent();
-                const bool raycastTarget =
-                    (pButton && pButton->m_Enabled && pButton->m_RaycastTarget) ||
+                const bool raycastTarget = (pButton && pButton->m_Enabled && pButton->m_RaycastTarget) ||
                     (pImage && pImage->m_Enabled && pImage->m_RaycastTarget) ||
                     (pPanel && pPanel->m_Enabled && pPanel->m_RaycastTarget) ||
                     (pText && pText->m_Enabled && pText->m_RaycastTarget) ||
@@ -1605,22 +1508,20 @@ namespace quark::ui
             }
             else
             {
-                TraceLog(
-                    LogLevel::Warn, "UI",
-                    TextFormat("UI action '%s' on '%s' has no active script to receive '%s'",
-                               callback.m_Action.c_str(), entity.m_Name.c_str(),
-                               GetUiEventName(event)));
+                TraceLog(LogLevel::Warn, "UI",
+                         TextFormat("UI action '%s' on '%s' has no active script to receive '%s'",
+                                    callback.m_Action.c_str(), entity.m_Name.c_str(), GetUiEventName(event)));
             }
         }
 
         if (event == EUiEventType::CLICK && pButton->m_OnClickAction.size() > 0)
         {
-            const bool hasClickBinding = std::any_of(
-                pButton->m_vEventCallbacks.begin(), pButton->m_vEventCallbacks.end(),
-                [](const SUiEventCallback& callback)
-                {
-                    return callback.m_Event == EUiEventType::CLICK && !callback.m_Action.empty();
-                });
+            const bool hasClickBinding =
+                std::any_of(pButton->m_vEventCallbacks.begin(), pButton->m_vEventCallbacks.end(),
+                            [](const SUiEventCallback& callback)
+                            {
+                                return callback.m_Event == EUiEventType::CLICK && !callback.m_Action.empty();
+                            });
             if (!hasClickBinding && pScript && pScript->m_Enabled && pScript->m_pInstance)
             {
                 quark::script::CScriptCallScope scope(pScript->m_pInstance);
@@ -1629,10 +1530,9 @@ namespace quark::ui
             }
             else if (!hasClickBinding && !actionDispatched)
             {
-                TraceLog(
-                    LogLevel::Warn, "UI",
-                    TextFormat("On Click Action '%s' on '%s' has no active script",
-                               pButton->m_OnClickAction.c_str(), entity.m_Name.c_str()));
+                TraceLog(LogLevel::Warn, "UI",
+                         TextFormat("On Click Action '%s' on '%s' has no active script",
+                                    pButton->m_OnClickAction.c_str(), entity.m_Name.c_str()));
             }
         }
 
@@ -1662,11 +1562,9 @@ namespace quark::ui
             return;
         }
 
-        if (m_SelectedEntityIndex >= 0 &&
-            m_SelectedEntityIndex < static_cast<int>(scene.m_vEntities.size()))
+        if (m_SelectedEntityIndex >= 0 && m_SelectedEntityIndex < static_cast<int>(scene.m_vEntities.size()))
         {
-            if (CButtonComponent* pButton =
-                    scene.m_vEntities[m_SelectedEntityIndex].GetButtonComponent())
+            if (CButtonComponent* pButton = scene.m_vEntities[m_SelectedEntityIndex].GetButtonComponent())
             {
                 pButton->m_IsSelected = false;
                 DispatchButtonEvent(scene, m_SelectedEntityIndex, EUiEventType::DESELECT);
@@ -1676,8 +1574,7 @@ namespace quark::ui
         m_SelectedEntityIndex = entityIndex;
         if (m_SelectedEntityIndex >= 0)
         {
-            if (CButtonComponent* pButton =
-                    scene.m_vEntities[m_SelectedEntityIndex].GetButtonComponent())
+            if (CButtonComponent* pButton = scene.m_vEntities[m_SelectedEntityIndex].GetButtonComponent())
             {
                 pButton->m_IsSelected = true;
                 DispatchButtonEvent(scene, m_SelectedEntityIndex, EUiEventType::SELECT);
@@ -1686,18 +1583,16 @@ namespace quark::ui
     }
 
     int CCanvasSystem::FindNavigableButton(const CScene& scene, int entityIndex, int direction,
-                                          const Vec2& canvasSize) const
+                                           const Vec2& canvasSize) const
     {
         if (direction < 0 || direction >= 4)
         {
             return -1;
         }
 
-        const int canvasEntityIndex = entityIndex >= 0
-            ? FindCanvasForEntity(scene, entityIndex)
-            : -1;
-        const CButtonComponent* pCurrentButton = entityIndex >= 0 &&
-            entityIndex < static_cast<int>(scene.m_vEntities.size())
+        const int canvasEntityIndex = entityIndex >= 0 ? FindCanvasForEntity(scene, entityIndex) : -1;
+        const CButtonComponent* pCurrentButton =
+            entityIndex >= 0 && entityIndex < static_cast<int>(scene.m_vEntities.size())
             ? scene.m_vEntities[entityIndex].GetButtonComponent()
             : nullptr;
 
@@ -1717,26 +1612,20 @@ namespace quark::ui
         }
         if (pCurrentButton && pCurrentButton->m_Navigation == EUiNavigation::EXPLICIT)
         {
-            const int targetIndex = FindEntityIndexById(
-                scene, pCurrentButton->m_aNavigationTargetIds[direction]);
+            const int targetIndex = FindEntityIndexById(scene, pCurrentButton->m_aNavigationTargetIds[direction]);
             if (targetIndex < 0 || FindCanvasForEntity(scene, targetIndex) != canvasEntityIndex)
             {
                 return -1;
             }
-            const CButtonComponent* pTargetButton =
-                scene.m_vEntities[targetIndex].GetButtonComponent();
-            return pTargetButton && pTargetButton->m_Enabled && pTargetButton->m_Interactable
-                ? targetIndex
-                : -1;
+            const CButtonComponent* pTargetButton = scene.m_vEntities[targetIndex].GetButtonComponent();
+            return pTargetButton && pTargetButton->m_Enabled && pTargetButton->m_Interactable ? targetIndex : -1;
         }
 
         if (entityIndex < 0)
         {
-            for (int candidateIndex = 0;
-                 candidateIndex < static_cast<int>(scene.m_vEntities.size()); ++candidateIndex)
+            for (int candidateIndex = 0; candidateIndex < static_cast<int>(scene.m_vEntities.size()); ++candidateIndex)
             {
-                const CButtonComponent* pButton =
-                    scene.m_vEntities[candidateIndex].GetButtonComponent();
+                const CButtonComponent* pButton = scene.m_vEntities[candidateIndex].GetButtonComponent();
                 if (pButton && pButton->m_Enabled && pButton->m_Interactable &&
                     pButton->m_Navigation != EUiNavigation::NONE)
                 {
@@ -1749,46 +1638,37 @@ namespace quark::ui
         static constexpr float aDirectionX[4] = { 0.0f, 1.0f, 0.0f, -1.0f };
         static constexpr float aDirectionY[4] = { 1.0f, 0.0f, -1.0f, 0.0f };
         const Rectangle currentRect = ComputeElementCanvasRect(scene, entityIndex, canvasSize);
-        const Mat4 currentTransform =
-            ComputeElementCanvasTransform(scene, entityIndex, canvasSize);
-        const Vec3 currentCenter = currentTransform *
-            Vec3{ currentRect.width * 0.5f, currentRect.height * 0.5f, 0.0f };
+        const Mat4 currentTransform = ComputeElementCanvasTransform(scene, entityIndex, canvasSize);
+        const Vec3 currentCenter = currentTransform * Vec3{ currentRect.width * 0.5f, currentRect.height * 0.5f, 0.0f };
         int bestIndex = -1;
         float bestScore = std::numeric_limits<float>::max();
 
-        for (int candidateIndex = 0;
-             candidateIndex < static_cast<int>(scene.m_vEntities.size()); ++candidateIndex)
+        for (int candidateIndex = 0; candidateIndex < static_cast<int>(scene.m_vEntities.size()); ++candidateIndex)
         {
-            if (candidateIndex == entityIndex ||
-                FindCanvasForEntity(scene, candidateIndex) != canvasEntityIndex)
+            if (candidateIndex == entityIndex || FindCanvasForEntity(scene, candidateIndex) != canvasEntityIndex)
             {
                 continue;
             }
 
-            const CButtonComponent* pButton =
-                scene.m_vEntities[candidateIndex].GetButtonComponent();
+            const CButtonComponent* pButton = scene.m_vEntities[candidateIndex].GetButtonComponent();
             if (!pButton || !pButton->m_Enabled || !pButton->m_Interactable ||
                 pButton->m_Navigation == EUiNavigation::NONE)
             {
                 continue;
             }
 
-            const Rectangle rect =
-                ComputeElementCanvasRect(scene, candidateIndex, canvasSize);
-            const Mat4 transform =
-                ComputeElementCanvasTransform(scene, candidateIndex, canvasSize);
+            const Rectangle rect = ComputeElementCanvasRect(scene, candidateIndex, canvasSize);
+            const Mat4 transform = ComputeElementCanvasTransform(scene, candidateIndex, canvasSize);
             const Vec3 center = transform * Vec3{ rect.width * 0.5f, rect.height * 0.5f, 0.0f };
             const float deltaX = center.x - currentCenter.x;
             const float deltaY = center.y - currentCenter.y;
-            const float forwardDistance =
-                deltaX * aDirectionX[direction] + deltaY * aDirectionY[direction];
+            const float forwardDistance = deltaX * aDirectionX[direction] + deltaY * aDirectionY[direction];
             if (forwardDistance <= 0.0f)
             {
                 continue;
             }
 
-            const float lateralDistance = std::fabs(
-                deltaX * aDirectionY[direction] - deltaY * aDirectionX[direction]);
+            const float lateralDistance = std::fabs(deltaX * aDirectionY[direction] - deltaY * aDirectionX[direction]);
             const float score = forwardDistance + lateralDistance * 2.0f;
             if (score < bestScore)
             {
@@ -1800,9 +1680,8 @@ namespace quark::ui
         return bestIndex;
     }
 
-    bool CCanvasSystem::IsPointInsideClipHierarchy(
-        const CScene& scene, int entityIndex, int canvasEntityIndex,
-        const Vec2& canvasSize, const Vec2& canvasPoint) const
+    bool CCanvasSystem::IsPointInsideClipHierarchy(const CScene& scene, int entityIndex, int canvasEntityIndex,
+                                                   const Vec2& canvasSize, const Vec2& canvasPoint) const
     {
         if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
         {
@@ -1810,33 +1689,22 @@ namespace quark::ui
         }
 
         const int parentId = scene.m_vEntities[entityIndex].m_ParentId;
-        int ancestorIndex = parentId >= 0 &&
-            parentId < static_cast<int>(scene.m_vEntities.size())
+        int ancestorIndex = parentId >= 0 && parentId < static_cast<int>(scene.m_vEntities.size())
             ? parentId
             : FindEntityIndexById(scene, parentId);
         int depth = 0;
-        while (ancestorIndex >= 0 &&
-               ancestorIndex < static_cast<int>(scene.m_vEntities.size()) &&
-               depth++ < 64)
+        while (ancestorIndex >= 0 && ancestorIndex < static_cast<int>(scene.m_vEntities.size()) && depth++ < 64)
         {
             const CEntity& ancestor = scene.m_vEntities[ancestorIndex];
-            const CUiRectTransformComponent* pRectTransform =
-                ancestor.GetRectTransformComponent();
-            const CScrollViewComponent* pAncestorScroll =
-                ancestor.GetScrollViewComponent();
-            if ((pRectTransform && pRectTransform->m_ClipChildren) ||
-                (pAncestorScroll && pAncestorScroll->m_Enabled))
+            const CUiRectTransformComponent* pRectTransform = ancestor.GetRectTransformComponent();
+            const CScrollViewComponent* pAncestorScroll = ancestor.GetScrollViewComponent();
+            if ((pRectTransform && pRectTransform->m_ClipChildren) || (pAncestorScroll && pAncestorScroll->m_Enabled))
             {
-                const Rectangle rect =
-                    ComputeElementCanvasRect(scene, ancestorIndex, canvasSize);
-                const Mat4 transform =
-                    ComputeElementCanvasTransform(scene, ancestorIndex, canvasSize);
-                const Rectangle clipBounds =
-                    TransformCanvasRectToCanvasBounds(transform, rect, canvasSize.y);
-                if (canvasPoint.x < clipBounds.x ||
-                    canvasPoint.x > clipBounds.x + clipBounds.width ||
-                    canvasPoint.y < clipBounds.y ||
-                    canvasPoint.y > clipBounds.y + clipBounds.height)
+                const Rectangle rect = ComputeElementCanvasRect(scene, ancestorIndex, canvasSize);
+                const Mat4 transform = ComputeElementCanvasTransform(scene, ancestorIndex, canvasSize);
+                const Rectangle clipBounds = TransformCanvasRectToCanvasBounds(transform, rect, canvasSize.y);
+                if (canvasPoint.x < clipBounds.x || canvasPoint.x > clipBounds.x + clipBounds.width ||
+                    canvasPoint.y < clipBounds.y || canvasPoint.y > clipBounds.y + clipBounds.height)
                 {
                     return false;
                 }
@@ -1848,8 +1716,7 @@ namespace quark::ui
             }
 
             const int parentId = ancestor.m_ParentId;
-            ancestorIndex = parentId >= 0 &&
-                parentId < static_cast<int>(scene.m_vEntities.size())
+            ancestorIndex = parentId >= 0 && parentId < static_cast<int>(scene.m_vEntities.size())
                 ? parentId
                 : FindEntityIndexById(scene, parentId);
         }
@@ -1857,8 +1724,8 @@ namespace quark::ui
         return true;
     }
 
-    void CCanvasSystem::UpdateInteraction(CScene& scene, const SUiViewport& viewport,
-                                          const Camera3D& camera, bool interactive)
+    void CCanvasSystem::UpdateInteraction(CScene& scene, const SUiViewport& viewport, const Camera3D& camera,
+                                          bool interactive)
     {
         if (!interactive || viewport.m_WindowSize.x <= 0.0f || viewport.m_WindowSize.y <= 0.0f)
         {
@@ -1866,8 +1733,7 @@ namespace quark::ui
         }
 
         const CButtonComponent* pSelectedButton =
-            m_SelectedEntityIndex >= 0 &&
-            m_SelectedEntityIndex < static_cast<int>(scene.m_vEntities.size())
+            m_SelectedEntityIndex >= 0 && m_SelectedEntityIndex < static_cast<int>(scene.m_vEntities.size())
             ? scene.m_vEntities[m_SelectedEntityIndex].GetButtonComponent()
             : nullptr;
         if (m_SelectedEntityIndex >= 0 &&
@@ -1877,10 +1743,8 @@ namespace quark::ui
         }
 
         const Vec2 rawMouse = GetMousePosition();
-        const bool mouseInside =
-            rawMouse.x >= viewport.m_WindowPos.x &&
-            rawMouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x &&
-            rawMouse.y >= viewport.m_WindowPos.y &&
+        const bool mouseInside = rawMouse.x >= viewport.m_WindowPos.x &&
+            rawMouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x && rawMouse.y >= viewport.m_WindowPos.y &&
             rawMouse.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
         SCanvasHitResult hit;
         if (mouseInside)
@@ -1923,50 +1787,41 @@ namespace quark::ui
         }
 
         const bool gamepadAvailable = IsGamepadAvailable(0);
-        const bool moveUp = IsKeyPressed(KEY_UP) ||
-            (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_UP));
-        const bool moveRight = IsKeyPressed(KEY_RIGHT) ||
-            (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT));
-        const bool moveDown = IsKeyPressed(KEY_DOWN) ||
-            (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));
-        const bool moveLeft = IsKeyPressed(KEY_LEFT) ||
-            (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT));
+        const bool moveUp =
+            IsKeyPressed(KEY_UP) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_UP));
+        const bool moveRight =
+            IsKeyPressed(KEY_RIGHT) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT));
+        const bool moveDown =
+            IsKeyPressed(KEY_DOWN) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));
+        const bool moveLeft =
+            IsKeyPressed(KEY_LEFT) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT));
         int navigationDirection = moveUp ? 0 : (moveRight ? 1 : (moveDown ? 2 : (moveLeft ? 3 : -1)));
         if (navigationDirection >= 0)
         {
             Vec2 canvasSize = { 800.0f, 600.0f };
-            const int canvasEntityIndex =
-                FindCanvasForEntity(scene, m_SelectedEntityIndex);
+            const int canvasEntityIndex = FindCanvasForEntity(scene, m_SelectedEntityIndex);
             if (canvasEntityIndex >= 0)
             {
-                if (const CCanvasComponent* pCanvas =
-                        scene.m_vEntities[canvasEntityIndex].GetCanvasComponent())
+                if (const CCanvasComponent* pCanvas = scene.m_vEntities[canvasEntityIndex].GetCanvasComponent())
                 {
                     canvasSize = { pCanvas->m_Width, pCanvas->m_Height };
                     if (pCanvas->m_RenderMode != ECanvasRenderMode::WORLD_SPACE)
                     {
-                        const float scale =
-                            ComputeScreenSpaceCanvasScale(*pCanvas, viewport.m_WindowSize);
-                        canvasSize = {
-                            viewport.m_WindowSize.x / scale,
-                            viewport.m_WindowSize.y / scale
-                        };
+                        const float scale = ComputeScreenSpaceCanvasScale(*pCanvas, viewport.m_WindowSize);
+                        canvasSize = { viewport.m_WindowSize.x / scale, viewport.m_WindowSize.y / scale };
                     }
                 }
             }
 
-            const int nextIndex = FindNavigableButton(
-                scene, m_SelectedEntityIndex, navigationDirection, canvasSize);
+            const int nextIndex = FindNavigableButton(scene, m_SelectedEntityIndex, navigationDirection, canvasSize);
             if (nextIndex >= 0)
             {
                 SetSelectedButton(scene, nextIndex);
             }
         }
 
-        const bool submitPressed =
-            IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
-            (gamepadAvailable &&
-             IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN));
+        const bool submitPressed = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
+            (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN));
         if (submitPressed)
         {
             int submitIndex = m_SelectedEntityIndex;
@@ -2038,10 +1893,8 @@ namespace quark::ui
             {
                 const float scale = ComputeScreenSpaceCanvasScale(*pCanvas, viewport.m_WindowSize);
                 canvasSize = { viewport.m_WindowSize.x / scale, viewport.m_WindowSize.y / scale };
-                canvasPoint = {
-                    (rawMouse.x - viewport.m_WindowPos.x) / scale,
-                    (viewport.m_WindowSize.y - (rawMouse.y - viewport.m_WindowPos.y)) / scale
-                };
+                canvasPoint = { (rawMouse.x - viewport.m_WindowPos.x) / scale,
+                                (viewport.m_WindowSize.y - (rawMouse.y - viewport.m_WindowPos.y)) / scale };
             }
 
             const Rectangle rect = ComputeElementCanvasRect(scene, sliderEntityIndex, canvasSize);
@@ -2119,20 +1972,16 @@ namespace quark::ui
                         if (pScroll->m_Vertical)
                         {
                             pScroll->m_ScrollOffset.y = std::clamp(
-                                pScroll->m_ScrollOffset.y - wheel * pScroll->m_ScrollSensitivity,
-                                0.0f, maxScrollY);
-                            pScroll->m_NormalizedPosition.y = (maxScrollY > 0.0f)
-                                ? (1.0f - pScroll->m_ScrollOffset.y / maxScrollY)
-                                : 1.0f;
+                                pScroll->m_ScrollOffset.y - wheel * pScroll->m_ScrollSensitivity, 0.0f, maxScrollY);
+                            pScroll->m_NormalizedPosition.y =
+                                (maxScrollY > 0.0f) ? (1.0f - pScroll->m_ScrollOffset.y / maxScrollY) : 1.0f;
                         }
                         else if (pScroll->m_Horizontal)
                         {
                             pScroll->m_ScrollOffset.x = std::clamp(
-                                pScroll->m_ScrollOffset.x - wheel * pScroll->m_ScrollSensitivity,
-                                0.0f, maxScrollX);
-                            pScroll->m_NormalizedPosition.x = (maxScrollX > 0.0f)
-                                ? (pScroll->m_ScrollOffset.x / maxScrollX)
-                                : 0.0f;
+                                pScroll->m_ScrollOffset.x - wheel * pScroll->m_ScrollSensitivity, 0.0f, maxScrollX);
+                            pScroll->m_NormalizedPosition.x =
+                                (maxScrollX > 0.0f) ? (pScroll->m_ScrollOffset.x / maxScrollX) : 0.0f;
                         }
                         break;
                     }
@@ -2185,8 +2034,7 @@ namespace quark::ui
                     if (m_DragStarted)
                     {
                         DispatchButtonEvent(scene, m_PressedEntityIndex, EUiEventType::END_DRAG);
-                        if (m_HoveredEntityIndex >= 0 &&
-                            m_HoveredEntityIndex != m_PressedEntityIndex)
+                        if (m_HoveredEntityIndex >= 0 && m_HoveredEntityIndex != m_PressedEntityIndex)
                         {
                             DispatchButtonEvent(scene, m_HoveredEntityIndex, EUiEventType::DROP);
                         }
@@ -2207,9 +2055,10 @@ namespace quark::ui
                             pScript && pScript->m_Enabled && pScript->m_pInstance)
                         {
                             quark::script::CScriptCallScope scope(pScript->m_pInstance);
-                            pScript->m_pInstance->OnUIEvent(
-                                "value_changed",
-                                pToggle->m_OnValueChangedAction.empty() ? "toggle_changed" : pToggle->m_OnValueChangedAction);
+                            pScript->m_pInstance->OnUIEvent("value_changed",
+                                                            pToggle->m_OnValueChangedAction.empty()
+                                                                ? "toggle_changed"
+                                                                : pToggle->m_OnValueChangedAction);
                         }
                     }
                 }
@@ -2238,46 +2087,21 @@ namespace quark::ui
         mesh.vertexCount = 4;
         mesh.triangleCount = 4;
 
-        mesh.vertices = new float[4 * 3]{
-            0.0f, 0.0f, 0.0f,
-            1.0f, 0.0f, 0.0f,
-            1.0f, 1.0f, 0.0f,
-            0.0f, 1.0f, 0.0f
-        };
+        mesh.vertices = new float[4 * 3]{ 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f };
 
-        mesh.normals = new float[4 * 3]{
-            0.0f, 0.0f, 0.0f,
-            0.0f, 0.0f, 0.0f,
-            0.0f, 0.0f, 0.0f,
-            0.0f, 0.0f, 0.0f
-        };
+        mesh.normals = new float[4 * 3]{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 
         const bool isOpenGL = (currentBackend == RendererType::OpenGL);
         if (isOpenGL)
         {
-            mesh.texcoords = new float[4 * 2]{
-                0.0f, 0.0f,
-                1.0f, 0.0f,
-                1.0f, 1.0f,
-                0.0f, 1.0f
-            };
+            mesh.texcoords = new float[4 * 2]{ 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f };
         }
         else
         {
-            mesh.texcoords = new float[4 * 2]{
-                0.0f, 1.0f,
-                1.0f, 1.0f,
-                1.0f, 0.0f,
-                0.0f, 0.0f
-            };
+            mesh.texcoords = new float[4 * 2]{ 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f };
         }
 
-        mesh.indices = new unsigned short[4 * 3]{
-            0, 1, 2,
-            0, 2, 3,
-            0, 2, 1,
-            0, 3, 2
-        };
+        mesh.indices = new unsigned short[4 * 3]{ 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
 
         canvas.m_RuntimeQuadModel = LoadModelFromMesh(mesh);
         if (canvas.m_RuntimeQuadModel.materialCount == 0)
@@ -2292,10 +2116,9 @@ namespace quark::ui
         canvas.m_QuadModelInitialized = true;
     }
 
-    void CCanvasSystem::RenderCanvasElements(CScene& scene, int canvasEntityIndex,
-                                            CCanvasComponent& canvas, float canvasWidth, float canvasHeight,
-                                            float originX, float originY,
-                                            float scaleX, float scaleY)
+    void CCanvasSystem::RenderCanvasElements(CScene& scene, int canvasEntityIndex, CCanvasComponent& canvas,
+                                             float canvasWidth, float canvasHeight, float originX, float originY,
+                                             float scaleX, float scaleY)
     {
         ApplyCanvasLayoutGroups(scene, canvasEntityIndex, { canvasWidth, canvasHeight });
 
@@ -2311,35 +2134,27 @@ namespace quark::ui
             }
 
             const Rectangle rect = ComputeElementCanvasRect(scene, elementIndex, { canvasWidth, canvasHeight });
-            const Mat4 elementTransform =
-                Mat4::scale(scaleX, scaleY, 1.0f) *
+            const Mat4 elementTransform = Mat4::scale(scaleX, scaleY, 1.0f) *
                 ComputeElementCanvasTransform(scene, elementIndex, { canvasWidth, canvasHeight });
             const float renderedCanvasHeight = canvasHeight * scaleY;
             Rectangle clipRect = {};
             bool hasClipRect = false;
-            int ancestorIndex = entity.m_ParentId >= 0 &&
-                entity.m_ParentId < static_cast<int>(scene.m_vEntities.size())
+            int ancestorIndex = entity.m_ParentId >= 0 && entity.m_ParentId < static_cast<int>(scene.m_vEntities.size())
                 ? entity.m_ParentId
                 : FindEntityIndexById(scene, entity.m_ParentId);
             int ancestorDepth = 0;
-            while (ancestorIndex >= 0 &&
-                   ancestorIndex < static_cast<int>(scene.m_vEntities.size()) &&
+            while (ancestorIndex >= 0 && ancestorIndex < static_cast<int>(scene.m_vEntities.size()) &&
                    ancestorDepth++ < 64)
             {
                 const CEntity& ancestor = scene.m_vEntities[ancestorIndex];
-                const CUiRectTransformComponent* pAncestorRect =
-                    ancestor.GetRectTransformComponent();
-                const CScrollViewComponent* pAncestorScroll =
-                    ancestor.GetScrollViewComponent();
-                if ((pAncestorRect && pAncestorRect->m_ClipChildren) ||
-                    (pAncestorScroll && pAncestorScroll->m_Enabled))
+                const CUiRectTransformComponent* pAncestorRect = ancestor.GetRectTransformComponent();
+                const CScrollViewComponent* pAncestorScroll = ancestor.GetScrollViewComponent();
+                if ((pAncestorRect && pAncestorRect->m_ClipChildren) || (pAncestorScroll && pAncestorScroll->m_Enabled))
                 {
-                    const Rectangle ancestorRect = ComputeElementCanvasRect(
-                        scene, ancestorIndex, { canvasWidth, canvasHeight });
-                    const Mat4 ancestorTransform =
-                        Mat4::scale(scaleX, scaleY, 1.0f) *
-                        ComputeElementCanvasTransform(
-                            scene, ancestorIndex, { canvasWidth, canvasHeight });
+                    const Rectangle ancestorRect =
+                        ComputeElementCanvasRect(scene, ancestorIndex, { canvasWidth, canvasHeight });
+                    const Mat4 ancestorTransform = Mat4::scale(scaleX, scaleY, 1.0f) *
+                        ComputeElementCanvasTransform(scene, ancestorIndex, { canvasWidth, canvasHeight });
                     const Rectangle ancestorClip = TransformCanvasRectToScreenBounds(
                         ancestorTransform, ancestorRect, renderedCanvasHeight, originX, originY);
                     if (!hasClipRect)
@@ -2351,16 +2166,9 @@ namespace quark::ui
                     {
                         const float minX = std::max(clipRect.x, ancestorClip.x);
                         const float minY = std::max(clipRect.y, ancestorClip.y);
-                        const float maxX = std::min(
-                            clipRect.x + clipRect.width,
-                            ancestorClip.x + ancestorClip.width);
-                        const float maxY = std::min(
-                            clipRect.y + clipRect.height,
-                            ancestorClip.y + ancestorClip.height);
-                        clipRect = {
-                            minX, minY, std::max(0.0f, maxX - minX),
-                            std::max(0.0f, maxY - minY)
-                        };
+                        const float maxX = std::min(clipRect.x + clipRect.width, ancestorClip.x + ancestorClip.width);
+                        const float maxY = std::min(clipRect.y + clipRect.height, ancestorClip.y + ancestorClip.height);
+                        clipRect = { minX, minY, std::max(0.0f, maxX - minX), std::max(0.0f, maxY - minY) };
                     }
                 }
 
@@ -2370,8 +2178,7 @@ namespace quark::ui
                 }
 
                 const int parentId = ancestor.m_ParentId;
-                ancestorIndex = parentId >= 0 &&
-                    parentId < static_cast<int>(scene.m_vEntities.size())
+                ancestorIndex = parentId >= 0 && parentId < static_cast<int>(scene.m_vEntities.size())
                     ? parentId
                     : FindEntityIndexById(scene, parentId);
             }
@@ -2382,33 +2189,26 @@ namespace quark::ui
             }
             if (hasClipRect)
             {
-                BeginScissorMode(
-                    static_cast<int>(std::floor(clipRect.x)),
-                    static_cast<int>(std::floor(clipRect.y)),
-                    static_cast<int>(std::ceil(clipRect.width)),
-                    static_cast<int>(std::ceil(clipRect.height)));
+                BeginScissorMode(static_cast<int>(std::floor(clipRect.x)), static_cast<int>(std::floor(clipRect.y)),
+                                 static_cast<int>(std::ceil(clipRect.width)),
+                                 static_cast<int>(std::ceil(clipRect.height)));
             }
 
             if (auto* pPanel = entity.GetPanelComponent())
             {
                 if (pPanel->m_Enabled)
                 {
-                    if (EnsureUiTexture(
-                            pPanel->m_RuntimeTexture, pPanel->m_TextureLoaded,
-                            pPanel->m_LoadedTexturePath, pPanel->m_BackgroundImage))
+                    if (EnsureUiTexture(pPanel->m_RuntimeTexture, pPanel->m_TextureLoaded, pPanel->m_LoadedTexturePath,
+                                        pPanel->m_BackgroundImage))
                     {
-                        DrawCanvasTexture(
-                            elementTransform, rect, renderedCanvasHeight, originX, originY,
-                            pPanel->m_RuntimeTexture, pPanel->m_BackgroundColor,
-                            EUiImageType::SIMPLE, false, {}, true,
-                            1.0f, canvas.m_PixelPerfect);
+                        DrawCanvasTexture(elementTransform, rect, renderedCanvasHeight, originX, originY,
+                                          pPanel->m_RuntimeTexture, pPanel->m_BackgroundColor, EUiImageType::SIMPLE,
+                                          false, {}, true, 1.0f, canvas.m_PixelPerfect);
                     }
                     else
                     {
-                        DrawCanvasRect(
-                            elementTransform, rect, renderedCanvasHeight, originX, originY,
-                            pPanel->m_BackgroundColor, false, 0.0f,
-                            canvas.m_PixelPerfect);
+                        DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY,
+                                       pPanel->m_BackgroundColor, false, 0.0f, canvas.m_PixelPerfect);
                     }
                 }
             }
@@ -2417,22 +2217,18 @@ namespace quark::ui
             {
                 if (pImage->m_Enabled)
                 {
-                    if (EnsureUiTexture(
-                            pImage->m_RuntimeTexture, pImage->m_TextureLoaded,
-                            pImage->m_LoadedTexturePath, pImage->m_SourceTexture))
+                    if (EnsureUiTexture(pImage->m_RuntimeTexture, pImage->m_TextureLoaded, pImage->m_LoadedTexturePath,
+                                        pImage->m_SourceTexture))
                     {
-                        DrawCanvasTexture(
-                            elementTransform, rect, renderedCanvasHeight, originX, originY,
-                            pImage->m_RuntimeTexture, pImage->m_Color,
-                            pImage->m_ImageType, pImage->m_PreserveAspect,
-                            pImage->m_aBorder, pImage->m_FillCenter, pImage->m_FillAmount,
-                            canvas.m_PixelPerfect);
+                        DrawCanvasTexture(elementTransform, rect, renderedCanvasHeight, originX, originY,
+                                          pImage->m_RuntimeTexture, pImage->m_Color, pImage->m_ImageType,
+                                          pImage->m_PreserveAspect, pImage->m_aBorder, pImage->m_FillCenter,
+                                          pImage->m_FillAmount, canvas.m_PixelPerfect);
                     }
                     else
                     {
-                        DrawCanvasRect(
-                            elementTransform, rect, renderedCanvasHeight, originX, originY,
-                            pImage->m_Color, false, 0.0f, canvas.m_PixelPerfect);
+                        DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY, pImage->m_Color,
+                                       false, 0.0f, canvas.m_PixelPerfect);
                     }
                 }
             }
@@ -2442,12 +2238,11 @@ namespace quark::ui
                 if (pBtn->m_Enabled)
                 {
                     const Color btnColor = pBtn->GetCurrentColor();
-                    DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                   btnColor, true, 0.2f, canvas.m_PixelPerfect);
-                    DrawCanvasRectOutline(
-                        elementTransform, rect, renderedCanvasHeight, originX, originY,
-                        1.5f, pBtn->m_IsHovered ? WHITE : Color{ 120, 120, 130, 255 },
-                        true, canvas.m_PixelPerfect);
+                    DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY, btnColor, true, 0.2f,
+                                   canvas.m_PixelPerfect);
+                    DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY, 1.5f,
+                                          pBtn->m_IsHovered ? WHITE : Color{ 120, 120, 130, 255 }, true,
+                                          canvas.m_PixelPerfect);
                 }
             }
 
@@ -2457,25 +2252,26 @@ namespace quark::ui
                 {
                     DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY,
                                    pScroll->m_BackgroundColor, false, 0.0f, canvas.m_PixelPerfect);
-                    DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                          1.0f, Color{ 95, 100, 115, 220 }, false, canvas.m_PixelPerfect);
+                    DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY, 1.0f,
+                                          Color{ 95, 100, 115, 220 }, false, canvas.m_PixelPerfect);
 
                     if (pScroll->m_Vertical && pScroll->m_ShowVerticalScrollbar &&
                         pScroll->m_ContentSize.y > rect.height && rect.width > 12.0f)
                     {
                         const Rectangle trackRect = { rect.width - 8.0f, 0.0f, 8.0f, rect.height };
-                        const Mat4 trackTransform = elementTransform * Mat4::translation(trackRect.x, trackRect.y, 0.0f);
+                        const Mat4 trackTransform =
+                            elementTransform * Mat4::translation(trackRect.x, trackRect.y, 0.0f);
                         DrawCanvasRect(trackTransform, trackRect, renderedCanvasHeight, originX, originY,
                                        pScroll->m_ScrollbarTrackColor, false, 0.0f, canvas.m_PixelPerfect);
 
                         const float thumbH = std::clamp(
-                            rect.height * (rect.height / std::max(1.0f, pScroll->m_ContentSize.y)),
-                            14.0f, rect.height);
+                            rect.height * (rect.height / std::max(1.0f, pScroll->m_ContentSize.y)), 14.0f, rect.height);
                         const float maxScrollY = std::max(1.0f, pScroll->m_ContentSize.y - rect.height);
                         const float ratioY = std::clamp(pScroll->m_ScrollOffset.y / maxScrollY, 0.0f, 1.0f);
                         const float thumbY = (1.0f - ratioY) * (rect.height - thumbH);
                         const Rectangle thumbRect = { 0.0f, 0.0f, 6.0f, thumbH };
-                        const Mat4 thumbTransform = elementTransform * Mat4::translation(rect.width - 7.0f, thumbY, 0.0f);
+                        const Mat4 thumbTransform =
+                            elementTransform * Mat4::translation(rect.width - 7.0f, thumbY, 0.0f);
                         DrawCanvasRect(thumbTransform, thumbRect, renderedCanvasHeight, originX, originY,
                                        pScroll->m_ScrollbarThumbColor, true, 0.35f, canvas.m_PixelPerfect);
                     }
@@ -2488,8 +2284,7 @@ namespace quark::ui
                                        pScroll->m_ScrollbarTrackColor, false, 0.0f, canvas.m_PixelPerfect);
 
                         const float thumbW = std::clamp(
-                            rect.width * (rect.width / std::max(1.0f, pScroll->m_ContentSize.x)),
-                            14.0f, rect.width);
+                            rect.width * (rect.width / std::max(1.0f, pScroll->m_ContentSize.x)), 14.0f, rect.width);
                         const float maxScrollX = std::max(1.0f, pScroll->m_ContentSize.x - rect.width);
                         const float ratioX = std::clamp(pScroll->m_ScrollOffset.x / maxScrollX, 0.0f, 1.0f);
                         const float thumbX = ratioX * (rect.width - thumbW);
@@ -2534,16 +2329,16 @@ namespace quark::ui
                         }
                         if (fillLocal.width > 0.0f && fillLocal.height > 0.0f)
                         {
-                            const Mat4 fillTransform = elementTransform *
-                                Mat4::translation(fillLocal.x, fillLocal.y, 0.0f);
+                            const Mat4 fillTransform =
+                                elementTransform * Mat4::translation(fillLocal.x, fillLocal.y, 0.0f);
                             DrawCanvasRect(fillTransform, { 0.0f, 0.0f, fillLocal.width, fillLocal.height },
-                                           renderedCanvasHeight, originX, originY,
-                                           pProgress->m_FillColor, true, 0.2f, canvas.m_PixelPerfect);
+                                           renderedCanvasHeight, originX, originY, pProgress->m_FillColor, true, 0.2f,
+                                           canvas.m_PixelPerfect);
                         }
                     }
 
-                    DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                          1.5f, pProgress->m_BorderColor, true, canvas.m_PixelPerfect);
+                    DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY, 1.5f,
+                                          pProgress->m_BorderColor, true, canvas.m_PixelPerfect);
 
                     if (pProgress->m_ShowPercentageText)
                     {
@@ -2552,10 +2347,9 @@ namespace quark::ui
                         const char* pPctText = TextFormat("%d%%", static_cast<int>(std::round(t * 100.0f)));
                         const int fontSize = std::max(10, static_cast<int>(screenBounds.height * 0.55f));
                         const int textW = MeasureText(pPctText, fontSize);
-                        DrawText(pPctText,
-                                 static_cast<int>(screenBounds.x + (screenBounds.width - textW) * 0.5f),
-                                 static_cast<int>(screenBounds.y + (screenBounds.height - fontSize) * 0.5f),
-                                 fontSize, pProgress->m_TextColor);
+                        DrawText(pPctText, static_cast<int>(screenBounds.x + (screenBounds.width - textW) * 0.5f),
+                                 static_cast<int>(screenBounds.y + (screenBounds.height - fontSize) * 0.5f), fontSize,
+                                 pProgress->m_TextColor);
                     }
                 }
             }
@@ -2565,21 +2359,21 @@ namespace quark::ui
                 if (pSlider->m_Enabled)
                 {
                     const float t = pSlider->GetNormalizedValue();
-                    const bool horizontal =
-                        (pSlider->m_Direction == EUiSliderDirection::LEFT_TO_RIGHT ||
-                         pSlider->m_Direction == EUiSliderDirection::RIGHT_TO_LEFT);
-                    const Color trackColor = pSlider->m_Interactable ? pSlider->m_BackgroundColor : pSlider->m_DisabledColor;
+                    const bool horizontal = (pSlider->m_Direction == EUiSliderDirection::LEFT_TO_RIGHT ||
+                                             pSlider->m_Direction == EUiSliderDirection::RIGHT_TO_LEFT);
+                    const Color trackColor =
+                        pSlider->m_Interactable ? pSlider->m_BackgroundColor : pSlider->m_DisabledColor;
                     const Color fillColor = pSlider->m_Interactable ? pSlider->m_FillColor : pSlider->m_DisabledColor;
-                    const Color handleColor = pSlider->m_Interactable ? pSlider->m_HandleColor : pSlider->m_DisabledColor;
+                    const Color handleColor =
+                        pSlider->m_Interactable ? pSlider->m_HandleColor : pSlider->m_DisabledColor;
 
                     if (horizontal)
                     {
                         const float trackH = std::clamp(rect.height * 0.16f, 2.0f, 4.0f);
                         const float trackY = (rect.height - trackH) * 0.5f;
                         const Mat4 trackTransform = elementTransform * Mat4::translation(0.0f, trackY, 0.0f);
-                        DrawCanvasRect(trackTransform, { 0.0f, 0.0f, rect.width, trackH },
-                                       renderedCanvasHeight, originX, originY,
-                                       trackColor, true, 0.4f, canvas.m_PixelPerfect);
+                        DrawCanvasRect(trackTransform, { 0.0f, 0.0f, rect.width, trackH }, renderedCanvasHeight,
+                                       originX, originY, trackColor, true, 0.4f, canvas.m_PixelPerfect);
 
                         if (t > 0.0f)
                         {
@@ -2588,31 +2382,30 @@ namespace quark::ui
                                 ? 0.0f
                                 : (rect.width - fillW);
                             const Mat4 fillTransform = elementTransform * Mat4::translation(fillX, trackY, 0.0f);
-                            DrawCanvasRect(fillTransform, { 0.0f, 0.0f, fillW, trackH },
-                                           renderedCanvasHeight, originX, originY,
-                                           fillColor, true, 0.4f, canvas.m_PixelPerfect);
+                            DrawCanvasRect(fillTransform, { 0.0f, 0.0f, fillW, trackH }, renderedCanvasHeight, originX,
+                                           originY, fillColor, true, 0.4f, canvas.m_PixelPerfect);
                         }
 
                         const float knobSize = std::clamp(rect.height * 0.65f, 10.0f, 16.0f);
-                        const float normPos = (pSlider->m_Direction == EUiSliderDirection::LEFT_TO_RIGHT) ? t : (1.0f - t);
-                        const float knobX = std::clamp(normPos * rect.width - knobSize * 0.5f,
-                                                       0.0f, std::max(0.0f, rect.width - knobSize));
+                        const float normPos =
+                            (pSlider->m_Direction == EUiSliderDirection::LEFT_TO_RIGHT) ? t : (1.0f - t);
+                        const float knobX = std::clamp(normPos * rect.width - knobSize * 0.5f, 0.0f,
+                                                       std::max(0.0f, rect.width - knobSize));
                         const float knobY = (rect.height - knobSize) * 0.5f;
                         const Mat4 knobTransform = elementTransform * Mat4::translation(knobX, knobY, 0.0f);
                         const Rectangle knobRect = { 0.0f, 0.0f, knobSize, knobSize };
-                        DrawCanvasRect(knobTransform, knobRect, renderedCanvasHeight, originX, originY,
-                                       handleColor, true, 0.5f, canvas.m_PixelPerfect);
-                        DrawCanvasRectOutline(knobTransform, knobRect, renderedCanvasHeight, originX, originY,
-                                              1.5f, Color{ 40, 45, 55, 255 }, true, canvas.m_PixelPerfect);
+                        DrawCanvasRect(knobTransform, knobRect, renderedCanvasHeight, originX, originY, handleColor,
+                                       true, 0.5f, canvas.m_PixelPerfect);
+                        DrawCanvasRectOutline(knobTransform, knobRect, renderedCanvasHeight, originX, originY, 1.5f,
+                                              Color{ 40, 45, 55, 255 }, true, canvas.m_PixelPerfect);
                     }
                     else
                     {
                         const float trackW = std::clamp(rect.width * 0.16f, 2.0f, 4.0f);
                         const float trackX = (rect.width - trackW) * 0.5f;
                         const Mat4 trackTransform = elementTransform * Mat4::translation(trackX, 0.0f, 0.0f);
-                        DrawCanvasRect(trackTransform, { 0.0f, 0.0f, trackW, rect.height },
-                                       renderedCanvasHeight, originX, originY,
-                                       trackColor, true, 0.4f, canvas.m_PixelPerfect);
+                        DrawCanvasRect(trackTransform, { 0.0f, 0.0f, trackW, rect.height }, renderedCanvasHeight,
+                                       originX, originY, trackColor, true, 0.4f, canvas.m_PixelPerfect);
 
                         if (t > 0.0f)
                         {
@@ -2621,22 +2414,22 @@ namespace quark::ui
                                 ? 0.0f
                                 : (rect.height - fillH);
                             const Mat4 fillTransform = elementTransform * Mat4::translation(trackX, fillY, 0.0f);
-                            DrawCanvasRect(fillTransform, { 0.0f, 0.0f, trackW, fillH },
-                                           renderedCanvasHeight, originX, originY,
-                                           fillColor, true, 0.4f, canvas.m_PixelPerfect);
+                            DrawCanvasRect(fillTransform, { 0.0f, 0.0f, trackW, fillH }, renderedCanvasHeight, originX,
+                                           originY, fillColor, true, 0.4f, canvas.m_PixelPerfect);
                         }
 
                         const float knobSize = std::clamp(rect.width * 0.65f, 10.0f, 16.0f);
-                        const float normPos = (pSlider->m_Direction == EUiSliderDirection::BOTTOM_TO_TOP) ? t : (1.0f - t);
-                        const float knobY = std::clamp(normPos * rect.height - knobSize * 0.5f,
-                                                       0.0f, std::max(0.0f, rect.height - knobSize));
+                        const float normPos =
+                            (pSlider->m_Direction == EUiSliderDirection::BOTTOM_TO_TOP) ? t : (1.0f - t);
+                        const float knobY = std::clamp(normPos * rect.height - knobSize * 0.5f, 0.0f,
+                                                       std::max(0.0f, rect.height - knobSize));
                         const float knobX = (rect.width - knobSize) * 0.5f;
                         const Mat4 knobTransform = elementTransform * Mat4::translation(knobX, knobY, 0.0f);
                         const Rectangle knobRect = { 0.0f, 0.0f, knobSize, knobSize };
-                        DrawCanvasRect(knobTransform, knobRect, renderedCanvasHeight, originX, originY,
-                                       handleColor, true, 0.5f, canvas.m_PixelPerfect);
-                        DrawCanvasRectOutline(knobTransform, knobRect, renderedCanvasHeight, originX, originY,
-                                              1.5f, Color{ 40, 45, 55, 255 }, true, canvas.m_PixelPerfect);
+                        DrawCanvasRect(knobTransform, knobRect, renderedCanvasHeight, originX, originY, handleColor,
+                                       true, 0.5f, canvas.m_PixelPerfect);
+                        DrawCanvasRectOutline(knobTransform, knobRect, renderedCanvasHeight, originX, originY, 1.5f,
+                                              Color{ 40, 45, 55, 255 }, true, canvas.m_PixelPerfect);
                     }
                 }
             }
@@ -2652,22 +2445,22 @@ namespace quark::ui
                     const Rectangle boxRect = { 0.0f, 0.0f, boxSize, boxSize };
                     const Color boxColor = pToggle->m_Interactable ? pToggle->m_BoxColor : pToggle->m_DisabledColor;
 
-                    DrawCanvasRect(boxTransform, boxRect, renderedCanvasHeight, originX, originY,
-                                   boxColor, true, 0.2f, canvas.m_PixelPerfect);
-                    DrawCanvasRectOutline(boxTransform, boxRect, renderedCanvasHeight, originX, originY,
-                                          1.0f, Color{ 69, 72, 73, 255 }, true, canvas.m_PixelPerfect);
+                    DrawCanvasRect(boxTransform, boxRect, renderedCanvasHeight, originX, originY, boxColor, true, 0.2f,
+                                   canvas.m_PixelPerfect);
+                    DrawCanvasRectOutline(boxTransform, boxRect, renderedCanvasHeight, originX, originY, 1.0f,
+                                          Color{ 69, 72, 73, 255 }, true, canvas.m_PixelPerfect);
 
                     if (pToggle->m_IsOn)
                     {
                         const Vec2 checkStart = TransformCanvasPointToScreen(
-                            elementTransform, { boxX + boxSize * 0.20f, boxY + boxSize * 0.48f },
-                            renderedCanvasHeight, originX, originY);
+                            elementTransform, { boxX + boxSize * 0.20f, boxY + boxSize * 0.48f }, renderedCanvasHeight,
+                            originX, originY);
                         const Vec2 checkCorner = TransformCanvasPointToScreen(
-                            elementTransform, { boxX + boxSize * 0.42f, boxY + boxSize * 0.28f },
-                            renderedCanvasHeight, originX, originY);
+                            elementTransform, { boxX + boxSize * 0.42f, boxY + boxSize * 0.28f }, renderedCanvasHeight,
+                            originX, originY);
                         const Vec2 checkEnd = TransformCanvasPointToScreen(
-                            elementTransform, { boxX + boxSize * 0.82f, boxY + boxSize * 0.72f },
-                            renderedCanvasHeight, originX, originY);
+                            elementTransform, { boxX + boxSize * 0.82f, boxY + boxSize * 0.72f }, renderedCanvasHeight,
+                            originX, originY);
                         const float checkThickness = std::max(1.0f, boxSize * 0.13f);
                         DrawLineEx(checkStart, checkCorner, checkThickness, pToggle->m_CheckmarkColor);
                         DrawLineEx(checkCorner, checkEnd, checkThickness, pToggle->m_CheckmarkColor);
@@ -2677,10 +2470,10 @@ namespace quark::ui
                     {
                         const Rectangle screenBounds = TransformCanvasRectToScreenBounds(
                             elementTransform, rect, renderedCanvasHeight, originX, originY);
-                        const float scaleFactorY = std::sqrt(
-                            elementTransform.m[4] * elementTransform.m[4] +
-                            elementTransform.m[5] * elementTransform.m[5]);
-                        const int fontSize = std::max(10, static_cast<int>(std::round(pToggle->m_FontSize * scaleFactorY)));
+                        const float scaleFactorY = std::sqrt(elementTransform.m[4] * elementTransform.m[4] +
+                                                             elementTransform.m[5] * elementTransform.m[5]);
+                        const int fontSize =
+                            std::max(10, static_cast<int>(std::round(pToggle->m_FontSize * scaleFactorY)));
                         const int labelX = static_cast<int>(screenBounds.x + (boxX + boxSize + 8.0f) * scaleFactorY);
                         const int labelY = static_cast<int>(screenBounds.y + (screenBounds.height - fontSize) * 0.5f);
                         DrawText(pToggle->m_Label.c_str(), labelX, labelY, fontSize, pToggle->m_LabelColor);
@@ -2708,40 +2501,29 @@ namespace quark::ui
                     textWidget.m_TextCharacterSpacing = pText->m_CharacterSpacing;
                     textWidget.m_TextRichText = pText->m_RichText;
                     textWidget.m_TextColor = pText->m_Color;
-                    textWidget.m_TextHorizontalAlignment =
-                        static_cast<int>(pText->m_HorizontalAlignment);
-                    textWidget.m_TextVerticalAlignment =
-                        static_cast<int>(pText->m_VerticalAlignment);
-                    textWidget.m_TextHorizontalOverflow =
-                        static_cast<int>(pText->m_HorizontalOverflow);
-                    textWidget.m_TextVerticalOverflow =
-                        static_cast<int>(pText->m_VerticalOverflow);
+                    textWidget.m_TextHorizontalAlignment = static_cast<int>(pText->m_HorizontalAlignment);
+                    textWidget.m_TextVerticalAlignment = static_cast<int>(pText->m_VerticalAlignment);
+                    textWidget.m_TextHorizontalOverflow = static_cast<int>(pText->m_HorizontalOverflow);
+                    textWidget.m_TextVerticalOverflow = static_cast<int>(pText->m_VerticalOverflow);
                     textWidget.m_TextBestFit = pText->m_BestFit;
                     textWidget.m_TextMaterial = pText->m_Material;
                     textWidget.m_UseTextClip = hasClipRect;
                     textWidget.m_TextClipRect = clipRect;
 
-                    Vec2 screenTextPosition = TransformCanvasPointToScreen(
-                        elementTransform, { 0.0f, rect.height },
-                        renderedCanvasHeight, originX, originY);
+                    Vec2 screenTextPosition = TransformCanvasPointToScreen(elementTransform, { 0.0f, rect.height },
+                                                                           renderedCanvasHeight, originX, originY);
                     if (canvas.m_PixelPerfect)
                     {
                         screenTextPosition.x = std::round(screenTextPosition.x);
                         screenTextPosition.y = std::round(screenTextPosition.y);
                     }
-                    const float textScaleX = std::sqrt(
-                        elementTransform.m[0] * elementTransform.m[0] +
-                        elementTransform.m[1] * elementTransform.m[1]);
-                    const float textScaleY = std::sqrt(
-                        elementTransform.m[4] * elementTransform.m[4] +
-                        elementTransform.m[5] * elementTransform.m[5]);
-                    const float rotation = std::atan2(
-                        -elementTransform.m[1], elementTransform.m[0]) / DEG2RAD;
+                    const float textScaleX = std::sqrt(elementTransform.m[0] * elementTransform.m[0] +
+                                                       elementTransform.m[1] * elementTransform.m[1]);
+                    const float textScaleY = std::sqrt(elementTransform.m[4] * elementTransform.m[4] +
+                                                       elementTransform.m[5] * elementTransform.m[5]);
+                    const float rotation = std::atan2(-elementTransform.m[1], elementTransform.m[0]) / DEG2RAD;
                     textWidget.m_Position = screenTextPosition;
-                    textWidget.m_Size = {
-                        rect.width * textScaleX,
-                        rect.height * textScaleY
-                    };
+                    textWidget.m_Size = { rect.width * textScaleX, rect.height * textScaleY };
                     textWidget.m_TextFontSize *= textScaleY;
                     textWidget.m_TextCharacterSpacing *= textScaleX;
                     textWidget.m_TextRotation = rotation;
@@ -2785,8 +2567,7 @@ namespace quark::ui
             const int texH = static_cast<int>(std::max(16.0f, pCanvas->m_Height));
 
             bool textureRecreated = false;
-            if (pCanvas->m_RuntimeTexture.id == 0 ||
-                pCanvas->m_RuntimeTexture.texture.width != texW ||
+            if (pCanvas->m_RuntimeTexture.id == 0 || pCanvas->m_RuntimeTexture.texture.width != texW ||
                 pCanvas->m_RuntimeTexture.texture.height != texH)
             {
                 if (pCanvas->m_RuntimeTexture.id != 0)
@@ -2799,12 +2580,9 @@ namespace quark::ui
                 textureRecreated = true;
             }
 
-            const std::uint64_t contentHash = ComputeCanvasContentHash(
-                scene, entityIndex, *pCanvas, texW, texH, 1.0f,
-                m_HoveredEntityIndex, m_PressedEntityIndex);
-            if (!textureRecreated &&
-                !pCanvas->m_CanvasDirty &&
-                pCanvas->m_QuadModelInitialized &&
+            const std::uint64_t contentHash = ComputeCanvasContentHash(scene, entityIndex, *pCanvas, texW, texH, 1.0f,
+                                                                       m_HoveredEntityIndex, m_PressedEntityIndex);
+            if (!textureRecreated && !pCanvas->m_CanvasDirty && pCanvas->m_QuadModelInitialized &&
                 pCanvas->m_LastRenderHash == contentHash)
             {
                 continue;
@@ -2891,16 +2669,16 @@ namespace quark::ui
                 {
                     const Rectangle elemRect = ComputeElementCanvasRect(scene, selectedEntityIndex, { w, h });
                     const float elemScreenY = canvasY + (h - (elemRect.y + elemRect.height));
-                    DrawRectangleLinesEx(Rectangle{ canvasX + elemRect.x, elemScreenY, elemRect.width, elemRect.height }, 2.0f, YELLOW);
+                    DrawRectangleLinesEx(
+                        Rectangle{ canvasX + elemRect.x, elemScreenY, elemRect.width, elemRect.height }, 2.0f, YELLOW);
                 }
             }
         }
     }
 
-    void CCanvasSystem::RenderScreenSpaceCanvases(CScene& scene, const SUiViewport& viewport,
-                                                 Vec2 mousePosInViewport, bool interactive,
-                                                 const Camera3D& activeCamera,
-                                                 EUiCanvasViewport viewportKind)
+    void CCanvasSystem::RenderScreenSpaceCanvases(CScene& scene, const SUiViewport& viewport, Vec2 mousePosInViewport,
+                                                  bool interactive, const Camera3D& activeCamera,
+                                                  EUiCanvasViewport viewportKind)
     {
         std::vector<int> vCanvasIndices;
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
@@ -2921,10 +2699,10 @@ namespace quark::ui
 
         std::stable_sort(vCanvasIndices.begin(), vCanvasIndices.end(),
                          [&scene](int firstIndex, int secondIndex)
-        {
-            return scene.m_vEntities[firstIndex].GetCanvasComponent()->m_SortingOrder <
-                scene.m_vEntities[secondIndex].GetCanvasComponent()->m_SortingOrder;
-        });
+                         {
+                             return scene.m_vEntities[firstIndex].GetCanvasComponent()->m_SortingOrder <
+                                 scene.m_vEntities[secondIndex].GetCanvasComponent()->m_SortingOrder;
+                         });
 
         for (int entityIndex : vCanvasIndices)
         {
@@ -2938,26 +2716,21 @@ namespace quark::ui
 
             if (pCanvas->m_RenderMode == ECanvasRenderMode::SCREEN_SPACE_OVERLAY)
             {
-                RenderCanvasElements(
-                    scene, entityIndex, *pCanvas, canvasWidth, canvasHeight,
-                    0.0f, 0.0f, scale, scale);
+                RenderCanvasElements(scene, entityIndex, *pCanvas, canvasWidth, canvasHeight, 0.0f, 0.0f, scale, scale);
                 continue;
             }
 
             const int viewportIndex = static_cast<int>(viewportKind);
-            if (viewportIndex < 0 ||
-                viewportIndex >= static_cast<int>(pCanvas->m_aScreenSpaceTextures.size()))
+            if (viewportIndex < 0 || viewportIndex >= static_cast<int>(pCanvas->m_aScreenSpaceTextures.size()))
             {
                 continue;
             }
 
-            RenderTexture2D& screenSpaceTexture =
-                pCanvas->m_aScreenSpaceTextures[viewportIndex];
+            RenderTexture2D& screenSpaceTexture = pCanvas->m_aScreenSpaceTextures[viewportIndex];
             const int textureWidth = std::max(1, static_cast<int>(std::round(screenW)));
             const int textureHeight = std::max(1, static_cast<int>(std::round(screenH)));
             bool screenSpaceRecreated = false;
-            if (screenSpaceTexture.id == 0 ||
-                screenSpaceTexture.texture.width != textureWidth ||
+            if (screenSpaceTexture.id == 0 || screenSpaceTexture.texture.width != textureWidth ||
                 screenSpaceTexture.texture.height != textureHeight)
             {
                 if (screenSpaceTexture.id != 0)
@@ -2965,9 +2738,8 @@ namespace quark::ui
                     UnloadRenderTexture(screenSpaceTexture);
                 }
                 screenSpaceTexture = LoadRenderTexture(textureWidth, textureHeight);
-                SetTextureFilter(
-                    screenSpaceTexture.texture,
-                    pCanvas->m_PixelPerfect ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR);
+                SetTextureFilter(screenSpaceTexture.texture,
+                                 pCanvas->m_PixelPerfect ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR);
                 screenSpaceRecreated = true;
             }
 
@@ -2977,52 +2749,40 @@ namespace quark::ui
                 continue;
             }
 
-            const std::uint64_t screenContentHash = ComputeCanvasContentHash(
-                scene, entityIndex, *pCanvas, textureWidth, textureHeight, scale,
-                m_HoveredEntityIndex, m_PressedEntityIndex);
-            if (screenSpaceRecreated ||
-                pCanvas->m_CanvasDirty ||
+            const std::uint64_t screenContentHash =
+                ComputeCanvasContentHash(scene, entityIndex, *pCanvas, textureWidth, textureHeight, scale,
+                                         m_HoveredEntityIndex, m_PressedEntityIndex);
+            if (screenSpaceRecreated || pCanvas->m_CanvasDirty ||
                 pCanvas->m_aScreenSpaceHashes[viewportIndex] != screenContentHash)
             {
                 BeginTextureMode(screenSpaceTexture);
                 ClearBackground(Color{ 0, 0, 0, 0 });
-                RenderCanvasElements(
-                    scene, entityIndex, *pCanvas, canvasWidth, canvasHeight,
-                    0.0f, 0.0f, scale, scale);
+                RenderCanvasElements(scene, entityIndex, *pCanvas, canvasWidth, canvasHeight, 0.0f, 0.0f, scale, scale);
                 EndTextureMode();
                 pCanvas->m_aScreenSpaceHashes[viewportIndex] = screenContentHash;
                 pCanvas->m_CanvasDirty = false;
             }
 
             EnsureQuadModel(*pCanvas);
-            if (pCanvas->m_RuntimeQuadModel.materialCount <= 0 ||
-                !pCanvas->m_RuntimeQuadModel.materials)
+            if (pCanvas->m_RuntimeQuadModel.materialCount <= 0 || !pCanvas->m_RuntimeQuadModel.materials)
             {
                 continue;
             }
-            pCanvas->m_RuntimeQuadModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture =
-                screenSpaceTexture.texture;
-            pCanvas->m_RuntimeQuadModel.materials[0].maps[MATERIAL_MAP_ALBEDO].texture =
-                screenSpaceTexture.texture;
+            pCanvas->m_RuntimeQuadModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = screenSpaceTexture.texture;
+            pCanvas->m_RuntimeQuadModel.materials[0].maps[MATERIAL_MAP_ALBEDO].texture = screenSpaceTexture.texture;
 
             Camera3D canvasCamera = activeCamera;
-            const int renderCameraIndex = FindEntityIndexById(
-                scene, pCanvas->m_RenderCameraEntityId);
+            const int renderCameraIndex = FindEntityIndexById(scene, pCanvas->m_RenderCameraEntityId);
             if (renderCameraIndex >= 0)
             {
                 const CEntity& cameraEntity = scene.m_vEntities[renderCameraIndex];
                 const CCameraComponent* pRenderCamera = cameraEntity.GetCameraComponent();
-                if (pRenderCamera && pRenderCamera->m_Enabled &&
-                    cameraEntity.GetTransformComponent())
+                if (pRenderCamera && pRenderCamera->m_Enabled && cameraEntity.GetTransformComponent())
                 {
                     const Mat4 renderCameraWorld = quark::ComposeWorld(scene, renderCameraIndex);
-                    canvasCamera.position =
-                        renderCameraWorld * Vec3{ 0.0f, 0.0f, 0.0f };
-                    canvasCamera.target =
-                        renderCameraWorld * Vec3{ 0.0f, 0.0f, -1.0f };
-                    canvasCamera.up =
-                        renderCameraWorld * Vec3{ 0.0f, 1.0f, 0.0f } -
-                        canvasCamera.position;
+                    canvasCamera.position = renderCameraWorld * Vec3{ 0.0f, 0.0f, 0.0f };
+                    canvasCamera.target = renderCameraWorld * Vec3{ 0.0f, 0.0f, -1.0f };
+                    canvasCamera.up = renderCameraWorld * Vec3{ 0.0f, 1.0f, 0.0f } - canvasCamera.position;
                     canvasCamera.fovy = pRenderCamera->m_FieldOfView;
                     canvasCamera.projection = CAMERA_PERSPECTIVE;
                 }
@@ -3059,12 +2819,9 @@ namespace quark::ui
             cameraWorld.m[14] = canvasCamera.position.z;
 
             const float planeDistance = std::max(0.1f, pCanvas->m_PlaneDistance);
-            const float planeHeight =
-                2.0f * planeDistance * std::tan(canvasCamera.fovy * DEG2RAD * 0.5f);
+            const float planeHeight = 2.0f * planeDistance * std::tan(canvasCamera.fovy * DEG2RAD * 0.5f);
             const float planeWidth = planeHeight * screenW / screenH;
-            const Mat4 planeTransform =
-                cameraWorld *
-                Mat4::translation(0.0f, 0.0f, -planeDistance) *
+            const Mat4 planeTransform = cameraWorld * Mat4::translation(0.0f, 0.0f, -planeDistance) *
                 Mat4::translation(-planeWidth * 0.5f, -planeHeight * 0.5f, 0.0f) *
                 Mat4::scale(planeWidth, planeHeight, 1.0f);
 
@@ -3089,7 +2846,8 @@ namespace quark::ui
 
             const bool isCanvasSelected = (selectedEntityIndex == entityIndex);
             bool isDescendantSelected = false;
-            if (!isCanvasSelected && selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(scene.m_vEntities.size()))
+            if (!isCanvasSelected && selectedEntityIndex >= 0 &&
+                selectedEntityIndex < static_cast<int>(scene.m_vEntities.size()))
             {
                 int p = scene.m_vEntities[selectedEntityIndex].m_ParentId;
                 while (p >= 0)
@@ -3115,16 +2873,12 @@ namespace quark::ui
             const float w = pCanvas->m_Width;
             const float h = pCanvas->m_Height;
 
-            const Vec3 aCorners[4] = {
-                worldTransform * Vec3{ -w * pivot.x, -h * pivot.y, 0.0f },
-                worldTransform * Vec3{ w * (1.0f - pivot.x), -h * pivot.y, 0.0f },
-                worldTransform * Vec3{ w * (1.0f - pivot.x), h * (1.0f - pivot.y), 0.0f },
-                worldTransform * Vec3{ -w * pivot.x, h * (1.0f - pivot.y), 0.0f }
-            };
+            const Vec3 aCorners[4] = { worldTransform * Vec3{ -w * pivot.x, -h * pivot.y, 0.0f },
+                                       worldTransform * Vec3{ w * (1.0f - pivot.x), -h * pivot.y, 0.0f },
+                                       worldTransform * Vec3{ w * (1.0f - pivot.x), h * (1.0f - pivot.y), 0.0f },
+                                       worldTransform * Vec3{ -w * pivot.x, h * (1.0f - pivot.y), 0.0f } };
 
-            const Color gizmoColor = (isCanvasSelected || isDescendantSelected)
-                ? WHITE
-                : Color{ 100, 150, 220, 160 };
+            const Color gizmoColor = (isCanvasSelected || isDescendantSelected) ? WHITE : Color{ 100, 150, 220, 160 };
 
             for (int i = 0; i < 4; ++i)
             {
@@ -3136,9 +2890,13 @@ namespace quark::ui
                 const Rectangle elemRect = ComputeElementCanvasRect(scene, selectedEntityIndex, { w, h });
                 const Vec3 aElemCorners[4] = {
                     worldTransform * Vec3{ -w * pivot.x + elemRect.x, -h * pivot.y + elemRect.y, 0.002f },
-                    worldTransform * Vec3{ -w * pivot.x + elemRect.x + elemRect.width, -h * pivot.y + elemRect.y, 0.002f },
-                    worldTransform * Vec3{ -w * pivot.x + elemRect.x + elemRect.width, -h * pivot.y + elemRect.y + elemRect.height, 0.002f },
-                    worldTransform * Vec3{ -w * pivot.x + elemRect.x, -h * pivot.y + elemRect.y + elemRect.height, 0.002f }
+                    worldTransform *
+                        Vec3{ -w * pivot.x + elemRect.x + elemRect.width, -h * pivot.y + elemRect.y, 0.002f },
+                    worldTransform *
+                        Vec3{ -w * pivot.x + elemRect.x + elemRect.width, -h * pivot.y + elemRect.y + elemRect.height,
+                              0.002f },
+                    worldTransform *
+                        Vec3{ -w * pivot.x + elemRect.x, -h * pivot.y + elemRect.y + elemRect.height, 0.002f }
                 };
 
                 for (int i = 0; i < 4; ++i)
@@ -3150,8 +2908,7 @@ namespace quark::ui
     }
 
     Vec2 CCanvasSystem::ScreenToCanvas(const CCanvasComponent& canvas, const Mat4& canvasWorldMatrix,
-                                      const Camera3D& camera, const SUiViewport& viewport,
-                                      const Vec2& screenPoint)
+                                       const Camera3D& camera, const SUiViewport& viewport, const Vec2& screenPoint)
     {
         const Ray ray = ScreenToWorldRay(viewport, screenPoint, camera);
         Vec2 canvasPoint = { 0.0f, 0.0f };
@@ -3162,25 +2919,19 @@ namespace quark::ui
     }
 
     Vec3 CCanvasSystem::CanvasToWorld(const CCanvasComponent& canvas, const Mat4& canvasWorldMatrix,
-                                     const Vec2& canvasPoint)
+                                      const Vec2& canvasPoint)
     {
         const Vec2 pivot = { 0.5f, 0.5f };
-        const Vec3 localPoint = {
-            canvasPoint.x - canvas.m_Width * pivot.x,
-            canvasPoint.y - canvas.m_Height * pivot.y,
-            0.0f
-        };
+        const Vec3 localPoint = { canvasPoint.x - canvas.m_Width * pivot.x, canvasPoint.y - canvas.m_Height * pivot.y,
+                                  0.0f };
         return canvasWorldMatrix * localPoint;
     }
 
     Vec2 CCanvasSystem::WorldToCanvas(const CCanvasComponent& canvas, const Mat4& canvasWorldMatrix,
-                                     const Vec3& worldPoint)
+                                      const Vec3& worldPoint)
     {
         const Vec3 localPoint = WorldToCanvasLocal(canvasWorldMatrix, worldPoint);
         const Vec2 pivot = { 0.5f, 0.5f };
-        return {
-            localPoint.x + canvas.m_Width * pivot.x,
-            localPoint.y + canvas.m_Height * pivot.y
-        };
+        return { localPoint.x + canvas.m_Width * pivot.x, localPoint.y + canvas.m_Height * pivot.y };
     }
 } // quark::ui

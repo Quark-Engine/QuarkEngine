@@ -28,8 +28,8 @@ void CMeshEditor::SyncState(CEditor& editor)
     }
 }
 
-bool CMeshEditor::GetSelectedTriangleVertices(const CEntity& entity, int meshIndex,
-                                              int triangleIndex, int aOutIndices[3])
+bool CMeshEditor::GetSelectedTriangleVertices(const CEntity& entity, int meshIndex, int triangleIndex,
+                                              int aOutIndices[3])
 {
     const CMeshComponent* pMeshComponent = entity.GetMeshComponent();
     if (!pMeshComponent || !HasValidModelData(pMeshComponent->m_Model))
@@ -49,8 +49,8 @@ bool CMeshEditor::GetSelectedTriangleVertices(const CEntity& entity, int meshInd
     return CMeshOverrideService::GetTriangleVertexIndices(mesh, triangleIndex, aOutIndices);
 }
 
-bool CMeshEditor::GetSelectedVertexIndex(const CEntity& entity, int meshIndex, int triangleIndex,
-                                         int vertexCorner, int& outVertexIndex)
+bool CMeshEditor::GetSelectedVertexIndex(const CEntity& entity, int meshIndex, int triangleIndex, int vertexCorner,
+                                         int& outVertexIndex)
 {
     int aTriangleVertices[3] = {};
     if (!GetSelectedTriangleVertices(entity, meshIndex, triangleIndex, aTriangleVertices))
@@ -69,15 +69,11 @@ Vec3 CMeshEditor::GetVertexLocalPosition(const CEntity& entity, int meshIndex, i
 {
     const CMeshComponent* pMeshComponent = entity.GetMeshComponent();
     const Mesh& mesh = pMeshComponent->m_Model.meshes[meshIndex];
-    return {
-        mesh.vertices[vertexIndex * 3 + 0],
-        mesh.vertices[vertexIndex * 3 + 1],
-        mesh.vertices[vertexIndex * 3 + 2]
-    };
+    return { mesh.vertices[vertexIndex * 3 + 0], mesh.vertices[vertexIndex * 3 + 1],
+             mesh.vertices[vertexIndex * 3 + 2] };
 }
 
-Vec3 CMeshEditor::GetVertexWorldPosition(const CScene& scene, const CEntity& entity,
-                                         int meshIndex, int vertexIndex)
+Vec3 CMeshEditor::GetVertexWorldPosition(const CScene& scene, const CEntity& entity, int meshIndex, int vertexIndex)
 {
     const Mat4 transform = quark::ComposeMeshWorld(scene, entity);
     return Vec3Transform(GetVertexLocalPosition(entity, meshIndex, vertexIndex), transform);
@@ -98,8 +94,7 @@ bool CMeshEditor::EnsureReady(CEntity& entity)
     return CMeshOverrideService::Has(entity);
 }
 
-bool CMeshEditor::SetVertexLocalPosition(CEntity& entity, int meshIndex, int vertexIndex,
-                                         const Vec3& localPosition)
+bool CMeshEditor::SetVertexLocalPosition(CEntity& entity, int meshIndex, int vertexIndex, const Vec3& localPosition)
 {
     CMeshComponent* pMeshComponent = entity.GetMeshComponent();
     if (!pMeshComponent || !HasValidModelData(pMeshComponent->m_Model))
@@ -143,8 +138,8 @@ bool CMeshEditor::SetVertexLocalPosition(CEntity& entity, int meshIndex, int ver
     return applied;
 }
 
-bool CMeshEditor::SetVertexWorldPosition(const CScene& scene, CEntity& entity, int meshIndex,
-                                         int vertexIndex, const Vec3& worldPosition)
+bool CMeshEditor::SetVertexWorldPosition(const CScene& scene, CEntity& entity, int meshIndex, int vertexIndex,
+                                         const Vec3& worldPosition)
 {
     const Mat4 inverseTransform = quark::ComposeMeshWorld(scene, entity).inverted();
     const Vec3 localPosition = Vec3Transform(worldPosition, inverseTransform);
@@ -218,10 +213,10 @@ void CMeshEditor::DrawOverlay(CEditor& editor, const Camera3D& camera)
     }
 
     ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-    pDrawList->PushClipRect(ImVec2(viewport.m_WindowPos.x, viewport.m_WindowPos.y),
-                            ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
-                                   viewport.m_WindowPos.y + viewport.m_WindowSize.y),
-                            true);
+    pDrawList->PushClipRect(
+        ImVec2(viewport.m_WindowPos.x, viewport.m_WindowPos.y),
+        ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x, viewport.m_WindowPos.y + viewport.m_WindowSize.y),
+        true);
     Vec3 aWorldPoints[3] = {};
     Vec2 aScreenPoints[3] = {};
     bool aVisible[3] = {};
@@ -253,7 +248,8 @@ void CMeshEditor::DrawOverlay(CEditor& editor, const Camera3D& camera)
         const ImU32 fill = selected ? IM_COL32(255, 170, 64, 255) : IM_COL32(70, 180, 255, 240);
         const float radius = selected ? 8.0f : 6.0f;
         pDrawList->AddCircleFilled(ImVec2(aScreenPoints[i].x, aScreenPoints[i].y), radius, fill);
-        pDrawList->AddCircle(ImVec2(aScreenPoints[i].x, aScreenPoints[i].y), radius, IM_COL32(20, 20, 20, 255), 0, 2.0f);
+        pDrawList->AddCircle(ImVec2(aScreenPoints[i].x, aScreenPoints[i].y), radius, IM_COL32(20, 20, 20, 255), 0,
+                             2.0f);
     }
     pDrawList->PopClipRect();
 
@@ -298,8 +294,8 @@ void CMeshEditor::DrawOverlay(CEditor& editor, const Camera3D& camera)
     int pickedTriangle = -1;
     int pickedCorner = 0;
     if (CScenePicker::PickMeshTriangle(editor.m_Scene, *pEntity, edit.m_MeshIndex,
-                                       CScenePicker::ScreenToWorldRay(viewport, mouse, camera),
-                                       pickedTriangle, pickedCorner))
+                                       CScenePicker::ScreenToWorldRay(viewport, mouse, camera), pickedTriangle,
+                                       pickedCorner))
     {
         edit.m_TriangleIndex = pickedTriangle;
         edit.m_VertexCorner = pickedCorner;

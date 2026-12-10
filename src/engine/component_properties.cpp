@@ -34,7 +34,8 @@ namespace quark
                 {
                     return false;
                 }
-                const double number = requested.is_boolean() ? (requested.get<bool>() ? 1.0 : 0.0) : requested.get<double>();
+                const double number =
+                    requested.is_boolean() ? (requested.get<bool>() ? 1.0 : 0.0) : requested.get<double>();
                 if (!std::isfinite(number))
                 {
                     return false;
@@ -44,9 +45,8 @@ namespace quark
                 {
                     return false;
                 }
-                outValue = original.is_number_unsigned()
-                    ? nlohmann::json(static_cast<unsigned long long>(rounded))
-                    : nlohmann::json(rounded);
+                outValue = original.is_number_unsigned() ? nlohmann::json(static_cast<unsigned long long>(rounded))
+                                                         : nlohmann::json(rounded);
                 return true;
             }
             if (original.is_number_float())

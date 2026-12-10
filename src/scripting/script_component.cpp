@@ -233,20 +233,15 @@ namespace quark::script
         return m_pEntity ? m_pEntity->GetRigidbodyComponent() : nullptr;
     }
 
-    CScriptComponent::CScriptComponent()
-        : IComponent(COMPONENT_SCRIPT, "Script")
+    CScriptComponent::CScriptComponent() : IComponent(COMPONENT_SCRIPT, "Script")
     {
     }
 
     CScriptComponent::~CScriptComponent() = default;
 
     CScriptComponent::CScriptComponent(const CScriptComponent& other)
-        : IComponent(other),
-          m_ScriptName(other.m_ScriptName),
-          m_ScriptPath(other.m_ScriptPath),
-          m_vFields(other.m_vFields),
-          m_pInstance(nullptr),
-          m_pScriptEntity(nullptr)
+        : IComponent(other), m_ScriptName(other.m_ScriptName), m_ScriptPath(other.m_ScriptPath),
+          m_vFields(other.m_vFields), m_pInstance(nullptr), m_pScriptEntity(nullptr)
     {
     }
 
@@ -305,12 +300,8 @@ namespace quark::script
                     fieldJson["value"] = { field.m_Vec3Value.x, field.m_Vec3Value.y, field.m_Vec3Value.z };
                     break;
                 case EScriptFieldType::COLOR:
-                    fieldJson["value"] = {
-                        field.m_ColorValue.r,
-                        field.m_ColorValue.g,
-                        field.m_ColorValue.b,
-                        field.m_ColorValue.a
-                    };
+                    fieldJson["value"] = { field.m_ColorValue.r, field.m_ColorValue.g, field.m_ColorValue.b,
+                                           field.m_ColorValue.a };
                     break;
                 case EScriptFieldType::ENTITY_REF:
                     fieldJson["value"] = field.m_EntityIdValue;
@@ -387,12 +378,10 @@ namespace quark::script
                         case EScriptFieldType::COLOR:
                             if (val.is_array() && val.size() >= 4)
                             {
-                                field.m_ColorValue = {
-                                    static_cast<unsigned char>(val[0].get<int>()),
-                                    static_cast<unsigned char>(val[1].get<int>()),
-                                    static_cast<unsigned char>(val[2].get<int>()),
-                                    static_cast<unsigned char>(val[3].get<int>())
-                                };
+                                field.m_ColorValue = { static_cast<unsigned char>(val[0].get<int>()),
+                                                       static_cast<unsigned char>(val[1].get<int>()),
+                                                       static_cast<unsigned char>(val[2].get<int>()),
+                                                       static_cast<unsigned char>(val[3].get<int>()) };
                             }
                             break;
                         case EScriptFieldType::ENTITY_REF:
@@ -643,7 +632,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const float*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc =
+                            reinterpret_cast<const float*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
                         field.m_FloatValue = *pSrc;
                     }
                     currentOffset += sizeof(float);
@@ -659,7 +649,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const int*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc =
+                            reinterpret_cast<const int*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
                         field.m_IntValue = *pSrc;
                     }
                     currentOffset += sizeof(int);
@@ -674,7 +665,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const bool*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc =
+                            reinterpret_cast<const bool*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
                         field.m_BoolValue = *pSrc;
                     }
                     currentOffset += sizeof(bool);
@@ -690,7 +682,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const Vec3*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc =
+                            reinterpret_cast<const Vec3*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
                         field.m_Vec3Value = *pSrc;
                     }
                     currentOffset += sizeof(Vec3);
@@ -706,7 +699,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const std::string*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc = reinterpret_cast<const std::string*>(reinterpret_cast<const char*>(m_pInstance) +
+                                                                          currentOffset);
                         field.m_StringValue = *pSrc;
                     }
                     currentOffset += sizeof(std::string);
@@ -722,7 +716,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const Color*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc =
+                            reinterpret_cast<const Color*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
                         field.m_ColorValue = *pSrc;
                     }
                     currentOffset += sizeof(Color);
@@ -738,7 +733,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const SEntityRef*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc = reinterpret_cast<const SEntityRef*>(reinterpret_cast<const char*>(m_pInstance) +
+                                                                         currentOffset);
                         field.m_EntityIdValue = pSrc->m_EntityId;
                     }
                     currentOffset += sizeof(SEntityRef);
@@ -754,7 +750,8 @@ namespace quark::script
                     }
                     else
                     {
-                        auto* pSrc = reinterpret_cast<const SAssetRef*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
+                        auto* pSrc = reinterpret_cast<const SAssetRef*>(reinterpret_cast<const char*>(m_pInstance) +
+                                                                        currentOffset);
                         field.m_AssetPathValue = pSrc->m_Path;
                     }
                     currentOffset += sizeof(SAssetRef);

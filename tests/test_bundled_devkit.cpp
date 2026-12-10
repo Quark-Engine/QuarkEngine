@@ -23,9 +23,8 @@ namespace
 {
     const std::vector<std::string>& DevkitTools()
     {
-        static const std::vector<std::string> s_vTools = {
-            "cmake.exe", "g++.exe", "gcc.exe", "ninja.exe", "windres.exe", "ar.exe", "ranlib.exe"
-        };
+        static const std::vector<std::string> s_vTools = { "cmake.exe",   "g++.exe", "gcc.exe",   "ninja.exe",
+                                                           "windres.exe", "ar.exe",  "ranlib.exe" };
         return s_vTools;
     }
 

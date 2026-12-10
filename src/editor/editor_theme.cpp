@@ -78,16 +78,120 @@ namespace
 
     const TColorNames& GetColorNames()
     {
-        static const TColorNames s_Colors = {
-            { "Text", ImGuiCol_Text }, { "TextDisabled", ImGuiCol_TextDisabled }, { "WindowBg", ImGuiCol_WindowBg }, { "ChildBg", ImGuiCol_ChildBg }, { "PopupBg", ImGuiCol_PopupBg }, { "Border", ImGuiCol_Border }, { "BorderShadow", ImGuiCol_BorderShadow }, { "FrameBg", ImGuiCol_FrameBg }, { "FrameBgHovered", ImGuiCol_FrameBgHovered }, { "FrameBgActive", ImGuiCol_FrameBgActive }, { "TitleBg", ImGuiCol_TitleBg }, { "TitleBgActive", ImGuiCol_TitleBgActive }, { "TitleBgCollapsed", ImGuiCol_TitleBgCollapsed }, { "MenuBarBg", ImGuiCol_MenuBarBg }, { "ScrollbarBg", ImGuiCol_ScrollbarBg }, { "ScrollbarGrab", ImGuiCol_ScrollbarGrab }, { "ScrollbarGrabHovered", ImGuiCol_ScrollbarGrabHovered }, { "ScrollbarGrabActive", ImGuiCol_ScrollbarGrabActive }, { "CheckMark", ImGuiCol_CheckMark }, { "SliderGrab", ImGuiCol_SliderGrab }, { "SliderGrabActive", ImGuiCol_SliderGrabActive }, { "Button", ImGuiCol_Button }, { "ButtonHovered", ImGuiCol_ButtonHovered }, { "ButtonActive", ImGuiCol_ButtonActive }, { "Header", ImGuiCol_Header }, { "HeaderHovered", ImGuiCol_HeaderHovered }, { "HeaderActive", ImGuiCol_HeaderActive }, { "Separator", ImGuiCol_Separator }, { "SeparatorHovered", ImGuiCol_SeparatorHovered }, { "SeparatorActive", ImGuiCol_SeparatorActive }, { "ResizeGrip", ImGuiCol_ResizeGrip }, { "ResizeGripHovered", ImGuiCol_ResizeGripHovered }, { "ResizeGripActive", ImGuiCol_ResizeGripActive }, { "InputTextCursor", ImGuiCol_InputTextCursor }, { "TabHovered", ImGuiCol_TabHovered }, { "Tab", ImGuiCol_Tab }, { "TabSelected", ImGuiCol_TabSelected }, { "TabSelectedOverline", ImGuiCol_TabSelectedOverline }, { "TabDimmed", ImGuiCol_TabDimmed }, { "TabDimmedSelected", ImGuiCol_TabDimmedSelected }, { "TabDimmedSelectedOverline", ImGuiCol_TabDimmedSelectedOverline }, { "DockingPreview", ImGuiCol_DockingPreview }, { "DockingEmptyBg", ImGuiCol_DockingEmptyBg }, { "PlotLines", ImGuiCol_PlotLines }, { "PlotLinesHovered", ImGuiCol_PlotLinesHovered }, { "PlotHistogram", ImGuiCol_PlotHistogram }, { "PlotHistogramHovered", ImGuiCol_PlotHistogramHovered }, { "TableHeaderBg", ImGuiCol_TableHeaderBg }, { "TableBorderStrong", ImGuiCol_TableBorderStrong }, { "TableBorderLight", ImGuiCol_TableBorderLight }, { "TableRowBg", ImGuiCol_TableRowBg }, { "TableRowBgAlt", ImGuiCol_TableRowBgAlt }, { "TextLink", ImGuiCol_TextLink }, { "TextSelectedBg", ImGuiCol_TextSelectedBg }, { "TreeLines", ImGuiCol_TreeLines }, { "DragDropTarget", ImGuiCol_DragDropTarget }, { "DragDropTargetBg", ImGuiCol_DragDropTargetBg }, { "UnsavedMarker", ImGuiCol_UnsavedMarker }, { "NavCursor", ImGuiCol_NavCursor }, { "NavWindowingHighlight", ImGuiCol_NavWindowingHighlight }, { "NavWindowingDimBg", ImGuiCol_NavWindowingDimBg }, { "ModalWindowDimBg", ImGuiCol_ModalWindowDimBg }, { "TabActive", ImGuiCol_TabSelected }, { "TabUnfocused", ImGuiCol_TabDimmed }, { "TabUnfocusedActive", ImGuiCol_TabDimmedSelected }
-        };
+        static const TColorNames s_Colors = { { "Text", ImGuiCol_Text },
+                                              { "TextDisabled", ImGuiCol_TextDisabled },
+                                              { "WindowBg", ImGuiCol_WindowBg },
+                                              { "ChildBg", ImGuiCol_ChildBg },
+                                              { "PopupBg", ImGuiCol_PopupBg },
+                                              { "Border", ImGuiCol_Border },
+                                              { "BorderShadow", ImGuiCol_BorderShadow },
+                                              { "FrameBg", ImGuiCol_FrameBg },
+                                              { "FrameBgHovered", ImGuiCol_FrameBgHovered },
+                                              { "FrameBgActive", ImGuiCol_FrameBgActive },
+                                              { "TitleBg", ImGuiCol_TitleBg },
+                                              { "TitleBgActive", ImGuiCol_TitleBgActive },
+                                              { "TitleBgCollapsed", ImGuiCol_TitleBgCollapsed },
+                                              { "MenuBarBg", ImGuiCol_MenuBarBg },
+                                              { "ScrollbarBg", ImGuiCol_ScrollbarBg },
+                                              { "ScrollbarGrab", ImGuiCol_ScrollbarGrab },
+                                              { "ScrollbarGrabHovered", ImGuiCol_ScrollbarGrabHovered },
+                                              { "ScrollbarGrabActive", ImGuiCol_ScrollbarGrabActive },
+                                              { "CheckMark", ImGuiCol_CheckMark },
+                                              { "SliderGrab", ImGuiCol_SliderGrab },
+                                              { "SliderGrabActive", ImGuiCol_SliderGrabActive },
+                                              { "Button", ImGuiCol_Button },
+                                              { "ButtonHovered", ImGuiCol_ButtonHovered },
+                                              { "ButtonActive", ImGuiCol_ButtonActive },
+                                              { "Header", ImGuiCol_Header },
+                                              { "HeaderHovered", ImGuiCol_HeaderHovered },
+                                              { "HeaderActive", ImGuiCol_HeaderActive },
+                                              { "Separator", ImGuiCol_Separator },
+                                              { "SeparatorHovered", ImGuiCol_SeparatorHovered },
+                                              { "SeparatorActive", ImGuiCol_SeparatorActive },
+                                              { "ResizeGrip", ImGuiCol_ResizeGrip },
+                                              { "ResizeGripHovered", ImGuiCol_ResizeGripHovered },
+                                              { "ResizeGripActive", ImGuiCol_ResizeGripActive },
+                                              { "InputTextCursor", ImGuiCol_InputTextCursor },
+                                              { "TabHovered", ImGuiCol_TabHovered },
+                                              { "Tab", ImGuiCol_Tab },
+                                              { "TabSelected", ImGuiCol_TabSelected },
+                                              { "TabSelectedOverline", ImGuiCol_TabSelectedOverline },
+                                              { "TabDimmed", ImGuiCol_TabDimmed },
+                                              { "TabDimmedSelected", ImGuiCol_TabDimmedSelected },
+                                              { "TabDimmedSelectedOverline", ImGuiCol_TabDimmedSelectedOverline },
+                                              { "DockingPreview", ImGuiCol_DockingPreview },
+                                              { "DockingEmptyBg", ImGuiCol_DockingEmptyBg },
+                                              { "PlotLines", ImGuiCol_PlotLines },
+                                              { "PlotLinesHovered", ImGuiCol_PlotLinesHovered },
+                                              { "PlotHistogram", ImGuiCol_PlotHistogram },
+                                              { "PlotHistogramHovered", ImGuiCol_PlotHistogramHovered },
+                                              { "TableHeaderBg", ImGuiCol_TableHeaderBg },
+                                              { "TableBorderStrong", ImGuiCol_TableBorderStrong },
+                                              { "TableBorderLight", ImGuiCol_TableBorderLight },
+                                              { "TableRowBg", ImGuiCol_TableRowBg },
+                                              { "TableRowBgAlt", ImGuiCol_TableRowBgAlt },
+                                              { "TextLink", ImGuiCol_TextLink },
+                                              { "TextSelectedBg", ImGuiCol_TextSelectedBg },
+                                              { "TreeLines", ImGuiCol_TreeLines },
+                                              { "DragDropTarget", ImGuiCol_DragDropTarget },
+                                              { "DragDropTargetBg", ImGuiCol_DragDropTargetBg },
+                                              { "UnsavedMarker", ImGuiCol_UnsavedMarker },
+                                              { "NavCursor", ImGuiCol_NavCursor },
+                                              { "NavWindowingHighlight", ImGuiCol_NavWindowingHighlight },
+                                              { "NavWindowingDimBg", ImGuiCol_NavWindowingDimBg },
+                                              { "ModalWindowDimBg", ImGuiCol_ModalWindowDimBg },
+                                              { "TabActive", ImGuiCol_TabSelected },
+                                              { "TabUnfocused", ImGuiCol_TabDimmed },
+                                              { "TabUnfocusedActive", ImGuiCol_TabDimmedSelected } };
         return s_Colors;
     }
 
     const TFloatStyleNames& GetFloatStyleNames()
     {
         static const TFloatStyleNames s_Styles = {
-            { "alpha", &ImGuiStyle::Alpha }, { "disabled_alpha", &ImGuiStyle::DisabledAlpha }, { "window_rounding", &ImGuiStyle::WindowRounding }, { "window_border_size", &ImGuiStyle::WindowBorderSize }, { "child_rounding", &ImGuiStyle::ChildRounding }, { "child_border_size", &ImGuiStyle::ChildBorderSize }, { "popup_rounding", &ImGuiStyle::PopupRounding }, { "popup_border_size", &ImGuiStyle::PopupBorderSize }, { "frame_rounding", &ImGuiStyle::FrameRounding }, { "frame_border_size", &ImGuiStyle::FrameBorderSize }, { "indent_spacing", &ImGuiStyle::IndentSpacing }, { "scrollbar_size", &ImGuiStyle::ScrollbarSize }, { "scrollbar_rounding", &ImGuiStyle::ScrollbarRounding }, { "grab_min_size", &ImGuiStyle::GrabMinSize }, { "grab_rounding", &ImGuiStyle::GrabRounding }, { "image_rounding", &ImGuiStyle::ImageRounding }, { "image_border_size", &ImGuiStyle::ImageBorderSize }, { "scrollbar_padding", &ImGuiStyle::ScrollbarPadding }, { "columns_min_spacing", &ImGuiStyle::ColumnsMinSpacing }, { "log_slider_deadzone", &ImGuiStyle::LogSliderDeadzone }, { "tab_rounding", &ImGuiStyle::TabRounding }, { "tab_border_size", &ImGuiStyle::TabBorderSize }, { "tab_close_button_min_width_selected", &ImGuiStyle::TabCloseButtonMinWidthSelected }, { "tab_close_button_min_width_unselected", &ImGuiStyle::TabCloseButtonMinWidthUnselected }, { "hub_card_rounding", &ImGuiStyle::HubCardRounding }, { "hub_card_border_size", &ImGuiStyle::HubCardBorderSize }, { "tab_min_width_base", &ImGuiStyle::TabMinWidthBase }, { "tab_min_width_shrink", &ImGuiStyle::TabMinWidthShrink }, { "tab_bar_border_size", &ImGuiStyle::TabBarBorderSize }, { "tab_bar_overline_size", &ImGuiStyle::TabBarOverlineSize }, { "tree_lines_size", &ImGuiStyle::TreeLinesSize }, { "tree_lines_rounding", &ImGuiStyle::TreeLinesRounding }, { "separator_size", &ImGuiStyle::SeparatorSize }, { "separator_text_border_size", &ImGuiStyle::SeparatorTextBorderSize }, { "docking_separator_size", &ImGuiStyle::DockingSeparatorSize }, { "drag_drop_target_rounding", &ImGuiStyle::DragDropTargetRounding }, { "drag_drop_target_border_size", &ImGuiStyle::DragDropTargetBorderSize }, { "drag_drop_target_padding", &ImGuiStyle::DragDropTargetPadding }, { "color_marker_size", &ImGuiStyle::ColorMarkerSize }, { "mouse_cursor_scale", &ImGuiStyle::MouseCursorScale }, { "curve_tessellation_max_error", &ImGuiStyle::CurveTessellationMaxError }, { "circle_tessellation_max_error", &ImGuiStyle::CircleTessellationMaxError }, { "table_angled_headers_angle", &ImGuiStyle::TableAngledHeadersAngle }
+            { "alpha", &ImGuiStyle::Alpha },
+            { "disabled_alpha", &ImGuiStyle::DisabledAlpha },
+            { "window_rounding", &ImGuiStyle::WindowRounding },
+            { "window_border_size", &ImGuiStyle::WindowBorderSize },
+            { "child_rounding", &ImGuiStyle::ChildRounding },
+            { "child_border_size", &ImGuiStyle::ChildBorderSize },
+            { "popup_rounding", &ImGuiStyle::PopupRounding },
+            { "popup_border_size", &ImGuiStyle::PopupBorderSize },
+            { "frame_rounding", &ImGuiStyle::FrameRounding },
+            { "frame_border_size", &ImGuiStyle::FrameBorderSize },
+            { "indent_spacing", &ImGuiStyle::IndentSpacing },
+            { "scrollbar_size", &ImGuiStyle::ScrollbarSize },
+            { "scrollbar_rounding", &ImGuiStyle::ScrollbarRounding },
+            { "grab_min_size", &ImGuiStyle::GrabMinSize },
+            { "grab_rounding", &ImGuiStyle::GrabRounding },
+            { "image_rounding", &ImGuiStyle::ImageRounding },
+            { "image_border_size", &ImGuiStyle::ImageBorderSize },
+            { "scrollbar_padding", &ImGuiStyle::ScrollbarPadding },
+            { "columns_min_spacing", &ImGuiStyle::ColumnsMinSpacing },
+            { "log_slider_deadzone", &ImGuiStyle::LogSliderDeadzone },
+            { "tab_rounding", &ImGuiStyle::TabRounding },
+            { "tab_border_size", &ImGuiStyle::TabBorderSize },
+            { "tab_close_button_min_width_selected", &ImGuiStyle::TabCloseButtonMinWidthSelected },
+            { "tab_close_button_min_width_unselected", &ImGuiStyle::TabCloseButtonMinWidthUnselected },
+            { "hub_card_rounding", &ImGuiStyle::HubCardRounding },
+            { "hub_card_border_size", &ImGuiStyle::HubCardBorderSize },
+            { "tab_min_width_base", &ImGuiStyle::TabMinWidthBase },
+            { "tab_min_width_shrink", &ImGuiStyle::TabMinWidthShrink },
+            { "tab_bar_border_size", &ImGuiStyle::TabBarBorderSize },
+            { "tab_bar_overline_size", &ImGuiStyle::TabBarOverlineSize },
+            { "tree_lines_size", &ImGuiStyle::TreeLinesSize },
+            { "tree_lines_rounding", &ImGuiStyle::TreeLinesRounding },
+            { "separator_size", &ImGuiStyle::SeparatorSize },
+            { "separator_text_border_size", &ImGuiStyle::SeparatorTextBorderSize },
+            { "docking_separator_size", &ImGuiStyle::DockingSeparatorSize },
+            { "drag_drop_target_rounding", &ImGuiStyle::DragDropTargetRounding },
+            { "drag_drop_target_border_size", &ImGuiStyle::DragDropTargetBorderSize },
+            { "drag_drop_target_padding", &ImGuiStyle::DragDropTargetPadding },
+            { "color_marker_size", &ImGuiStyle::ColorMarkerSize },
+            { "mouse_cursor_scale", &ImGuiStyle::MouseCursorScale },
+            { "curve_tessellation_max_error", &ImGuiStyle::CurveTessellationMaxError },
+            { "circle_tessellation_max_error", &ImGuiStyle::CircleTessellationMaxError },
+            { "table_angled_headers_angle", &ImGuiStyle::TableAngledHeadersAngle }
         };
         return s_Styles;
     }
@@ -116,14 +220,13 @@ namespace
 
     const TBoolStyleNames& GetBoolStyleNames()
     {
-        static const TBoolStyleNames s_Styles = {
-            { "button_gradient", &ImGuiStyle::ButtonGradient },
-            { "combo_gradient", &ImGuiStyle::ComboGradient },
-            { "docking_tab_gradient", &ImGuiStyle::DockingTabGradient },
-            { "docking_node_has_close_button", &ImGuiStyle::DockingNodeHasCloseButton },
-            { "anti_aliased_lines", &ImGuiStyle::AntiAliasedLines },
-            { "anti_aliased_fill", &ImGuiStyle::AntiAliasedFill }
-        };
+        static const TBoolStyleNames s_Styles = { { "button_gradient", &ImGuiStyle::ButtonGradient },
+                                                  { "combo_gradient", &ImGuiStyle::ComboGradient },
+                                                  { "docking_tab_gradient", &ImGuiStyle::DockingTabGradient },
+                                                  { "docking_node_has_close_button",
+                                                    &ImGuiStyle::DockingNodeHasCloseButton },
+                                                  { "anti_aliased_lines", &ImGuiStyle::AntiAliasedLines },
+                                                  { "anti_aliased_fill", &ImGuiStyle::AntiAliasedFill } };
         return s_Styles;
     }
 
@@ -189,15 +292,14 @@ namespace
             }
             aComponents[component] = parsed;
         }
-        color = ImVec4(aComponents[0] / 255.0f, aComponents[1] / 255.0f,
-                       aComponents[2] / 255.0f, aComponents[3] / 255.0f);
+        color =
+            ImVec4(aComponents[0] / 255.0f, aComponents[1] / 255.0f, aComponents[2] / 255.0f, aComponents[3] / 255.0f);
         return true;
     }
 
     using TSemanticColors = std::unordered_map<std::string, ImVec4>;
 
-    bool ParseThemeColor(const Json& value, const TSemanticColors& semanticColors,
-                         ImVec4& color)
+    bool ParseThemeColor(const Json& value, const TSemanticColors& semanticColors, ImVec4& color)
     {
         if (!value.is_string())
         {
@@ -221,18 +323,14 @@ namespace
 
     ImVec4 ScaleColor(const ImVec4& color, float scale)
     {
-        return ImVec4(
-            std::min(color.x * scale, 1.0f),
-            std::min(color.y * scale, 1.0f),
-            std::min(color.z * scale, 1.0f),
-            color.w);
+        return ImVec4(std::min(color.x * scale, 1.0f), std::min(color.y * scale, 1.0f), std::min(color.z * scale, 1.0f),
+                      color.w);
     }
 
-    void AddSemanticColorOverrides(const TSemanticColors& semanticColors,
-                                   SThemeOverrides& overrides)
+    void AddSemanticColorOverrides(const TSemanticColors& semanticColors, SThemeOverrides& overrides)
     {
-        const auto addColors = [&semanticColors, &overrides](
-                                   const std::string& role, std::initializer_list<ImGuiCol> aTargets)
+        const auto addColors =
+            [&semanticColors, &overrides](const std::string& role, std::initializer_list<ImGuiCol> aTargets)
         {
             const auto semantic = semanticColors.find(role);
             if (semantic == semanticColors.end())
@@ -244,8 +342,8 @@ namespace
                 overrides.m_vColors.emplace_back(target, semantic->second);
             }
         };
-        const auto addStyleColors = [&semanticColors, &overrides](
-                                        const std::string& role, std::initializer_list<const char*> aTargets)
+        const auto addStyleColors =
+            [&semanticColors, &overrides](const std::string& role, std::initializer_list<const char*> aTargets)
         {
             const auto semantic = semanticColors.find(role);
             if (semantic == semanticColors.end())
@@ -262,7 +360,9 @@ namespace
             }
         };
 
-        addColors("accent", { ImGuiCol_CheckMark, ImGuiCol_SliderGrab, ImGuiCol_SliderGrabActive, ImGuiCol_HeaderActive, ImGuiCol_TextLink, ImGuiCol_NavCursor, ImGuiCol_TabSelectedOverline, ImGuiCol_ResizeGripActive });
+        addColors("accent",
+                  { ImGuiCol_CheckMark, ImGuiCol_SliderGrab, ImGuiCol_SliderGrabActive, ImGuiCol_HeaderActive,
+                    ImGuiCol_TextLink, ImGuiCol_NavCursor, ImGuiCol_TabSelectedOverline, ImGuiCol_ResizeGripActive });
         addColors("accent_hovered", { ImGuiCol_SeparatorHovered, ImGuiCol_ResizeGripHovered });
         addStyleColors("accent", { "hub_card_selected_border" });
         addColors("surface", { ImGuiCol_WindowBg, ImGuiCol_ChildBg, ImGuiCol_DockingEmptyBg });
@@ -270,11 +370,11 @@ namespace
         addColors("surface_overlay", { ImGuiCol_NavWindowingDimBg, ImGuiCol_ModalWindowDimBg });
         addColors("text", { ImGuiCol_Text });
         addColors("text_muted", { ImGuiCol_TextDisabled });
-        addColors("border", { ImGuiCol_Border, ImGuiCol_Separator, ImGuiCol_TableBorderStrong, ImGuiCol_TableBorderLight });
+        addColors("border",
+                  { ImGuiCol_Border, ImGuiCol_Separator, ImGuiCol_TableBorderStrong, ImGuiCol_TableBorderLight });
     }
 
-    bool GetComponentColorSlots(const std::string& component,
-                                std::array<ImGuiCol, 3>& aColorSlots)
+    bool GetComponentColorSlots(const std::string& component, std::array<ImGuiCol, 3>& aColorSlots)
     {
         if (component == "button")
         {
@@ -299,16 +399,14 @@ namespace
         return true;
     }
 
-    bool ParseComponentState(const Json& value, const std::string& component,
-                             const std::string& stateName, const TSemanticColors& semanticColors,
-                             SComponentStateOverride& state, std::string& error)
+    bool ParseComponentState(const Json& value, const std::string& component, const std::string& stateName,
+                             const TSemanticColors& semanticColors, SComponentStateOverride& state, std::string& error)
     {
         if (stateName == "disabled")
         {
             if (!value.is_object())
             {
-                error = "components." + component +
-                    ".disabled must be an object with an alpha value between 0 and 1";
+                error = "components." + component + ".disabled must be an object with an alpha value between 0 and 1";
                 return false;
             }
             for (const auto& [property, propertyValue] : value.items())
@@ -316,22 +414,19 @@ namespace
                 (void)propertyValue;
                 if (property != "alpha")
                 {
-                    error = "unknown theme parameter: components." + component +
-                        ".disabled." + property;
+                    error = "unknown theme parameter: components." + component + ".disabled." + property;
                     return false;
                 }
             }
             if (!value.contains("alpha") || !value["alpha"].is_number())
             {
-                error = "components." + component +
-                    ".disabled.alpha must be a number between 0 and 1";
+                error = "components." + component + ".disabled.alpha must be a number between 0 and 1";
                 return false;
             }
             state.m_Alpha = value["alpha"].get<float>();
             if (!std::isfinite(state.m_Alpha) || state.m_Alpha < 0.0f || state.m_Alpha > 1.0f)
             {
-                error = "components." + component +
-                    ".disabled.alpha must be between 0 and 1";
+                error = "components." + component + ".disabled.alpha must be between 0 and 1";
                 return false;
             }
             state.m_HasAlpha = true;
@@ -342,8 +437,7 @@ namespace
         {
             if (!ParseThemeColor(value, semanticColors, state.m_Color))
             {
-                error = "invalid color in components." + component + "." +
-                    stateName + ": " + value.get<std::string>();
+                error = "invalid color in components." + component + "." + stateName + ": " + value.get<std::string>();
                 return false;
             }
             state.m_HasColor = true;
@@ -352,8 +446,7 @@ namespace
 
         if (!value.is_object())
         {
-            error = "components." + component + "." + stateName +
-                " must be a color or an object";
+            error = "components." + component + "." + stateName + " must be a color or an object";
             return false;
         }
 
@@ -363,8 +456,7 @@ namespace
             {
                 if (!ParseThemeColor(propertyValue, semanticColors, state.m_Color))
                 {
-                    error = "invalid color in components." + component + "." +
-                        stateName + ".color";
+                    error = "invalid color in components." + component + "." + stateName + ".color";
                     return false;
                 }
                 state.m_HasColor = true;
@@ -378,8 +470,7 @@ namespace
                 }
                 if (!propertyValue.is_object())
                 {
-                    error = "components." + component + "." + stateName +
-                        ".gradient must be an object";
+                    error = "components." + component + "." + stateName + ".gradient must be an object";
                     return false;
                 }
                 for (const auto& [gradientName, gradientValue] : propertyValue.items())
@@ -387,14 +478,14 @@ namespace
                     ImVec4 parsedColor;
                     if (gradientName != "top" && gradientName != "bottom")
                     {
-                        error = "unknown theme parameter: components." + component +
-                            "." + stateName + ".gradient." + gradientName;
+                        error = "unknown theme parameter: components." + component + "." + stateName + ".gradient." +
+                            gradientName;
                         return false;
                     }
                     if (!ParseThemeColor(gradientValue, semanticColors, parsedColor))
                     {
-                        error = "invalid color in components." + component + "." +
-                            stateName + ".gradient." + gradientName;
+                        error =
+                            "invalid color in components." + component + "." + stateName + ".gradient." + gradientName;
                         return false;
                     }
                     if (gradientName == "top")
@@ -408,31 +499,29 @@ namespace
                 }
                 if (!propertyValue.contains("top") || !propertyValue.contains("bottom"))
                 {
-                    error = "components." + component + "." + stateName +
-                        ".gradient requires both top and bottom colors";
+                    error =
+                        "components." + component + "." + stateName + ".gradient requires both top and bottom colors";
                     return false;
                 }
                 state.m_HasGradient = true;
             }
             else
             {
-                error = "unknown theme parameter: components." + component + "." +
-                    stateName + "." + property;
+                error = "unknown theme parameter: components." + component + "." + stateName + "." + property;
                 return false;
             }
         }
 
         if (!state.m_HasColor && !state.m_HasGradient)
         {
-            error = "components." + component + "." + stateName +
-                " must define a color or gradient";
+            error = "components." + component + "." + stateName + " must define a color or gradient";
             return false;
         }
         return true;
     }
 
-    bool ParseComponents(const Json& data, const TSemanticColors& semanticColors,
-                         SThemeOverrides& overrides, std::string& error)
+    bool ParseComponents(const Json& data, const TSemanticColors& semanticColors, SThemeOverrides& overrides,
+                         std::string& error)
     {
         if (!data.is_object())
         {
@@ -455,25 +544,24 @@ namespace
             }
             for (const auto& [variant, states] : variants.items())
             {
-                if (variant.empty() || !std::all_of(variant.begin(), variant.end(), [](const unsigned char c)
-                                                    {
-                                                        return std::isalnum(c) || c == '_' || c == '-';
-                                                    }))
+                if (variant.empty() ||
+                    !std::all_of(variant.begin(), variant.end(),
+                                 [](const unsigned char c)
+                                 {
+                                     return std::isalnum(c) || c == '_' || c == '-';
+                                 }))
                 {
-                    error = "invalid component variant name: components." + component +
-                        "." + variant;
+                    error = "invalid component variant name: components." + component + "." + variant;
                     return false;
                 }
                 if (!states.is_object())
                 {
-                    error = "components." + component + "." + variant +
-                        " must be an object of states";
+                    error = "components." + component + "." + variant + " must be an object of states";
                     return false;
                 }
                 if (states.empty())
                 {
-                    error = "components." + component + "." + variant +
-                        " must define at least one state";
+                    error = "components." + component + "." + variant + " must define at least one state";
                     return false;
                 }
 
@@ -501,12 +589,11 @@ namespace
                     }
                     else
                     {
-                        error = "unknown theme state: components." + component + "." +
-                            variant + "." + stateName;
+                        error = "unknown theme state: components." + component + "." + variant + "." + stateName;
                         return false;
                     }
-                    if (!ParseComponentState(stateValue, component, stateName,
-                                             semanticColors, componentOverride.m_aStates[stateIndex], error))
+                    if (!ParseComponentState(stateValue, component, stateName, semanticColors,
+                                             componentOverride.m_aStates[stateIndex], error))
                     {
                         error = "components." + component + "." + variant + ": " + error;
                         return false;
@@ -529,9 +616,8 @@ namespace
         for (const auto& [name, value] : data.items())
         {
             (void)value;
-            if (name != "schema_version" && name != "name" && name != "base" &&
-                name != "font" && name != "semantic" && name != "components" &&
-                name != "style" && name != "colors")
+            if (name != "schema_version" && name != "name" && name != "base" && name != "font" && name != "semantic" &&
+                name != "components" && name != "style" && name != "colors")
             {
                 error = "unknown theme parameter: " + name;
                 return false;
@@ -540,16 +626,14 @@ namespace
 
         if (data.contains("schema_version"))
         {
-            if (!data["schema_version"].is_number_integer() ||
-                data["schema_version"].get<int>() != 1)
+            if (!data["schema_version"].is_number_integer() || data["schema_version"].get<int>() != 1)
             {
                 error = "'schema_version' must be the integer 1";
                 return false;
             }
         }
 
-        if (data.contains("name") &&
-            (!data["name"].is_string() || data["name"].get<std::string>().empty()))
+        if (data.contains("name") && (!data["name"].is_string() || data["name"].get<std::string>().empty()))
         {
             error = "'name' must be a non-empty string";
             return false;
@@ -564,11 +648,13 @@ namespace
                 return false;
             }
             static const std::array<const char*, 21> aSemanticRoles = {
-                "accent", "accent_hovered", "accent_active", "surface", "surface_raised",
-                "text", "text_muted", "border", "success", "warning", "danger", "info",
-                "surface_overlay", "success_hovered", "success_active", "warning_hovered",
-                "warning_active", "danger_hovered", "danger_active", "info_hovered",
-                "info_active"
+                "accent",          "accent_hovered",  "accent_active",
+                "surface",         "surface_raised",  "text",
+                "text_muted",      "border",          "success",
+                "warning",         "danger",          "info",
+                "surface_overlay", "success_hovered", "success_active",
+                "warning_hovered", "warning_active",  "danger_hovered",
+                "danger_active",   "info_hovered",    "info_active"
             };
             for (const auto& [role, value] : data["semantic"].items())
             {
@@ -591,9 +677,7 @@ namespace
                 semanticColors.emplace(role, parsedColor);
             }
         }
-        static const std::array<const char*, 5> aDerivableRoles = {
-            "accent", "success", "warning", "danger", "info"
-        };
+        static const std::array<const char*, 5> aDerivableRoles = { "accent", "success", "warning", "danger", "info" };
         for (const char* pRole : aDerivableRoles)
         {
             const auto role = semanticColors.find(pRole);
@@ -659,8 +743,8 @@ namespace
                         return false;
                     }
                     overrides.m_FontSize = value.get<float>();
-                    if (!std::isfinite(overrides.m_FontSize) ||
-                        overrides.m_FontSize < 6.0f || overrides.m_FontSize > 64.0f)
+                    if (!std::isfinite(overrides.m_FontSize) || overrides.m_FontSize < 6.0f ||
+                        overrides.m_FontSize > 64.0f)
                     {
                         error = "font size must be between 6 and 64 pixels";
                         return false;
@@ -674,8 +758,8 @@ namespace
                         return false;
                     }
                     overrides.m_FontScale = value.get<float>();
-                    if (!std::isfinite(overrides.m_FontScale) ||
-                        overrides.m_FontScale < 0.5f || overrides.m_FontScale > 3.0f)
+                    if (!std::isfinite(overrides.m_FontScale) || overrides.m_FontScale < 0.5f ||
+                        overrides.m_FontScale > 3.0f)
                     {
                         error = "font scale must be between 0.5 and 3.0";
                         return false;
@@ -714,8 +798,7 @@ namespace
             }
         }
 
-        if (data.contains("components") &&
-            !ParseComponents(data["components"], semanticColors, overrides, error))
+        if (data.contains("components") && !ParseComponents(data["components"], semanticColors, overrides, error))
         {
             return false;
         }
@@ -744,11 +827,9 @@ namespace
                     const bool isNegativeAngle = name == "table_angled_headers_angle";
                     const bool isTabCloseWidth = name == "tab_close_button_min_width_selected" ||
                         name == "tab_close_button_min_width_unselected";
-                    const bool outsideRange = isNegativeAngle
-                        ? parsed < -50.0f || parsed > 50.0f
-                        : isTabCloseWidth
-                        ? parsed < -1.0f || parsed > 1000.0f
-                        : parsed < 0.0f || parsed > 1000.0f;
+                    const bool outsideRange = isNegativeAngle ? parsed < -50.0f || parsed > 50.0f
+                        : isTabCloseWidth                     ? parsed < -1.0f || parsed > 1000.0f
+                                                              : parsed < 0.0f || parsed > 1000.0f;
                     if (!std::isfinite(parsed) || outsideRange)
                     {
                         error = "style value is outside the supported range: " + name;
@@ -758,16 +839,14 @@ namespace
                 }
                 else if (vector != GetVectorStyleNames().end())
                 {
-                    if (!value.is_array() || value.size() != 2 ||
-                        !value[0].is_number() || !value[1].is_number())
+                    if (!value.is_array() || value.size() != 2 || !value[0].is_number() || !value[1].is_number())
                     {
                         error = "style value must be a two-number array: " + name;
                         return false;
                     }
                     const float x = value[0].get<float>();
                     const float y = value[1].get<float>();
-                    if (!std::isfinite(x) || !std::isfinite(y) ||
-                        x < 0.0f || y < 0.0f || x > 1000.0f || y > 1000.0f)
+                    if (!std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1000.0f || y > 1000.0f)
                     {
                         error = "style value is outside the supported range: " + name;
                         return false;
@@ -788,8 +867,7 @@ namespace
                     ImVec4 parsed;
                     if (!ParseThemeColor(value, semanticColors, parsed))
                     {
-                        error = "style color must be a HEX value or known semantic reference: " +
-                            name;
+                        error = "style color must be a HEX value or known semantic reference: " + name;
                         return false;
                     }
                     overrides.m_vStyleColors.emplace_back(styleColor->second, parsed);
@@ -806,9 +884,7 @@ namespace
 
     bool LanguageUsesMsPgothic(const std::string& languageCode)
     {
-        return languageCode == "japanese" ||
-            languageCode == "korean" ||
-            languageCode == "simplified_chinese" ||
+        return languageCode == "japanese" || languageCode == "korean" || languageCode == "simplified_chinese" ||
             languageCode == "traditional_chinese";
     }
 
@@ -857,8 +933,7 @@ namespace
         {
             mergeFont(mergeFontPath);
         }
-        if (LanguageUsesMsPgothic(languageCode) &&
-            fontPath != "assets/font/MS-Pgothic-Regular.ttf")
+        if (LanguageUsesMsPgothic(languageCode) && fontPath != "assets/font/MS-Pgothic-Regular.ttf")
         {
             mergeFont("assets/font/MS-Pgothic-Regular.ttf");
         }
@@ -867,12 +942,10 @@ namespace
         return true;
     }
 
-    bool QueueEditorFonts(const std::string& themeId, const SThemeOverrides& overrides,
-                          std::string& error)
+    bool QueueEditorFonts(const std::string& themeId, const SThemeOverrides& overrides, std::string& error)
     {
-        const std::string fontPath = overrides.m_FontPath.empty()
-            ? CLanguageManager::Get().EditorFontPath()
-            : overrides.m_FontPath;
+        const std::string fontPath =
+            overrides.m_FontPath.empty() ? CLanguageManager::Get().EditorFontPath() : overrides.m_FontPath;
         std::error_code fileError;
         if (!fs::is_regular_file(fontPath, fileError))
         {
@@ -1073,9 +1146,9 @@ void CThemeManager::Apply(bool lightTheme)
     pColors[ImGuiCol_Separator] = ImVec4(0.24f, 0.25f, 0.27f, 1.00f);
 
     // ====== FRAMES (inputs, edits) ======
-    pColors[ImGuiCol_FrameBg] = ImVec4(0.14f, 0.15f, 0.16f, 1.00f); // #24272a
+    pColors[ImGuiCol_FrameBg] = ImVec4(0.14f, 0.15f, 0.16f, 1.00f);        // #24272a
     pColors[ImGuiCol_FrameBgHovered] = ImVec4(0.23f, 0.25f, 0.27f, 1.00f); // #3B4045 hover
-    pColors[ImGuiCol_FrameBgActive] = ImVec4(0.0f, 0.6f, 1.0f, 1.0f); // #0099ffff
+    pColors[ImGuiCol_FrameBgActive] = ImVec4(0.0f, 0.6f, 1.0f, 1.0f);      // #0099ffff
     pColors[ImGuiCol_InputTextCursor] = ImVec4(0.93f, 0.95f, 0.98f, 1.00f);
 
     // ====== TITLE / MENUBAR ======
@@ -1084,23 +1157,23 @@ void CThemeManager::Apply(bool lightTheme)
     pColors[ImGuiCol_MenuBarBg] = ImVec4(0.19f, 0.20f, 0.22f, 1.00f);
 
     // ====== BUTTONS ======
-    pColors[ImGuiCol_Button] = ImVec4(0.30f, 0.32f, 0.35f, 1.00f); // #51565c
+    pColors[ImGuiCol_Button] = ImVec4(0.30f, 0.32f, 0.35f, 1.00f);        // #51565c
     pColors[ImGuiCol_ButtonHovered] = ImVec4(0.36f, 0.38f, 0.41f, 1.00f); // #5C6169 hover
-    pColors[ImGuiCol_ButtonActive] = ImVec4(0.24f, 0.26f, 0.28f, 1.00f); // #3D4247 pressed
+    pColors[ImGuiCol_ButtonActive] = ImVec4(0.24f, 0.26f, 0.28f, 1.00f);  // #3D4247 pressed
 
     // ====== HEADERS (Tree, Selectable) ======
-    pColors[ImGuiCol_Header] = ImVec4(0.16f, 0.17f, 0.18f, 1.00f); // #292B2E
+    pColors[ImGuiCol_Header] = ImVec4(0.16f, 0.17f, 0.18f, 1.00f);        // #292B2E
     pColors[ImGuiCol_HeaderHovered] = ImVec4(0.23f, 0.25f, 0.27f, 1.00f); // #3B4045
-    pColors[ImGuiCol_HeaderActive] = ImVec4(0.18f, 0.53f, 0.78f, 1.00f); // #2e87c7ff selection
+    pColors[ImGuiCol_HeaderActive] = ImVec4(0.18f, 0.53f, 0.78f, 1.00f);  // #2e87c7ff selection
 
     // ====== SELECTION ======
     pColors[ImGuiCol_TextSelectedBg] = ImVec4(0.18f, 0.47f, 0.78f, 0.35f); // #2e78c759
 
     // ====== SCROLLBAR ======
-    pColors[ImGuiCol_ScrollbarBg] = ImVec4(0.18f, 0.20f, 0.22f, 1.00f); // #2f3337
-    pColors[ImGuiCol_ScrollbarGrab] = ImVec4(0.33f, 0.36f, 0.38f, 1.00f); // #555b62
+    pColors[ImGuiCol_ScrollbarBg] = ImVec4(0.18f, 0.20f, 0.22f, 1.00f);          // #2f3337
+    pColors[ImGuiCol_ScrollbarGrab] = ImVec4(0.33f, 0.36f, 0.38f, 1.00f);        // #555b62
     pColors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.40f, 0.43f, 0.46f, 1.00f); // #666E75FF
-    pColors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.50f, 0.53f, 0.56f, 1.00f); // #80878FFF
+    pColors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.50f, 0.53f, 0.56f, 1.00f);  // #80878FFF
 
     // ====== TABS ======
     pColors[ImGuiCol_Tab] = ImVec4(0.20f, 0.21f, 0.23f, 1.00f); // #333538FF
@@ -1113,9 +1186,9 @@ void CThemeManager::Apply(bool lightTheme)
     pColors[ImGuiCol_CheckMark] = ImVec4(0.0f, 0.6f, 1.0f, 1.0f); // #0099ffff
 
     // ====== RESIZE GRIP ======
-    pColors[ImGuiCol_ResizeGrip] = ImVec4(0.30f, 0.32f, 0.35f, 1.00f); // #4D5259FF
+    pColors[ImGuiCol_ResizeGrip] = ImVec4(0.30f, 0.32f, 0.35f, 1.00f);        // #4D5259FF
     pColors[ImGuiCol_ResizeGripHovered] = ImVec4(0.40f, 0.43f, 0.46f, 1.00f); // #666E75FF
-    pColors[ImGuiCol_ResizeGripActive] = ImVec4(0.0f, 0.6f, 1.0f, 1.0f); // #0099ffff
+    pColors[ImGuiCol_ResizeGripActive] = ImVec4(0.0f, 0.6f, 1.0f, 1.0f);      // #0099ffff
 
     // ====== DOCKING ======
     pColors[ImGuiCol_DockingPreview] = ImVec4(0.78f, 0.52f, 0.17f, 0.4f); // #c9802b66
@@ -1248,12 +1321,10 @@ float CThemeManager::GetAppliedFontScale()
     return s_AppliedFontScale;
 }
 
-bool CThemeManager::PushVariant(const std::string& component, const std::string& variant,
-                                bool disabled)
+bool CThemeManager::PushVariant(const std::string& component, const std::string& variant, bool disabled)
 {
     SThemeRuntimeState& runtime = GetRuntimeState();
-    const auto found = std::find_if(runtime.m_vActiveComponents.begin(),
-                                    runtime.m_vActiveComponents.end(),
+    const auto found = std::find_if(runtime.m_vActiveComponents.begin(), runtime.m_vActiveComponents.end(),
                                     [&component, &variant](const SComponentVariantOverride& value)
                                     {
                                         return value.m_Component == component && value.m_Variant == variant;
@@ -1273,16 +1344,12 @@ bool CThemeManager::PushVariant(const std::string& component, const std::string&
     ImGuiStyle& style = ImGui::GetStyle();
     restore.m_LegacyWidgetStyle = style.QuarkLegacyWidgetStyle;
     style.QuarkLegacyWidgetStyle = false;
-    std::array<ImVec4 ImGuiStyle::*, 3> aGradientTop = {
-        &ImGuiStyle::ButtonGradientTop,
-        &ImGuiStyle::ButtonHoveredGradientTop,
-        &ImGuiStyle::ButtonActiveGradientTop
-    };
-    std::array<ImVec4 ImGuiStyle::*, 3> aGradientBottom = {
-        &ImGuiStyle::ButtonGradientBottom,
-        &ImGuiStyle::ButtonHoveredGradientBottom,
-        &ImGuiStyle::ButtonActiveGradientBottom
-    };
+    std::array<ImVec4 ImGuiStyle::*, 3> aGradientTop = { &ImGuiStyle::ButtonGradientTop,
+                                                         &ImGuiStyle::ButtonHoveredGradientTop,
+                                                         &ImGuiStyle::ButtonActiveGradientTop };
+    std::array<ImVec4 ImGuiStyle::*, 3> aGradientBottom = { &ImGuiStyle::ButtonGradientBottom,
+                                                            &ImGuiStyle::ButtonHoveredGradientBottom,
+                                                            &ImGuiStyle::ButtonActiveGradientBottom };
 
     for (size_t stateIndex = 0; stateIndex < 3; ++stateIndex)
     {
@@ -1300,10 +1367,8 @@ bool CThemeManager::PushVariant(const std::string& component, const std::string&
                 restore.m_ButtonGradient = style.ButtonGradient;
                 for (size_t gradientIndex = 0; gradientIndex < 3; ++gradientIndex)
                 {
-                    restore.m_aButtonGradientTop[gradientIndex] =
-                        style.*aGradientTop[gradientIndex];
-                    restore.m_aButtonGradientBottom[gradientIndex] =
-                        style.*aGradientBottom[gradientIndex];
+                    restore.m_aButtonGradientTop[gradientIndex] = style.*aGradientTop[gradientIndex];
+                    restore.m_aButtonGradientBottom[gradientIndex] = style.*aGradientBottom[gradientIndex];
                 }
             }
             style.*aGradientTop[stateIndex] = state.m_GradientTop;
@@ -1375,10 +1440,7 @@ void CThemeManager::ProcessPendingFonts()
 
 std::vector<SEditorTheme> CThemeManager::GetAvailableThemes()
 {
-    std::vector<SEditorTheme> vThemes = {
-        { "quark-dark", "Quark Dark" },
-        { "quark-light", "Quark Light" }
-    };
+    std::vector<SEditorTheme> vThemes = { { "quark-dark", "Quark Dark" }, { "quark-light", "Quark Light" } };
 
     std::error_code error;
     const fs::path themeDirectory = fs::path("assets") / "themes";
@@ -1405,18 +1467,19 @@ std::vector<SEditorTheme> CThemeManager::GetAvailableThemes()
             ReportThemeError("directory", error.message());
             break;
         }
-        if (!iterator->is_regular_file(error) || error ||
-            iterator->path().extension() != ".json")
+        if (!iterator->is_regular_file(error) || error || iterator->path().extension() != ".json")
         {
             error.clear();
             continue;
         }
 
         const std::string id = iterator->path().stem().string();
-        if (!IsThemeId(id) || std::any_of(vThemes.begin(), vThemes.end(), [&id](const SEditorTheme& theme)
-                                          {
-                                              return theme.m_Id == id;
-                                          }))
+        if (!IsThemeId(id) ||
+            std::any_of(vThemes.begin(), vThemes.end(),
+                        [&id](const SEditorTheme& theme)
+                        {
+                            return theme.m_Id == id;
+                        }))
         {
             continue;
         }

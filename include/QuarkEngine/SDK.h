@@ -155,8 +155,7 @@ namespace quark::script
          *
          * @param entityId Id of the entity to reference.
          */
-        explicit SEntityRef(int entityId)
-            : m_EntityId(entityId)
+        explicit SEntityRef(int entityId) : m_EntityId(entityId)
         {
         }
 
@@ -196,8 +195,7 @@ namespace quark::script
          *
          * @param path Asset path to reference.
          */
-        explicit SAssetRef(const std::string& path)
-            : m_Path(path)
+        explicit SAssetRef(const std::string& path) : m_Path(path)
         {
         }
 
@@ -246,8 +244,7 @@ namespace quark::script
          */
         Vec3 GetForward() const
         {
-            const Mat4 rotMat = Mat4::rotationY(rotation.y * DEG2RAD) *
-                Mat4::rotationX(rotation.x * DEG2RAD) *
+            const Mat4 rotMat = Mat4::rotationY(rotation.y * DEG2RAD) * Mat4::rotationX(rotation.x * DEG2RAD) *
                 Mat4::rotationZ(rotation.z * DEG2RAD);
             const Vec3 fwd = Vec3(rotMat * Vec3{ 0.0f, 0.0f, -1.0f });
             return fwd.normalized();
@@ -260,8 +257,7 @@ namespace quark::script
          */
         Vec3 GetRight() const
         {
-            const Mat4 rotMat = Mat4::rotationY(rotation.y * DEG2RAD) *
-                Mat4::rotationX(rotation.x * DEG2RAD) *
+            const Mat4 rotMat = Mat4::rotationY(rotation.y * DEG2RAD) * Mat4::rotationX(rotation.x * DEG2RAD) *
                 Mat4::rotationZ(rotation.z * DEG2RAD);
             const Vec3 right = Vec3(rotMat * Vec3{ 1.0f, 0.0f, 0.0f });
             return right.normalized();
@@ -274,8 +270,7 @@ namespace quark::script
          */
         Vec3 GetUp() const
         {
-            const Mat4 rotMat = Mat4::rotationY(rotation.y * DEG2RAD) *
-                Mat4::rotationX(rotation.x * DEG2RAD) *
+            const Mat4 rotMat = Mat4::rotationY(rotation.y * DEG2RAD) * Mat4::rotationX(rotation.x * DEG2RAD) *
                 Mat4::rotationZ(rotation.z * DEG2RAD);
             const Vec3 up = Vec3(rotMat * Vec3{ 0.0f, 1.0f, 0.0f });
             return up.normalized();
@@ -337,15 +332,9 @@ namespace quark::script
          * @param pScale Scale field of the entity's transform, or null.
          * @param pHasOverride Local matrix override flag of the transform, or null.
          */
-        explicit CScriptEntity(CEntity* pEntity = nullptr,
-                               Vec3* pPos = nullptr,
-                               Vec3* pRot = nullptr,
-                               Vec3* pScale = nullptr,
-                               bool* pHasOverride = nullptr)
-            : m_pEntity(pEntity),
-              m_pPosition(pPos),
-              m_pRotation(pRot),
-              m_pScale(pScale),
+        explicit CScriptEntity(CEntity* pEntity = nullptr, Vec3* pPos = nullptr, Vec3* pRot = nullptr,
+                               Vec3* pScale = nullptr, bool* pHasOverride = nullptr)
+            : m_pEntity(pEntity), m_pPosition(pPos), m_pRotation(pRot), m_pScale(pScale),
               m_pHasLocalMatrixOverride(pHasOverride)
         {
         }
@@ -557,8 +546,7 @@ namespace quark::script
          * @return The script cast to T, or null when there is no script or it is of another
          *         class.
          */
-        template <typename T>
-        T* GetScript() const
+        template <typename T> T* GetScript() const
         {
             return dynamic_cast<T*>(GetScriptRaw());
         }
@@ -1299,13 +1287,13 @@ namespace quark::script
      */
     enum class Mouse
     {
-        Left = MOUSE_BUTTON_LEFT, ///< Left button.
-        Right = MOUSE_BUTTON_RIGHT, ///< Right button.
-        Middle = MOUSE_BUTTON_MIDDLE, ///< Middle button or wheel click.
-        Side = MOUSE_BUTTON_SIDE, ///< Side button.
-        Extra = MOUSE_BUTTON_EXTRA, ///< Extra button.
+        Left = MOUSE_BUTTON_LEFT,       ///< Left button.
+        Right = MOUSE_BUTTON_RIGHT,     ///< Right button.
+        Middle = MOUSE_BUTTON_MIDDLE,   ///< Middle button or wheel click.
+        Side = MOUSE_BUTTON_SIDE,       ///< Side button.
+        Extra = MOUSE_BUTTON_EXTRA,     ///< Extra button.
         Forward = MOUSE_BUTTON_FORWARD, ///< Forward button.
-        Back = MOUSE_BUTTON_BACK ///< Back button.
+        Back = MOUSE_BUTTON_BACK        ///< Back button.
     };
 
     /**
@@ -1315,24 +1303,24 @@ namespace quark::script
      */
     enum class EGamepadButton
     {
-        Unknown = GAMEPAD_BUTTON_UNKNOWN, ///< No button.
-        DPadUp = GAMEPAD_BUTTON_LEFT_FACE_UP, ///< D-pad up.
-        DPadRight = GAMEPAD_BUTTON_LEFT_FACE_RIGHT, ///< D-pad right.
-        DPadDown = GAMEPAD_BUTTON_LEFT_FACE_DOWN, ///< D-pad down.
-        DPadLeft = GAMEPAD_BUTTON_LEFT_FACE_LEFT, ///< D-pad left.
-        Y = GAMEPAD_BUTTON_RIGHT_FACE_UP, ///< Top face button (Y, triangle).
-        B = GAMEPAD_BUTTON_RIGHT_FACE_RIGHT, ///< Right face button (B, circle).
-        A = GAMEPAD_BUTTON_RIGHT_FACE_DOWN, ///< Bottom face button (A, cross).
-        X = GAMEPAD_BUTTON_RIGHT_FACE_LEFT, ///< Left face button (X, square).
-        LeftBumper = GAMEPAD_BUTTON_LEFT_TRIGGER_1, ///< Left bumper.
-        LeftTrigger = GAMEPAD_BUTTON_LEFT_TRIGGER_2, ///< Left trigger as a button.
-        RightBumper = GAMEPAD_BUTTON_RIGHT_TRIGGER_1, ///< Right bumper.
+        Unknown = GAMEPAD_BUTTON_UNKNOWN,              ///< No button.
+        DPadUp = GAMEPAD_BUTTON_LEFT_FACE_UP,          ///< D-pad up.
+        DPadRight = GAMEPAD_BUTTON_LEFT_FACE_RIGHT,    ///< D-pad right.
+        DPadDown = GAMEPAD_BUTTON_LEFT_FACE_DOWN,      ///< D-pad down.
+        DPadLeft = GAMEPAD_BUTTON_LEFT_FACE_LEFT,      ///< D-pad left.
+        Y = GAMEPAD_BUTTON_RIGHT_FACE_UP,              ///< Top face button (Y, triangle).
+        B = GAMEPAD_BUTTON_RIGHT_FACE_RIGHT,           ///< Right face button (B, circle).
+        A = GAMEPAD_BUTTON_RIGHT_FACE_DOWN,            ///< Bottom face button (A, cross).
+        X = GAMEPAD_BUTTON_RIGHT_FACE_LEFT,            ///< Left face button (X, square).
+        LeftBumper = GAMEPAD_BUTTON_LEFT_TRIGGER_1,    ///< Left bumper.
+        LeftTrigger = GAMEPAD_BUTTON_LEFT_TRIGGER_2,   ///< Left trigger as a button.
+        RightBumper = GAMEPAD_BUTTON_RIGHT_TRIGGER_1,  ///< Right bumper.
         RightTrigger = GAMEPAD_BUTTON_RIGHT_TRIGGER_2, ///< Right trigger as a button.
-        Back = GAMEPAD_BUTTON_MIDDLE_LEFT, ///< Back or View button.
-        Guide = GAMEPAD_BUTTON_MIDDLE, ///< Guide or Home button.
-        Start = GAMEPAD_BUTTON_MIDDLE_RIGHT, ///< Start or Menu button.
-        LeftThumb = GAMEPAD_BUTTON_LEFT_THUMB, ///< Left stick press.
-        RightThumb = GAMEPAD_BUTTON_RIGHT_THUMB ///< Right stick press.
+        Back = GAMEPAD_BUTTON_MIDDLE_LEFT,             ///< Back or View button.
+        Guide = GAMEPAD_BUTTON_MIDDLE,                 ///< Guide or Home button.
+        Start = GAMEPAD_BUTTON_MIDDLE_RIGHT,           ///< Start or Menu button.
+        LeftThumb = GAMEPAD_BUTTON_LEFT_THUMB,         ///< Left stick press.
+        RightThumb = GAMEPAD_BUTTON_RIGHT_THUMB        ///< Right stick press.
     };
 
     /**
@@ -1342,10 +1330,10 @@ namespace quark::script
      */
     enum class EGamepadAxis
     {
-        LeftX = 0, ///< Left stick horizontal, -1 left to 1 right.
-        LeftY = 1, ///< Left stick vertical, -1 up to 1 down.
-        RightX = 2, ///< Right stick horizontal.
-        RightY = 3, ///< Right stick vertical, -1 up to 1 down.
+        LeftX = 0,       ///< Left stick horizontal, -1 left to 1 right.
+        LeftY = 1,       ///< Left stick vertical, -1 up to 1 down.
+        RightX = 2,      ///< Right stick horizontal.
+        RightY = 3,      ///< Right stick vertical, -1 up to 1 down.
         LeftTrigger = 4, ///< Left trigger.
         RightTrigger = 5 ///< Right trigger.
     };
@@ -1503,7 +1491,8 @@ namespace quark::script
          * @param slotIndex Binding slot to replace.
          * @return True when the binding was changed.
          */
-        bool (*pfnRebindAction)(const char* pAction, int bindingType, int code, int gamepadIndex, int slotIndex) = nullptr;
+        bool (*pfnRebindAction)(const char* pAction, int bindingType, int code, int gamepadIndex,
+                                int slotIndex) = nullptr;
         /**
          * @brief Implements Input::GetActionBindingName().
          *
@@ -2104,7 +2093,8 @@ namespace quark::script
          * @return True when the binding was changed.
          * @see RebindActionKey()
          */
-        static bool RebindActionGamepad(const std::string& action, EGamepadButton button, int gamepad = 0, int slotIndex = 0)
+        static bool RebindActionGamepad(const std::string& action, EGamepadButton button, int gamepad = 0,
+                                        int slotIndex = 0)
         {
             return g_InputCallbacks.pfnRebindAction
                 ? g_InputCallbacks.pfnRebindAction(action.c_str(), 2, static_cast<int>(button), gamepad, slotIndex)
@@ -2430,13 +2420,13 @@ namespace quark::script
     /** @brief Shapes for Scene::CreatePrimitive(). */
     enum class EScriptPrimitiveType
     {
-        CUBE = 0, ///< Cube.
-        SPHERE = 1, ///< Sphere.
-        CONE = 2, ///< Cone.
-        CYLINDER = 3, ///< Cylinder.
-        TORUS = 4, ///< Torus.
+        CUBE = 0,       ///< Cube.
+        SPHERE = 1,     ///< Sphere.
+        CONE = 2,       ///< Cone.
+        CYLINDER = 3,   ///< Cylinder.
+        TORUS = 4,      ///< Torus.
         HEMISPHERE = 5, ///< Half sphere.
-        CAPSULE = 6 ///< Capsule.
+        CAPSULE = 6     ///< Capsule.
     };
 
     /**
@@ -2447,9 +2437,9 @@ namespace quark::script
     enum class EScriptLightType
     {
         DIRECTIONAL = 0, ///< Parallel light such as the sun; position and range are ignored.
-        POINT = 1, ///< Light radiating in all directions from a point, up to its range.
-        SPOT = 2, ///< Cone of light along the forward axis, limited by the spot angle and range.
-        AREA = 3 ///< Area light.
+        POINT = 1,       ///< Light radiating in all directions from a point, up to its range.
+        SPOT = 2,        ///< Cone of light along the forward axis, limited by the spot angle and range.
+        AREA = 3         ///< Area light.
     };
 
     /**
@@ -2719,9 +2709,8 @@ namespace quark::script
          * @param pUserData Data passed to both functions.
          * @return Timer id, or 0 when pfnInvoke is null.
          */
-        std::uint64_t (*pfnInvokeTimer)(IScript* pOwner, float delay, float repeatInterval,
-                                        void (*pfnInvoke)(void*), void (*pfnDestroy)(void*),
-                                        void* pUserData) = nullptr;
+        std::uint64_t (*pfnInvokeTimer)(IScript* pOwner, float delay, float repeatInterval, void (*pfnInvoke)(void*),
+                                        void (*pfnDestroy)(void*), void* pUserData) = nullptr;
         /**
          * @brief Implements IScript::CancelInvoke().
          *
@@ -2747,10 +2736,8 @@ namespace quark::script
          * @param pUserData Data passed to both functions.
          * @return Subscription id, or 0 for an empty name or a null pfnInvoke.
          */
-        std::uint64_t (*pfnSubscribeEvent)(const char* pEventName,
-                                           void (*pfnInvoke)(const char*, void*),
-                                           void (*pfnDestroy)(void*),
-                                           void* pUserData) = nullptr;
+        std::uint64_t (*pfnSubscribeEvent)(const char* pEventName, void (*pfnInvoke)(const char*, void*),
+                                           void (*pfnDestroy)(void*), void* pUserData) = nullptr;
         /**
          * @brief Implements EventBus::Unsubscribe().
          *
@@ -2942,8 +2929,7 @@ namespace quark::script
             }
 
             vResults.resize(static_cast<size_t>(count), nullptr);
-            const int written = g_SceneCallbacks.pfnFindEntitiesWithTag(
-                tag.c_str(), vResults.data(), count);
+            const int written = g_SceneCallbacks.pfnFindEntitiesWithTag(tag.c_str(), vResults.data(), count);
             if (written < count)
             {
                 vResults.resize(static_cast<size_t>(std::max(0, written)));
@@ -2980,8 +2966,7 @@ namespace quark::script
          * @param scale Local scale.
          * @return The new entity, or null without an active scene.
          */
-        static CScriptEntity* CreatePrimitive(EScriptPrimitiveType type,
-                                              const std::string& name = "",
+        static CScriptEntity* CreatePrimitive(EScriptPrimitiveType type, const std::string& name = "",
                                               const Vec3& position = { 0.0f, 0.0f, 0.0f },
                                               const Vec3& scale = { 1.0f, 1.0f, 1.0f })
         {
@@ -3021,8 +3006,7 @@ namespace quark::script
          * @return The clone, or null.
          * @see Instantiate(CScriptEntity*)
          */
-        static CScriptEntity* Instantiate(CScriptEntity* pEntity,
-                                          const Vec3& position,
+        static CScriptEntity* Instantiate(CScriptEntity* pEntity, const Vec3& position,
                                           const Vec3& rotation = { 0.0f, 0.0f, 0.0f })
         {
             CScriptEntity* pSpawned = Instantiate(pEntity);
@@ -3062,8 +3046,7 @@ namespace quark::script
          * @return Root entity, or null.
          * @see Instantiate(const std::string&)
          */
-        static CScriptEntity* Instantiate(const std::string& prefabPath,
-                                          const Vec3& position,
+        static CScriptEntity* Instantiate(const std::string& prefabPath, const Vec3& position,
                                           const Vec3& rotation = { 0.0f, 0.0f, 0.0f })
         {
             CScriptEntity* pSpawned = Instantiate(prefabPath);
@@ -3095,8 +3078,7 @@ namespace quark::script
          * @param rotation Local Euler rotation of the root in degrees.
          * @return Root entity, or null.
          */
-        static CScriptEntity* Instantiate(const SAssetRef& prefabAsset,
-                                          const Vec3& position,
+        static CScriptEntity* Instantiate(const SAssetRef& prefabAsset, const Vec3& position,
                                           const Vec3& rotation = { 0.0f, 0.0f, 0.0f })
         {
             return Instantiate(prefabAsset.m_Path, position, rotation);
@@ -3489,8 +3471,7 @@ namespace quark::script
          * @param pOutHit Receives the nearest hit.
          * @return True on a hit.
          */
-        bool (*pfnRaycast)(Vec3 origin, Vec3 direction, float maxDistance,
-                           bool includeTriggers, int ignoreEntityId,
+        bool (*pfnRaycast)(Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers, int ignoreEntityId,
                            SRaycastHit* pOutHit) = nullptr;
         /**
          * @brief Implements Physics::RaycastAll().
@@ -3505,8 +3486,7 @@ namespace quark::script
          * @param maxHits Capacity of pOutHits.
          * @return Number of hits, or the number written when pOutHits is given.
          */
-        int (*pfnRaycastAll)(Vec3 origin, Vec3 direction, float maxDistance,
-                             bool includeTriggers, int ignoreEntityId,
+        int (*pfnRaycastAll)(Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers, int ignoreEntityId,
                              SRaycastHit* pOutHits, int maxHits) = nullptr;
         /**
          * @brief Implements Physics::OverlapSphere().
@@ -3520,8 +3500,7 @@ namespace quark::script
          * @param maxCount Capacity of ppOutEntities.
          * @return Total number of overlapping entities.
          */
-        int (*pfnOverlapSphere)(Vec3 center, float radius,
-                                bool includeTriggers, int ignoreEntityId,
+        int (*pfnOverlapSphere)(Vec3 center, float radius, bool includeTriggers, int ignoreEntityId,
                                 CScriptEntity** ppOutEntities, int maxCount) = nullptr;
         /**
          * @brief Implements Physics::OverlapBox().
@@ -3535,8 +3514,7 @@ namespace quark::script
          * @param maxCount Capacity of ppOutEntities.
          * @return Total number of overlapping entities.
          */
-        int (*pfnOverlapBox)(Vec3 center, Vec3 halfExtents,
-                             bool includeTriggers, int ignoreEntityId,
+        int (*pfnOverlapBox)(Vec3 center, Vec3 halfExtents, bool includeTriggers, int ignoreEntityId,
                              CScriptEntity** ppOutEntities, int maxCount) = nullptr;
         /**
          * @brief Implements Physics::AddForce().
@@ -3633,8 +3611,8 @@ namespace quark::script
          * @param pOutHit Receives the first hit.
          * @return True on a hit.
          */
-        bool (*pfnSphereCast)(Vec3 origin, float radius, Vec3 direction, float maxDistance,
-                              bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) = nullptr;
+        bool (*pfnSphereCast)(Vec3 origin, float radius, Vec3 direction, float maxDistance, bool includeTriggers,
+                              int ignoreEntityId, SRaycastHit* pOutHit) = nullptr;
         /**
          * @brief Implements Physics::BoxCast().
          *
@@ -3648,8 +3626,8 @@ namespace quark::script
          * @param pOutHit Receives the first hit.
          * @return True on a hit.
          */
-        bool (*pfnBoxCast)(Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance,
-                           bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) = nullptr;
+        bool (*pfnBoxCast)(Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance, bool includeTriggers,
+                           int ignoreEntityId, SRaycastHit* pOutHit) = nullptr;
     };
 
     /** @brief Physics callbacks installed by the engine. */
@@ -3691,18 +3669,14 @@ namespace quark::script
          *                       nothing.
          * @return True when something was hit.
          */
-        static bool Raycast(const Vec3& origin,
-                            const Vec3& direction,
-                            float maxDistance,
-                            SRaycastHit& outHit,
-                            bool includeTriggers = false,
-                            int ignoreEntityId = -1)
+        static bool Raycast(const Vec3& origin, const Vec3& direction, float maxDistance, SRaycastHit& outHit,
+                            bool includeTriggers = false, int ignoreEntityId = -1)
         {
             outHit = {};
             if (g_PhysicsCallbacks.pfnRaycast)
             {
-                return g_PhysicsCallbacks.pfnRaycast(
-                    origin, direction, maxDistance, includeTriggers, ignoreEntityId, &outHit);
+                return g_PhysicsCallbacks.pfnRaycast(origin, direction, maxDistance, includeTriggers, ignoreEntityId,
+                                                     &outHit);
             }
             return false;
         }
@@ -3719,11 +3693,8 @@ namespace quark::script
          *                       nothing.
          * @return True when something was hit.
          */
-        static bool Raycast(const Vec3& origin,
-                            const Vec3& direction,
-                            float maxDistance = 1000.0f,
-                            bool includeTriggers = false,
-                            int ignoreEntityId = -1)
+        static bool Raycast(const Vec3& origin, const Vec3& direction, float maxDistance = 1000.0f,
+                            bool includeTriggers = false, int ignoreEntityId = -1)
         {
             SRaycastHit hit{};
             return Raycast(origin, direction, maxDistance, hit, includeTriggers, ignoreEntityId);
@@ -3746,19 +3717,14 @@ namespace quark::script
          *                       nothing.
          * @return True when something was hit.
          */
-        static bool SphereCast(const Vec3& origin,
-                               float radius,
-                               const Vec3& direction,
-                               float maxDistance,
-                               SRaycastHit& outHit,
-                               bool includeTriggers = false,
-                               int ignoreEntityId = -1)
+        static bool SphereCast(const Vec3& origin, float radius, const Vec3& direction, float maxDistance,
+                               SRaycastHit& outHit, bool includeTriggers = false, int ignoreEntityId = -1)
         {
             outHit = {};
             if (g_PhysicsCallbacks.pfnSphereCast)
             {
-                return g_PhysicsCallbacks.pfnSphereCast(
-                    origin, radius, direction, maxDistance, includeTriggers, ignoreEntityId, &outHit);
+                return g_PhysicsCallbacks.pfnSphereCast(origin, radius, direction, maxDistance, includeTriggers,
+                                                        ignoreEntityId, &outHit);
             }
             return false;
         }
@@ -3776,12 +3742,8 @@ namespace quark::script
          *                       nothing.
          * @return True when something was hit.
          */
-        static bool SphereCast(const Vec3& origin,
-                               float radius,
-                               const Vec3& direction,
-                               float maxDistance = 1000.0f,
-                               bool includeTriggers = false,
-                               int ignoreEntityId = -1)
+        static bool SphereCast(const Vec3& origin, float radius, const Vec3& direction, float maxDistance = 1000.0f,
+                               bool includeTriggers = false, int ignoreEntityId = -1)
         {
             SRaycastHit hit{};
             return SphereCast(origin, radius, direction, maxDistance, hit, includeTriggers, ignoreEntityId);
@@ -3802,19 +3764,14 @@ namespace quark::script
          *                       nothing.
          * @return True when something was hit.
          */
-        static bool BoxCast(const Vec3& origin,
-                            const Vec3& halfExtents,
-                            const Vec3& direction,
-                            float maxDistance,
-                            SRaycastHit& outHit,
-                            bool includeTriggers = false,
-                            int ignoreEntityId = -1)
+        static bool BoxCast(const Vec3& origin, const Vec3& halfExtents, const Vec3& direction, float maxDistance,
+                            SRaycastHit& outHit, bool includeTriggers = false, int ignoreEntityId = -1)
         {
             outHit = {};
             if (g_PhysicsCallbacks.pfnBoxCast)
             {
-                return g_PhysicsCallbacks.pfnBoxCast(
-                    origin, halfExtents, direction, maxDistance, includeTriggers, ignoreEntityId, &outHit);
+                return g_PhysicsCallbacks.pfnBoxCast(origin, halfExtents, direction, maxDistance, includeTriggers,
+                                                     ignoreEntityId, &outHit);
             }
             return false;
         }
@@ -3832,12 +3789,8 @@ namespace quark::script
          *                       nothing.
          * @return True when something was hit.
          */
-        static bool BoxCast(const Vec3& origin,
-                            const Vec3& halfExtents,
-                            const Vec3& direction,
-                            float maxDistance = 1000.0f,
-                            bool includeTriggers = false,
-                            int ignoreEntityId = -1)
+        static bool BoxCast(const Vec3& origin, const Vec3& halfExtents, const Vec3& direction,
+                            float maxDistance = 1000.0f, bool includeTriggers = false, int ignoreEntityId = -1)
         {
             SRaycastHit hit{};
             return BoxCast(origin, halfExtents, direction, maxDistance, hit, includeTriggers, ignoreEntityId);
@@ -3855,10 +3808,8 @@ namespace quark::script
          *                       nothing.
          * @return Hits ordered from nearest to farthest, at most 64.
          */
-        static std::vector<SRaycastHit> RaycastAll(const Vec3& origin,
-                                                   const Vec3& direction,
-                                                   float maxDistance = 1000.0f,
-                                                   bool includeTriggers = false,
+        static std::vector<SRaycastHit> RaycastAll(const Vec3& origin, const Vec3& direction,
+                                                   float maxDistance = 1000.0f, bool includeTriggers = false,
                                                    int ignoreEntityId = -1)
         {
             std::vector<SRaycastHit> vHits;
@@ -3866,15 +3817,15 @@ namespace quark::script
             {
                 return vHits;
             }
-            const int count = g_PhysicsCallbacks.pfnRaycastAll(
-                origin, direction, maxDistance, includeTriggers, ignoreEntityId, nullptr, 0);
+            const int count = g_PhysicsCallbacks.pfnRaycastAll(origin, direction, maxDistance, includeTriggers,
+                                                               ignoreEntityId, nullptr, 0);
             if (count <= 0)
             {
                 return vHits;
             }
             vHits.resize(static_cast<size_t>(count));
-            const int written = g_PhysicsCallbacks.pfnRaycastAll(
-                origin, direction, maxDistance, includeTriggers, ignoreEntityId, vHits.data(), count);
+            const int written = g_PhysicsCallbacks.pfnRaycastAll(origin, direction, maxDistance, includeTriggers,
+                                                                 ignoreEntityId, vHits.data(), count);
             if (written < count)
             {
                 vHits.resize(static_cast<size_t>(std::max(0, written)));
@@ -3897,11 +3848,8 @@ namespace quark::script
          *                       nothing.
          * @return Nearest matching hit; SRaycastHit::m_Hit is false when there is none.
          */
-        static SRaycastHit RaycastWithTag(const Vec3& origin,
-                                          const Vec3& direction,
-                                          const std::string& requiredTag,
-                                          float maxDistance = 1000.0f,
-                                          bool includeTriggers = false,
+        static SRaycastHit RaycastWithTag(const Vec3& origin, const Vec3& direction, const std::string& requiredTag,
+                                          float maxDistance = 1000.0f, bool includeTriggers = false,
                                           int ignoreEntityId = -1)
         {
             const std::vector<SRaycastHit> vHits =
@@ -3936,11 +3884,8 @@ namespace quark::script
          * @return Nearest hit on an entity without the tag; SRaycastHit::m_Hit is false when
          *         there is none.
          */
-        static SRaycastHit RaycastIgnoreTag(const Vec3& origin,
-                                            const Vec3& direction,
-                                            const std::string& ignoredTag,
-                                            float maxDistance = 1000.0f,
-                                            bool includeTriggers = false,
+        static SRaycastHit RaycastIgnoreTag(const Vec3& origin, const Vec3& direction, const std::string& ignoredTag,
+                                            float maxDistance = 1000.0f, bool includeTriggers = false,
                                             int ignoreEntityId = -1)
         {
             const std::vector<SRaycastHit> vHits =
@@ -3969,9 +3914,7 @@ namespace quark::script
          *                       nothing.
          * @return Overlapping entities in scene order.
          */
-        static std::vector<CScriptEntity*> OverlapSphere(const Vec3& center,
-                                                         float radius,
-                                                         bool includeTriggers = false,
+        static std::vector<CScriptEntity*> OverlapSphere(const Vec3& center, float radius, bool includeTriggers = false,
                                                          int ignoreEntityId = -1)
         {
             std::vector<CScriptEntity*> vEntities;
@@ -3979,15 +3922,15 @@ namespace quark::script
             {
                 return vEntities;
             }
-            const int count = g_PhysicsCallbacks.pfnOverlapSphere(
-                center, radius, includeTriggers, ignoreEntityId, nullptr, 0);
+            const int count =
+                g_PhysicsCallbacks.pfnOverlapSphere(center, radius, includeTriggers, ignoreEntityId, nullptr, 0);
             if (count <= 0)
             {
                 return vEntities;
             }
             vEntities.resize(static_cast<size_t>(count), nullptr);
-            const int written = g_PhysicsCallbacks.pfnOverlapSphere(
-                center, radius, includeTriggers, ignoreEntityId, vEntities.data(), count);
+            const int written = g_PhysicsCallbacks.pfnOverlapSphere(center, radius, includeTriggers, ignoreEntityId,
+                                                                    vEntities.data(), count);
             if (written < count)
             {
                 vEntities.resize(static_cast<size_t>(std::max(0, written)));
@@ -4007,14 +3950,11 @@ namespace quark::script
          * @return Overlapping entities with the tag.
          * @see OverlapSphere()
          */
-        static std::vector<CScriptEntity*> OverlapSphereWithTag(const Vec3& center,
-                                                                float radius,
+        static std::vector<CScriptEntity*> OverlapSphereWithTag(const Vec3& center, float radius,
                                                                 const std::string& requiredTag,
-                                                                bool includeTriggers = false,
-                                                                int ignoreEntityId = -1)
+                                                                bool includeTriggers = false, int ignoreEntityId = -1)
         {
-            const std::vector<CScriptEntity*> vAll =
-                OverlapSphere(center, radius, includeTriggers, ignoreEntityId);
+            const std::vector<CScriptEntity*> vAll = OverlapSphere(center, radius, includeTriggers, ignoreEntityId);
             std::vector<CScriptEntity*> vFiltered;
             for (CScriptEntity* pEnt : vAll)
             {
@@ -4036,25 +3976,23 @@ namespace quark::script
          *                       nothing.
          * @return Overlapping entities in scene order.
          */
-        static std::vector<CScriptEntity*> OverlapBox(const Vec3& center,
-                                                      const Vec3& halfExtents,
-                                                      bool includeTriggers = false,
-                                                      int ignoreEntityId = -1)
+        static std::vector<CScriptEntity*> OverlapBox(const Vec3& center, const Vec3& halfExtents,
+                                                      bool includeTriggers = false, int ignoreEntityId = -1)
         {
             std::vector<CScriptEntity*> vEntities;
             if (!g_PhysicsCallbacks.pfnOverlapBox)
             {
                 return vEntities;
             }
-            const int count = g_PhysicsCallbacks.pfnOverlapBox(
-                center, halfExtents, includeTriggers, ignoreEntityId, nullptr, 0);
+            const int count =
+                g_PhysicsCallbacks.pfnOverlapBox(center, halfExtents, includeTriggers, ignoreEntityId, nullptr, 0);
             if (count <= 0)
             {
                 return vEntities;
             }
             vEntities.resize(static_cast<size_t>(count), nullptr);
-            const int written = g_PhysicsCallbacks.pfnOverlapBox(
-                center, halfExtents, includeTriggers, ignoreEntityId, vEntities.data(), count);
+            const int written = g_PhysicsCallbacks.pfnOverlapBox(center, halfExtents, includeTriggers, ignoreEntityId,
+                                                                 vEntities.data(), count);
             if (written < count)
             {
                 vEntities.resize(static_cast<size_t>(std::max(0, written)));
@@ -5010,7 +4948,8 @@ namespace quark::script
          * @param duration Seconds of unscaled time to keep the shape. 0 keeps it until it has
          *                 been drawn once.
          */
-        static void DrawWireBox(const Vec3& center, const Vec3& size, const Color& color = YELLOW, float duration = 0.0f)
+        static void DrawWireBox(const Vec3& center, const Vec3& size, const Color& color = YELLOW,
+                                float duration = 0.0f)
         {
             if (g_DebugCallbacks.pfnDrawWireBox)
             {
@@ -5027,7 +4966,8 @@ namespace quark::script
          * @param duration Seconds of unscaled time to keep the shape. 0 keeps it until it has
          *                 been drawn once.
          */
-        static void DrawWireSphere(const Vec3& center, float radius, const Color& color = SKYBLUE, float duration = 0.0f)
+        static void DrawWireSphere(const Vec3& center, float radius, const Color& color = SKYBLUE,
+                                   float duration = 0.0f)
         {
             if (g_DebugCallbacks.pfnDrawWireSphere)
             {
@@ -5503,8 +5443,7 @@ namespace quark::script
             return vResult;
         }
         vResult.resize(static_cast<size_t>(total), nullptr);
-        const int written = g_SceneCallbacks.pfnGetChildren(
-            const_cast<CScriptEntity*>(this), vResult.data(), total);
+        const int written = g_SceneCallbacks.pfnGetChildren(const_cast<CScriptEntity*>(this), vResult.data(), total);
         vResult.resize(static_cast<size_t>(written > 0 ? written : 0));
         return vResult;
     }
@@ -5583,9 +5522,7 @@ namespace quark::script
         }
         auto* pFn = new std::function<void()>(std::move(callback));
         return g_SceneCallbacks.pfnInvokeTimer(
-            this,
-            delaySeconds,
-            0.0f,
+            this, delaySeconds, 0.0f,
             [](void* pData)
             {
                 auto* pCallback = static_cast<std::function<void()>*>(pData);
@@ -5601,7 +5538,8 @@ namespace quark::script
             pFn);
     }
 
-    inline std::uint64_t IScript::InvokeRepeating(float delaySeconds, float repeatRateSeconds, std::function<void()> callback)
+    inline std::uint64_t IScript::InvokeRepeating(float delaySeconds, float repeatRateSeconds,
+                                                  std::function<void()> callback)
     {
         if (!g_SceneCallbacks.pfnInvokeTimer || !callback)
         {
@@ -5609,9 +5547,7 @@ namespace quark::script
         }
         auto* pFn = new std::function<void()>(std::move(callback));
         return g_SceneCallbacks.pfnInvokeTimer(
-            this,
-            delaySeconds,
-            repeatRateSeconds > 0.0001f ? repeatRateSeconds : 0.0001f,
+            this, delaySeconds, repeatRateSeconds > 0.0001f ? repeatRateSeconds : 0.0001f,
             [](void* pData)
             {
                 auto* pCallback = static_cast<std::function<void()>*>(pData);
@@ -5676,8 +5612,8 @@ namespace quark::script
         }
 
         template <typename TField, typename TValue>
-        inline void TryGetField(const std::string& name, const char* pFieldName, const TField& field,
-                                TValue& outValue, bool& found)
+        inline void TryGetField(const std::string& name, const char* pFieldName, const TField& field, TValue& outValue,
+                                bool& found)
         {
             if constexpr (std::is_same_v<std::decay_t<TField>, std::decay_t<TValue>>)
             {
@@ -5900,44 +5836,45 @@ namespace quark::script
     };
 } // quark::script
 
-using IScript = ::quark::script::IScript; ///< Global alias of quark::script::IScript.
-using Input = ::quark::script::Input; ///< Global alias of quark::script::Input.
-using Key = ::quark::script::Key; ///< Global alias of quark::script::Key.
-using Mouse = ::quark::script::Mouse; ///< Global alias of quark::script::Mouse.
-using MouseBtn = ::quark::script::Mouse; ///< Global alias of quark::script::Mouse.
-using GamepadBtn = ::quark::script::EGamepadButton; ///< Global alias of quark::script::EGamepadButton.
-using GamepadAxisId = ::quark::script::EGamepadAxis; ///< Global alias of quark::script::EGamepadAxis.
-using Time = ::quark::script::Time; ///< Global alias of quark::script::Time.
-using Math = ::quark::script::Math; ///< Global alias of quark::script::Math.
-using Scene = ::quark::script::Scene; ///< Global alias of quark::script::Scene.
-using SceneManager = ::quark::script::SceneManager; ///< Global alias of quark::script::SceneManager.
-using Physics = ::quark::script::Physics; ///< Global alias of quark::script::Physics.
-using Debug = ::quark::script::Debug; ///< Global alias of quark::script::Debug.
-using EventBus = ::quark::script::EventBus; ///< Global alias of quark::script::EventBus.
-using UI = ::quark::script::UI; ///< Global alias of quark::script::UI.
-using CameraAPI = ::quark::script::CameraAPI; ///< Global alias of quark::script::CameraAPI.
-using Application = ::quark::script::Application; ///< Global alias of quark::script::Application.
-using SRay = ::quark::script::SRay; ///< Global alias of quark::script::SRay.
-using ScriptRay = ::quark::script::SRay; ///< Global alias of quark::script::SRay.
+using IScript = ::quark::script::IScript;               ///< Global alias of quark::script::IScript.
+using Input = ::quark::script::Input;                   ///< Global alias of quark::script::Input.
+using Key = ::quark::script::Key;                       ///< Global alias of quark::script::Key.
+using Mouse = ::quark::script::Mouse;                   ///< Global alias of quark::script::Mouse.
+using MouseBtn = ::quark::script::Mouse;                ///< Global alias of quark::script::Mouse.
+using GamepadBtn = ::quark::script::EGamepadButton;     ///< Global alias of quark::script::EGamepadButton.
+using GamepadAxisId = ::quark::script::EGamepadAxis;    ///< Global alias of quark::script::EGamepadAxis.
+using Time = ::quark::script::Time;                     ///< Global alias of quark::script::Time.
+using Math = ::quark::script::Math;                     ///< Global alias of quark::script::Math.
+using Scene = ::quark::script::Scene;                   ///< Global alias of quark::script::Scene.
+using SceneManager = ::quark::script::SceneManager;     ///< Global alias of quark::script::SceneManager.
+using Physics = ::quark::script::Physics;               ///< Global alias of quark::script::Physics.
+using Debug = ::quark::script::Debug;                   ///< Global alias of quark::script::Debug.
+using EventBus = ::quark::script::EventBus;             ///< Global alias of quark::script::EventBus.
+using UI = ::quark::script::UI;                         ///< Global alias of quark::script::UI.
+using CameraAPI = ::quark::script::CameraAPI;           ///< Global alias of quark::script::CameraAPI.
+using Application = ::quark::script::Application;       ///< Global alias of quark::script::Application.
+using SRay = ::quark::script::SRay;                     ///< Global alias of quark::script::SRay.
+using ScriptRay = ::quark::script::SRay;                ///< Global alias of quark::script::SRay.
 using SCollisionInfo = ::quark::script::SCollisionInfo; ///< Global alias of quark::script::SCollisionInfo.
-using CollisionInfo = ::quark::script::SCollisionInfo; ///< Global alias of quark::script::SCollisionInfo.
-using SRaycastHit = ::quark::script::SRaycastHit; ///< Global alias of quark::script::SRaycastHit.
-using RaycastHit = ::quark::script::SRaycastHit; ///< Global alias of quark::script::SRaycastHit.
-using CScriptEntity = ::quark::script::CScriptEntity; ///< Global alias of quark::script::CScriptEntity.
-using ScriptEntity = ::quark::script::CScriptEntity; ///< Global alias of quark::script::CScriptEntity.
-using SEntityRef = ::quark::script::SEntityRef; ///< Global alias of quark::script::SEntityRef.
-using SAssetRef = ::quark::script::SAssetRef; ///< Global alias of quark::script::SAssetRef.
-using EntityRef = ::quark::script::SEntityRef; ///< Global alias of quark::script::SEntityRef.
-using AssetRef = ::quark::script::SAssetRef; ///< Global alias of quark::script::SAssetRef.
-using MaterialAPI = ::quark::script::MaterialAPI; ///< Global alias of quark::script::MaterialAPI.
-using LightAPI = ::quark::script::LightAPI; ///< Global alias of quark::script::LightAPI.
-using EScriptPrimitiveType = ::quark::script::EScriptPrimitiveType; ///< Global alias of quark::script::EScriptPrimitiveType.
+using CollisionInfo = ::quark::script::SCollisionInfo;  ///< Global alias of quark::script::SCollisionInfo.
+using SRaycastHit = ::quark::script::SRaycastHit;       ///< Global alias of quark::script::SRaycastHit.
+using RaycastHit = ::quark::script::SRaycastHit;        ///< Global alias of quark::script::SRaycastHit.
+using CScriptEntity = ::quark::script::CScriptEntity;   ///< Global alias of quark::script::CScriptEntity.
+using ScriptEntity = ::quark::script::CScriptEntity;    ///< Global alias of quark::script::CScriptEntity.
+using SEntityRef = ::quark::script::SEntityRef;         ///< Global alias of quark::script::SEntityRef.
+using SAssetRef = ::quark::script::SAssetRef;           ///< Global alias of quark::script::SAssetRef.
+using EntityRef = ::quark::script::SEntityRef;          ///< Global alias of quark::script::SEntityRef.
+using AssetRef = ::quark::script::SAssetRef;            ///< Global alias of quark::script::SAssetRef.
+using MaterialAPI = ::quark::script::MaterialAPI;       ///< Global alias of quark::script::MaterialAPI.
+using LightAPI = ::quark::script::LightAPI;             ///< Global alias of quark::script::LightAPI.
+using EScriptPrimitiveType =
+    ::quark::script::EScriptPrimitiveType;                   ///< Global alias of quark::script::EScriptPrimitiveType.
 using PrimitiveType = ::quark::script::EScriptPrimitiveType; ///< Global alias of quark::script::EScriptPrimitiveType.
-using EScriptLightType = ::quark::script::EScriptLightType; ///< Global alias of quark::script::EScriptLightType.
-using ScriptLightType = ::quark::script::EScriptLightType; ///< Global alias of quark::script::EScriptLightType.
-using SScriptTransform = ::quark::script::SScriptTransform; ///< Global alias of quark::script::SScriptTransform.
-using EGamepadButton = ::quark::script::EGamepadButton; ///< Global alias of quark::script::EGamepadButton.
-using EGamepadAxis = ::quark::script::EGamepadAxis; ///< Global alias of quark::script::EGamepadAxis.
+using EScriptLightType = ::quark::script::EScriptLightType;  ///< Global alias of quark::script::EScriptLightType.
+using ScriptLightType = ::quark::script::EScriptLightType;   ///< Global alias of quark::script::EScriptLightType.
+using SScriptTransform = ::quark::script::SScriptTransform;  ///< Global alias of quark::script::SScriptTransform.
+using EGamepadButton = ::quark::script::EGamepadButton;      ///< Global alias of quark::script::EGamepadButton.
+using EGamepadAxis = ::quark::script::EGamepadAxis;          ///< Global alias of quark::script::EGamepadAxis.
 
 /**
  * @brief Lists a script member inside QUARK_PROPERTIES().
@@ -5976,112 +5913,158 @@ using EGamepadAxis = ::quark::script::EGamepadAxis; ///< Global alias of quark::
  *
  * @param ... QUARK_FIELD() entries separated by commas.
  */
-#define QUARK_PROPERTIES(...)                                                                            \
-    template <typename FVisitor>                                                                         \
-    void VisitQuarkProperties(FVisitor&& visitor)                                                        \
-    {                                                                                                    \
-        __VA_ARGS__;                                                                                     \
-    }                                                                                                    \
-    template <typename FVisitor>                                                                         \
-    void VisitQuarkProperties(FVisitor&& visitor) const                                                  \
-    {                                                                                                    \
-        __VA_ARGS__;                                                                                     \
-    }                                                                                                    \
-    void SetPropertyFloat(const std::string& name, float value) override                                 \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    void SetPropertyInt(const std::string& name, int value) override                                     \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    void SetPropertyBool(const std::string& name, bool value) override                                   \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    void SetPropertyString(const std::string& name, const std::string& value) override                   \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    void SetPropertyVec3(const std::string& name, const Vec3& value) override                            \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    void SetPropertyColor(const std::string& name, const Color& value) override                          \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    void SetPropertyEntityRef(const std::string& name, const ::quark::script::SEntityRef& value) override \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    void SetPropertyAssetRef(const std::string& name, const ::quark::script::SAssetRef& value) override  \
-    {                                                                                                    \
-        VisitQuarkProperties([&](const char* pFieldName, auto& field)                                    \
-                             { ::quark::script::detail::TrySetField(name, pFieldName, field, value); }); \
-    }                                                                                                    \
-    bool GetPropertyFloat(const std::string& name, float& outValue) const override                       \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
-    }                                                                                                    \
-    bool GetPropertyInt(const std::string& name, int& outValue) const override                           \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
-    }                                                                                                    \
-    bool GetPropertyBool(const std::string& name, bool& outValue) const override                         \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
-    }                                                                                                    \
-    bool GetPropertyString(const std::string& name, std::string& outValue) const override                \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
-    }                                                                                                    \
-    bool GetPropertyVec3(const std::string& name, Vec3& outValue) const override                         \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
-    }                                                                                                    \
-    bool GetPropertyColor(const std::string& name, Color& outValue) const override                       \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
-    }                                                                                                    \
+#define QUARK_PROPERTIES(...)                                                                                \
+    template <typename FVisitor> void VisitQuarkProperties(FVisitor&& visitor)                               \
+    {                                                                                                        \
+        __VA_ARGS__;                                                                                         \
+    }                                                                                                        \
+    template <typename FVisitor> void VisitQuarkProperties(FVisitor&& visitor) const                         \
+    {                                                                                                        \
+        __VA_ARGS__;                                                                                         \
+    }                                                                                                        \
+    void SetPropertyFloat(const std::string& name, float value) override                                     \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    void SetPropertyInt(const std::string& name, int value) override                                         \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    void SetPropertyBool(const std::string& name, bool value) override                                       \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    void SetPropertyString(const std::string& name, const std::string& value) override                       \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    void SetPropertyVec3(const std::string& name, const Vec3& value) override                                \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    void SetPropertyColor(const std::string& name, const Color& value) override                              \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    void SetPropertyEntityRef(const std::string& name, const ::quark::script::SEntityRef& value) override    \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    void SetPropertyAssetRef(const std::string& name, const ::quark::script::SAssetRef& value) override      \
+    {                                                                                                        \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, auto& field)                                                         \
+            {                                                                                                \
+                ::quark::script::detail::TrySetField(name, pFieldName, field, value);                        \
+            });                                                                                              \
+    }                                                                                                        \
+    bool GetPropertyFloat(const std::string& name, float& outValue) const override                           \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
+    }                                                                                                        \
+    bool GetPropertyInt(const std::string& name, int& outValue) const override                               \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
+    }                                                                                                        \
+    bool GetPropertyBool(const std::string& name, bool& outValue) const override                             \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
+    }                                                                                                        \
+    bool GetPropertyString(const std::string& name, std::string& outValue) const override                    \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
+    }                                                                                                        \
+    bool GetPropertyVec3(const std::string& name, Vec3& outValue) const override                             \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
+    }                                                                                                        \
+    bool GetPropertyColor(const std::string& name, Color& outValue) const override                           \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
+    }                                                                                                        \
     bool GetPropertyEntityRef(const std::string& name, ::quark::script::SEntityRef& outValue) const override \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
-    }                                                                                                    \
-    bool GetPropertyAssetRef(const std::string& name, ::quark::script::SAssetRef& outValue) const override \
-    {                                                                                                    \
-        bool found = false;                                                                              \
-        VisitQuarkProperties([&](const char* pFieldName, const auto& field)                              \
-                             { ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found); }); \
-        return found;                                                                                    \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
+    }                                                                                                        \
+    bool GetPropertyAssetRef(const std::string& name, ::quark::script::SAssetRef& outValue) const override   \
+    {                                                                                                        \
+        bool found = false;                                                                                  \
+        VisitQuarkProperties(                                                                                \
+            [&](const char* pFieldName, const auto& field)                                                   \
+            {                                                                                                \
+                ::quark::script::detail::TryGetField(name, pFieldName, field, outValue, found);              \
+            });                                                                                              \
+        return found;                                                                                        \
     }
 
 /**
@@ -6094,25 +6077,25 @@ using EGamepadAxis = ::quark::script::EGamepadAxis; ///< Global alias of quark::
  * @param ScriptClass Name of a default-constructible class derived from IScript, without a
  *                    namespace.
  */
-#define REGISTER_SCRIPT(ScriptClass)                                              \
-    extern "C" QUARK_SCRIPT_API IScript* Create_##ScriptClass()                   \
-    {                                                                             \
-        return new ScriptClass();                                                 \
-    }                                                                             \
-    extern "C" QUARK_SCRIPT_API void Destroy_##ScriptClass(IScript* pScript)      \
-    {                                                                             \
-        delete pScript;                                                           \
-    }                                                                             \
-    namespace                                                                     \
-    {                                                                             \
-        struct SScriptAutoRegister_##ScriptClass                                  \
-        {                                                                         \
-            SScriptAutoRegister_##ScriptClass()                                   \
-            {                                                                     \
-                ::quark::script::CScriptRegistry::Get().Register(                 \
-                    #ScriptClass, &Create_##ScriptClass, &Destroy_##ScriptClass); \
-            }                                                                     \
-        } s_ScriptAutoRegister_##ScriptClass;                                     \
+#define REGISTER_SCRIPT(ScriptClass)                                                                  \
+    extern "C" QUARK_SCRIPT_API IScript* Create_##ScriptClass()                                       \
+    {                                                                                                 \
+        return new ScriptClass();                                                                     \
+    }                                                                                                 \
+    extern "C" QUARK_SCRIPT_API void Destroy_##ScriptClass(IScript* pScript)                          \
+    {                                                                                                 \
+        delete pScript;                                                                               \
+    }                                                                                                 \
+    namespace                                                                                         \
+    {                                                                                                 \
+        struct SScriptAutoRegister_##ScriptClass                                                      \
+        {                                                                                             \
+            SScriptAutoRegister_##ScriptClass()                                                       \
+            {                                                                                         \
+                ::quark::script::CScriptRegistry::Get().Register(#ScriptClass, &Create_##ScriptClass, \
+                                                                 &Destroy_##ScriptClass);             \
+            }                                                                                         \
+        } s_ScriptAutoRegister_##ScriptClass;                                                         \
     }
 
 #endif // __QUARK_ENGINE_SDK_H__

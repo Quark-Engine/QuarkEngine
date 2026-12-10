@@ -45,8 +45,7 @@ namespace testing
             }
         }
 
-        std::printf("\n%d test(s), %d failed\n",
-                    static_cast<int>(Registry().size()), failedTests);
+        std::printf("\n%d test(s), %d failed\n", static_cast<int>(Registry().size()), failedTests);
         return failedTests;
     }
 } // testing

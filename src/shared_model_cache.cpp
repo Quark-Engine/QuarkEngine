@@ -62,8 +62,7 @@ namespace
         return true;
     }
 
-    template <typename T>
-    T* CopyArray(const T* pSource, int count)
+    template <typename T> T* CopyArray(const T* pSource, int count)
     {
         if (!pSource || count <= 0)
         {

@@ -26,11 +26,8 @@ namespace quark::physics
 
         Vec3 ClampPointToBox(const Vec3& point, const Vec3& boxMin, const Vec3& boxMax)
         {
-            return {
-                std::clamp(point.x, boxMin.x, boxMax.x),
-                std::clamp(point.y, boxMin.y, boxMax.y),
-                std::clamp(point.z, boxMin.z, boxMax.z)
-            };
+            return { std::clamp(point.x, boxMin.x, boxMax.x), std::clamp(point.y, boxMin.y, boxMax.y),
+                     std::clamp(point.z, boxMin.z, boxMax.z) };
         }
 
         Vec3 ClosestPointOnSegment(const Vec3& p, const Vec3& a, const Vec3& b)
@@ -45,9 +42,8 @@ namespace quark::physics
             return a + ab * t;
         }
 
-        void ClosestPointsBetweenSegments(const Vec3& p1, const Vec3& q1,
-                                          const Vec3& p2, const Vec3& q2,
-                                          Vec3& outC1, Vec3& outC2)
+        void ClosestPointsBetweenSegments(const Vec3& p1, const Vec3& q1, const Vec3& p2, const Vec3& q2, Vec3& outC1,
+                                          Vec3& outC2)
         {
             const Vec3 d1 = q1 - p1;
             const Vec3 d2 = q2 - p2;
@@ -103,8 +99,7 @@ namespace quark::physics
             outC2 = p2 + d2 * t;
         }
 
-        SContactManifold TestSphereSphere(const Vec3& centerA, float radiusA,
-                                          const Vec3& centerB, float radiusB)
+        SContactManifold TestSphereSphere(const Vec3& centerA, float radiusA, const Vec3& centerB, float radiusB)
         {
             SContactManifold manifold;
             const Vec3 delta = centerB - centerA;
@@ -132,13 +127,11 @@ namespace quark::physics
             return manifold;
         }
 
-        SContactManifold TestBoxBox(const Vec3& minA, const Vec3& maxA,
-                                    const Vec3& minB, const Vec3& maxB)
+        SContactManifold TestBoxBox(const Vec3& minA, const Vec3& maxA, const Vec3& minB, const Vec3& maxB)
         {
             SContactManifold manifold;
-            if (maxA.x <= minB.x || maxB.x <= minA.x ||
-                maxA.y <= minB.y || maxB.y <= minA.y ||
-                maxA.z <= minB.z || maxB.z <= minA.z)
+            if (maxA.x <= minB.x || maxB.x <= minA.x || maxA.y <= minB.y || maxB.y <= minA.y || maxA.z <= minB.z ||
+                maxB.z <= minA.z)
             {
                 return manifold;
             }
@@ -174,17 +167,14 @@ namespace quark::physics
                 manifold.m_Penetration = sepZ;
             }
 
-            manifold.m_Point = {
-                (std::max(minA.x, minB.x) + std::min(maxA.x, maxB.x)) * 0.5f,
-                (std::max(minA.y, minB.y) + std::min(maxA.y, maxB.y)) * 0.5f,
-                (std::max(minA.z, minB.z) + std::min(maxA.z, maxB.z)) * 0.5f
-            };
+            manifold.m_Point = { (std::max(minA.x, minB.x) + std::min(maxA.x, maxB.x)) * 0.5f,
+                                 (std::max(minA.y, minB.y) + std::min(maxA.y, maxB.y)) * 0.5f,
+                                 (std::max(minA.z, minB.z) + std::min(maxA.z, maxB.z)) * 0.5f };
             manifold.m_HasContact = true;
             return manifold;
         }
 
-        SContactManifold TestSphereBox(const Vec3& sphereCenter, float radius,
-                                       const Vec3& boxMin, const Vec3& boxMax)
+        SContactManifold TestSphereBox(const Vec3& sphereCenter, float radius, const Vec3& boxMin, const Vec3& boxMax)
         {
             SContactManifold manifold;
             const Vec3 closest = ClampPointToBox(sphereCenter, boxMin, boxMax);
@@ -248,15 +238,12 @@ namespace quark::physics
             return manifold;
         }
 
-        SContactManifold TestCapsuleBox(const Vec3& segA, const Vec3& segB, float radius,
-                                        const Vec3& boxMin, const Vec3& boxMax)
+        SContactManifold TestCapsuleBox(const Vec3& segA, const Vec3& segB, float radius, const Vec3& boxMin,
+                                        const Vec3& boxMax)
         {
             const float minY = std::min(segA.y, segB.y);
             const float maxY = std::max(segA.y, segB.y);
-            const float clampedY = std::clamp(
-                (boxMin.y + boxMax.y) * 0.5f,
-                minY,
-                maxY);
+            const float clampedY = std::clamp((boxMin.y + boxMax.y) * 0.5f, minY, maxY);
 
             Vec3 candidate = { segA.x, clampedY, segA.z };
             for (int iter = 0; iter < 2; ++iter)
@@ -268,9 +255,8 @@ namespace quark::physics
             return TestSphereBox(candidate, radius, boxMin, boxMax);
         }
 
-        bool IntersectRayBox(const Vec3& origin, const Vec3& dir, float maxDistance,
-                             const Vec3& boxMin, const Vec3& boxMax,
-                             float& outT, Vec3& outNormal)
+        bool IntersectRayBox(const Vec3& origin, const Vec3& dir, float maxDistance, const Vec3& boxMin,
+                             const Vec3& boxMax, float& outT, Vec3& outNormal)
         {
             float tMin = 0.0f;
             float tMax = maxDistance;
@@ -331,9 +317,8 @@ namespace quark::physics
             return true;
         }
 
-        bool IntersectRaySphere(const Vec3& origin, const Vec3& dir, float maxDistance,
-                                const Vec3& center, float radius,
-                                float& outT, Vec3& outNormal)
+        bool IntersectRaySphere(const Vec3& origin, const Vec3& dir, float maxDistance, const Vec3& center,
+                                float radius, float& outT, Vec3& outNormal)
         {
             const Vec3 oc = origin - center;
             const float b = oc.dot(dir);
@@ -362,9 +347,8 @@ namespace quark::physics
             return true;
         }
 
-        bool IntersectRayCapsule(const Vec3& origin, const Vec3& dir, float maxDistance,
-                                 const Vec3& segA, const Vec3& segB, float radius,
-                                 float& outT, Vec3& outNormal)
+        bool IntersectRayCapsule(const Vec3& origin, const Vec3& dir, float maxDistance, const Vec3& segA,
+                                 const Vec3& segB, float radius, float& outT, Vec3& outNormal)
         {
             bool hitAny = false;
             float bestT = maxDistance;
@@ -408,7 +392,8 @@ namespace quark::physics
                             const Vec3 axisPoint = segA + ba * (y / baLenSq);
                             const Vec3 n = hitPoint - axisPoint;
                             bestT = t;
-                            bestNormal = n.lengthSquared() > PHYSICS_EPSILON ? n.normalized() : Vec3{ 0.0f, 1.0f, 0.0f };
+                            bestNormal =
+                                n.lengthSquared() > PHYSICS_EPSILON ? n.normalized() : Vec3{ 0.0f, 1.0f, 0.0f };
                             hitAny = true;
                         }
                     }
@@ -459,11 +444,8 @@ namespace quark::physics
             {
                 return v;
             }
-            return {
-                pBody->m_FreezePositionX ? 0.0f : v.x,
-                pBody->m_FreezePositionY ? 0.0f : v.y,
-                pBody->m_FreezePositionZ ? 0.0f : v.z
-            };
+            return { pBody->m_FreezePositionX ? 0.0f : v.x, pBody->m_FreezePositionY ? 0.0f : v.y,
+                     pBody->m_FreezePositionZ ? 0.0f : v.z };
         }
 
         Vec3 FilterFrozenRotationAxes(const Vec3& v, const CRigidbodyComponent* pBody)
@@ -472,11 +454,8 @@ namespace quark::physics
             {
                 return v;
             }
-            return {
-                pBody->m_FreezeRotationX ? 0.0f : v.x,
-                pBody->m_FreezeRotationY ? 0.0f : v.y,
-                pBody->m_FreezeRotationZ ? 0.0f : v.z
-            };
+            return { pBody->m_FreezeRotationX ? 0.0f : v.x, pBody->m_FreezeRotationY ? 0.0f : v.y,
+                     pBody->m_FreezeRotationZ ? 0.0f : v.z };
         }
 
         Vec3 ClosestPointOnTriangle(const Vec3& p, const Vec3& a, const Vec3& b, const Vec3& c)
@@ -534,9 +513,8 @@ namespace quark::physics
             return a + ab * v + ac * w;
         }
 
-        bool IntersectRayTriangle(const Vec3& origin, const Vec3& dir, float maxDist,
-                                  const Vec3& v0, const Vec3& v1, const Vec3& v2,
-                                  float& outT, Vec3& outNormal)
+        bool IntersectRayTriangle(const Vec3& origin, const Vec3& dir, float maxDist, const Vec3& v0, const Vec3& v1,
+                                  const Vec3& v2, float& outT, Vec3& outNormal)
         {
             const Vec3 edge1 = v1 - v0;
             const Vec3 edge2 = v2 - v0;
@@ -588,19 +566,18 @@ namespace quark::physics
             return true;
         }
 
-        void ProjectBoxOntoAxis(const Vec3& boxCenter, const Vec3& boxHalf, const Vec3& axis,
-                                float& outMin, float& outMax)
+        void ProjectBoxOntoAxis(const Vec3& boxCenter, const Vec3& boxHalf, const Vec3& axis, float& outMin,
+                                float& outMax)
         {
             const float c = boxCenter.dot(axis);
-            const float r = std::fabs(axis.x) * boxHalf.x +
-                            std::fabs(axis.y) * boxHalf.y +
-                            std::fabs(axis.z) * boxHalf.z;
+            const float r =
+                std::fabs(axis.x) * boxHalf.x + std::fabs(axis.y) * boxHalf.y + std::fabs(axis.z) * boxHalf.z;
             outMin = c - r;
             outMax = c + r;
         }
 
-        void ProjectTriangleOntoAxis(const Vec3& v0, const Vec3& v1, const Vec3& v2, const Vec3& axis,
-                                     float& outMin, float& outMax)
+        void ProjectTriangleOntoAxis(const Vec3& v0, const Vec3& v1, const Vec3& v2, const Vec3& axis, float& outMin,
+                                     float& outMax)
         {
             const float p0 = v0.dot(axis);
             const float p1 = v1.dot(axis);
@@ -609,8 +586,7 @@ namespace quark::physics
             outMax = std::max({ p0, p1, p2 });
         }
 
-        void ProjectPointsOntoAxis(const std::vector<Vec3>& vPoints, const Vec3& axis,
-                                   float& outMin, float& outMax)
+        void ProjectPointsOntoAxis(const std::vector<Vec3>& vPoints, const Vec3& axis, float& outMin, float& outMax)
         {
             outMin = FLT_MAX;
             outMax = -FLT_MAX;
@@ -622,20 +598,15 @@ namespace quark::physics
             }
         }
 
-        SContactManifold TestBoxTriangle(const Vec3& boxMin, const Vec3& boxMax,
-                                         const Vec3& v0, const Vec3& v1, const Vec3& v2,
-                                         const Vec3& triNormal)
+        SContactManifold TestBoxTriangle(const Vec3& boxMin, const Vec3& boxMax, const Vec3& v0, const Vec3& v1,
+                                         const Vec3& v2, const Vec3& triNormal)
         {
             SContactManifold manifold;
             const Vec3 boxCenter = (boxMin + boxMax) * 0.5f;
             const Vec3 boxHalf = (boxMax - boxMin) * 0.5f;
             const Vec3 triCenter = (v0 + v1 + v2) * (1.0f / 3.0f);
 
-            const Vec3 aBoxAxes[3] = {
-                { 1.0f, 0.0f, 0.0f },
-                { 0.0f, 1.0f, 0.0f },
-                { 0.0f, 0.0f, 1.0f }
-            };
+            const Vec3 aBoxAxes[3] = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
             const Vec3 aEdges[3] = { v1 - v0, v2 - v1, v0 - v2 };
 
             float minOverlap = FLT_MAX;
@@ -738,9 +709,8 @@ namespace quark::physics
                 const float aqq = aMatrix[q][q];
                 const float apq = aMatrix[p][q];
                 const float tau = (aqq - app) / (2.0f * apq);
-                const float t = (tau >= 0.0f)
-                    ? (1.0f / (tau + std::sqrt(1.0f + tau * tau)))
-                    : (-1.0f / (-tau + std::sqrt(1.0f + tau * tau)));
+                const float t = (tau >= 0.0f) ? (1.0f / (tau + std::sqrt(1.0f + tau * tau)))
+                                              : (-1.0f / (-tau + std::sqrt(1.0f + tau * tau)));
                 const float c = 1.0f / std::sqrt(1.0f + t * t);
                 const float s = t * c;
 
@@ -823,18 +793,15 @@ namespace quark::physics
 
         Vec3 LerpEulerAnglesDeg(const Vec3& fromDeg, const Vec3& toDeg, float t)
         {
-            return {
-                fromDeg.x + ShortestAngleDeltaDeg(fromDeg.x, toDeg.x) * t,
-                fromDeg.y + ShortestAngleDeltaDeg(fromDeg.y, toDeg.y) * t,
-                fromDeg.z + ShortestAngleDeltaDeg(fromDeg.z, toDeg.z) * t
-            };
+            return { fromDeg.x + ShortestAngleDeltaDeg(fromDeg.x, toDeg.x) * t,
+                     fromDeg.y + ShortestAngleDeltaDeg(fromDeg.y, toDeg.y) * t,
+                     fromDeg.z + ShortestAngleDeltaDeg(fromDeg.z, toDeg.z) * t };
         }
 
         Mat4 ComposeRotationMatrix(const Vec3& eulerDeg)
         {
-            return Mat4::rotationY(eulerDeg.y * DEG2RAD) *
-                   Mat4::rotationX(eulerDeg.x * DEG2RAD) *
-                   Mat4::rotationZ(eulerDeg.z * DEG2RAD);
+            return Mat4::rotationY(eulerDeg.y * DEG2RAD) * Mat4::rotationX(eulerDeg.x * DEG2RAD) *
+                Mat4::rotationZ(eulerDeg.z * DEG2RAD);
         }
 
         Vec3 DecomposeRotationMatrix(const Mat4& rot)
@@ -901,9 +868,7 @@ namespace quark::physics
         bool IsNonConvexMeshEntity(const CEntity& entity)
         {
             const CCollisionComponent* pCol = entity.GetCollisionComponent();
-            return pCol && pCol->m_Enabled &&
-                   pCol->m_ColliderType == COLLIDER_MESH &&
-                   !pCol->m_Convex;
+            return pCol && pCol->m_Enabled && pCol->m_ColliderType == COLLIDER_MESH && !pCol->m_Convex;
         }
 
         Vec3 ComputeInverseInertia(const CEntity& entity, const CRigidbodyComponent* pBody)
@@ -916,11 +881,9 @@ namespace quark::physics
             const SInertiaTensorInfo info = CPhysicsWorld::ComputeInertiaTensor(entity, pBody->m_Mass);
             const Vec3 inertia = info.m_Diagonal;
 
-            return {
-                (pBody->m_FreezeRotationX || inertia.x <= PHYSICS_EPSILON) ? 0.0f : (1.0f / inertia.x),
-                (pBody->m_FreezeRotationY || inertia.y <= PHYSICS_EPSILON) ? 0.0f : (1.0f / inertia.y),
-                (pBody->m_FreezeRotationZ || inertia.z <= PHYSICS_EPSILON) ? 0.0f : (1.0f / inertia.z)
-            };
+            return { (pBody->m_FreezeRotationX || inertia.x <= PHYSICS_EPSILON) ? 0.0f : (1.0f / inertia.x),
+                     (pBody->m_FreezeRotationY || inertia.y <= PHYSICS_EPSILON) ? 0.0f : (1.0f / inertia.y),
+                     (pBody->m_FreezeRotationZ || inertia.z <= PHYSICS_EPSILON) ? 0.0f : (1.0f / inertia.z) };
         }
 
         Vec3 ComponentWiseMul(const Vec3& a, const Vec3& b)
@@ -939,7 +902,9 @@ namespace quark::physics
             const Vec3 scale = pTransform ? pTransform->m_Scale : Vec3{ 1.0f, 1.0f, 1.0f };
             if (pCollider->m_ColliderType == COLLIDER_SPHERE)
             {
-                return std::max(pCollider->m_Radius * std::max({ std::fabs(scale.x), std::fabs(scale.y), std::fabs(scale.z) }), 0.02f);
+                return std::max(pCollider->m_Radius *
+                                    std::max({ std::fabs(scale.x), std::fabs(scale.y), std::fabs(scale.z) }),
+                                0.02f);
             }
             if (pCollider->m_ColliderType == COLLIDER_CAPSULE)
             {
@@ -969,7 +934,8 @@ namespace quark::physics
         const Vec3 scale = pTransform ? pTransform->m_Scale : Vec3{ 1.0f, 1.0f, 1.0f };
         if (pCollider->m_ColliderType == COLLIDER_SPHERE)
         {
-            const float r = std::max(pCollider->m_Radius * std::max({ std::fabs(scale.x), std::fabs(scale.y), std::fabs(scale.z) }), 0.001f);
+            const float r = std::max(
+                pCollider->m_Radius * std::max({ std::fabs(scale.x), std::fabs(scale.y), std::fabs(scale.z) }), 0.001f);
             const float iSphere = 0.4f * mass * r * r;
             result.m_Diagonal = { iSphere, iSphere, iSphere };
             return result;
@@ -1031,17 +997,11 @@ namespace quark::physics
                         vLocalPts.reserve(vLocalPts.size() + static_cast<size_t>(mesh.vertexCount));
                         for (int v = 0; v < mesh.vertexCount; ++v)
                         {
-                            const Vec3 raw{
-                                mesh.vertices[v * 3 + 0],
-                                mesh.vertices[v * 3 + 1],
-                                mesh.vertices[v * 3 + 2]
-                            };
+                            const Vec3 raw{ mesh.vertices[v * 3 + 0], mesh.vertices[v * 3 + 1],
+                                            mesh.vertices[v * 3 + 2] };
                             const Vec3 transformed = Vec3(pMeshComp->m_Model.transform * raw);
-                            vLocalPts.push_back({
-                                transformed.x * scale.x,
-                                transformed.y * scale.y,
-                                transformed.z * scale.z
-                            });
+                            vLocalPts.push_back(
+                                { transformed.x * scale.x, transformed.y * scale.y, transformed.z * scale.z });
                         }
                     }
                 }
@@ -1050,11 +1010,8 @@ namespace quark::physics
                     vLocalPts.reserve(pMeshComp->m_EditableMesh.m_vVertices.size());
                     for (const SEditableVertex& vert : pMeshComp->m_EditableMesh.m_vVertices)
                     {
-                        vLocalPts.push_back({
-                            vert.m_Position.x * scale.x,
-                            vert.m_Position.y * scale.y,
-                            vert.m_Position.z * scale.z
-                        });
+                        vLocalPts.push_back(
+                            { vert.m_Position.x * scale.x, vert.m_Position.y * scale.y, vert.m_Position.z * scale.z });
                     }
                 }
             }
@@ -1099,11 +1056,8 @@ namespace quark::physics
         const float sx = std::max(std::fabs(pCollider->m_Size.x * scale.x), 0.001f);
         const float sy = std::max(std::fabs(pCollider->m_Size.y * scale.y), 0.001f);
         const float sz = std::max(std::fabs(pCollider->m_Size.z * scale.z), 0.001f);
-        result.m_Diagonal = {
-            (1.0f / 12.0f) * mass * (sy * sy + sz * sz),
-            (1.0f / 12.0f) * mass * (sx * sx + sz * sz),
-            (1.0f / 12.0f) * mass * (sx * sx + sy * sy)
-        };
+        result.m_Diagonal = { (1.0f / 12.0f) * mass * (sy * sy + sz * sz), (1.0f / 12.0f) * mass * (sx * sx + sz * sz),
+                              (1.0f / 12.0f) * mass * (sx * sx + sy * sy) };
         return result;
     }
 
@@ -1138,8 +1092,7 @@ namespace quark::physics
         m_vWorldColliders.clear();
     }
 
-    CPhysicsWorld::SWorldCollider CPhysicsWorld::BuildWorldCollider(const CScene& scene,
-                                                                    int entityIndex,
+    CPhysicsWorld::SWorldCollider CPhysicsWorld::BuildWorldCollider(const CScene& scene, int entityIndex,
                                                                     const CCollisionComponent& collider)
     {
         SWorldCollider wc;
@@ -1190,16 +1143,12 @@ namespace quark::physics
             const float halfSeg = std::max(0.0f, scaledHeight * 0.5f - wc.m_Radius);
             wc.m_SegmentA = wc.m_Center - axisDir * halfSeg;
             wc.m_SegmentB = wc.m_Center + axisDir * halfSeg;
-            const Vec3 minSeg = {
-                std::min(wc.m_SegmentA.x, wc.m_SegmentB.x) - wc.m_Radius,
-                std::min(wc.m_SegmentA.y, wc.m_SegmentB.y) - wc.m_Radius,
-                std::min(wc.m_SegmentA.z, wc.m_SegmentB.z) - wc.m_Radius
-            };
-            const Vec3 maxSeg = {
-                std::max(wc.m_SegmentA.x, wc.m_SegmentB.x) + wc.m_Radius,
-                std::max(wc.m_SegmentA.y, wc.m_SegmentB.y) + wc.m_Radius,
-                std::max(wc.m_SegmentA.z, wc.m_SegmentB.z) + wc.m_Radius
-            };
+            const Vec3 minSeg = { std::min(wc.m_SegmentA.x, wc.m_SegmentB.x) - wc.m_Radius,
+                                  std::min(wc.m_SegmentA.y, wc.m_SegmentB.y) - wc.m_Radius,
+                                  std::min(wc.m_SegmentA.z, wc.m_SegmentB.z) - wc.m_Radius };
+            const Vec3 maxSeg = { std::max(wc.m_SegmentA.x, wc.m_SegmentB.x) + wc.m_Radius,
+                                  std::max(wc.m_SegmentA.y, wc.m_SegmentB.y) + wc.m_Radius,
+                                  std::max(wc.m_SegmentA.z, wc.m_SegmentB.z) + wc.m_Radius };
             wc.m_BroadphaseBounds = { minSeg, maxSeg };
         }
         else if (collider.m_ColliderType == COLLIDER_MESH)
@@ -1226,16 +1175,10 @@ namespace quark::physics
                 tri.m_V1 = w1;
                 tri.m_V2 = w2;
                 tri.m_Normal = n;
-                tri.m_Bounds.min = {
-                    std::min({ w0.x, w1.x, w2.x }),
-                    std::min({ w0.y, w1.y, w2.y }),
-                    std::min({ w0.z, w1.z, w2.z })
-                };
-                tri.m_Bounds.max = {
-                    std::max({ w0.x, w1.x, w2.x }),
-                    std::max({ w0.y, w1.y, w2.y }),
-                    std::max({ w0.z, w1.z, w2.z })
-                };
+                tri.m_Bounds.min = { std::min({ w0.x, w1.x, w2.x }), std::min({ w0.y, w1.y, w2.y }),
+                                     std::min({ w0.z, w1.z, w2.z }) };
+                tri.m_Bounds.max = { std::max({ w0.x, w1.x, w2.x }), std::max({ w0.y, w1.y, w2.y }),
+                                     std::max({ w0.z, w1.z, w2.z }) };
                 wc.m_vTriangles.push_back(tri);
 
                 bMin.x = std::min(bMin.x, tri.m_Bounds.min.x);
@@ -1259,11 +1202,8 @@ namespace quark::physics
                     }
                     const auto readVertex = [&](int idx) -> Vec3
                     {
-                        const Vec3 local{
-                            mesh.vertices[idx * 3 + 0],
-                            mesh.vertices[idx * 3 + 1],
-                            mesh.vertices[idx * 3 + 2]
-                        };
+                        const Vec3 local{ mesh.vertices[idx * 3 + 0], mesh.vertices[idx * 3 + 1],
+                                          mesh.vertices[idx * 3 + 2] };
                         return Vec3(meshWorld * local) + centerOffset;
                     };
                     if (mesh.indices && mesh.triangleCount > 0)
@@ -1291,8 +1231,7 @@ namespace quark::physics
                     }
                 }
             }
-            else if (pMeshComp && pMeshComp->m_IsEditableMesh &&
-                     !pMeshComp->m_EditableMesh.m_vVertices.empty() &&
+            else if (pMeshComp && pMeshComp->m_IsEditableMesh && !pMeshComp->m_EditableMesh.m_vVertices.empty() &&
                      !pMeshComp->m_EditableMesh.m_vTriangles.empty())
             {
                 const auto& vVerts = pMeshComp->m_EditableMesh.m_vVertices;
@@ -1300,15 +1239,12 @@ namespace quark::physics
                 wc.m_vTriangles.reserve(vTris.size());
                 for (const SEditableTriangle& tri : vTris)
                 {
-                    if (tri.m_A >= 0 && tri.m_B >= 0 && tri.m_C >= 0 &&
-                        static_cast<size_t>(tri.m_A) < vVerts.size() &&
-                        static_cast<size_t>(tri.m_B) < vVerts.size() &&
-                        static_cast<size_t>(tri.m_C) < vVerts.size())
+                    if (tri.m_A >= 0 && tri.m_B >= 0 && tri.m_C >= 0 && static_cast<size_t>(tri.m_A) < vVerts.size() &&
+                        static_cast<size_t>(tri.m_B) < vVerts.size() && static_cast<size_t>(tri.m_C) < vVerts.size())
                     {
-                        appendTriangle(
-                            Vec3(world * vVerts[static_cast<size_t>(tri.m_A)].m_Position) + centerOffset,
-                            Vec3(world * vVerts[static_cast<size_t>(tri.m_B)].m_Position) + centerOffset,
-                            Vec3(world * vVerts[static_cast<size_t>(tri.m_C)].m_Position) + centerOffset);
+                        appendTriangle(Vec3(world * vVerts[static_cast<size_t>(tri.m_A)].m_Position) + centerOffset,
+                                       Vec3(world * vVerts[static_cast<size_t>(tri.m_B)].m_Position) + centerOffset,
+                                       Vec3(world * vVerts[static_cast<size_t>(tri.m_C)].m_Position) + centerOffset);
                     }
                 }
             }
@@ -1346,16 +1282,15 @@ namespace quark::physics
             else
             {
                 wc.m_Type = COLLIDER_BOX;
-                const Vec3 halfLocal = {
-                    std::max(std::fabs(collider.m_Size.x) * 0.5f, 0.001f),
-                    std::max(std::fabs(collider.m_Size.y) * 0.5f, 0.001f),
-                    std::max(std::fabs(collider.m_Size.z) * 0.5f, 0.001f)
-                };
-                const Vec3 halfWorld = {
-                    std::fabs(axisX.x) * halfLocal.x + std::fabs(axisY.x) * halfLocal.y + std::fabs(axisZ.x) * halfLocal.z,
-                    std::fabs(axisX.y) * halfLocal.x + std::fabs(axisY.y) * halfLocal.y + std::fabs(axisZ.y) * halfLocal.z,
-                    std::fabs(axisX.z) * halfLocal.x + std::fabs(axisY.z) * halfLocal.y + std::fabs(axisZ.z) * halfLocal.z
-                };
+                const Vec3 halfLocal = { std::max(std::fabs(collider.m_Size.x) * 0.5f, 0.001f),
+                                         std::max(std::fabs(collider.m_Size.y) * 0.5f, 0.001f),
+                                         std::max(std::fabs(collider.m_Size.z) * 0.5f, 0.001f) };
+                const Vec3 halfWorld = { std::fabs(axisX.x) * halfLocal.x + std::fabs(axisY.x) * halfLocal.y +
+                                             std::fabs(axisZ.x) * halfLocal.z,
+                                         std::fabs(axisX.y) * halfLocal.x + std::fabs(axisY.y) * halfLocal.y +
+                                             std::fabs(axisZ.y) * halfLocal.z,
+                                         std::fabs(axisX.z) * halfLocal.x + std::fabs(axisY.z) * halfLocal.y +
+                                             std::fabs(axisZ.z) * halfLocal.z };
                 wc.m_BoxAxisX = axisX * halfLocal.x;
                 wc.m_BoxAxisY = axisY * halfLocal.y;
                 wc.m_BoxAxisZ = axisZ * halfLocal.z;
@@ -1367,11 +1302,9 @@ namespace quark::physics
         else
         {
             wc.m_Type = COLLIDER_BOX;
-            const Vec3 halfLocal = {
-                std::max(std::fabs(collider.m_Size.x) * 0.5f, 0.001f),
-                std::max(std::fabs(collider.m_Size.y) * 0.5f, 0.001f),
-                std::max(std::fabs(collider.m_Size.z) * 0.5f, 0.001f)
-            };
+            const Vec3 halfLocal = { std::max(std::fabs(collider.m_Size.x) * 0.5f, 0.001f),
+                                     std::max(std::fabs(collider.m_Size.y) * 0.5f, 0.001f),
+                                     std::max(std::fabs(collider.m_Size.z) * 0.5f, 0.001f) };
             const Vec3 halfWorld = {
                 std::fabs(axisX.x) * halfLocal.x + std::fabs(axisY.x) * halfLocal.y + std::fabs(axisZ.x) * halfLocal.z,
                 std::fabs(axisX.y) * halfLocal.x + std::fabs(axisY.y) * halfLocal.y + std::fabs(axisZ.y) * halfLocal.z,
@@ -1390,9 +1323,8 @@ namespace quark::physics
 
     bool CPhysicsWorld::OverlapsAabb(const BoundingBox& a, const BoundingBox& b)
     {
-        return (a.min.x <= b.max.x && a.max.x >= b.min.x) &&
-               (a.min.y <= b.max.y && a.max.y >= b.min.y) &&
-               (a.min.z <= b.max.z && a.max.z >= b.min.z);
+        return (a.min.x <= b.max.x && a.max.x >= b.min.x) && (a.min.y <= b.max.y && a.max.y >= b.min.y) &&
+            (a.min.z <= b.max.z && a.max.z >= b.min.z);
     }
 
     SContactManifold CPhysicsWorld::TestColliders(const SWorldCollider& a, const SWorldCollider& b)
@@ -1406,12 +1338,10 @@ namespace quark::physics
             SContactManifold m = TestBoxBox(a.m_BoxMin, a.m_BoxMax, b.m_BoxMin, b.m_BoxMax);
             if (m.m_HasContact)
             {
-                const float volA = (a.m_BoxMax.x - a.m_BoxMin.x) *
-                                   (a.m_BoxMax.y - a.m_BoxMin.y) *
-                                   (a.m_BoxMax.z - a.m_BoxMin.z);
-                const float volB = (b.m_BoxMax.x - b.m_BoxMin.x) *
-                                   (b.m_BoxMax.y - b.m_BoxMin.y) *
-                                   (b.m_BoxMax.z - b.m_BoxMin.z);
+                const float volA =
+                    (a.m_BoxMax.x - a.m_BoxMin.x) * (a.m_BoxMax.y - a.m_BoxMin.y) * (a.m_BoxMax.z - a.m_BoxMin.z);
+                const float volB =
+                    (b.m_BoxMax.x - b.m_BoxMin.x) * (b.m_BoxMax.y - b.m_BoxMin.y) * (b.m_BoxMax.z - b.m_BoxMin.z);
                 const SWorldCollider& featureBox = (volA <= volB) ? a : b;
                 const Vec3 supportDir = (volA <= volB) ? m.m_Normal : (m.m_Normal * -1.0f);
 
@@ -1423,8 +1353,7 @@ namespace quark::physics
                     {
                         for (int sz = -1; sz <= 1; sz += 2)
                         {
-                            aCorners[cIdx++] = featureBox.m_Center +
-                                featureBox.m_BoxAxisX * static_cast<float>(sx) +
+                            aCorners[cIdx++] = featureBox.m_Center + featureBox.m_BoxAxisX * static_cast<float>(sx) +
                                 featureBox.m_BoxAxisY * static_cast<float>(sy) +
                                 featureBox.m_BoxAxisZ * static_cast<float>(sz);
                         }
@@ -1492,12 +1421,9 @@ namespace quark::physics
             return m;
         }
 
-        auto testConvexHullVsPoints = [](const std::vector<Vec3>& vPtsA,
-                                         const Vec3& centerA,
-                                         const std::vector<STriangle>& vTrisA,
-                                         const std::vector<Vec3>& vPtsB,
-                                         const Vec3& centerB,
-                                         const std::vector<STriangle>& vTrisB) -> SContactManifold
+        auto testConvexHullVsPoints = [](const std::vector<Vec3>& vPtsA, const Vec3& centerA,
+                                         const std::vector<STriangle>& vTrisA, const std::vector<Vec3>& vPtsB,
+                                         const Vec3& centerB, const std::vector<STriangle>& vTrisB) -> SContactManifold
         {
             SContactManifold manifold;
             if (vPtsA.empty() || vPtsB.empty())
@@ -1596,9 +1522,8 @@ namespace quark::physics
 
             manifold.m_Normal = bestAxis;
             manifold.m_Penetration = minOverlap;
-            manifold.m_Point = (contactCount > 0)
-                ? (contactSum * (1.0f / static_cast<float>(contactCount)))
-                : ((centerA + centerB) * 0.5f);
+            manifold.m_Point = (contactCount > 0) ? (contactSum * (1.0f / static_cast<float>(contactCount)))
+                                                  : ((centerA + centerB) * 0.5f);
             manifold.m_HasContact = true;
             return manifold;
         };
@@ -1774,8 +1699,8 @@ namespace quark::physics
                 {
                     Vec3 c1{};
                     Vec3 c2{};
-                    ClosestPointsBetweenSegments(capsule.m_SegmentA, capsule.m_SegmentB,
-                                                 aVerts[e], aVerts[(e + 1) % 3], c1, c2);
+                    ClosestPointsBetweenSegments(capsule.m_SegmentA, capsule.m_SegmentB, aVerts[e], aVerts[(e + 1) % 3],
+                                                 c1, c2);
                     tryPair(c1, c2);
                 }
 
@@ -1803,19 +1728,17 @@ namespace quark::physics
         {
             if (mesh.m_Convex && !mesh.m_vConvexVertices.empty())
             {
-                const std::vector<Vec3> vBoxCorners = {
-                    { box.m_BoxMin.x, box.m_BoxMin.y, box.m_BoxMin.z },
-                    { box.m_BoxMax.x, box.m_BoxMin.y, box.m_BoxMin.z },
-                    { box.m_BoxMin.x, box.m_BoxMax.y, box.m_BoxMin.z },
-                    { box.m_BoxMax.x, box.m_BoxMax.y, box.m_BoxMin.z },
-                    { box.m_BoxMin.x, box.m_BoxMin.y, box.m_BoxMax.z },
-                    { box.m_BoxMax.x, box.m_BoxMin.y, box.m_BoxMax.z },
-                    { box.m_BoxMin.x, box.m_BoxMax.y, box.m_BoxMax.z },
-                    { box.m_BoxMax.x, box.m_BoxMax.y, box.m_BoxMax.z }
-                };
+                const std::vector<Vec3> vBoxCorners = { { box.m_BoxMin.x, box.m_BoxMin.y, box.m_BoxMin.z },
+                                                        { box.m_BoxMax.x, box.m_BoxMin.y, box.m_BoxMin.z },
+                                                        { box.m_BoxMin.x, box.m_BoxMax.y, box.m_BoxMin.z },
+                                                        { box.m_BoxMax.x, box.m_BoxMax.y, box.m_BoxMin.z },
+                                                        { box.m_BoxMin.x, box.m_BoxMin.y, box.m_BoxMax.z },
+                                                        { box.m_BoxMax.x, box.m_BoxMin.y, box.m_BoxMax.z },
+                                                        { box.m_BoxMin.x, box.m_BoxMax.y, box.m_BoxMax.z },
+                                                        { box.m_BoxMax.x, box.m_BoxMax.y, box.m_BoxMax.z } };
                 const std::vector<STriangle> vNoTris;
-                return testConvexHullVsPoints(vBoxCorners, box.m_Center, vNoTris,
-                                              mesh.m_vConvexVertices, mesh.m_Center, mesh.m_vTriangles);
+                return testConvexHullVsPoints(vBoxCorners, box.m_Center, vNoTris, mesh.m_vConvexVertices, mesh.m_Center,
+                                              mesh.m_vTriangles);
             }
 
             SContactManifold best;
@@ -1825,8 +1748,8 @@ namespace quark::physics
                 {
                     continue;
                 }
-                const SContactManifold m = TestBoxTriangle(box.m_BoxMin, box.m_BoxMax,
-                                                           tri.m_V0, tri.m_V1, tri.m_V2, tri.m_Normal);
+                const SContactManifold m =
+                    TestBoxTriangle(box.m_BoxMin, box.m_BoxMax, tri.m_V0, tri.m_V1, tri.m_V2, tri.m_Normal);
                 if (m.m_HasContact && (!best.m_HasContact || m.m_Penetration > best.m_Penetration))
                 {
                     best = m;
@@ -1869,8 +1792,8 @@ namespace quark::physics
         {
             if (a.m_Convex && b.m_Convex)
             {
-                return testConvexHullVsPoints(a.m_vConvexVertices, a.m_Center, a.m_vTriangles,
-                                              b.m_vConvexVertices, b.m_Center, b.m_vTriangles);
+                return testConvexHullVsPoints(a.m_vConvexVertices, a.m_Center, a.m_vTriangles, b.m_vConvexVertices,
+                                              b.m_Center, b.m_vTriangles);
             }
             if (a.m_Convex && !b.m_Convex)
             {
@@ -1884,9 +1807,8 @@ namespace quark::physics
                     const std::vector<Vec3> vTriPts = { tri.m_V0, tri.m_V1, tri.m_V2 };
                     const std::vector<STriangle> vOneTri = { tri };
                     const Vec3 triCenter = (tri.m_V0 + tri.m_V1 + tri.m_V2) * (1.0f / 3.0f);
-                    const SContactManifold m = testConvexHullVsPoints(
-                        a.m_vConvexVertices, a.m_Center, a.m_vTriangles,
-                        vTriPts, triCenter, vOneTri);
+                    const SContactManifold m = testConvexHullVsPoints(a.m_vConvexVertices, a.m_Center, a.m_vTriangles,
+                                                                      vTriPts, triCenter, vOneTri);
                     if (m.m_HasContact && (!best.m_HasContact || m.m_Penetration > best.m_Penetration))
                     {
                         best = m;
@@ -1906,9 +1828,8 @@ namespace quark::physics
                     const std::vector<Vec3> vTriPts = { tri.m_V0, tri.m_V1, tri.m_V2 };
                     const std::vector<STriangle> vOneTri = { tri };
                     const Vec3 triCenter = (tri.m_V0 + tri.m_V1 + tri.m_V2) * (1.0f / 3.0f);
-                    SContactManifold m = testConvexHullVsPoints(
-                        b.m_vConvexVertices, b.m_Center, b.m_vTriangles,
-                        vTriPts, triCenter, vOneTri);
+                    SContactManifold m = testConvexHullVsPoints(b.m_vConvexVertices, b.m_Center, b.m_vTriangles,
+                                                                vTriPts, triCenter, vOneTri);
                     if (m.m_HasContact && (!best.m_HasContact || m.m_Penetration > best.m_Penetration))
                     {
                         m.m_Normal = m.m_Normal * -1.0f;
@@ -1984,12 +1905,15 @@ namespace quark::physics
 
             if (pBody->m_Interpolate == ERigidbodyInterpolate::INTERPOLATE)
             {
-                pTransform->m_Position = pBody->m_PrevPosition + (pBody->m_PhysicsPosition - pBody->m_PrevPosition) * clampedAlpha;
-                pTransform->m_Rotation = LerpEulerAnglesDeg(pBody->m_PrevRotation, pBody->m_PhysicsRotation, clampedAlpha);
+                pTransform->m_Position =
+                    pBody->m_PrevPosition + (pBody->m_PhysicsPosition - pBody->m_PrevPosition) * clampedAlpha;
+                pTransform->m_Rotation =
+                    LerpEulerAnglesDeg(pBody->m_PrevRotation, pBody->m_PhysicsRotation, clampedAlpha);
                 pTransform->ClearLocalMatrixOverride();
                 anyVisualChanged = true;
             }
-            else if (pBody->m_Interpolate == ERigidbodyInterpolate::EXTRAPOLATE && !pBody->m_IsKinematic && !pBody->m_IsSleeping)
+            else if (pBody->m_Interpolate == ERigidbodyInterpolate::EXTRAPOLATE && !pBody->m_IsKinematic &&
+                     !pBody->m_IsSleeping)
             {
                 const float dt = std::max(0.0f, remainderTime);
                 pTransform->m_Position = pBody->m_PhysicsPosition + pBody->m_Velocity * dt;
@@ -2060,7 +1984,8 @@ namespace quark::physics
                         {
                             continue;
                         }
-                        const CRigidbodyComponent* pOtherBody = scene.m_vEntities[static_cast<size_t>(j)].GetRigidbodyComponent();
+                        const CRigidbodyComponent* pOtherBody =
+                            scene.m_vEntities[static_cast<size_t>(j)].GetRigidbodyComponent();
                         if (pOtherBody && pOtherBody->m_Enabled && !pOtherBody->m_IsKinematic)
                         {
                             const float relSpeed = (estVel - pOtherBody->m_Velocity).length();
@@ -2147,11 +2072,13 @@ namespace quark::physics
                         const float minExtent = ComputeMinColliderExtent(entity);
                         if (dispLen > minExtent * 0.4f)
                         {
-                            const bool staticOnly = (pBody->m_CollisionDetection == ECollisionDetectionMode::CONTINUOUS);
+                            const bool staticOnly =
+                                (pBody->m_CollisionDetection == ECollisionDetectionMode::CONTINUOUS);
                             const Vec3 dir = displacement * (1.0f / dispLen);
                             const Vec3 rayOrigin = Vec3(quark::ComposeWorld(scene, i) * Vec3{ 0.0f, 0.0f, 0.0f });
                             SPhysicsRaycastHit sweepHit;
-                            if (RaycastInternal(scene, rayOrigin, dir, dispLen + minExtent, sweepHit, false, entity.m_Id, staticOnly))
+                            if (RaycastInternal(scene, rayOrigin, dir, dispLen + minExtent, sweepHit, false,
+                                                entity.m_Id, staticOnly))
                             {
                                 const float safeDist = std::max(0.0f, sweepHit.m_Distance - minExtent * 0.85f);
                                 if (safeDist < dispLen)
@@ -2168,7 +2095,8 @@ namespace quark::physics
                         const Vec3 dir = displacement * (1.0f / dispLen);
                         const Vec3 rayOrigin = Vec3(quark::ComposeWorld(scene, i) * Vec3{ 0.0f, 0.0f, 0.0f });
                         SPhysicsRaycastHit specHit;
-                        if (RaycastInternal(scene, rayOrigin, dir, dispLen + minExtent, specHit, false, entity.m_Id, false))
+                        if (RaycastInternal(scene, rayOrigin, dir, dispLen + minExtent, specHit, false, entity.m_Id,
+                                            false))
                         {
                             const float gap = std::max(0.0f, specHit.m_Distance - minExtent);
                             const float approachSpeed = -(pBody->m_Velocity.dot(specHit.m_Normal));
@@ -2190,7 +2118,7 @@ namespace quark::physics
                     anyTransformMoved = true;
                 }
 
-                if ( pBody->m_AngularVelocity.lengthSquared() > 1e-12f )
+                if (pBody->m_AngularVelocity.lengthSquared() > 1e-12f)
                 {
                     IntegrateWorldAngularRotation(*pTransform, pBody->m_AngularVelocity, subDt);
                     anyTransformMoved = true;
@@ -2245,37 +2173,34 @@ namespace quark::physics
                     if (isTriggerPair)
                     {
                         stepTriggers.insert(pairKey);
-                        stepTriggerEventData[pairKey] = {
-                            EPhysicsEventType::TRIGGER_ENTER,
-                            colA.m_EntityId,
-                            colB.m_EntityId,
-                            manifold.m_Point,
-                            manifold.m_Normal,
-                            manifold.m_Penetration
-                        };
+                        stepTriggerEventData[pairKey] = { EPhysicsEventType::TRIGGER_ENTER,
+                                                          colA.m_EntityId,
+                                                          colB.m_EntityId,
+                                                          manifold.m_Point,
+                                                          manifold.m_Normal,
+                                                          manifold.m_Penetration };
                         continue;
                     }
 
                     const CCollisionComponent* pColCompA = entityA.GetCollisionComponent();
                     const CCollisionComponent* pColCompB = entityB.GetCollisionComponent();
                     const bool providesContacts =
-                        (!pColCompA || pColCompA->m_ProvidesContacts) &&
-                        (!pColCompB || pColCompB->m_ProvidesContacts);
+                        (!pColCompA || pColCompA->m_ProvidesContacts) && (!pColCompB || pColCompB->m_ProvidesContacts);
                     if (providesContacts)
                     {
                         stepCollisions.insert(pairKey);
-                        stepCollisionEventData[pairKey] = {
-                            EPhysicsEventType::COLLISION_ENTER,
-                            colA.m_EntityId,
-                            colB.m_EntityId,
-                            manifold.m_Point,
-                            manifold.m_Normal,
-                            manifold.m_Penetration
-                        };
+                        stepCollisionEventData[pairKey] = { EPhysicsEventType::COLLISION_ENTER,
+                                                            colA.m_EntityId,
+                                                            colB.m_EntityId,
+                                                            manifold.m_Point,
+                                                            manifold.m_Normal,
+                                                            manifold.m_Penetration };
                     }
 
-                    const float invMassA = (pBodyA && !IsNonConvexMeshEntity(entityA)) ? pBodyA->GetInverseMass() : 0.0f;
-                    const float invMassB = (pBodyB && !IsNonConvexMeshEntity(entityB)) ? pBodyB->GetInverseMass() : 0.0f;
+                    const float invMassA =
+                        (pBodyA && !IsNonConvexMeshEntity(entityA)) ? pBodyA->GetInverseMass() : 0.0f;
+                    const float invMassB =
+                        (pBodyB && !IsNonConvexMeshEntity(entityB)) ? pBodyB->GetInverseMass() : 0.0f;
                     const float invMassSum = invMassA + invMassB;
                     if (invMassSum <= PHYSICS_EPSILON)
                     {
@@ -2293,7 +2218,8 @@ namespace quark::physics
 
                     constexpr float SLOP = 0.0001f;
                     const float correctionPercent = (invMassA == 0.0f || invMassB == 0.0f) ? 1.0f : 0.9f;
-                    const float corrMag = std::max(manifold.m_Penetration - SLOP, 0.0f) * correctionPercent / invMassSum;
+                    const float corrMag =
+                        std::max(manifold.m_Penetration - SLOP, 0.0f) * correctionPercent / invMassSum;
                     if (corrMag > 0.0f)
                     {
                         if (invMassA > 0.0f)
@@ -2317,8 +2243,10 @@ namespace quark::physics
                     const Vec3 invInertiaA = ComputeInverseInertia(entityA, pBodyA);
                     const Vec3 invInertiaB = ComputeInverseInertia(entityB, pBodyB);
 
-                    const Vec3 velA = pBodyA ? (pBodyA->m_Velocity + pBodyA->m_AngularVelocity.cross(rA)) : Vec3{ 0.0f, 0.0f, 0.0f };
-                    const Vec3 velB = pBodyB ? (pBodyB->m_Velocity + pBodyB->m_AngularVelocity.cross(rB)) : Vec3{ 0.0f, 0.0f, 0.0f };
+                    const Vec3 velA =
+                        pBodyA ? (pBodyA->m_Velocity + pBodyA->m_AngularVelocity.cross(rA)) : Vec3{ 0.0f, 0.0f, 0.0f };
+                    const Vec3 velB =
+                        pBodyB ? (pBodyB->m_Velocity + pBodyB->m_AngularVelocity.cross(rB)) : Vec3{ 0.0f, 0.0f, 0.0f };
                     const Vec3 relVel = velB - velA;
                     const float velAlongNormal = relVel.dot(manifold.m_Normal);
                     const float baseFricA = pBodyA ? pBodyA->m_Friction : 0.5f;
@@ -2331,8 +2259,10 @@ namespace quark::physics
                     {
                         const Vec3 rAxN = rA.cross(manifold.m_Normal);
                         const Vec3 rBxN = rB.cross(manifold.m_Normal);
-                        const float angularDenomA = ComponentWiseMul(invInertiaA, rAxN).cross(rA).dot(manifold.m_Normal);
-                        const float angularDenomB = ComponentWiseMul(invInertiaB, rBxN).cross(rB).dot(manifold.m_Normal);
+                        const float angularDenomA =
+                            ComponentWiseMul(invInertiaA, rAxN).cross(rA).dot(manifold.m_Normal);
+                        const float angularDenomB =
+                            ComponentWiseMul(invInertiaB, rBxN).cross(rB).dot(manifold.m_Normal);
                         const float effectiveInvMass = invMassSum + angularDenomA + angularDenomB;
                         if (effectiveInvMass > PHYSICS_EPSILON)
                         {
@@ -2353,17 +2283,21 @@ namespace quark::physics
                             {
                                 pBodyA->m_Velocity = FilterFrozenAxes(pBodyA->m_Velocity - impulse * invMassA, pBodyA);
                                 const Vec3 angDeltaA = ComponentWiseMul(invInertiaA, rA.cross(impulse * -1.0f));
-                                pBodyA->m_AngularVelocity = FilterFrozenRotationAxes(pBodyA->m_AngularVelocity + angDeltaA, pBodyA);
+                                pBodyA->m_AngularVelocity =
+                                    FilterFrozenRotationAxes(pBodyA->m_AngularVelocity + angDeltaA, pBodyA);
                             }
                             if (invMassB > 0.0f)
                             {
                                 pBodyB->m_Velocity = FilterFrozenAxes(pBodyB->m_Velocity + impulse * invMassB, pBodyB);
                                 const Vec3 angDeltaB = ComponentWiseMul(invInertiaB, rB.cross(impulse));
-                                pBodyB->m_AngularVelocity = FilterFrozenRotationAxes(pBodyB->m_AngularVelocity + angDeltaB, pBodyB);
+                                pBodyB->m_AngularVelocity =
+                                    FilterFrozenRotationAxes(pBodyB->m_AngularVelocity + angDeltaB, pBodyB);
                             }
 
-                            const Vec3 postVelA = pBodyA ? (pBodyA->m_Velocity + pBodyA->m_AngularVelocity.cross(rA)) : Vec3{ 0.0f, 0.0f, 0.0f };
-                            const Vec3 postVelB = pBodyB ? (pBodyB->m_Velocity + pBodyB->m_AngularVelocity.cross(rB)) : Vec3{ 0.0f, 0.0f, 0.0f };
+                            const Vec3 postVelA = pBodyA ? (pBodyA->m_Velocity + pBodyA->m_AngularVelocity.cross(rA))
+                                                         : Vec3{ 0.0f, 0.0f, 0.0f };
+                            const Vec3 postVelB = pBodyB ? (pBodyB->m_Velocity + pBodyB->m_AngularVelocity.cross(rB))
+                                                         : Vec3{ 0.0f, 0.0f, 0.0f };
                             const Vec3 postRelVel = postVelB - postVelA;
                             Vec3 tangent = postRelVel - manifold.m_Normal * postRelVel.dot(manifold.m_Normal);
                             const float tangentLenSq = tangent.lengthSquared();
@@ -2378,21 +2312,27 @@ namespace quark::physics
                                 if (tangDenom > PHYSICS_EPSILON)
                                 {
                                     const float jt = -postRelVel.dot(tangent) / tangDenom;
-                                    const float normalLoad = std::max(impulseMag, (m_Gravity.length() * subDt) / invMassSum);
+                                    const float normalLoad =
+                                        std::max(impulseMag, (m_Gravity.length() * subDt) / invMassSum);
                                     const float clampedJt = std::clamp(jt, -normalLoad * mu, normalLoad * mu);
                                     const Vec3 frictionImpulse = tangent * clampedJt;
 
                                     if (invMassA > 0.0f)
                                     {
-                                        pBodyA->m_Velocity = FilterFrozenAxes(pBodyA->m_Velocity - frictionImpulse * invMassA, pBodyA);
-                                        const Vec3 angFricA = ComponentWiseMul(invInertiaA, rA.cross(frictionImpulse * -1.0f));
-                                        pBodyA->m_AngularVelocity = FilterFrozenRotationAxes(pBodyA->m_AngularVelocity + angFricA, pBodyA);
+                                        pBodyA->m_Velocity =
+                                            FilterFrozenAxes(pBodyA->m_Velocity - frictionImpulse * invMassA, pBodyA);
+                                        const Vec3 angFricA =
+                                            ComponentWiseMul(invInertiaA, rA.cross(frictionImpulse * -1.0f));
+                                        pBodyA->m_AngularVelocity =
+                                            FilterFrozenRotationAxes(pBodyA->m_AngularVelocity + angFricA, pBodyA);
                                     }
                                     if (invMassB > 0.0f)
                                     {
-                                        pBodyB->m_Velocity = FilterFrozenAxes(pBodyB->m_Velocity + frictionImpulse * invMassB, pBodyB);
+                                        pBodyB->m_Velocity =
+                                            FilterFrozenAxes(pBodyB->m_Velocity + frictionImpulse * invMassB, pBodyB);
                                         const Vec3 angFricB = ComponentWiseMul(invInertiaB, rB.cross(frictionImpulse));
-                                        pBodyB->m_AngularVelocity = FilterFrozenRotationAxes(pBodyB->m_AngularVelocity + angFricB, pBodyB);
+                                        pBodyB->m_AngularVelocity =
+                                            FilterFrozenRotationAxes(pBodyB->m_AngularVelocity + angFricB, pBodyB);
                                     }
                                 }
                             }
@@ -2401,13 +2341,15 @@ namespace quark::physics
 
                     if (mu > PHYSICS_EPSILON)
                     {
-                        auto applySurfaceDamping = [&](CEntity& ent, CRigidbodyComponent* pBody, const CCollisionComponent* pCol, float normalYSign)
+                        auto applySurfaceDamping = [&](CEntity& ent, CRigidbodyComponent* pBody,
+                                                       const CCollisionComponent* pCol, float normalYSign)
                         {
                             if (!pBody || (manifold.m_Normal.y * normalYSign) < 0.5f)
                             {
                                 return;
                             }
-                            const float gravMag = std::max(std::fabs(m_Gravity.y) * std::fabs(pBody->m_GravityScale), 9.81f);
+                            const float gravMag =
+                                std::max(std::fabs(m_Gravity.y) * std::fabs(pBody->m_GravityScale), 9.81f);
                             const float slideDecel = mu * gravMag * 1.35f * subDt;
                             Vec3 horizVel = { pBody->m_Velocity.x, 0.0f, pBody->m_Velocity.z };
                             const float horizSpeed = horizVel.length();
@@ -2435,21 +2377,18 @@ namespace quark::physics
                                 };
                                 auto computeBoxHalfHeightY = [&](const Mat4& rMat) -> float
                                 {
-                                    return std::fabs(rMat.m[1]) * halfLocal.x +
-                                           std::fabs(rMat.m[5]) * halfLocal.y +
-                                           std::fabs(rMat.m[9]) * halfLocal.z;
+                                    return std::fabs(rMat.m[1]) * halfLocal.x + std::fabs(rMat.m[5]) * halfLocal.y +
+                                        std::fabs(rMat.m[9]) * halfLocal.z;
                                 };
 
                                 const Mat4 rotMat = ComposeRotationMatrix(pEntTransform->m_Rotation);
                                 const float oldHalfHeightY = computeBoxHalfHeightY(rotMat);
-                                const Vec3 aFaceNormals[6] = {
-                                    {  rotMat.m[0],  rotMat.m[1],  rotMat.m[2] },
-                                    { -rotMat.m[0], -rotMat.m[1], -rotMat.m[2] },
-                                    {  rotMat.m[4],  rotMat.m[5],  rotMat.m[6] },
-                                    { -rotMat.m[4], -rotMat.m[5], -rotMat.m[6] },
-                                    {  rotMat.m[8],  rotMat.m[9],  rotMat.m[10] },
-                                    { -rotMat.m[8], -rotMat.m[9], -rotMat.m[10] }
-                                };
+                                const Vec3 aFaceNormals[6] = { { rotMat.m[0], rotMat.m[1], rotMat.m[2] },
+                                                               { -rotMat.m[0], -rotMat.m[1], -rotMat.m[2] },
+                                                               { rotMat.m[4], rotMat.m[5], rotMat.m[6] },
+                                                               { -rotMat.m[4], -rotMat.m[5], -rotMat.m[6] },
+                                                               { rotMat.m[8], rotMat.m[9], rotMat.m[10] },
+                                                               { -rotMat.m[8], -rotMat.m[9], -rotMat.m[10] } };
                                 const Vec3 worldUp = { 0.0f, 1.0f, 0.0f };
                                 Vec3 bestFace = aFaceNormals[2];
                                 float bestDot = -FLT_MAX;
@@ -2475,15 +2414,17 @@ namespace quark::physics
 
                                     const float alignOmega = pBody->m_AngularVelocity.dot(alignAxis);
                                     const Vec3 orthoOmega = pBody->m_AngularVelocity - alignAxis * alignOmega;
-                                    const float nextAlignOmega = std::max(0.0f, alignOmega) + gravMag * 2.8f * std::max(sinTilt, 0.35f) * subDt;
+                                    const float nextAlignOmega =
+                                        std::max(0.0f, alignOmega) + gravMag * 2.8f * std::max(sinTilt, 0.35f) * subDt;
                                     pBody->m_AngularVelocity = FilterFrozenRotationAxes(
-                                        orthoOmega * rollDamping + alignAxis * nextAlignOmega,
-                                        pBody);
+                                        orthoOmega * rollDamping + alignAxis * nextAlignOmega, pBody);
 
                                     if (horizSpeed < 1.2f && orthoOmega.length() < 2.5f)
                                     {
-                                        const float directStepRad = std::min(tiltAngleRad, (2.2f + nextAlignOmega * 0.4f) * subDt);
-                                        const Vec3 directStepVec = FilterFrozenRotationAxes(alignAxis * directStepRad, pBody);
+                                        const float directStepRad =
+                                            std::min(tiltAngleRad, (2.2f + nextAlignOmega * 0.4f) * subDt);
+                                        const Vec3 directStepVec =
+                                            FilterFrozenRotationAxes(alignAxis * directStepRad, pBody);
                                         if (directStepVec.lengthSquared() > 1e-12f)
                                         {
                                             IntegrateWorldAngularRotation(*pEntTransform, directStepVec, 1.0f);
@@ -2528,10 +2469,8 @@ namespace quark::physics
                                 pBody->m_AngularVelocity = pBody->m_AngularVelocity * rollDamping;
                             }
 
-                            if (!isTiltedBox &&
-                                (manifold.m_Normal.y * normalYSign) > 0.85f &&
-                                horizSpeed <= slideDecel * 1.5f &&
-                                pBody->m_AngularVelocity.length() < 0.35f * mu)
+                            if (!isTiltedBox && (manifold.m_Normal.y * normalYSign) > 0.85f &&
+                                horizSpeed <= slideDecel * 1.5f && pBody->m_AngularVelocity.length() < 0.35f * mu)
                             {
                                 pBody->m_Velocity.x = 0.0f;
                                 pBody->m_Velocity.z = 0.0f;
@@ -2558,17 +2497,15 @@ namespace quark::physics
         for (const auto& [pairKey, evData] : stepCollisionEventData)
         {
             SPhysicsEvent ev = evData;
-            ev.m_Type = (m_PreviousCollisions.count(pairKey) > 0)
-                ? EPhysicsEventType::COLLISION_STAY
-                : EPhysicsEventType::COLLISION_ENTER;
+            ev.m_Type = (m_PreviousCollisions.count(pairKey) > 0) ? EPhysicsEventType::COLLISION_STAY
+                                                                  : EPhysicsEventType::COLLISION_ENTER;
             vOutEvents.push_back(ev);
         }
         for (const auto& [pairKey, evData] : stepTriggerEventData)
         {
             SPhysicsEvent ev = evData;
-            ev.m_Type = (m_PreviousTriggers.count(pairKey) > 0)
-                ? EPhysicsEventType::TRIGGER_STAY
-                : EPhysicsEventType::TRIGGER_ENTER;
+            ev.m_Type = (m_PreviousTriggers.count(pairKey) > 0) ? EPhysicsEventType::TRIGGER_STAY
+                                                                : EPhysicsEventType::TRIGGER_ENTER;
             vOutEvents.push_back(ev);
         }
         for (std::uint64_t prevKey : m_PreviousCollisions)
@@ -2638,25 +2575,15 @@ namespace quark::physics
         }
     }
 
-    bool CPhysicsWorld::Raycast(const CScene& scene,
-                                const Vec3& origin,
-                                const Vec3& direction,
-                                float maxDistance,
-                                SPhysicsRaycastHit& outHit,
-                                bool includeTriggers,
-                                int ignoreEntityId) const
+    bool CPhysicsWorld::Raycast(const CScene& scene, const Vec3& origin, const Vec3& direction, float maxDistance,
+                                SPhysicsRaycastHit& outHit, bool includeTriggers, int ignoreEntityId) const
     {
         return RaycastInternal(scene, origin, direction, maxDistance, outHit, includeTriggers, ignoreEntityId, false);
     }
 
-    bool CPhysicsWorld::RaycastInternal(const CScene& scene,
-                                        const Vec3& origin,
-                                        const Vec3& direction,
-                                        float maxDistance,
-                                        SPhysicsRaycastHit& outHit,
-                                        bool includeTriggers,
-                                        int ignoreEntityId,
-                                        bool staticOnly) const
+    bool CPhysicsWorld::RaycastInternal(const CScene& scene, const Vec3& origin, const Vec3& direction,
+                                        float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers,
+                                        int ignoreEntityId, bool staticOnly) const
     {
         outHit = {};
         const float dirLenSq = direction.lengthSquared();
@@ -2706,13 +2633,15 @@ namespace quark::physics
             }
             else if (wc.m_Type == COLLIDER_CAPSULE)
             {
-                hit = IntersectRayCapsule(origin, normDir, bestDist, wc.m_SegmentA, wc.m_SegmentB, wc.m_Radius, t, normal);
+                hit = IntersectRayCapsule(origin, normDir, bestDist, wc.m_SegmentA, wc.m_SegmentB, wc.m_Radius, t,
+                                          normal);
             }
             else if (wc.m_Type == COLLIDER_MESH && !wc.m_vTriangles.empty())
             {
                 float boxT = 0.0f;
                 Vec3 boxNormal{};
-                if (IntersectRayBox(origin, normDir, bestDist, wc.m_BroadphaseBounds.min, wc.m_BroadphaseBounds.max, boxT, boxNormal))
+                if (IntersectRayBox(origin, normDir, bestDist, wc.m_BroadphaseBounds.min, wc.m_BroadphaseBounds.max,
+                                    boxT, boxNormal))
                 {
                     float bestTriT = bestDist;
                     Vec3 bestTriNormal{};
@@ -2720,7 +2649,8 @@ namespace quark::physics
                     {
                         float triT = 0.0f;
                         Vec3 triNormal{};
-                        if (IntersectRayTriangle(origin, normDir, bestTriT, tri.m_V0, tri.m_V1, tri.m_V2, triT, triNormal))
+                        if (IntersectRayTriangle(origin, normDir, bestTriT, tri.m_V0, tri.m_V1, tri.m_V2, triT,
+                                                 triNormal))
                         {
                             bestTriT = triT;
                             bestTriNormal = triNormal;
@@ -2754,13 +2684,8 @@ namespace quark::physics
         return foundHit;
     }
 
-    bool CPhysicsWorld::SphereCast(const CScene& scene,
-                                   const Vec3& origin,
-                                   float radius,
-                                   const Vec3& direction,
-                                   float maxDistance,
-                                   SPhysicsRaycastHit& outHit,
-                                   bool includeTriggers,
+    bool CPhysicsWorld::SphereCast(const CScene& scene, const Vec3& origin, float radius, const Vec3& direction,
+                                   float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers,
                                    int ignoreEntityId) const
     {
         outHit = {};
@@ -2772,10 +2697,10 @@ namespace quark::physics
         const Vec3 normDir = direction * (1.0f / std::sqrt(dirLenSq));
         const Vec3 endPos = origin + normDir * maxDistance;
         const Vec3 pad = { radius, radius, radius };
-        const BoundingBox sweepBounds = {
-            { std::min(origin.x, endPos.x) - pad.x, std::min(origin.y, endPos.y) - pad.y, std::min(origin.z, endPos.z) - pad.z },
-            { std::max(origin.x, endPos.x) + pad.x, std::max(origin.y, endPos.y) + pad.y, std::max(origin.z, endPos.z) + pad.z }
-        };
+        const BoundingBox sweepBounds = { { std::min(origin.x, endPos.x) - pad.x, std::min(origin.y, endPos.y) - pad.y,
+                                            std::min(origin.z, endPos.z) - pad.z },
+                                          { std::max(origin.x, endPos.x) + pad.x, std::max(origin.y, endPos.y) + pad.y,
+                                            std::max(origin.z, endPos.z) + pad.z } };
 
         auto makeSphereProbe = [&](const Vec3& center) -> SWorldCollider
         {
@@ -2880,13 +2805,8 @@ namespace quark::physics
         return foundHit;
     }
 
-    bool CPhysicsWorld::BoxCast(const CScene& scene,
-                                const Vec3& origin,
-                                const Vec3& halfExtents,
-                                const Vec3& direction,
-                                float maxDistance,
-                                SPhysicsRaycastHit& outHit,
-                                bool includeTriggers,
+    bool CPhysicsWorld::BoxCast(const CScene& scene, const Vec3& origin, const Vec3& halfExtents, const Vec3& direction,
+                                float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers,
                                 int ignoreEntityId) const
     {
         outHit = {};
@@ -2899,8 +2819,10 @@ namespace quark::physics
         const Vec3 normDir = direction * (1.0f / std::sqrt(dirLenSq));
         const Vec3 endPos = origin + normDir * maxDistance;
         const BoundingBox sweepBounds = {
-            { std::min(origin.x, endPos.x) - halfExtents.x, std::min(origin.y, endPos.y) - halfExtents.y, std::min(origin.z, endPos.z) - halfExtents.z },
-            { std::max(origin.x, endPos.x) + halfExtents.x, std::max(origin.y, endPos.y) + halfExtents.y, std::max(origin.z, endPos.z) + halfExtents.z }
+            { std::min(origin.x, endPos.x) - halfExtents.x, std::min(origin.y, endPos.y) - halfExtents.y,
+              std::min(origin.z, endPos.z) - halfExtents.z },
+            { std::max(origin.x, endPos.x) + halfExtents.x, std::max(origin.y, endPos.y) + halfExtents.y,
+              std::max(origin.z, endPos.z) + halfExtents.z }
         };
 
         auto makeBoxProbe = [&](const Vec3& center) -> SWorldCollider

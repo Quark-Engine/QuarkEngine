@@ -65,30 +65,14 @@ namespace quark::physics
         void Step(CScene& scene, float fixedDeltaTime, std::vector<SPhysicsEvent>& vOutEvents);
         void ApplyInterpolation(CScene& scene, float alpha, float remainderTime);
 
-        bool Raycast(const CScene& scene,
-                     const Vec3& origin,
-                     const Vec3& direction,
-                     float maxDistance,
-                     SPhysicsRaycastHit& outHit,
-                     bool includeTriggers = false,
-                     int ignoreEntityId = -1) const;
+        bool Raycast(const CScene& scene, const Vec3& origin, const Vec3& direction, float maxDistance,
+                     SPhysicsRaycastHit& outHit, bool includeTriggers = false, int ignoreEntityId = -1) const;
 
-        bool SphereCast(const CScene& scene,
-                        const Vec3& origin,
-                        float radius,
-                        const Vec3& direction,
-                        float maxDistance,
-                        SPhysicsRaycastHit& outHit,
-                        bool includeTriggers = false,
-                        int ignoreEntityId = -1) const;
+        bool SphereCast(const CScene& scene, const Vec3& origin, float radius, const Vec3& direction, float maxDistance,
+                        SPhysicsRaycastHit& outHit, bool includeTriggers = false, int ignoreEntityId = -1) const;
 
-        bool BoxCast(const CScene& scene,
-                     const Vec3& origin,
-                     const Vec3& halfExtents,
-                     const Vec3& direction,
-                     float maxDistance,
-                     SPhysicsRaycastHit& outHit,
-                     bool includeTriggers = false,
+        bool BoxCast(const CScene& scene, const Vec3& origin, const Vec3& halfExtents, const Vec3& direction,
+                     float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers = false,
                      int ignoreEntityId = -1) const;
 
         void SetGravity(const Vec3& gravity)
@@ -132,13 +116,8 @@ namespace quark::physics
             std::vector<Vec3> m_vConvexVertices;
         };
 
-        bool RaycastInternal(const CScene& scene,
-                             const Vec3& origin,
-                             const Vec3& direction,
-                             float maxDistance,
-                             SPhysicsRaycastHit& outHit,
-                             bool includeTriggers,
-                             int ignoreEntityId,
+        bool RaycastInternal(const CScene& scene, const Vec3& origin, const Vec3& direction, float maxDistance,
+                             SPhysicsRaycastHit& outHit, bool includeTriggers, int ignoreEntityId,
                              bool staticOnly) const;
 
         static SWorldCollider BuildWorldCollider(const CScene& scene, int entityIndex,

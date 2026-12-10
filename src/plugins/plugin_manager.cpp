@@ -18,7 +18,8 @@ void CPluginManager::LoadOne(const std::string& filepath, SPluginContext* pCtx)
     CDynamicLibrary library;
     if (!library.Open(filepath))
     {
-        TraceLog(LogLevel::Error, "PLUGIN", TextFormat("Failed to load '%s': %s", filepath.c_str(), library.GetError().c_str()));
+        TraceLog(LogLevel::Error, "PLUGIN",
+                 TextFormat("Failed to load '%s': %s", filepath.c_str(), library.GetError().c_str()));
         return;
     }
 
@@ -27,7 +28,8 @@ void CPluginManager::LoadOne(const std::string& filepath, SPluginContext* pCtx)
 
     if (!pfnGetPlugin)
     {
-        TraceLog(LogLevel::Error, "PLUGIN", TextFormat("Failed to load '%s': missing 'GetPlugin' entry point", filepath.c_str()));
+        TraceLog(LogLevel::Error, "PLUGIN",
+                 TextFormat("Failed to load '%s': missing 'GetPlugin' entry point", filepath.c_str()));
         return;
     }
 
@@ -125,17 +127,18 @@ void CPluginManager::LoadAll(const std::string& pluginDir, SPluginContext* pCtx)
         }
 
         const std::string normalizedPath = NormalizePluginPath(bin.string());
-        if (std::find(m_vDisabledPlugins.begin(), m_vDisabledPlugins.end(), normalizedPath) !=
-            m_vDisabledPlugins.end())
+        if (std::find(m_vDisabledPlugins.begin(), m_vDisabledPlugins.end(), normalizedPath) != m_vDisabledPlugins.end())
         {
-            TraceLog(LogLevel::Info, "PLUGIN", TextFormat("Skipping disabled plugin '%s'", bin.filename().string().c_str()));
+            TraceLog(LogLevel::Info, "PLUGIN",
+                     TextFormat("Skipping disabled plugin '%s'", bin.filename().string().c_str()));
             continue;
         }
 
         const fs::path sentinel = bin.parent_path() / (bin.stem().string() + ".disabled");
         if (fs::exists(sentinel))
         {
-            TraceLog(LogLevel::Info, "PLUGIN", TextFormat("Skipping disabled plugin '%s'", bin.filename().string().c_str()));
+            TraceLog(LogLevel::Info, "PLUGIN",
+                     TextFormat("Skipping disabled plugin '%s'", bin.filename().string().c_str()));
             continue;
         }
 
@@ -159,20 +162,18 @@ void CPluginManager::UnloadAll()
 
 void CPluginManager::RemoveCallbacksForPlugin(SPlugin* pPlugin)
 {
-    m_vUiCallbacks.erase(
-        std::remove_if(m_vUiCallbacks.begin(), m_vUiCallbacks.end(),
-                       [pPlugin](const SRegisteredUICallback& callback)
-                       {
-                           return callback.m_pPlugin == pPlugin;
-                       }),
-        m_vUiCallbacks.end());
-    m_vEventCallbacks.erase(
-        std::remove_if(m_vEventCallbacks.begin(), m_vEventCallbacks.end(),
-                       [pPlugin](const SRegisteredEventCallback& callback)
-                       {
-                           return callback.m_pPlugin == pPlugin;
-                       }),
-        m_vEventCallbacks.end());
+    m_vUiCallbacks.erase(std::remove_if(m_vUiCallbacks.begin(), m_vUiCallbacks.end(),
+                                        [pPlugin](const SRegisteredUICallback& callback)
+                                        {
+                                            return callback.m_pPlugin == pPlugin;
+                                        }),
+                         m_vUiCallbacks.end());
+    m_vEventCallbacks.erase(std::remove_if(m_vEventCallbacks.begin(), m_vEventCallbacks.end(),
+                                           [pPlugin](const SRegisteredEventCallback& callback)
+                                           {
+                                               return callback.m_pPlugin == pPlugin;
+                                           }),
+                            m_vEventCallbacks.end());
 }
 
 void CPluginManager::UnloadPlugin(int index)
@@ -241,13 +242,12 @@ void CPluginManager::RegisterEventCallback(EPluginEvent event, FPluginEventCallb
 
 void CPluginManager::UnregisterEventCallback(EPluginEvent event, FPluginEventCallback callback)
 {
-    m_vEventCallbacks.erase(
-        std::remove_if(m_vEventCallbacks.begin(), m_vEventCallbacks.end(),
-                       [event, callback](const SRegisteredEventCallback& registered)
-                       {
-                           return registered.m_Event == event && registered.pfnCallback == callback;
-                       }),
-        m_vEventCallbacks.end());
+    m_vEventCallbacks.erase(std::remove_if(m_vEventCallbacks.begin(), m_vEventCallbacks.end(),
+                                           [event, callback](const SRegisteredEventCallback& registered)
+                                           {
+                                               return registered.m_Event == event && registered.pfnCallback == callback;
+                                           }),
+                            m_vEventCallbacks.end());
 }
 
 void CPluginManager::DispatchEvent(EPluginEvent event, SPluginContext& ctx, int entityIndex)

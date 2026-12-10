@@ -25,8 +25,7 @@ namespace fs = std::filesystem;
 
 namespace
 {
-    void PushHistory(std::stack<quark::SSceneSnapshot>& stack, const quark::SSceneSnapshot& snapshot,
-                     int historyLimit)
+    void PushHistory(std::stack<quark::SSceneSnapshot>& stack, const quark::SSceneSnapshot& snapshot, int historyLimit)
     {
         stack.push(snapshot);
         while (stack.size() > static_cast<size_t>(historyLimit))
@@ -36,8 +35,7 @@ namespace
     }
 
     bool RestoreSnapshot(CScene& scene, const quark::SParsedSceneDocument& document,
-                         const quark::SSceneSnapshot& snapshot,
-                         CAssetLibrary& assets, CLightRegistry& lights,
+                         const quark::SSceneSnapshot& snapshot, CAssetLibrary& assets, CLightRegistry& lights,
                          const CComponentFactoryRegistry& factories,
                          const std::vector<std::optional<SEditableMeshBuildData>>& vGeometry)
     {
@@ -53,7 +51,8 @@ namespace
         }
         catch (const std::exception& exception)
         {
-            TraceLog(LogLevel::Error, "EDITOR", TextFormat("Failed to deserialize scene snapshot: %s", exception.what()));
+            TraceLog(LogLevel::Error, "EDITOR",
+                     TextFormat("Failed to deserialize scene snapshot: %s", exception.what()));
             scene.m_vEntities = std::move(previousScene.m_vEntities);
             return false;
         }
@@ -200,18 +199,13 @@ bool CEditor::BeginPlayMode()
     m_ShowGameView = true;
     m_SelectGameTab = true;
     CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings);
-    quark::script::CScriptEngine::Get().SetPhysicsSettings(
-        m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
+    quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
     quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
     quark::script::CScriptEngine::Get().SetViewportHovered(true);
-    const std::string activeScenePath = m_ActiveScenePath.empty()
-        ? CProjectService::GetActiveScenePath(m_ProjectPath)
-        : m_ActiveScenePath.string();
+    const std::string activeScenePath =
+        m_ActiveScenePath.empty() ? CProjectService::GetActiveScenePath(m_ProjectPath) : m_ActiveScenePath.string();
     quark::script::CScriptEngine::Get().StartPlay(
-        m_Scene,
-        m_ProjectPath,
-        nullptr,
-        activeScenePath,
+        m_Scene, m_ProjectPath, nullptr, activeScenePath,
         [this](CScene& loadedScene)
         {
             quark::CSceneRuntime::RestoreSceneEntityModels(loadedScene, m_Assets);
@@ -246,8 +240,8 @@ bool CEditor::OpenScene(const std::filesystem::path& scenePath)
         resolvedPath = std::filesystem::path(m_ProjectPath) / resolvedPath;
     }
 
-    if (!CProjectService::LoadSceneFile(
-            m_ProjectPath, resolvedPath.string(), m_Scene, m_Assets, m_Lights, m_ComponentFactories))
+    if (!CProjectService::LoadSceneFile(m_ProjectPath, resolvedPath.string(), m_Scene, m_Assets, m_Lights,
+                                        m_ComponentFactories))
     {
         SetStatusMessage("Failed to open scene");
         return false;
@@ -388,23 +382,21 @@ void CEditor::StartSnapshotRestore(const quark::SSceneSnapshot& snapshot, bool p
         : std::optional<quark::SSceneSnapshot>(quark::CSceneDocument::CaptureSnapshot(m_Scene));
     m_PendingPlayRestore = playRestore;
     const std::string document = snapshot.m_Document;
-    m_StatusMessage = playRestore
-        ? "Restoring scene after Play..."
-        : (m_PendingHistoryIsUndo ? "Undo in progress..." : "Redo in progress...");
+    m_StatusMessage = playRestore ? "Restoring scene after Play..."
+                                  : (m_PendingHistoryIsUndo ? "Undo in progress..." : "Redo in progress...");
     try
     {
-        m_HistoryRestoreFuture = m_CpuTaskPool.Submit(
-            playRestore ? "Parse scene snapshot for Play restore" : "Parse scene snapshot for Undo/Redo",
-            [document]()
-            {
-                return quark::CSceneDocument::Parse(document);
-            });
+        m_HistoryRestoreFuture = m_CpuTaskPool.Submit(playRestore ? "Parse scene snapshot for Play restore"
+                                                                  : "Parse scene snapshot for Undo/Redo",
+                                                      [document]()
+                                                      {
+                                                          return quark::CSceneDocument::Parse(document);
+                                                      });
     }
     catch (const std::exception& exception)
     {
-        m_StatusMessage = playRestore
-            ? "Play restore failed to start background parsing"
-            : "Undo/Redo failed to start background parsing";
+        m_StatusMessage = playRestore ? "Play restore failed to start background parsing"
+                                      : "Undo/Redo failed to start background parsing";
         TraceLog(LogLevel::Error, "EDITOR", TextFormat("%s: %s", m_StatusMessage.c_str(), exception.what()));
         m_PendingHistorySnapshot.reset();
         m_PendingCurrentSnapshot.reset();
@@ -442,9 +434,8 @@ void CEditor::PollHistoryRestore()
         }
         catch (const std::exception& exception)
         {
-            m_StatusMessage = m_PendingPlayRestore
-                ? "Play restore failed while parsing the scene snapshot"
-                : "Undo/Redo failed while parsing the scene snapshot";
+            m_StatusMessage = m_PendingPlayRestore ? "Play restore failed while parsing the scene snapshot"
+                                                   : "Undo/Redo failed while parsing the scene snapshot";
             TraceLog(LogLevel::Error, "EDITOR", TextFormat("%s: %s", m_StatusMessage.c_str(), exception.what()));
             clearPendingRestore();
             return;
@@ -452,35 +443,33 @@ void CEditor::PollHistoryRestore()
 
         if (!m_PendingParsedSceneDocument->m_IsValid)
         {
-            m_StatusMessage = m_PendingPlayRestore
-                ? "Play restore failed: the scene snapshot is invalid"
-                : "Undo/Redo failed: the scene snapshot is invalid";
+            m_StatusMessage = m_PendingPlayRestore ? "Play restore failed: the scene snapshot is invalid"
+                                                   : "Undo/Redo failed: the scene snapshot is invalid";
             TraceLog(LogLevel::Error, "EDITOR", m_StatusMessage.c_str());
             clearPendingRestore();
             return;
         }
 
-        m_vPendingGeometryResults.resize(
-            m_PendingParsedSceneDocument->m_Document["entities"].size());
+        m_vPendingGeometryResults.resize(m_PendingParsedSceneDocument->m_Document["entities"].size());
         try
         {
             for (auto& meshSnapshot : m_PendingParsedSceneDocument->m_vEditableMeshes)
             {
                 const size_t entityIndex = meshSnapshot.m_EntityIndex;
                 CEditableMesh editableMesh = std::move(meshSnapshot.m_Mesh);
-                m_vPendingGeometryFutures.emplace_back(
-                    entityIndex,
-                    m_CpuTaskPool.Submit("Build editable mesh geometry", [editableMesh = std::move(editableMesh)]()
-                                         {
-                                             return BuildEditableMeshData(editableMesh);
-                                         }));
+                m_vPendingGeometryFutures.emplace_back(entityIndex,
+                                                       m_CpuTaskPool.Submit("Build editable mesh geometry",
+                                                                            [editableMesh = std::move(editableMesh)]()
+                                                                            {
+                                                                                return BuildEditableMeshData(
+                                                                                    editableMesh);
+                                                                            }));
             }
         }
         catch (const std::exception& exception)
         {
-            m_StatusMessage = m_PendingPlayRestore
-                ? "Play restore failed to schedule geometry processing"
-                : "Undo/Redo failed to schedule geometry processing";
+            m_StatusMessage = m_PendingPlayRestore ? "Play restore failed to schedule geometry processing"
+                                                   : "Undo/Redo failed to schedule geometry processing";
             TraceLog(LogLevel::Error, "EDITOR", TextFormat("%s: %s", m_StatusMessage.c_str(), exception.what()));
             clearPendingRestore();
             return;
@@ -502,9 +491,8 @@ void CEditor::PollHistoryRestore()
             SEditableMeshBuildData buildData = geometryFuture.second.get();
             if (!buildData.m_IsValid || geometryFuture.first >= m_vPendingGeometryResults.size())
             {
-                m_StatusMessage = m_PendingPlayRestore
-                    ? "Play restore failed: editable mesh geometry is invalid"
-                    : "Undo/Redo failed: editable mesh geometry is invalid";
+                m_StatusMessage = m_PendingPlayRestore ? "Play restore failed: editable mesh geometry is invalid"
+                                                       : "Undo/Redo failed: editable mesh geometry is invalid";
                 TraceLog(LogLevel::Error, "EDITOR", m_StatusMessage.c_str());
                 clearPendingRestore();
                 return;
@@ -514,9 +502,8 @@ void CEditor::PollHistoryRestore()
     }
     catch (const std::exception& exception)
     {
-        m_StatusMessage = m_PendingPlayRestore
-            ? "Play restore failed while processing editable mesh geometry"
-            : "Undo/Redo failed while processing editable mesh geometry";
+        m_StatusMessage = m_PendingPlayRestore ? "Play restore failed while processing editable mesh geometry"
+                                               : "Undo/Redo failed while processing editable mesh geometry";
         TraceLog(LogLevel::Error, "EDITOR", TextFormat("%s: %s", m_StatusMessage.c_str(), exception.what()));
         clearPendingRestore();
         return;
@@ -524,8 +511,7 @@ void CEditor::PollHistoryRestore()
 
     if (!m_PendingPlayRestore)
     {
-        std::stack<quark::SSceneSnapshot>& source =
-            m_PendingHistoryIsUndo ? m_UndoStack : m_RedoStack;
+        std::stack<quark::SSceneSnapshot>& source = m_PendingHistoryIsUndo ? m_UndoStack : m_RedoStack;
         if (source.empty())
         {
             m_StatusMessage = "Undo/Redo cancelled: history changed while restoring";
@@ -534,12 +520,11 @@ void CEditor::PollHistoryRestore()
         }
     }
 
-    if (!RestoreSnapshot(m_Scene, *m_PendingParsedSceneDocument, *m_PendingHistorySnapshot,
-                         m_Assets, m_Lights, m_ComponentFactories, m_vPendingGeometryResults))
+    if (!RestoreSnapshot(m_Scene, *m_PendingParsedSceneDocument, *m_PendingHistorySnapshot, m_Assets, m_Lights,
+                         m_ComponentFactories, m_vPendingGeometryResults))
     {
-        m_StatusMessage = m_PendingPlayRestore
-            ? "Play restore failed: could not restore the scene snapshot"
-            : "Undo/Redo failed: could not restore the scene snapshot";
+        m_StatusMessage = m_PendingPlayRestore ? "Play restore failed: could not restore the scene snapshot"
+                                               : "Undo/Redo failed: could not restore the scene snapshot";
         TraceLog(LogLevel::Error, "EDITOR", m_StatusMessage.c_str());
         clearPendingRestore();
         return;
@@ -551,10 +536,8 @@ void CEditor::PollHistoryRestore()
     }
     else
     {
-        std::stack<quark::SSceneSnapshot>& source =
-            m_PendingHistoryIsUndo ? m_UndoStack : m_RedoStack;
-        std::stack<quark::SSceneSnapshot>& destination =
-            m_PendingHistoryIsUndo ? m_RedoStack : m_UndoStack;
+        std::stack<quark::SSceneSnapshot>& source = m_PendingHistoryIsUndo ? m_UndoStack : m_RedoStack;
+        std::stack<quark::SSceneSnapshot>& destination = m_PendingHistoryIsUndo ? m_RedoStack : m_UndoStack;
         source.pop();
         PushHistory(destination, *m_PendingCurrentSnapshot, m_Preferences.m_UndoHistoryLimit);
         m_SceneDirty = true;
@@ -817,11 +800,9 @@ void CEditor::PollScriptHotReload()
             if (result.m_Succeeded)
             {
                 SyncSceneScriptFields();
-                scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO,
-                                        "Hot Reload: GameScripts.dll is ready");
-                SetStatusMessage(m_IsPlaying
-                                     ? CLanguageManager::Get().Word("scripts_rebuilt_next_play")
-                                     : CLanguageManager::Get().Word("scripts_reloaded"));
+                scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO, "Hot Reload: GameScripts.dll is ready");
+                SetStatusMessage(m_IsPlaying ? CLanguageManager::Get().Word("scripts_rebuilt_next_play")
+                                             : CLanguageManager::Get().Word("scripts_reloaded"));
             }
             else
             {
@@ -853,8 +834,8 @@ void CEditor::PollScriptHotReload()
         std::error_code ec;
         if (fs::is_directory(resourcesDir, ec) && !ec)
         {
-            for (const auto& entry : fs::recursive_directory_iterator(
-                     resourcesDir, fs::directory_options::skip_permission_denied, ec))
+            for (const auto& entry :
+                 fs::recursive_directory_iterator(resourcesDir, fs::directory_options::skip_permission_denied, ec))
             {
                 if (ec || !entry.is_regular_file(ec))
                 {
@@ -862,7 +843,10 @@ void CEditor::PollScriptHotReload()
                 }
                 std::string ext = entry.path().extension().string();
                 std::transform(ext.begin(), ext.end(), ext.begin(),
-                               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                               [](unsigned char c)
+                               {
+                                   return static_cast<char>(std::tolower(c));
+                               });
                 if (ext != ".hpp" && ext != ".h" && ext != ".cpp")
                 {
                     continue;
@@ -907,18 +891,16 @@ void CEditor::PollScriptHotReload()
         const std::string projectPath = m_ProjectPath;
         const std::string gameName = std::filesystem::path(projectPath).filename().string();
         SetStatusMessage(CLanguageManager::Get().Word("rebuilding_scripts"));
-        scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO,
-                                "Hot Reload: rebuilding GameScripts.dll...");
+        scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO, "Hot Reload: rebuilding GameScripts.dll...");
 
-        m_ScriptHotReloadFuture = std::async(
-            std::launch::async,
-            [projectPath, gameName]() -> SScriptHotReloadResult
-            {
-                SScriptHotReloadResult res;
-                res.m_Succeeded = quark::script::CScriptEngine::Get().BuildScriptDll(
-                    projectPath, gameName, res.m_ErrorMessage, nullptr, false);
-                return res;
-            });
+        m_ScriptHotReloadFuture = std::async(std::launch::async,
+                                             [projectPath, gameName]() -> SScriptHotReloadResult
+                                             {
+                                                 SScriptHotReloadResult res;
+                                                 res.m_Succeeded = quark::script::CScriptEngine::Get().BuildScriptDll(
+                                                     projectPath, gameName, res.m_ErrorMessage, nullptr, false);
+                                                 return res;
+                                             });
     }
 
     if (scriptBuildFailed && !m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress)

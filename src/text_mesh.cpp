@@ -38,7 +38,8 @@ static std::string LowercaseCopy(const std::string& str)
 {
     std::string result = str;
 
-    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c)
+    std::transform(result.begin(), result.end(), result.begin(),
+                   [](unsigned char c)
                    {
                        return std::tolower(c);
                    });
@@ -134,7 +135,8 @@ std::vector<std::pair<std::string, std::string>> CFreetypeTextMesh::GetSystemFon
     scanDir("../assets/font");
     scanDir("../../assets/font");
 
-    std::sort(vResult.begin(), vResult.end(), [](auto& a, auto& b)
+    std::sort(vResult.begin(), vResult.end(),
+              [](auto& a, auto& b)
               {
                   return a.first < b.first;
               });
@@ -158,13 +160,16 @@ static void PushQuadBezier(std::vector<Vector2>& vOut, Vector2 point0, Vector2 p
     }
 }
 
-static void PushCubicBezier(std::vector<Vector2>& vOut, Vector2 point0, Vector2 point1, Vector2 point2, Vector2 point3, int steps = 8)
+static void PushCubicBezier(std::vector<Vector2>& vOut, Vector2 point0, Vector2 point1, Vector2 point2, Vector2 point3,
+                            int steps = 8)
 {
     for (int i = 1; i <= steps; i++)
     {
         float t = (float)i / steps, it = 1.f - t;
-        vOut.push_back({ it * it * it * point0.x + 3 * it * it * t * point1.x + 3 * it * t * t * point2.x + t * t * t * point3.x,
-                         it * it * it * point0.y + 3 * it * it * t * point1.y + 3 * it * t * t * point2.y + t * t * t * point3.y });
+        vOut.push_back(
+            { it * it * it * point0.x + 3 * it * it * t * point1.x + 3 * it * t * t * point2.x + t * t * t * point3.x,
+              it * it * it * point0.y + 3 * it * it * t * point1.y + 3 * it * t * t * point2.y +
+                  t * t * t * point3.y });
     }
 }
 
@@ -325,9 +330,7 @@ static int FtCubicTo(const FT_Vector* pC1, const FT_Vector* pC2, const FT_Vector
     return 0;
 }
 
-static const FT_Outline_Funcs s_FtOutlineFuncs = {
-    FtMoveTo, FtLineTo, FtConicTo, FtCubicTo, 0, 0
-};
+static const FT_Outline_Funcs s_FtOutlineFuncs = { FtMoveTo, FtLineTo, FtConicTo, FtCubicTo, 0, 0 };
 
 struct SMeshBuilder
 {
@@ -433,7 +436,8 @@ struct SMeshBuilder
     }
 };
 
-Model CFreetypeTextMesh::Generate(const std::string& text, float size, float thickness, float letterSpacing, const std::string& fontPath) const
+Model CFreetypeTextMesh::Generate(const std::string& text, float size, float thickness, float letterSpacing,
+                                  const std::string& fontPath) const
 {
     auto makeFallback = []()
     {

@@ -4,9 +4,7 @@ namespace
 {
     bool OwnsLoadedModel(const CModelAsset& asset)
     {
-        return !asset.m_IsProcedural &&
-            asset.m_LoadedModel.meshCount > 0 &&
-            asset.m_LoadedModel.meshes != nullptr;
+        return !asset.m_IsProcedural && asset.m_LoadedModel.meshCount > 0 && asset.m_LoadedModel.meshes != nullptr;
     }
 } // anonymous
 
@@ -18,11 +16,8 @@ CModelAsset::~CModelAsset()
 }
 
 CModelAsset::CModelAsset(CModelAsset&& other) noexcept
-    : m_Name(std::move(other.m_Name)),
-      m_FilePath(std::move(other.m_FilePath)),
-      m_Type(other.m_Type),
-      m_IsProcedural(other.m_IsProcedural),
-      pfnGenerator(std::move(other.pfnGenerator)),
+    : m_Name(std::move(other.m_Name)), m_FilePath(std::move(other.m_FilePath)), m_Type(other.m_Type),
+      m_IsProcedural(other.m_IsProcedural), pfnGenerator(std::move(other.pfnGenerator)),
       m_LoadedModel(other.m_LoadedModel)
 {
     other.m_LoadedModel = {};
@@ -88,11 +83,7 @@ const char* ObjectTypeName(EObjectType type)
     }
 }
 
-CEntity::CEntity()
-    : m_Id(0),
-      m_Name(""),
-      m_ParentId(-1),
-      m_IsGroup(false)
+CEntity::CEntity() : m_Id(0), m_Name(""), m_ParentId(-1), m_IsGroup(false)
 {
     m_pComponents = std::make_unique<CComponentManager>();
 
@@ -103,11 +94,7 @@ CEntity::CEntity()
     m_pComponents->AddComponent(pMesh);
 }
 
-CEntity::CEntity(int entityId)
-    : m_Id(entityId),
-      m_Name(ObjectTypeName(OBJECT_CUBE)),
-      m_ParentId(-1),
-      m_IsGroup(false)
+CEntity::CEntity(int entityId) : m_Id(entityId), m_Name(ObjectTypeName(OBJECT_CUBE)), m_ParentId(-1), m_IsGroup(false)
 {
     m_pComponents = std::make_unique<CComponentManager>();
 
@@ -121,13 +108,8 @@ CEntity::CEntity(int entityId)
 CEntity::~CEntity() = default;
 
 CEntity::CEntity(const CEntity& other)
-    : m_Id(other.m_Id),
-      m_Name(other.m_Name),
-      m_vTags(other.m_vTags),
-      m_ParentId(other.m_ParentId),
-      m_IsGroup(other.m_IsGroup),
-      m_PrefabPath(other.m_PrefabPath),
-      m_pComponents(std::make_unique<CComponentManager>())
+    : m_Id(other.m_Id), m_Name(other.m_Name), m_vTags(other.m_vTags), m_ParentId(other.m_ParentId),
+      m_IsGroup(other.m_IsGroup), m_PrefabPath(other.m_PrefabPath), m_pComponents(std::make_unique<CComponentManager>())
 {
     if (other.m_pComponents)
     {
@@ -390,18 +372,10 @@ const CGridLayoutComponent* CEntity::GetGridLayoutComponent() const
 
 bool CEntity::HasUiComponent() const
 {
-    return GetUiComponent() != nullptr ||
-           GetCanvasComponent() != nullptr ||
-           GetRectTransformComponent() != nullptr ||
-           GetImageComponent() != nullptr ||
-           GetPanelComponent() != nullptr ||
-           GetButtonComponent() != nullptr ||
-           GetTextComponent() != nullptr ||
-           GetSliderComponent() != nullptr ||
-           GetToggleComponent() != nullptr ||
-           GetProgressBarComponent() != nullptr ||
-           GetScrollViewComponent() != nullptr ||
-           GetHorizontalLayoutComponent() != nullptr ||
-           GetVerticalLayoutComponent() != nullptr ||
-           GetGridLayoutComponent() != nullptr;
+    return GetUiComponent() != nullptr || GetCanvasComponent() != nullptr || GetRectTransformComponent() != nullptr ||
+        GetImageComponent() != nullptr || GetPanelComponent() != nullptr || GetButtonComponent() != nullptr ||
+        GetTextComponent() != nullptr || GetSliderComponent() != nullptr || GetToggleComponent() != nullptr ||
+        GetProgressBarComponent() != nullptr || GetScrollViewComponent() != nullptr ||
+        GetHorizontalLayoutComponent() != nullptr || GetVerticalLayoutComponent() != nullptr ||
+        GetGridLayoutComponent() != nullptr;
 }

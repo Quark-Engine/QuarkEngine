@@ -35,7 +35,8 @@ namespace
         {
             if (!SDL_SetWindowRelativeMouseMode(pWindow, false))
             {
-                TraceLog(LogLevel::Error, "CAMERA", TextFormat("Failed to disable relative mouse mode: %s", SDL_GetError()));
+                TraceLog(LogLevel::Error, "CAMERA",
+                         TextFormat("Failed to disable relative mouse mode: %s", SDL_GetError()));
             }
         }
 
@@ -57,7 +58,8 @@ CFlyCamera::CFlyCamera()
 
     Vec3 direction = m_Cam.target - m_Cam.position;
     m_Yaw = atan2f(direction.x, direction.z);
-    m_Pitch = asinf(direction.y / sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z));
+    m_Pitch =
+        asinf(direction.y / sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z));
 }
 
 void CFlyCamera::InitializeCursors()
@@ -72,18 +74,11 @@ void CFlyCamera::InitializeCursors()
     {
         ImageFormat(&eyeImage, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
         ImageResize(&eyeImage, CAMERA_CURSOR_SIZE, CAMERA_CURSOR_SIZE);
-        SDL_Surface* pSurface = SDL_CreateSurfaceFrom(
-            eyeImage.width,
-            eyeImage.height,
-            SDL_PIXELFORMAT_RGBA32,
-            eyeImage.data,
-            eyeImage.width * 4);
+        SDL_Surface* pSurface = SDL_CreateSurfaceFrom(eyeImage.width, eyeImage.height, SDL_PIXELFORMAT_RGBA32,
+                                                      eyeImage.data, eyeImage.width * 4);
         if (pSurface != nullptr)
         {
-            m_pOrbitCursor = SDL_CreateColorCursor(
-                pSurface,
-                CAMERA_CURSOR_SIZE / 2,
-                CAMERA_CURSOR_SIZE / 2);
+            m_pOrbitCursor = SDL_CreateColorCursor(pSurface, CAMERA_CURSOR_SIZE / 2, CAMERA_CURSOR_SIZE / 2);
             SDL_DestroySurface(pSurface);
         }
         UnloadImage(eyeImage);
@@ -91,13 +86,15 @@ void CFlyCamera::InitializeCursors()
 
     if (m_pOrbitCursor == nullptr)
     {
-        TraceLog(LogLevel::Error, "CAMERA", TextFormat("Failed to create orbit cursor from assets/img/eye_icon.png: %s", SDL_GetError()));
+        TraceLog(LogLevel::Error, "CAMERA",
+                 TextFormat("Failed to create orbit cursor from assets/img/eye_icon.png: %s", SDL_GetError()));
     }
 
     m_pPanCursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);
     if (m_pPanCursor == nullptr)
     {
-        TraceLog(LogLevel::Warn, "CAMERA", TextFormat("System pan cursor is unavailable; using the default cursor: %s", SDL_GetError()));
+        TraceLog(LogLevel::Warn, "CAMERA",
+                 TextFormat("System pan cursor is unavailable; using the default cursor: %s", SDL_GetError()));
         m_pPanCursor = SDL_GetDefaultCursor();
     }
 }
@@ -140,8 +137,7 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
         return;
     }
 
-    const bool imguiBlockingCamera =
-        ImGui::IsAnyItemHovered() ||
+    const bool imguiBlockingCamera = ImGui::IsAnyItemHovered() ||
         ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
 
     const bool orbitCamera = preferences.m_OrbitCamera;
@@ -204,8 +200,8 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
     else
     {
         const MouseButton cameraButton = MOUSE_BUTTON_LEFT;
-        if (!m_Active && IsMouseButtonPressed(cameraButton) &&
-            !ImGuizmo::IsOver() && !CGizmoController::IsCustomGizmoOver() && !imguiBlockingCamera)
+        if (!m_Active && IsMouseButtonPressed(cameraButton) && !ImGuizmo::IsOver() &&
+            !CGizmoController::IsCustomGizmoOver() && !imguiBlockingCamera)
         {
             SetImGuiCursorOverride(true);
             SetCameraCapture(true);
@@ -287,9 +283,7 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
             Vec3 right = forward.cross(m_Cam.up).normalized();
             Vec3 cameraUp = right.cross(forward).normalized();
             const float panScale = (m_Cam.target - m_Cam.position).length() * m_Sensitivity;
-            const Vec3 panOffset =
-                (right * (-mouseDelta.x * panScale)) +
-                (cameraUp * (mouseDelta.y * panScale));
+            const Vec3 panOffset = (right * (-mouseDelta.x * panScale)) + (cameraUp * (mouseDelta.y * panScale));
             m_Cam.position = m_Cam.position + panOffset;
             m_Cam.target = m_Cam.target + panOffset;
         }
@@ -335,9 +329,7 @@ void CFlyCamera::ApplyActiveCursor()
         return;
     }
 
-    SDL_Cursor* pCursor = m_ActiveMouseControl == EMouseControl::ORBIT
-        ? m_pOrbitCursor
-        : m_pPanCursor;
+    SDL_Cursor* pCursor = m_ActiveMouseControl == EMouseControl::ORBIT ? m_pOrbitCursor : m_pPanCursor;
     if (pCursor == nullptr)
     {
         return;
@@ -395,10 +387,8 @@ void CFlyCamera::SetImGuiCursorOverride(bool enabled)
     ImGuiIO& io = ImGui::GetIO();
     if (enabled)
     {
-        m_PreviousImGuiCursorChangeDisabled =
-            (io.ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange) != 0;
-        m_PreviousImGuiMouseDisabled =
-            (io.ConfigFlags & ImGuiConfigFlags_NoMouse) != 0;
+        m_PreviousImGuiCursorChangeDisabled = (io.ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange) != 0;
+        m_PreviousImGuiMouseDisabled = (io.ConfigFlags & ImGuiConfigFlags_NoMouse) != 0;
         io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
         io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
     }

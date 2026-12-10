@@ -75,7 +75,10 @@ namespace
     {
         std::string ext = path.extension().string();
         std::transform(ext.begin(), ext.end(), ext.begin(),
-                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                       [](unsigned char c)
+                       {
+                           return static_cast<char>(std::tolower(c));
+                       });
         return ext;
     }
 
@@ -134,16 +137,15 @@ bool CSceneAssetDrop::IsModelPath(const CEditor& editor, const std::string& asse
     return editor.m_Assets.FindModelByName(assetName) != nullptr;
 }
 
-bool CSceneAssetDrop::ApplyTextureToEntity(CEditor& editor, CEntity& entity,
-                                           const fs::path& texturePath, bool asNormalMap)
+bool CSceneAssetDrop::ApplyTextureToEntity(CEditor& editor, CEntity& entity, const fs::path& texturePath,
+                                           bool asNormalMap)
 {
-    return ApplyTextureToEntitySlot(
-        editor, entity, texturePath,
-        asNormalMap ? ETextureDropSlot::NORMAL : ETextureDropSlot::ALBEDO);
+    return ApplyTextureToEntitySlot(editor, entity, texturePath,
+                                    asNormalMap ? ETextureDropSlot::NORMAL : ETextureDropSlot::ALBEDO);
 }
 
-bool CSceneAssetDrop::ApplyTextureToEntitySlot(CEditor& editor, CEntity& entity,
-                                               const fs::path& texturePath, ETextureDropSlot slot)
+bool CSceneAssetDrop::ApplyTextureToEntitySlot(CEditor& editor, CEntity& entity, const fs::path& texturePath,
+                                               ETextureDropSlot slot)
 {
     CMaterialComponent* pMat = entity.GetMaterialComponent();
     if (!pMat)
@@ -233,8 +235,7 @@ bool CSceneAssetDrop::ApplyTextureToEntitySlot(CEditor& editor, CEntity& entity,
     return true;
 }
 
-bool CSceneAssetDrop::ApplyMaterialToEntity(CEditor& editor, CEntity& entity,
-                                            const fs::path& materialPath, int slot)
+bool CSceneAssetDrop::ApplyMaterialToEntity(CEditor& editor, CEntity& entity, const fs::path& materialPath, int slot)
 {
     CMaterialComponent* pMat = entity.GetMaterialComponent();
     if (!pMat)
@@ -272,8 +273,7 @@ bool CSceneAssetDrop::ApplyMaterialToEntity(CEditor& editor, CEntity& entity,
     return true;
 }
 
-bool CSceneAssetDrop::ApplyScriptToEntity(CEditor& editor, CEntity& entity,
-                                          const fs::path& scriptPath)
+bool CSceneAssetDrop::ApplyScriptToEntity(CEditor& editor, CEntity& entity, const fs::path& scriptPath)
 {
     std::error_code ec;
     fs::path headerPath = scriptPath;
@@ -326,8 +326,8 @@ bool CSceneAssetDrop::ApplyScriptToEntity(CEditor& editor, CEntity& entity,
     return true;
 }
 
-bool CSceneAssetDrop::ApplyModelToEntity(CEditor& editor, CEntity& entity,
-                                         const std::string& assetName, const fs::path& assetPath)
+bool CSceneAssetDrop::ApplyModelToEntity(CEditor& editor, CEntity& entity, const std::string& assetName,
+                                         const fs::path& assetPath)
 {
     CMeshComponent* pMesh = entity.GetMeshComponent();
     if (!pMesh)
@@ -380,8 +380,8 @@ bool CSceneAssetDrop::ApplyModelToEntity(CEditor& editor, CEntity& entity,
     return true;
 }
 
-bool CSceneAssetDrop::ApplyAssetToEntity(CEditor& editor, CEntity& entity,
-                                         const std::string& assetName, const std::string& assetPath)
+bool CSceneAssetDrop::ApplyAssetToEntity(CEditor& editor, CEntity& entity, const std::string& assetName,
+                                         const std::string& assetPath)
 {
     const fs::path path = !assetPath.empty() ? fs::path(assetPath) : fs::path(assetName);
     if (IsMaterialExtension(path))
@@ -412,9 +412,9 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
     }
 
     const ImVec2 mouse = ImGui::GetMousePos();
-    const bool mouseOverScene =
-        mouse.x >= viewport.m_WindowPos.x && mouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x &&
-        mouse.y >= viewport.m_WindowPos.y && mouse.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
+    const bool mouseOverScene = mouse.x >= viewport.m_WindowPos.x &&
+        mouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x && mouse.y >= viewport.m_WindowPos.y &&
+        mouse.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
 
     const std::string activeAssetName = editor.m_Ui.m_Layout.m_DraggedSceneAssetName;
     const std::string activeAssetPath = editor.m_Ui.m_Layout.m_DraggedSceneAssetPath;
@@ -423,7 +423,8 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
     if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
     {
         if (mouseOverScene && !ImGuizmo::IsUsing() &&
-            (IsMaterialExtension(activeDropPath) || IsTextureExtension(activeDropPath) || IsScriptExtension(activeDropPath)))
+            (IsMaterialExtension(activeDropPath) || IsTextureExtension(activeDropPath) ||
+             IsScriptExtension(activeDropPath)))
         {
             if (CEntity* pHoverEntity = RaycastSceneEntity(editor, camera, mouse))
             {
@@ -457,9 +458,8 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
         {
             if (ApplyAssetToEntity(editor, *pHitEntity, assetName, assetPath))
             {
-                editor.SetStatusMessage(TextFormat("Applied %s to %s",
-                                                   dropPath.filename().string().c_str(),
-                                                   pHitEntity->m_Name.c_str()));
+                editor.SetStatusMessage(
+                    TextFormat("Applied %s to %s", dropPath.filename().string().c_str(), pHitEntity->m_Name.c_str()));
             }
         }
         return;
@@ -488,8 +488,7 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
 
         if (pRootTransform)
         {
-            if (rootEntity.m_IsGroup && vCreatedIndices.size() > 1 &&
-                !pRootTransform->m_HasLocalMatrixOverride &&
+            if (rootEntity.m_IsGroup && vCreatedIndices.size() > 1 && !pRootTransform->m_HasLocalMatrixOverride &&
                 std::fabs(pRootTransform->m_Position.x) <= 0.0001f &&
                 std::fabs(pRootTransform->m_Position.y) <= 0.0001f &&
                 std::fabs(pRootTransform->m_Position.z) <= 0.0001f)

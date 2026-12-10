@@ -287,12 +287,12 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     preferences.m_CameraZoomSensitivity = std::clamp(preferences.m_CameraZoomSensitivity, 0.1f, 5.0f);
     preferences.m_CameraFov = std::clamp(preferences.m_CameraFov, 20.0f, 120.0f);
     if (preferences.m_RendererBackend != 0 && preferences.m_RendererBackend != 1 &&
-        preferences.m_RendererBackend != 2 &&
-        preferences.m_RendererBackend != 3)
+        preferences.m_RendererBackend != 2 && preferences.m_RendererBackend != 3)
     {
         preferences.m_RendererBackend = 1;
     }
-    if (preferences.m_MsaaSamples != 1 && preferences.m_MsaaSamples != 2 && preferences.m_MsaaSamples != 4 && preferences.m_MsaaSamples != 8)
+    if (preferences.m_MsaaSamples != 1 && preferences.m_MsaaSamples != 2 && preferences.m_MsaaSamples != 4 &&
+        preferences.m_MsaaSamples != 8)
     {
         preferences.m_MsaaSamples = 1;
     }
@@ -319,8 +319,7 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     preferences.m_GizmoTranslationSnap = std::clamp(preferences.m_GizmoTranslationSnap, 0.01f, 10.0f);
     preferences.m_GizmoRotationSnap = std::clamp(preferences.m_GizmoRotationSnap, 1.0f, 90.0f);
     preferences.m_GizmoScaleSnap = std::clamp(preferences.m_GizmoScaleSnap, 0.01f, 1.0f);
-    if (preferences.m_ShadowMapSize != 512 &&
-        preferences.m_ShadowMapSize != 1024 &&
+    if (preferences.m_ShadowMapSize != 512 && preferences.m_ShadowMapSize != 1024 &&
         preferences.m_ShadowMapSize != 2048)
     {
         preferences.m_ShadowMapSize = 1024;
@@ -342,71 +341,69 @@ void CPreferences::Save() const
 {
     try
     {
-        Json preferences = {
-            { "wireframe_enabled", m_WireframeEnabled },
-            { "show_grid", m_ShowGrid },
-            { "show_axes", m_ShowAxes },
-            { "show_colliders", m_ShowColliders },
-            { "limit_fps", m_LimitFps },
-            { "target_fps", m_TargetFps },
-            { "camera_speed", m_CameraSpeed },
-            { "camera_sensitivity", m_CameraSensitivity },
-            { "camera_zoom_sensitivity", m_CameraZoomSensitivity },
-            { "orbit_camera", m_OrbitCamera },
-            { "camera_fov", m_CameraFov },
-            { "background_red", m_BackgroundRed },
-            { "background_green", m_BackgroundGreen },
-            { "background_blue", m_BackgroundBlue },
-            { "autosave_enabled", m_AutosaveEnabled },
-            { "autosave_backup_enabled", m_AutosaveBackupEnabled },
-            { "autosave_interval_minutes", m_AutosaveIntervalMinutes },
-            { "gizmo_snap_enabled", m_GizmoSnapEnabled },
-            { "gizmo_translation_snap", m_GizmoTranslationSnap },
-            { "gizmo_rotation_snap", m_GizmoRotationSnap },
-            { "gizmo_scale_snap", m_GizmoScaleSnap },
-            { "show_bounding_boxes", m_ShowBoundingBoxes },
-            { "show_selection_visualization", m_ShowSelectionVisualization },
-            { "selection_red", m_SelectionRed },
-            { "selection_green", m_SelectionGreen },
-            { "selection_blue", m_SelectionBlue },
-            { "wireframe_red", m_WireframeRed },
-            { "wireframe_green", m_WireframeGreen },
-            { "wireframe_blue", m_WireframeBlue },
-            { "bounds_red", m_BoundsRed },
-            { "bounds_green", m_BoundsGreen },
-            { "bounds_blue", m_BoundsBlue },
-            { "confirm_delete", m_ConfirmDelete },
-            { "focus_on_selection", m_FocusOnSelection },
-            { "shadows_enabled", m_ShadowsEnabled },
-            { "shadow_map_size", m_ShadowMapSize },
-            { "shadow_bias", m_ShadowBias },
-            { "shadow_filter_quality", m_ShadowFilterQuality },
-            { "skybox_enabled", m_SkyboxEnabled },
-            { "frustum_culling_enabled", m_FrustumCullingEnabled },
-            { "tone_mapping_enabled", m_ToneMappingEnabled },
-            { "exposure", m_Exposure },
-            { "bloom_strength", m_BloomStrength },
-            { "undo_history_limit", m_UndoHistoryLimit },
-            { "vsync_enabled", m_VsyncEnabled },
-            { "interface_scale", m_InterfaceScale },
-            { "light_theme", m_LightTheme },
-            { "theme", m_ThemeName },
-            { "show_light_helpers", m_ShowLightHelpers },
-            { "show_cameras", m_ShowCameras },
-            { "renderer_backend", m_RendererBackend },
-            { "msaa_samples", m_MsaaSamples },
-            { "gpu_preference", m_GpuPreference },
-            { "texture_filter", m_TextureFilter },
-            { "confirm_exit", m_ConfirmExit },
-            { "open_last_project", m_OpenLastProject },
-            { "last_project_path", m_LastProjectPath },
-            { "show_hierarchy", m_ShowHierarchy },
-            { "show_inspector", m_ShowInspector },
-            { "show_assets", m_ShowAssets },
-            { "show_scene", m_ShowScene },
-            { "asset_preview_size", m_AssetPreviewSize },
-            { "asset_filter", m_AssetFilter }
-        };
+        Json preferences = { { "wireframe_enabled", m_WireframeEnabled },
+                             { "show_grid", m_ShowGrid },
+                             { "show_axes", m_ShowAxes },
+                             { "show_colliders", m_ShowColliders },
+                             { "limit_fps", m_LimitFps },
+                             { "target_fps", m_TargetFps },
+                             { "camera_speed", m_CameraSpeed },
+                             { "camera_sensitivity", m_CameraSensitivity },
+                             { "camera_zoom_sensitivity", m_CameraZoomSensitivity },
+                             { "orbit_camera", m_OrbitCamera },
+                             { "camera_fov", m_CameraFov },
+                             { "background_red", m_BackgroundRed },
+                             { "background_green", m_BackgroundGreen },
+                             { "background_blue", m_BackgroundBlue },
+                             { "autosave_enabled", m_AutosaveEnabled },
+                             { "autosave_backup_enabled", m_AutosaveBackupEnabled },
+                             { "autosave_interval_minutes", m_AutosaveIntervalMinutes },
+                             { "gizmo_snap_enabled", m_GizmoSnapEnabled },
+                             { "gizmo_translation_snap", m_GizmoTranslationSnap },
+                             { "gizmo_rotation_snap", m_GizmoRotationSnap },
+                             { "gizmo_scale_snap", m_GizmoScaleSnap },
+                             { "show_bounding_boxes", m_ShowBoundingBoxes },
+                             { "show_selection_visualization", m_ShowSelectionVisualization },
+                             { "selection_red", m_SelectionRed },
+                             { "selection_green", m_SelectionGreen },
+                             { "selection_blue", m_SelectionBlue },
+                             { "wireframe_red", m_WireframeRed },
+                             { "wireframe_green", m_WireframeGreen },
+                             { "wireframe_blue", m_WireframeBlue },
+                             { "bounds_red", m_BoundsRed },
+                             { "bounds_green", m_BoundsGreen },
+                             { "bounds_blue", m_BoundsBlue },
+                             { "confirm_delete", m_ConfirmDelete },
+                             { "focus_on_selection", m_FocusOnSelection },
+                             { "shadows_enabled", m_ShadowsEnabled },
+                             { "shadow_map_size", m_ShadowMapSize },
+                             { "shadow_bias", m_ShadowBias },
+                             { "shadow_filter_quality", m_ShadowFilterQuality },
+                             { "skybox_enabled", m_SkyboxEnabled },
+                             { "frustum_culling_enabled", m_FrustumCullingEnabled },
+                             { "tone_mapping_enabled", m_ToneMappingEnabled },
+                             { "exposure", m_Exposure },
+                             { "bloom_strength", m_BloomStrength },
+                             { "undo_history_limit", m_UndoHistoryLimit },
+                             { "vsync_enabled", m_VsyncEnabled },
+                             { "interface_scale", m_InterfaceScale },
+                             { "light_theme", m_LightTheme },
+                             { "theme", m_ThemeName },
+                             { "show_light_helpers", m_ShowLightHelpers },
+                             { "show_cameras", m_ShowCameras },
+                             { "renderer_backend", m_RendererBackend },
+                             { "msaa_samples", m_MsaaSamples },
+                             { "gpu_preference", m_GpuPreference },
+                             { "texture_filter", m_TextureFilter },
+                             { "confirm_exit", m_ConfirmExit },
+                             { "open_last_project", m_OpenLastProject },
+                             { "last_project_path", m_LastProjectPath },
+                             { "show_hierarchy", m_ShowHierarchy },
+                             { "show_inspector", m_ShowInspector },
+                             { "show_assets", m_ShowAssets },
+                             { "show_scene", m_ShowScene },
+                             { "asset_preview_size", m_AssetPreviewSize },
+                             { "asset_filter", m_AssetFilter } };
 
         preferences["disabled_plugins"] = Json::array();
         for (const std::string& pluginPath : m_vDisabledPlugins)

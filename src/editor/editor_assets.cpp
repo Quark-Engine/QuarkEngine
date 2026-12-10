@@ -47,7 +47,8 @@ namespace
 
     std::string Lowercase(std::string value)
     {
-        std::transform(value.begin(), value.end(), value.begin(), [](unsigned char character)
+        std::transform(value.begin(), value.end(), value.begin(),
+                       [](unsigned char character)
                        {
                            return static_cast<char>(std::tolower(character));
                        });
@@ -67,15 +68,14 @@ namespace
             return false;
         }
 
-        const int syncedCount = CEntityFactory::SyncPrefabInstances(
-            editor.m_Scene, editor.m_Assets, savedPath, editor.m_ComponentFactories, entityIndex);
+        const int syncedCount = CEntityFactory::SyncPrefabInstances(editor.m_Scene, editor.m_Assets, savedPath,
+                                                                    editor.m_ComponentFactories, entityIndex);
         editor.m_Ui.m_AssetBrowser.m_AssetListCacheDirty = true;
         editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
         if (syncedCount > 0)
         {
-            editor.SetStatusMessage(
-                TextFormat("Saved prefab: %s (synced %d instance(s))",
-                           savedPath.filename().string().c_str(), syncedCount));
+            editor.SetStatusMessage(TextFormat("Saved prefab: %s (synced %d instance(s))",
+                                               savedPath.filename().string().c_str(), syncedCount));
         }
         else
         {
@@ -192,8 +192,7 @@ namespace
     {
         if (entry.m_IsDirectory)
         {
-            return filter == 0 &&
-                (search.empty() || Lowercase(entry.m_FileName).find(search) != std::string::npos);
+            return filter == 0 && (search.empty() || Lowercase(entry.m_FileName).find(search) != std::string::npos);
         }
 
         bool matchesType = false;
@@ -288,10 +287,8 @@ namespace
         const ImVec2 center(minPt.x + size * 0.42f, minPt.y + size * 0.42f);
         const float radius = size * 0.28f;
         pDraw->AddCircle(center, radius, IM_COL32(240, 200, 50, 255), 16, 2.0f);
-        pDraw->AddLine(
-            ImVec2(center.x + radius * 0.7f, center.y + radius * 0.7f),
-            ImVec2(minPt.x + size * 0.88f, minPt.y + size * 0.88f),
-            IM_COL32(240, 200, 50, 255), 2.2f);
+        pDraw->AddLine(ImVec2(center.x + radius * 0.7f, center.y + radius * 0.7f),
+                       ImVec2(minPt.x + size * 0.88f, minPt.y + size * 0.88f), IM_COL32(240, 200, 50, 255), 2.2f);
     }
 
     void DrawFolderSmallIcon(ImDrawList* pDraw, ImVec2 minPt, float size)
@@ -299,18 +296,12 @@ namespace
         const ImU32 tabCol = IM_COL32(130, 145, 165, 255);
         const ImU32 bodyCol = IM_COL32(150, 168, 190, 255);
         const ImU32 borderCol = IM_COL32(60, 70, 82, 255);
-        pDraw->AddRectFilled(
-            ImVec2(minPt.x + size * 0.08f, minPt.y + size * 0.16f),
-            ImVec2(minPt.x + size * 0.46f, minPt.y + size * 0.34f),
-            tabCol, 2.0f);
-        pDraw->AddRectFilled(
-            ImVec2(minPt.x + size * 0.08f, minPt.y + size * 0.28f),
-            ImVec2(minPt.x + size * 0.92f, minPt.y + size * 0.86f),
-            bodyCol, 2.0f);
-        pDraw->AddRect(
-            ImVec2(minPt.x + size * 0.08f, minPt.y + size * 0.28f),
-            ImVec2(minPt.x + size * 0.92f, minPt.y + size * 0.86f),
-            borderCol, 2.0f, 1.0f);
+        pDraw->AddRectFilled(ImVec2(minPt.x + size * 0.08f, minPt.y + size * 0.16f),
+                             ImVec2(minPt.x + size * 0.46f, minPt.y + size * 0.34f), tabCol, 2.0f);
+        pDraw->AddRectFilled(ImVec2(minPt.x + size * 0.08f, minPt.y + size * 0.28f),
+                             ImVec2(minPt.x + size * 0.92f, minPt.y + size * 0.86f), bodyCol, 2.0f);
+        pDraw->AddRect(ImVec2(minPt.x + size * 0.08f, minPt.y + size * 0.28f),
+                       ImVec2(minPt.x + size * 0.92f, minPt.y + size * 0.86f), borderCol, 2.0f, 1.0f);
     }
 
     void DrawPrefabCubeIcon(ImDrawList* pDraw, ImVec2 minPt, float size)
@@ -347,12 +338,10 @@ namespace
         const ImVec2 center(minPt.x + size * 0.5f, minPt.y + size * 0.5f);
         const float r = size * 0.42f;
         pDraw->AddCircleFilled(center, r, IM_COL32(85, 135, 185, 255), 20);
-        pDraw->AddCircleFilled(
-            ImVec2(center.x - r * 0.25f, center.y - r * 0.25f),
-            r * 0.55f, IM_COL32(135, 185, 230, 200), 16);
-        pDraw->AddCircleFilled(
-            ImVec2(center.x - r * 0.35f, center.y - r * 0.35f),
-            r * 0.22f, IM_COL32(235, 248, 255, 230), 12);
+        pDraw->AddCircleFilled(ImVec2(center.x - r * 0.25f, center.y - r * 0.25f), r * 0.55f,
+                               IM_COL32(135, 185, 230, 200), 16);
+        pDraw->AddCircleFilled(ImVec2(center.x - r * 0.35f, center.y - r * 0.35f), r * 0.22f,
+                               IM_COL32(235, 248, 255, 230), 12);
         pDraw->AddCircle(center, r, IM_COL32(40, 65, 95, 255), 20, 1.0f);
     }
 
@@ -362,16 +351,12 @@ namespace
         const ImVec2 docMax(minPt.x + size * 0.84f, minPt.y + size * 0.92f);
         pDraw->AddRectFilled(docMin, docMax, IM_COL32(230, 236, 242, 255), 1.5f);
         pDraw->AddRect(docMin, docMax, IM_COL32(90, 100, 115, 255), 1.5f, 1.0f);
-        pDraw->AddRectFilled(
-            ImVec2(docMin.x, docMin.y + size * 0.35f),
-            ImVec2(docMax.x, docMax.y),
-            IM_COL32(65, 145, 210, 240), 1.0f);
+        pDraw->AddRectFilled(ImVec2(docMin.x, docMin.y + size * 0.35f), ImVec2(docMax.x, docMax.y),
+                             IM_COL32(65, 145, 210, 240), 1.0f);
         if (size >= 16.0f)
         {
-            pDraw->AddText(
-                ImGui::GetFont(), std::min(11.0f, size * 0.50f),
-                ImVec2(docMin.x + 1.5f, docMin.y + size * 0.38f),
-                IM_COL32(255, 255, 255, 255), "C+");
+            pDraw->AddText(ImGui::GetFont(), std::min(11.0f, size * 0.50f),
+                           ImVec2(docMin.x + 1.5f, docMin.y + size * 0.38f), IM_COL32(255, 255, 255, 255), "C+");
         }
     }
 
@@ -381,14 +366,13 @@ namespace
         const float r = size * 0.40f;
         pDraw->AddCircleFilled(center, r, IM_COL32(45, 50, 60, 255), 16);
         pDraw->AddCircle(center, r, IM_COL32(215, 225, 240, 255), 16, 1.6f);
-        pDraw->AddTriangleFilled(
-            ImVec2(center.x, center.y - r * 0.65f),
-            ImVec2(center.x + r * 0.60f, center.y + r * 0.45f),
-            ImVec2(center.x - r * 0.60f, center.y + r * 0.45f),
-            IM_COL32(235, 240, 250, 255));
+        pDraw->AddTriangleFilled(ImVec2(center.x, center.y - r * 0.65f),
+                                 ImVec2(center.x + r * 0.60f, center.y + r * 0.45f),
+                                 ImVec2(center.x - r * 0.60f, center.y + r * 0.45f), IM_COL32(235, 240, 250, 255));
     }
 
-    void BuildFolderTreeNodeRecursive(const fs::path& folderPath, const std::string& displayName, bool defaultOpen, SAssetFolderTreeNode& outNode)
+    void BuildFolderTreeNodeRecursive(const fs::path& folderPath, const std::string& displayName, bool defaultOpen,
+                                      SAssetFolderTreeNode& outNode)
     {
         outNode = {};
         outNode.m_DisplayName = displayName;
@@ -426,9 +410,8 @@ namespace
         SAssetBrowserState& browser = editor.m_Ui.m_AssetBrowser;
         SAssetBrowserDrag& drag = browser.m_Drag;
 
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow |
-            ImGuiTreeNodeFlags_OpenOnDoubleClick |
-            ImGuiTreeNodeFlags_SpanAvailWidth;
+        ImGuiTreeNodeFlags flags =
+            ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
         if (node.m_DefaultOpen)
         {
             flags |= ImGuiTreeNodeFlags_DefaultOpen;
@@ -437,8 +420,7 @@ namespace
         {
             flags |= ImGuiTreeNodeFlags_Leaf;
         }
-        if (browser.m_FavoriteFilter == 0 &&
-            browser.m_CachedNormalizedCurrentPath == node.m_NormalizedPath)
+        if (browser.m_FavoriteFilter == 0 && browser.m_CachedNormalizedCurrentPath == node.m_NormalizedPath)
         {
             flags |= ImGuiTreeNodeFlags_Selected;
         }
@@ -504,8 +486,7 @@ namespace
         DrawFolderSmallIcon(pDraw, iconPos, iconSz);
         pDraw->AddText(
             ImVec2(iconPos.x + iconSz + 5.0f, itemMin.y + (itemMax.y - itemMin.y - ImGui::GetTextLineHeight()) * 0.5f),
-            ImGui::GetColorU32(ImGuiCol_Text),
-            node.m_DisplayName.c_str());
+            ImGui::GetColorU32(ImGuiCol_Text), node.m_DisplayName.c_str());
 
         if (nodeClicked)
         {
@@ -544,14 +525,16 @@ namespace
         const int result = std::system(command.c_str());
         if (result != 0)
         {
-            TraceLog(LogLevel::Error, "EDITOR", TextFormat("Failed to open file explorer for: %s", path.string().c_str()));
+            TraceLog(LogLevel::Error, "EDITOR",
+                     TextFormat("Failed to open file explorer for: %s", path.string().c_str()));
         }
 #elif defined(__linux__)
         const std::string command = "xdg-open \"" + path.string() + "\"";
         const int result = std::system(command.c_str());
         if (result != 0)
         {
-            TraceLog(LogLevel::Error, "EDITOR", TextFormat("Failed to open file explorer for: %s", path.string().c_str()));
+            TraceLog(LogLevel::Error, "EDITOR",
+                     TextFormat("Failed to open file explorer for: %s", path.string().c_str()));
         }
 #endif
     }
@@ -611,17 +594,10 @@ static RenderTexture2D CreateModelPreview(const CModelAsset& asset, int previewS
     float distance = 3.0f;
     if (hasVertices)
     {
-        center = {
-            (minBound.x + maxBound.x) * 0.5f,
-            (minBound.y + maxBound.y) * 0.5f,
-            (minBound.z + maxBound.z) * 0.5f
-        };
+        center = { (minBound.x + maxBound.x) * 0.5f, (minBound.y + maxBound.y) * 0.5f,
+                   (minBound.z + maxBound.z) * 0.5f };
 
-        const Vec3 size = {
-            maxBound.x - minBound.x,
-            maxBound.y - minBound.y,
-            maxBound.z - minBound.z
-        };
+        const Vec3 size = { maxBound.x - minBound.x, maxBound.y - minBound.y, maxBound.z - minBound.z };
 
         float maxSize = fmaxf(fmaxf(size.x, size.y), size.z);
         if (maxSize < 0.1f)
@@ -680,7 +656,8 @@ bool ImportPathToResources(const fs::path& src, const fs::path& resourceDir)
         fs::recursive_directory_iterator iterator(src, fs::directory_options::skip_permission_denied, ec);
         if (ec)
         {
-            TraceLog(LogLevel::Warn, "ASSETS", TextFormat("Failed to open dropped directory: %s", src.string().c_str()));
+            TraceLog(LogLevel::Warn, "ASSETS",
+                     TextFormat("Failed to open dropped directory: %s", src.string().c_str()));
             return false;
         }
 
@@ -754,12 +731,7 @@ static RenderTexture2D CreateMaterialPreview(CEditor& editor, const std::string&
         {
             float r = 1, g = 1, b = 1;
             ss >> r >> g >> b;
-            albedo = {
-                (unsigned char)(r * 255),
-                (unsigned char)(g * 255),
-                (unsigned char)(b * 255),
-                255
-            };
+            albedo = { (unsigned char)(r * 255), (unsigned char)(g * 255), (unsigned char)(b * 255), 255 };
         }
         else if (type == "map_Kd")
         {
@@ -939,13 +911,11 @@ void DrawAssetsUi(CEditor& editor)
     }
 
     ImGui::SameLine(0.0f, 12.0f);
-    const char* apAssetFilterNames[] = {
-        lang.Word("all"), lang.Word("images_models"), lang.Word("materials"),
-        lang.Word("texture_metadata"), lang.Word("prefabs")
-    };
+    const char* apAssetFilterNames[] = { lang.Word("all"), lang.Word("images_models"), lang.Word("materials"),
+                                         lang.Word("texture_metadata"), lang.Word("prefabs") };
     ImGui::SetNextItemWidth(140.0f);
-    if (ImGui::Combo("##asset_type_filter_browser", &editor.m_Preferences.m_AssetFilter,
-                     apAssetFilterNames, IM_ARRAYSIZE(apAssetFilterNames)))
+    if (ImGui::Combo("##asset_type_filter_browser", &editor.m_Preferences.m_AssetFilter, apAssetFilterNames,
+                     IM_ARRAYSIZE(apAssetFilterNames)))
     {
         browser.m_FavoriteFilter = 0;
         editor.m_Preferences.Save();
@@ -977,14 +947,15 @@ void DrawAssetsUi(CEditor& editor)
         ext = Lowercase(std::move(ext));
         outEntry.m_Extension = ext;
         outEntry.m_IsMaterial = outEntry.m_Extension == "mtl";
-        outEntry.m_IsTextureMeta = outEntry.m_Extension == "meta" &&
-            CTextureMetadataStore::IsImageFile(pathEntry.path().stem());
+        outEntry.m_IsTextureMeta =
+            outEntry.m_Extension == "meta" && CTextureMetadataStore::IsImageFile(pathEntry.path().stem());
         if (outEntry.m_IsTextureMeta && !fs::exists(pathEntry.path().parent_path() / pathEntry.path().stem()))
         {
             return false;
         }
         outEntry.m_IsPrefab = outEntry.m_Extension == "prefab";
-        outEntry.m_IsScript = (outEntry.m_Extension == "hpp" || outEntry.m_Extension == "h" || outEntry.m_Extension == "cpp");
+        outEntry.m_IsScript =
+            (outEntry.m_Extension == "hpp" || outEntry.m_Extension == "h" || outEntry.m_Extension == "cpp");
         outEntry.m_IsScene = (outEntry.m_Extension == "json" || outEntry.m_Extension == "scene");
         if (outEntry.m_Extension == "meta" && !outEntry.m_IsTextureMeta)
         {
@@ -993,7 +964,8 @@ void DrawAssetsUi(CEditor& editor)
 
         outEntry.m_DisplayLabel = outEntry.m_FileName;
         if (!outEntry.m_IsDirectory &&
-            (outEntry.m_IsPrefab || outEntry.m_IsMaterial || outEntry.m_IsScript || outEntry.m_IsScene || outEntry.m_IsModel))
+            (outEntry.m_IsPrefab || outEntry.m_IsMaterial || outEntry.m_IsScript || outEntry.m_IsScene ||
+             outEntry.m_IsModel))
         {
             const std::string stem = pathEntry.path().stem().string();
             if (!stem.empty())
@@ -1010,12 +982,9 @@ void DrawAssetsUi(CEditor& editor)
 
     const bool projectPathChanged = (browser.m_CachedProjectPath != editor.m_ProjectPath);
     const bool currentPathChanged = (browser.m_CachedPath != editor.m_CurrentAssetPath);
-    if (browser.m_AssetListCacheDirty ||
-        projectPathChanged ||
-        currentPathChanged ||
+    if (browser.m_AssetListCacheDirty || projectPathChanged || currentPathChanged ||
         browser.m_CachedFilter != editor.m_Preferences.m_AssetFilter ||
-        browser.m_CachedFavoriteFilter != browser.m_FavoriteFilter ||
-        browser.m_CachedSearch != search)
+        browser.m_CachedFavoriteFilter != browser.m_FavoriteFilter || browser.m_CachedSearch != search)
     {
         if (browser.m_AssetListCacheDirty || projectPathChanged)
         {
@@ -1052,7 +1021,8 @@ void DrawAssetsUi(CEditor& editor)
 
             browser.m_vCachedBreadcrumbs.clear();
             browser.m_vCachedBreadcrumbs.emplace_back(rootTitle, baseRoot);
-            const fs::path relToRoot = editor.m_CurrentAssetPath.lexically_normal().lexically_relative(baseRoot.lexically_normal());
+            const fs::path relToRoot =
+                editor.m_CurrentAssetPath.lexically_normal().lexically_relative(baseRoot.lexically_normal());
             if (!relToRoot.empty() && relToRoot != "." && relToRoot.generic_string().find("..") != 0)
             {
                 fs::path accum = baseRoot;
@@ -1074,8 +1044,8 @@ void DrawAssetsUi(CEditor& editor)
 
         if (browser.m_FavoriteFilter > 0)
         {
-            for (const auto& pathEntry : fs::recursive_directory_iterator(
-                     assetsRoot, fs::directory_options::skip_permission_denied, dirError))
+            for (const auto& pathEntry :
+                 fs::recursive_directory_iterator(assetsRoot, fs::directory_options::skip_permission_denied, dirError))
             {
                 if (pathEntry.path().generic_string().find("/.script_build") != std::string::npos)
                 {
@@ -1145,16 +1115,14 @@ void DrawAssetsUi(CEditor& editor)
                                                 {
                                                     return entry.m_FileName == editor.m_SelectedAssetName;
                                                 });
-        editor.m_SelectedAssetIndex = selectedEntry == vEntries.end()
-            ? -1
-            : static_cast<int>(std::distance(vEntries.begin(), selectedEntry));
+        editor.m_SelectedAssetIndex =
+            selectedEntry == vEntries.end() ? -1 : static_cast<int>(std::distance(vEntries.begin(), selectedEntry));
     }
 
     ImGui::BeginChild("AssetLeftTreePane", ImVec2(browser.m_LeftSidebarWidth, 0.0f), true);
     {
-        ImGuiTreeNodeFlags favFlags = ImGuiTreeNodeFlags_DefaultOpen |
-            ImGuiTreeNodeFlags_OpenOnArrow |
-            ImGuiTreeNodeFlags_SpanAvailWidth;
+        ImGuiTreeNodeFlags favFlags =
+            ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
         const bool favOpen = ImGui::TreeNodeEx("##favorites_root", favFlags);
         {
             const ImVec2 favMin = ImGui::GetItemRectMin();
@@ -1166,8 +1134,7 @@ void DrawAssetsUi(CEditor& editor)
             DrawStarIcon(pDraw, starPos, iconSz);
             pDraw->AddText(
                 ImVec2(starPos.x + iconSz + 5.0f, favMin.y + (favMax.y - favMin.y - ImGui::GetTextLineHeight()) * 0.5f),
-                ImGui::GetColorU32(ImGuiCol_Text),
-                lang.Word("favorites"));
+                ImGui::GetColorU32(ImGuiCol_Text), lang.Word("favorites"));
         }
         if (favOpen)
         {
@@ -1176,14 +1143,9 @@ void DrawAssetsUi(CEditor& editor)
                 const char* m_pLabel;
                 int m_FilterId;
             };
-            const SFavItem aFavItems[] = {
-                { lang.Word("all_gui"), 1 },
-                { lang.Word("all_materials"), 2 },
-                { lang.Word("all_models"), 3 },
-                { lang.Word("all_prefabs"), 4 },
-                { lang.Word("all_scripts"), 5 },
-                { lang.Word("all_scenes"), 6 }
-            };
+            const SFavItem aFavItems[] = { { lang.Word("all_gui"), 1 },     { lang.Word("all_materials"), 2 },
+                                           { lang.Word("all_models"), 3 },  { lang.Word("all_prefabs"), 4 },
+                                           { lang.Word("all_scripts"), 5 }, { lang.Word("all_scenes"), 6 } };
             for (const SFavItem& fav : aFavItems)
             {
                 ImGui::PushID(fav.m_FilterId);
@@ -1201,10 +1163,9 @@ void DrawAssetsUi(CEditor& editor)
                 const float iconSz = 14.0f;
                 const ImVec2 lensPos(rowMin.x + 8.0f, rowMin.y + (rowMax.y - rowMin.y - iconSz) * 0.5f);
                 DrawSearchLensIcon(pDraw, lensPos, iconSz);
-                pDraw->AddText(
-                    ImVec2(lensPos.x + iconSz + 6.0f, rowMin.y + (rowMax.y - rowMin.y - ImGui::GetTextLineHeight()) * 0.5f),
-                    ImGui::GetColorU32(ImGuiCol_Text),
-                    fav.m_pLabel);
+                pDraw->AddText(ImVec2(lensPos.x + iconSz + 6.0f,
+                                      rowMin.y + (rowMax.y - rowMin.y - ImGui::GetTextLineHeight()) * 0.5f),
+                               ImGui::GetColorU32(ImGuiCol_Text), fav.m_pLabel);
                 ImGui::PopID();
             }
             ImGui::TreePop();
@@ -1223,15 +1184,9 @@ void DrawAssetsUi(CEditor& editor)
 
     if (browser.m_FavoriteFilter > 0)
     {
-        const char* apFavTitles[] = {
-            lang.Word("assets"),
-            lang.Word("all_gui"),
-            lang.Word("all_materials"),
-            lang.Word("all_models"),
-            lang.Word("all_prefabs"),
-            lang.Word("all_scripts"),
-            lang.Word("all_scenes")
-        };
+        const char* apFavTitles[] = { lang.Word("assets"),     lang.Word("all_gui"),     lang.Word("all_materials"),
+                                      lang.Word("all_models"), lang.Word("all_prefabs"), lang.Word("all_scripts"),
+                                      lang.Word("all_scenes") };
         if (ImGui::SmallButton(lang.Word("favorites")))
         {
             browser.m_FavoriteFilter = 0;
@@ -1252,9 +1207,7 @@ void DrawAssetsUi(CEditor& editor)
             ImGui::PushID(index);
             const ImVec2 btnMin = ImGui::GetCursorScreenPos();
             const bool clicked = ImGui::SmallButton(label.c_str());
-            const ImVec2 btnMax = ImVec2(
-                btnMin.x + ImGui::GetItemRectSize().x,
-                btnMin.y + ImGui::GetItemRectSize().y);
+            const ImVec2 btnMax = ImVec2(btnMin.x + ImGui::GetItemRectSize().x, btnMin.y + ImGui::GetItemRectSize().y);
 
             if (ImGui::BeginDragDropTarget())
             {
@@ -1354,12 +1307,8 @@ void DrawAssetsUi(CEditor& editor)
             }
             if (ImGui::IsDragDropPayloadBeingAccepted())
             {
-                ImGui::GetWindowDrawList()->AddRect(
-                    ImGui::GetItemRectMin(),
-                    ImGui::GetItemRectMax(),
-                    IM_COL32(80, 180, 255, 255),
-                    2.0f,
-                    2.0f);
+                ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                    IM_COL32(80, 180, 255, 255), 2.0f, 2.0f);
             }
 
             ImGui::EndDragDropTarget();
@@ -1369,12 +1318,11 @@ void DrawAssetsUi(CEditor& editor)
         const ImVec2 ts = ImGui::CalcTextSize(pText);
         const ImVec2 wp = ImGui::GetWindowPos();
         const ImVec2 ws = ImGui::GetWindowSize();
-        ImGui::GetWindowDrawList()->AddText(
-            ImVec2(wp.x + (ws.x - ts.x) * 0.5f, wp.y + (ws.y - ts.y) * 0.5f),
-            IM_COL32(255, 255, 255, 255),
-            pText);
+        ImGui::GetWindowDrawList()->AddText(ImVec2(wp.x + (ws.x - ts.x) * 0.5f, wp.y + (ws.y - ts.y) * 0.5f),
+                                            IM_COL32(255, 255, 255, 255), pText);
 
-        if (ImGui::BeginPopupContextItem("AssetBgContextEmpty", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
+        if (ImGui::BeginPopupContextItem("AssetBgContextEmpty",
+                                         ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
         {
             if (ImGui::MenuItem(TextFormat("%s##empty_new_file", lang.Word("new_file"))))
             {
@@ -1449,7 +1397,8 @@ void DrawAssetsUi(CEditor& editor)
         const float itemSpacingY = ImGui::GetStyle().ItemSpacing.y;
         const float itemWidth = ICON_SIZE + itemSpacingX;
         const float contentWidth = std::max(ImGui::GetContentRegionAvail().x, ICON_SIZE);
-        const int columnCount = isListMode ? 1 : std::max(1, static_cast<int>((contentWidth + itemSpacingX) / itemWidth));
+        const int columnCount =
+            isListMode ? 1 : std::max(1, static_cast<int>((contentWidth + itemSpacingX) / itemWidth));
         const int rowCount = (static_cast<int>(vEntries.size()) + columnCount - 1) / columnCount;
         const float rowStepHeight = isListMode ? (listRowHeight + 2.0f) : (ICON_SIZE + 20.0f + itemSpacingY);
         ImGuiListClipper clipper;
@@ -1461,9 +1410,8 @@ void DrawAssetsUi(CEditor& editor)
             for (int i = firstItem; i < lastItem; ++i)
             {
                 auto& entry = vEntries[i];
-                const fs::path entryFullPath = !entry.m_FullPath.empty()
-                    ? entry.m_FullPath
-                    : (editor.m_CurrentAssetPath / entry.m_FileName);
+                const fs::path entryFullPath =
+                    !entry.m_FullPath.empty() ? entry.m_FullPath : (editor.m_CurrentAssetPath / entry.m_FileName);
                 ImGui::PushID(i);
                 ImGui::BeginGroup();
 
@@ -1489,11 +1437,10 @@ void DrawAssetsUi(CEditor& editor)
                                 if (CEntityFactory::SavePrefabToFile(editor.m_Scene, entityIdx, entryFullPath))
                                 {
                                     const int syncedCount = CEntityFactory::SyncPrefabInstances(
-                                        editor.m_Scene, editor.m_Assets, entryFullPath,
-                                        editor.m_ComponentFactories, entityIdx);
-                                    editor.SetStatusMessage(
-                                        TextFormat("Updated prefab: %s (synced %d instance(s))",
-                                                   entry.m_FileName.c_str(), syncedCount));
+                                        editor.m_Scene, editor.m_Assets, entryFullPath, editor.m_ComponentFactories,
+                                        entityIdx);
+                                    editor.SetStatusMessage(TextFormat("Updated prefab: %s (synced %d instance(s))",
+                                                                       entry.m_FileName.c_str(), syncedCount));
                                     editor.m_SceneDirty = true;
                                 }
                             }
@@ -1502,12 +1449,8 @@ void DrawAssetsUi(CEditor& editor)
                     }
                     if (ImGui::IsDragDropPayloadBeingAccepted())
                     {
-                        ImGui::GetWindowDrawList()->AddRect(
-                            pos,
-                            ImVec2(pos.x + size.x, pos.y + size.y),
-                            IM_COL32(80, 180, 255, 255),
-                            2.0f,
-                            2.0f);
+                        ImGui::GetWindowDrawList()->AddRect(pos, ImVec2(pos.x + size.x, pos.y + size.y),
+                                                            IM_COL32(80, 180, 255, 255), 2.0f, 2.0f);
                     }
                     ImGui::EndDragDropTarget();
                 }
@@ -1571,14 +1514,16 @@ void DrawAssetsUi(CEditor& editor)
                         const int result = std::system(cmd.c_str());
                         if (result != 0)
                         {
-                            TraceLog(LogLevel::Error, "EDITOR", TextFormat("Failed to open file: %s", entryFullPath.string().c_str()));
+                            TraceLog(LogLevel::Error, "EDITOR",
+                                     TextFormat("Failed to open file: %s", entryFullPath.string().c_str()));
                         }
 #elif defined(__linux__)
                         std::string cmd = "xdg-open \"" + entryFullPath.string() + "\"";
                         const int result = std::system(cmd.c_str());
                         if (result != 0)
                         {
-                            TraceLog(LogLevel::Error, "EDITOR", TextFormat("Failed to open file: %s", entryFullPath.string().c_str()));
+                            TraceLog(LogLevel::Error, "EDITOR",
+                                     TextFormat("Failed to open file: %s", entryFullPath.string().c_str()));
                         }
 #endif
                     }
@@ -1648,7 +1593,8 @@ void DrawAssetsUi(CEditor& editor)
                     if (ImGui::MenuItem(lang.Word("rename")))
                     {
                         browser.m_RenameTarget = i;
-                        const size_t copied = entry.m_FileName.copy(editor.m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
+                        const size_t copied = entry.m_FileName.copy(editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
+                                                                    sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
                         editor.m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
                         ImGui::OpenPopup(("%s##RenameAsset", lang.Word("rename_asset")));
                     }
@@ -1696,10 +1642,14 @@ void DrawAssetsUi(CEditor& editor)
                 }
 
                 bool selected = editor.m_SelectedAssetIndex == i;
-                if (marquee.m_Active && (fabsf(marquee.m_Start.x - marquee.m_End.x) > 5.0f || fabsf(marquee.m_Start.y - marquee.m_End.y) > 5.0f))
+                if (marquee.m_Active &&
+                    (fabsf(marquee.m_Start.x - marquee.m_End.x) > 5.0f ||
+                     fabsf(marquee.m_Start.y - marquee.m_End.y) > 5.0f))
                 {
-                    const ImVec2 min(std::min(marquee.m_Start.x, marquee.m_End.x), std::min(marquee.m_Start.y, marquee.m_End.y));
-                    const ImVec2 max(std::max(marquee.m_Start.x, marquee.m_End.x), std::max(marquee.m_Start.y, marquee.m_End.y));
+                    const ImVec2 min(std::min(marquee.m_Start.x, marquee.m_End.x),
+                                     std::min(marquee.m_Start.y, marquee.m_End.y));
+                    const ImVec2 max(std::max(marquee.m_Start.x, marquee.m_End.x),
+                                     std::max(marquee.m_Start.y, marquee.m_End.y));
                     if (!(pos.x + size.x < min.x || pos.x > max.x || pos.y + size.y < min.y || pos.y > max.y))
                     {
                         selected = true;
@@ -1708,11 +1658,13 @@ void DrawAssetsUi(CEditor& editor)
 
                 if (selected)
                 {
-                    ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y), IM_COL32(70, 125, 220, 110), 2.0f);
+                    ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y),
+                                                              IM_COL32(70, 125, 220, 110), 2.0f);
                 }
                 else if (itemHovered)
                 {
-                    ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y), IM_COL32(255, 255, 255, 22), 2.0f);
+                    ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y),
+                                                              IM_COL32(255, 255, 255, 22), 2.0f);
                 }
 
                 if (isListMode)
@@ -1754,7 +1706,9 @@ void DrawAssetsUi(CEditor& editor)
                         }
                         else
                         {
-                            pDrawList->AddRectFilled(iconPos, ImVec2(iconPos.x + listIconSize, iconPos.y + listIconSize), IM_COL32(140, 100, 220, 255), 2.0f);
+                            pDrawList->AddRectFilled(iconPos,
+                                                     ImVec2(iconPos.x + listIconSize, iconPos.y + listIconSize),
+                                                     IM_COL32(140, 100, 220, 255), 2.0f);
                         }
                     }
                     else
@@ -1765,20 +1719,19 @@ void DrawAssetsUi(CEditor& editor)
                             IM_COL32(180, 188, 200, 240), 1.5f);
                     }
 
-                    const char* pDisplayLabel = !entry.m_DisplayLabel.empty()
-                        ? entry.m_DisplayLabel.c_str()
-                        : entry.m_FileName.c_str();
-                    pDrawList->AddText(
-                        ImVec2(iconPos.x + listIconSize + 7.0f, pos.y + (listRowHeight - ImGui::GetTextLineHeight()) * 0.5f),
-                        ImGui::GetColorU32(ImGuiCol_Text),
-                        pDisplayLabel);
+                    const char* pDisplayLabel =
+                        !entry.m_DisplayLabel.empty() ? entry.m_DisplayLabel.c_str() : entry.m_FileName.c_str();
+                    pDrawList->AddText(ImVec2(iconPos.x + listIconSize + 7.0f,
+                                              pos.y + (listRowHeight - ImGui::GetTextLineHeight()) * 0.5f),
+                                       ImGui::GetColorU32(ImGuiCol_Text), pDisplayLabel);
                 }
                 else
                 {
                     ImGui::SetCursorScreenPos(pos);
                     if (entry.m_IsDirectory)
                     {
-                        const Texture texture = entry.m_IsDirectoryEmpty ? editor.m_Previews.IconFolder() : editor.m_Previews.IconFullFolder();
+                        const Texture texture = entry.m_IsDirectoryEmpty ? editor.m_Previews.IconFolder()
+                                                                         : editor.m_Previews.IconFullFolder();
                         if (texture.id != 0)
                         {
                             QcImGuiImage(&texture, ImVec2(ICON_SIZE, ICON_SIZE));
@@ -1839,11 +1792,17 @@ void DrawAssetsUi(CEditor& editor)
                         else
                         {
                             ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-                            pDrawList->AddRectFilled(pos, ImVec2(pos.x + ICON_SIZE, pos.y + ICON_SIZE), loadFailed ? IM_COL32(80, 80, 90, 255) : IM_COL32(100, 100, 120, 255));
+                            pDrawList->AddRectFilled(pos, ImVec2(pos.x + ICON_SIZE, pos.y + ICON_SIZE),
+                                                     loadFailed ? IM_COL32(80, 80, 90, 255)
+                                                                : IM_COL32(100, 100, 120, 255));
                             if (loadFailed)
                             {
-                                pDrawList->AddLine(ImVec2(pos.x + 10, pos.y + 10), ImVec2(pos.x + ICON_SIZE - 10, pos.y + ICON_SIZE - 10), IM_COL32(255, 100, 100, 200), 2.0f);
-                                pDrawList->AddLine(ImVec2(pos.x + ICON_SIZE - 10, pos.y + 10), ImVec2(pos.x + 10, pos.y + ICON_SIZE - 10), IM_COL32(255, 100, 100, 200), 2.0f);
+                                pDrawList->AddLine(ImVec2(pos.x + 10, pos.y + 10),
+                                                   ImVec2(pos.x + ICON_SIZE - 10, pos.y + ICON_SIZE - 10),
+                                                   IM_COL32(255, 100, 100, 200), 2.0f);
+                                pDrawList->AddLine(ImVec2(pos.x + ICON_SIZE - 10, pos.y + 10),
+                                                   ImVec2(pos.x + 10, pos.y + ICON_SIZE - 10),
+                                                   IM_COL32(255, 100, 100, 200), 2.0f);
                             }
                         }
                     }
@@ -1890,7 +1849,8 @@ void DrawAssetsUi(CEditor& editor)
                         }
                         else
                         {
-                            ImGui::Button(entry.m_FileName.empty() ? "file" : entry.m_FileName.c_str(), ImVec2(ICON_SIZE, ICON_SIZE));
+                            ImGui::Button(entry.m_FileName.empty() ? "file" : entry.m_FileName.c_str(),
+                                          ImVec2(ICON_SIZE, ICON_SIZE));
                         }
                     }
 
@@ -1903,9 +1863,11 @@ void DrawAssetsUi(CEditor& editor)
                             extDisplay.resize(3);
                         }
                         const ImVec2 extTextSize = ImGui::CalcTextSize(extDisplay.c_str());
-                        const ImVec2 extPos(pos.x + ICON_SIZE - extTextSize.x - 2.0f, pos.y + ICON_SIZE - extTextSize.y - 2.0f);
+                        const ImVec2 extPos(pos.x + ICON_SIZE - extTextSize.x - 2.0f,
+                                            pos.y + ICON_SIZE - extTextSize.y - 2.0f);
                         const ImU32 badgeBg = entry.m_IsPrefab ? IM_COL32(30, 120, 200, 220) : IM_COL32(0, 0, 0, 180);
-                        pDrawList->AddRectFilled(ImVec2(extPos.x - 2.0f, extPos.y - 1.0f), ImVec2(pos.x + ICON_SIZE, pos.y + ICON_SIZE), badgeBg);
+                        pDrawList->AddRectFilled(ImVec2(extPos.x - 2.0f, extPos.y - 1.0f),
+                                                 ImVec2(pos.x + ICON_SIZE, pos.y + ICON_SIZE), badgeBg);
                         pDrawList->AddText(extPos, IM_COL32(255, 255, 255, 255), extDisplay.c_str());
                     }
                 }
@@ -1930,7 +1892,8 @@ void DrawAssetsUi(CEditor& editor)
 
                         if (entry.m_IsModel || CModelService::IsModelFile(fs::path(entry.m_FileName)))
                         {
-                            const std::string assetName = CAssetLibrary::AssetNameForPath(fs::path(editor.m_ProjectPath), entryFullPath);
+                            const std::string assetName =
+                                CAssetLibrary::AssetNameForPath(fs::path(editor.m_ProjectPath), entryFullPath);
                             editor.m_Ui.m_Layout.m_SceneAssetDragging = true;
                             editor.m_Ui.m_Layout.m_DraggedSceneAssetName = assetName;
                             editor.m_Ui.m_Layout.m_DraggedSceneAssetPath = entryFullPath.string();
@@ -1956,26 +1919,25 @@ void DrawAssetsUi(CEditor& editor)
                     vEntries[editor.m_Ui.m_Layout.m_DraggedFileIndex].m_FileName != entry.m_FileName)
                 {
                     ImVec2 mousePos = ImGui::GetMousePos();
-                    bool mouseOverFolder = mousePos.x >= pos.x && mousePos.x <= pos.x + size.x &&
-                        mousePos.y >= pos.y && mousePos.y <= pos.y + size.y;
+                    bool mouseOverFolder = mousePos.x >= pos.x && mousePos.x <= pos.x + size.x && mousePos.y >= pos.y &&
+                        mousePos.y <= pos.y + size.y;
 
                     if (mouseOverFolder)
                     {
-                        ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y), IM_COL32(100, 200, 100, 150));
+                        ImGui::GetWindowDrawList()->AddRectFilled(pos, ImVec2(pos.x + size.x, pos.y + size.y),
+                                                                  IM_COL32(100, 200, 100, 150));
                         editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex = i;
                     }
                 }
 
                 const ImVec2 dragMousePos = ImGui::GetMousePos();
                 const CViewportState& sceneVp = editor.m_Ui.m_Viewport;
-                const bool dragOverScene =
-                    dragMousePos.x >= sceneVp.m_WindowPos.x &&
+                const bool dragOverScene = dragMousePos.x >= sceneVp.m_WindowPos.x &&
                     dragMousePos.x <= sceneVp.m_WindowPos.x + sceneVp.m_WindowSize.x &&
                     dragMousePos.y >= sceneVp.m_WindowPos.y &&
                     dragMousePos.y <= sceneVp.m_WindowPos.y + sceneVp.m_WindowSize.y;
 
-                if (editor.m_Ui.m_Layout.m_SceneAssetDragging &&
-                    !entry.m_IsDirectory &&
+                if (editor.m_Ui.m_Layout.m_SceneAssetDragging && !entry.m_IsDirectory &&
                     editor.m_Ui.m_Layout.m_DraggedSceneAssetPath == entryFullPath.string())
                 {
                     if (entry.m_IsPrefab || entry.m_IsModel)
@@ -1996,7 +1958,8 @@ void DrawAssetsUi(CEditor& editor)
                         label = label.substr(0, 8) + "..";
                     }
                     const ImVec2 labelSize = ImGui::CalcTextSize(label.c_str());
-                    ImGui::SetCursorScreenPos(ImVec2(pos.x + (ICON_SIZE - labelSize.x) * 0.5f, pos.y + ICON_SIZE + 2.0f));
+                    ImGui::SetCursorScreenPos(
+                        ImVec2(pos.x + (ICON_SIZE - labelSize.x) * 0.5f, pos.y + ICON_SIZE + 2.0f));
                     ImGui::TextUnformatted(label.c_str());
                 }
                 ImGui::EndGroup();
@@ -2018,8 +1981,7 @@ void DrawAssetsUi(CEditor& editor)
         const ImVec2 scrollWindowPos = ImGui::GetWindowPos();
         const ImVec2 scrollWindowSize = ImGui::GetWindowSize();
         const ImRect assetDropZone(
-            scrollWindowPos,
-            ImVec2(scrollWindowPos.x + scrollWindowSize.x, scrollWindowPos.y + scrollWindowSize.y));
+            scrollWindowPos, ImVec2(scrollWindowPos.x + scrollWindowSize.x, scrollWindowPos.y + scrollWindowSize.y));
         if (!entityDroppedOnSubfolder &&
             ImGui::BeginDragDropTargetCustom(assetDropZone, ImGui::GetID("##AssetBrowserEntityDropZone")))
         {
@@ -2033,12 +1995,8 @@ void DrawAssetsUi(CEditor& editor)
             }
             if (ImGui::IsDragDropPayloadBeingAccepted())
             {
-                ImGui::GetWindowDrawList()->AddRect(
-                    assetDropZone.Min,
-                    assetDropZone.Max,
-                    IM_COL32(80, 180, 255, 255),
-                    2.0f,
-                    2.0f);
+                ImGui::GetWindowDrawList()->AddRect(assetDropZone.Min, assetDropZone.Max, IM_COL32(80, 180, 255, 255),
+                                                    2.0f, 2.0f);
             }
             ImGui::EndDragDropTarget();
         }
@@ -2074,25 +2032,29 @@ void DrawAssetsUi(CEditor& editor)
             ImGui::EndDragDropTarget();
         }
 
-        if (marquee.m_Active && (fabsf(marquee.m_Start.x - marquee.m_End.x) > 5.0f || fabsf(marquee.m_Start.y - marquee.m_End.y) > 5.0f))
+        if (marquee.m_Active &&
+            (fabsf(marquee.m_Start.x - marquee.m_End.x) > 5.0f || fabsf(marquee.m_Start.y - marquee.m_End.y) > 5.0f))
         {
-            const ImVec2 min(std::min(marquee.m_Start.x, marquee.m_End.x), std::min(marquee.m_Start.y, marquee.m_End.y));
-            const ImVec2 max(std::max(marquee.m_Start.x, marquee.m_End.x), std::max(marquee.m_Start.y, marquee.m_End.y));
+            const ImVec2 min(std::min(marquee.m_Start.x, marquee.m_End.x),
+                             std::min(marquee.m_Start.y, marquee.m_End.y));
+            const ImVec2 max(std::max(marquee.m_Start.x, marquee.m_End.x),
+                             std::max(marquee.m_Start.y, marquee.m_End.y));
             ImGui::GetForegroundDrawList()->AddRectFilled(min, max, IM_COL32(80, 140, 255, 40));
         }
 
         if (editor.m_Ui.m_Layout.m_FileDragging && !ImGui::IsMouseDown(ImGuiMouseButton_Left))
         {
-            if (editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex >= 0 &&
-                editor.m_Ui.m_Layout.m_DraggedFileIndex >= 0 &&
+            if (editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex >= 0 && editor.m_Ui.m_Layout.m_DraggedFileIndex >= 0 &&
                 editor.m_Ui.m_Layout.m_DraggedFileIndex < static_cast<int>(vEntries.size()) &&
                 editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex < static_cast<int>(vEntries.size()) &&
                 editor.m_Ui.m_Layout.m_DraggedFileIndex != editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex &&
                 vEntries[editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex].m_IsDirectory)
             {
                 editor.SaveState();
-                const fs::path sourcePath = editor.m_CurrentAssetPath / vEntries[editor.m_Ui.m_Layout.m_DraggedFileIndex].m_FileName;
-                const fs::path destDir = editor.m_CurrentAssetPath / vEntries[editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex].m_FileName;
+                const fs::path sourcePath =
+                    editor.m_CurrentAssetPath / vEntries[editor.m_Ui.m_Layout.m_DraggedFileIndex].m_FileName;
+                const fs::path destDir =
+                    editor.m_CurrentAssetPath / vEntries[editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex].m_FileName;
                 const fs::path destPath = destDir / fs::path(sourcePath).filename();
 
                 if (fs::exists(destPath))
@@ -2126,14 +2088,11 @@ void DrawAssetsUi(CEditor& editor)
             drag.m_StartPos = ImVec2(0, 0);
         }
 
-        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
-            !ImGui::GetIO().WantTextInput &&
-            browser.m_RenameTarget == -1 &&
-            !create.m_Open)
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput &&
+            browser.m_RenameTarget == -1 && !create.m_Open)
         {
             const bool hasValidSelection =
-                editor.m_SelectedAssetIndex >= 0 &&
-                editor.m_SelectedAssetIndex < static_cast<int>(vEntries.size());
+                editor.m_SelectedAssetIndex >= 0 && editor.m_SelectedAssetIndex < static_cast<int>(vEntries.size());
             const bool ctrlDown = ImGui::GetIO().KeyCtrl;
 
             if (ImGui::IsKeyPressed(ImGuiKey_F2, false) && hasValidSelection)
@@ -2141,9 +2100,8 @@ void DrawAssetsUi(CEditor& editor)
                 const auto& selEntry = vEntries[editor.m_SelectedAssetIndex];
                 browser.m_RenameTarget = editor.m_SelectedAssetIndex;
                 browser.m_LastAppliedRename.clear();
-                const size_t copied = selEntry.m_FileName.copy(
-                    editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
-                    sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
+                const size_t copied = selEntry.m_FileName.copy(editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
+                                                               sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
                 editor.m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
             }
             else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && hasValidSelection)
@@ -2183,12 +2141,8 @@ void DrawAssetsUi(CEditor& editor)
                     ? selEntry.m_FullPath
                     : (editor.m_CurrentAssetPath / selEntry.m_FileName);
                 const fs::path parentDir = srcPath.parent_path();
-                const std::string stem = selEntry.m_IsDirectory
-                    ? srcPath.filename().string()
-                    : srcPath.stem().string();
-                const std::string ext = selEntry.m_IsDirectory
-                    ? std::string()
-                    : srcPath.extension().string();
+                const std::string stem = selEntry.m_IsDirectory ? srcPath.filename().string() : srcPath.stem().string();
+                const std::string ext = selEntry.m_IsDirectory ? std::string() : srcPath.extension().string();
 
                 fs::path dstPath = parentDir / (stem + "_copy" + ext);
                 int suffix = 2;
@@ -2210,7 +2164,8 @@ void DrawAssetsUi(CEditor& editor)
                     if (!copyEc && fs::exists(metaSrc, existsEc))
                     {
                         std::error_code metaEc;
-                        fs::copy_file(metaSrc, dstPath.string() + ".meta", fs::copy_options::overwrite_existing, metaEc);
+                        fs::copy_file(metaSrc, dstPath.string() + ".meta", fs::copy_options::overwrite_existing,
+                                      metaEc);
                     }
                 }
 
@@ -2221,8 +2176,7 @@ void DrawAssetsUi(CEditor& editor)
                     editor.SetStatusMessage(TextFormat("Duplicated asset: %s", dstPath.filename().string().c_str()));
                 }
             }
-            else if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false) &&
-                     browser.m_vCachedBreadcrumbs.size() > 1)
+            else if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false) && browser.m_vCachedBreadcrumbs.size() > 1)
             {
                 editor.m_CurrentAssetPath =
                     browser.m_vCachedBreadcrumbs[browser.m_vCachedBreadcrumbs.size() - 2].second;
@@ -2238,9 +2192,12 @@ void DrawAssetsUi(CEditor& editor)
             browser.m_RenameTarget = -2;
         }
 
-        if (browser.m_RenameTarget == -2 && ImGui::BeginPopupModal(("%s##RenameAsset", lang.Word("rename_asset")), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (browser.m_RenameTarget == -2 &&
+            ImGui::BeginPopupModal(("%s##RenameAsset", lang.Word("rename_asset")), nullptr,
+                                   ImGuiWindowFlags_AlwaysAutoResize))
         {
-            ImGui::InputText("##rename", editor.m_Ui.m_MeshEdit.m_aRenameBuffer, IM_ARRAYSIZE(editor.m_Ui.m_MeshEdit.m_aRenameBuffer));
+            ImGui::InputText("##rename", editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
+                             IM_ARRAYSIZE(editor.m_Ui.m_MeshEdit.m_aRenameBuffer));
 
             if (ImGui::Button(lang.Word("ok")))
             {
@@ -2250,17 +2207,21 @@ void DrawAssetsUi(CEditor& editor)
                     editor.SaveState();
                     browser.m_LastAppliedRename = newFilename;
 
-                    if (editor.m_SelectedAssetIndex >= 0 && editor.m_SelectedAssetIndex < static_cast<int>(vEntries.size()))
+                    if (editor.m_SelectedAssetIndex >= 0 &&
+                        editor.m_SelectedAssetIndex < static_cast<int>(vEntries.size()))
                     {
-                        const fs::path oldPath = editor.m_CurrentAssetPath / vEntries[editor.m_SelectedAssetIndex].m_FileName;
+                        const fs::path oldPath =
+                            editor.m_CurrentAssetPath / vEntries[editor.m_SelectedAssetIndex].m_FileName;
                         const fs::path newPath = editor.m_CurrentAssetPath / editor.m_Ui.m_MeshEdit.m_aRenameBuffer;
 
-                        if (editor.m_Ui.m_MeshEdit.m_aRenameBuffer[0] != '\0' && oldPath != newPath && fs::exists(oldPath))
+                        if (editor.m_Ui.m_MeshEdit.m_aRenameBuffer[0] != '\0' && oldPath != newPath &&
+                            fs::exists(oldPath))
                         {
                             try
                             {
                                 fs::rename(oldPath, newPath);
-                                if (CTextureMetadataStore::IsImageFile(oldPath) && fs::exists(oldPath.string() + ".meta"))
+                                if (CTextureMetadataStore::IsImageFile(oldPath) &&
+                                    fs::exists(oldPath.string() + ".meta"))
                                 {
                                     fs::rename(oldPath.string() + ".meta", newPath.string() + ".meta");
                                 }
@@ -2290,7 +2251,8 @@ void DrawAssetsUi(CEditor& editor)
             ImGui::EndPopup();
         }
 
-        if (ImGui::BeginPopupContextItem("AssetBgContext", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
+        if (ImGui::BeginPopupContextItem("AssetBgContext",
+                                         ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
         {
             if (ImGui::MenuItem(TextFormat("%s##bg_new_file", lang.Word("new_file"))))
             {
@@ -2351,7 +2313,8 @@ void DrawAssetsUi(CEditor& editor)
             browser.m_DuplicatePopupOpen = false;
         }
 
-        if (ImGui::BeginPopupModal(("%s##DuplicateName", lang.Word("move_error")), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(("%s##DuplicateName", lang.Word("move_error")), nullptr,
+                                   ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::Text("%s", lang.Word("unable_to_move"));
             ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", browser.m_DuplicateName.c_str());
@@ -2381,9 +2344,8 @@ void DrawAssetsUi(CEditor& editor)
     {
         const char* pModalTitle = create.m_CreatingScene
             ? lang.Word("new_scene")
-            : (create.m_CreatingScript
-                ? lang.Word("new_script")
-                : (create.m_CreatingFolder ? lang.Word("new_folder") : lang.Word("new_file")));
+            : (create.m_CreatingScript ? lang.Word("new_script")
+                                       : (create.m_CreatingFolder ? lang.Word("new_folder") : lang.Word("new_file")));
         ImGui::TextUnformatted(pModalTitle);
         const char* pFieldLabel = create.m_CreatingScript ? lang.Word("script_name") : lang.Word("name");
         ImGui::InputText(pFieldLabel, create.m_aNewItemName, IM_ARRAYSIZE(create.m_aNewItemName));
@@ -2436,7 +2398,8 @@ void DrawAssetsUi(CEditor& editor)
                     int suffix = 1;
                     while (fs::exists(path))
                     {
-                        path = editor.m_CurrentAssetPath / (std::string(create.m_aNewItemName) + "_" + std::to_string(suffix++));
+                        path = editor.m_CurrentAssetPath /
+                            (std::string(create.m_aNewItemName) + "_" + std::to_string(suffix++));
                     }
 
                     std::error_code ec;
@@ -2455,7 +2418,8 @@ void DrawAssetsUi(CEditor& editor)
                     int suffix = 1;
                     while (fs::exists(path))
                     {
-                        path = editor.m_CurrentAssetPath / (std::string(create.m_aNewItemName) + "_" + std::to_string(suffix++) + ".txt");
+                        path = editor.m_CurrentAssetPath /
+                            (std::string(create.m_aNewItemName) + "_" + std::to_string(suffix++) + ".txt");
                     }
 
                     std::ofstream f(path);
@@ -2509,7 +2473,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
         std::error_code selEc;
         browser.m_CachedSelectedIsRegularFile = fs::is_regular_file(selected, selEc) && !selEc;
         const fs::path texPath = CTextureMetadataStore::PathFromMeta(selected);
-        browser.m_CachedSelectedIsTexture = CTextureMetadataStore::IsImageFile(texPath) && fs::exists(texPath, selEc) && !selEc;
+        browser.m_CachedSelectedIsTexture =
+            CTextureMetadataStore::IsImageFile(texPath) && fs::exists(texPath, selEc) && !selEc;
         browser.m_vCachedFileDependencies.clear();
         browser.m_DependencyCacheReady = false;
     }
@@ -2572,8 +2537,7 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             if (parsed.m_IsValid && parsed.m_Document.contains("entities"))
             {
                 const auto& entities = parsed.m_Document["entities"];
-                browser.m_vCachedFileDependencies.push_back(
-                    "Entities in prefab: " + std::to_string(entities.size()));
+                browser.m_vCachedFileDependencies.push_back("Entities in prefab: " + std::to_string(entities.size()));
                 for (const auto& ej : entities)
                 {
                     if (!ej.contains("components") || !ej["components"].is_array())
@@ -2631,8 +2595,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             std::string materialName;
             while (stream >> materialName)
             {
-                browser.m_vCachedFileDependencies.push_back("Uses material: " +
-                                                            (selected.parent_path() / materialName).lexically_normal().string());
+                browser.m_vCachedFileDependencies.push_back(
+                    "Uses material: " + (selected.parent_path() / materialName).lexically_normal().string());
             }
         }
     }
@@ -2654,16 +2618,16 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             std::getline(stream >> std::ws, textureName);
             if (!textureName.empty())
             {
-                browser.m_vCachedFileDependencies.push_back("Uses texture: " +
-                                                            (selected.parent_path() / fs::path(textureName)).lexically_normal().string());
+                browser.m_vCachedFileDependencies.push_back(
+                    "Uses texture: " + (selected.parent_path() / fs::path(textureName)).lexically_normal().string());
             }
         }
     }
     else if (!browser.m_DependencyCacheReady && isTexture)
     {
         std::error_code scanError;
-        for (const fs::directory_entry& entry : fs::recursive_directory_iterator(
-                 resourceDir, fs::directory_options::skip_permission_denied, scanError))
+        for (const fs::directory_entry& entry :
+             fs::recursive_directory_iterator(resourceDir, fs::directory_options::skip_permission_denied, scanError))
         {
             std::error_code entryError;
             if (!entry.is_regular_file(entryError) || entryError ||
@@ -2743,9 +2707,8 @@ void DrawSelectedTextureInspector(CEditor& editor)
         return;
     }
 
-    const fs::path dependencyPath = selected.extension() == ".meta"
-        ? CTextureMetadataStore::PathFromMeta(selected)
-        : selected;
+    const fs::path dependencyPath =
+        selected.extension() == ".meta" ? CTextureMetadataStore::PathFromMeta(selected) : selected;
     DrawAssetDependencies(editor, dependencyPath);
     if (!browser.m_CachedSelectedIsRegularFile || !browser.m_CachedSelectedIsTexture)
     {
@@ -2781,23 +2744,23 @@ void DrawSelectedTextureInspector(CEditor& editor)
     const char* apFilterModes[] = { lang.Word("nearest"), lang.Word("linear") };
     const char* apWrapModes[] = { lang.Word("repeat"), lang.Word("clamp") };
     const char* apSpriteModes[] = { lang.Word("none"), lang.Word("single"), lang.Word("multiple") };
-    const char* apTextureTypes[] = {
-        lang.Word("default"), lang.Word("normal"), lang.Word("sprite"), lang.Word("cursor"),
-        lang.Word("cookie"), lang.Word("lightmap"), lang.Word("shadowmask"), lang.Word("directional"),
-        lang.Word("single_channel")
-    };
+    const char* apTextureTypes[] = { lang.Word("default"),    lang.Word("normal"),      lang.Word("sprite"),
+                                     lang.Word("cursor"),     lang.Word("cookie"),      lang.Word("lightmap"),
+                                     lang.Word("shadowmask"), lang.Word("directional"), lang.Word("single_channel") };
     changed |= ImGui::Combo(lang.Word("filter_mode"), &meta.m_FilterMode, apFilterModes, IM_ARRAYSIZE(apFilterModes));
     changed |= ImGui::Combo(lang.Word("wrap_u"), &meta.m_WrapU, apWrapModes, IM_ARRAYSIZE(apWrapModes));
     changed |= ImGui::Combo(lang.Word("wrap_v"), &meta.m_WrapV, apWrapModes, IM_ARRAYSIZE(apWrapModes));
     changed |= ImGui::SliderInt(lang.Word("max_texture_size"), &meta.m_MaxTextureSize, 32, 8192);
     changed |= ImGui::SliderInt(lang.Word("compression_quality"), &meta.m_CompressionQuality, 0, 100);
     changed |= ImGui::Combo(lang.Word("sprite_mode"), &meta.m_SpriteMode, apSpriteModes, IM_ARRAYSIZE(apSpriteModes));
-    changed |= ImGui::Combo(lang.Word("texture_type"), &meta.m_TextureType, apTextureTypes, IM_ARRAYSIZE(apTextureTypes));
+    changed |=
+        ImGui::Combo(lang.Word("texture_type"), &meta.m_TextureType, apTextureTypes, IM_ARRAYSIZE(apTextureTypes));
 
     if (changed)
     {
         CTextureMetadataStore::Save(texturePath, meta);
-        const std::string relativeName = fs::relative(texturePath, fs::path(editor.m_ProjectPath) / "resources").generic_string();
+        const std::string relativeName =
+            fs::relative(texturePath, fs::path(editor.m_ProjectPath) / "resources").generic_string();
         for (auto& option : editor.m_Assets.Textures())
         {
             if (option.m_Name == relativeName)

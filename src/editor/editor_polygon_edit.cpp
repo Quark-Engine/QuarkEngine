@@ -12,8 +12,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-bool CPolygonEditor::CreateVertex(const CScene& scene, CEntity& entity,
-                                  const Vec3& worldPosition)
+bool CPolygonEditor::CreateVertex(const CScene& scene, CEntity& entity, const Vec3& worldPosition)
 {
     CMeshComponent* pMesh = entity.GetMeshComponent();
     if (!pMesh)
@@ -61,9 +60,9 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
     }
 
     ImDrawList* pDraw = ImGui::GetWindowDrawList();
-    pDraw->PushClipRect({ viewport.m_WindowPos.x, viewport.m_WindowPos.y },
-                        { viewport.m_WindowPos.x + viewport.m_WindowSize.x, viewport.m_WindowPos.y + viewport.m_WindowSize.y },
-                        true);
+    pDraw->PushClipRect(
+        { viewport.m_WindowPos.x, viewport.m_WindowPos.y },
+        { viewport.m_WindowPos.x + viewport.m_WindowSize.x, viewport.m_WindowPos.y + viewport.m_WindowSize.y }, true);
     const Mat4 meshWorldTransform = quark::ComposeMeshWorld(editor.m_Scene, *pEntity);
     const auto toWorld = [&meshWorldTransform](const Vec3& localPosition)
     {
@@ -85,16 +84,15 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
             continue;
         }
 
-        const Vec3 aCorners[3] = {
-            toWorld(eMesh.m_vVertices[tri.m_A].m_Position),
-            toWorld(eMesh.m_vVertices[tri.m_B].m_Position),
-            toWorld(eMesh.m_vVertices[tri.m_C].m_Position)
-        };
+        const Vec3 aCorners[3] = { toWorld(eMesh.m_vVertices[tri.m_A].m_Position),
+                                   toWorld(eMesh.m_vVertices[tri.m_B].m_Position),
+                                   toWorld(eMesh.m_vVertices[tri.m_C].m_Position) };
         for (int corner = 0; corner < 3; ++corner)
         {
             Vec2 from;
             Vec2 to;
-            if (CScenePicker::WorldSegmentToScreen(viewport, aCorners[corner], aCorners[(corner + 1) % 3], camera, from, to))
+            if (CScenePicker::WorldSegmentToScreen(viewport, aCorners[corner], aCorners[(corner + 1) % 3], camera, from,
+                                                   to))
             {
                 pDraw->AddLine({ from.x, from.y }, { to.x, to.y }, IM_COL32(0, 255, 0, 255), 2.0f);
             }
@@ -138,11 +136,8 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
             float aTransformMat4[16] = {};
 
             const Mat4 view = Mat4::lookAt(camera.position, camera.target, camera.up);
-            const Mat4 projection = Mat4::perspective(
-                camera.fovy * DEG2RAD,
-                viewport.m_WindowSize.x / viewport.m_WindowSize.y,
-                0.1f,
-                1000.0f);
+            const Mat4 projection = Mat4::perspective(camera.fovy * DEG2RAD,
+                                                      viewport.m_WindowSize.x / viewport.m_WindowSize.y, 0.1f, 1000.0f);
 
             memcpy(aViewMat4, &view, sizeof(aViewMat4));
             memcpy(aProjectionMat4, &projection, sizeof(aProjectionMat4));
@@ -152,25 +147,18 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
             float aS[3] = { 1, 1, 1 };
 
             ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
-            ImGuizmo::SetRect(viewport.m_WindowPos.x, viewport.m_WindowPos.y, viewport.m_WindowSize.x, viewport.m_WindowSize.y);
+            ImGuizmo::SetRect(viewport.m_WindowPos.x, viewport.m_WindowPos.y, viewport.m_WindowSize.x,
+                              viewport.m_WindowSize.y);
             ImGuizmo::Enable(viewport.m_Hovered || ImGuizmo::IsUsing());
             ImGuizmo::RecomposeMatrixFromComponents(aT, aR, aS, aTransformMat4);
 
-            const bool gizmoSnapEnabled = editor.m_Preferences.m_GizmoSnapEnabled ||
-                IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
-            const float aSnap[3] = {
-                editor.m_Preferences.m_GizmoTranslationSnap,
-                editor.m_Preferences.m_GizmoTranslationSnap,
-                editor.m_Preferences.m_GizmoTranslationSnap
-            };
-            ImGuizmo::Manipulate(
-                aViewMat4,
-                aProjectionMat4,
-                ImGuizmo::TRANSLATE,
-                ImGuizmo::WORLD,
-                aTransformMat4,
-                nullptr,
-                gizmoSnapEnabled ? aSnap : nullptr);
+            const bool gizmoSnapEnabled =
+                editor.m_Preferences.m_GizmoSnapEnabled || IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+            const float aSnap[3] = { editor.m_Preferences.m_GizmoTranslationSnap,
+                                     editor.m_Preferences.m_GizmoTranslationSnap,
+                                     editor.m_Preferences.m_GizmoTranslationSnap };
+            ImGuizmo::Manipulate(aViewMat4, aProjectionMat4, ImGuizmo::TRANSLATE, ImGuizmo::WORLD, aTransformMat4,
+                                 nullptr, gizmoSnapEnabled ? aSnap : nullptr);
 
             if (ImGuizmo::IsUsing() && !gizmo.m_WasUsingPolygon)
             {
@@ -181,9 +169,8 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
             {
                 float aNt[3] = {}, aNr[3] = {}, aNs[3] = {};
                 ImGuizmo::DecomposeMatrixToComponents(aTransformMat4, aNt, aNr, aNs);
-                eMesh.m_vVertices[sel].m_Position = Vec3Transform(
-                    Vec3{ aNt[0], aNt[1], aNt[2] },
-                    Mat4Invert(meshWorldTransform));
+                eMesh.m_vVertices[sel].m_Position =
+                    Vec3Transform(Vec3{ aNt[0], aNt[1], aNt[2] }, Mat4Invert(meshWorldTransform));
                 RebuildMeshFromEditable(pMesh->m_Model, eMesh);
                 CEntityTextureService::MarkEntityBoundsDirty(pEntity);
             }
@@ -279,11 +266,8 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
                 bestHitDist = hit.distance;
                 pickedTriangle = t;
 
-                const float aCd[3] = {
-                    Vec3Distance(hit.point, va),
-                    Vec3Distance(hit.point, vb),
-                    Vec3Distance(hit.point, vc)
-                };
+                const float aCd[3] = { Vec3Distance(hit.point, va), Vec3Distance(hit.point, vb),
+                                       Vec3Distance(hit.point, vc) };
 
                 pickedCorner = (aCd[0] < aCd[1]) ? (aCd[0] < aCd[2] ? 0 : 2) : (aCd[1] < aCd[2] ? 1 : 2);
             }
@@ -299,7 +283,8 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
                     edit.m_vSelectedVertices.clear();
                 }
                 const int pick = aVerts[pickedCorner];
-                if (std::find(edit.m_vSelectedVertices.begin(), edit.m_vSelectedVertices.end(), pick) == edit.m_vSelectedVertices.end())
+                if (std::find(edit.m_vSelectedVertices.begin(), edit.m_vSelectedVertices.end(), pick) ==
+                    edit.m_vSelectedVertices.end())
                 {
                     edit.m_vSelectedVertices.push_back(pick);
                 }
@@ -333,8 +318,7 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
                 continue;
             }
 
-            const RayCollision hit = GetRayCollisionTriangle(ray,
-                                                             toWorld(eMesh.m_vVertices[tri.m_A].m_Position),
+            const RayCollision hit = GetRayCollisionTriangle(ray, toWorld(eMesh.m_vVertices[tri.m_A].m_Position),
                                                              toWorld(eMesh.m_vVertices[tri.m_B].m_Position),
                                                              toWorld(eMesh.m_vVertices[tri.m_C].m_Position));
 
@@ -359,7 +343,8 @@ void CPolygonEditor::Draw(CEditor& editor, const Camera3D& camera)
 
         if ((int)edit.m_vSelectedVertices.size() == 3)
         {
-            CreateTriangle(*pEntity, edit.m_vSelectedVertices[0], edit.m_vSelectedVertices[1], edit.m_vSelectedVertices[2]);
+            CreateTriangle(*pEntity, edit.m_vSelectedVertices[0], edit.m_vSelectedVertices[1],
+                           edit.m_vSelectedVertices[2]);
             edit.m_vSelectedVertices.clear();
         }
     }

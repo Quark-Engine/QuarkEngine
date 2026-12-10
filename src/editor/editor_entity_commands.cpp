@@ -72,7 +72,9 @@ CEntity CSceneEntityCommands::CloneInstance(const CEntity& source, CScene& scene
         pMesh->m_OwnsModelInstance = false;
         pMesh->m_OwnsMaterials = false;
 
-        if (pMesh->m_pAsset && (pMesh->m_pAsset->m_IsProcedural ? static_cast<bool>(pMesh->m_pAsset->pfnGenerator) : !pMesh->m_pAsset->m_FilePath.empty()))
+        if (pMesh->m_pAsset &&
+            (pMesh->m_pAsset->m_IsProcedural ? static_cast<bool>(pMesh->m_pAsset->pfnGenerator)
+                                             : !pMesh->m_pAsset->m_FilePath.empty()))
         {
             CSharedModelCache::Acquire(*pMesh->m_pAsset, pMesh->m_Segments, pMesh->m_Model);
             pMesh->m_OwnsModelInstance = pMesh->m_Model.meshes != nullptr;
@@ -238,24 +240,23 @@ void CSceneEntityCommands::DuplicateSelection(CEditor& editor)
 
 void CSceneEntityCommands::Erase(CEditor& editor, int index)
 {
-    EraseEntityAndDescendants(
-        editor.m_Scene, index,
-        [&editor](CEntity& entity, int)
-        {
-            if (auto pLight = entity.GetLightComponent(); pLight && pLight->m_Created)
-            {
-                pLight->m_Light.m_Enabled = false;
-                editor.m_Lights.Free(pLight->m_Light.m_Id);
-                pLight->m_Created = false;
-                pLight->m_Light.m_Id = -1;
-            }
+    EraseEntityAndDescendants(editor.m_Scene, index,
+                              [&editor](CEntity& entity, int)
+                              {
+                                  if (auto pLight = entity.GetLightComponent(); pLight && pLight->m_Created)
+                                  {
+                                      pLight->m_Light.m_Enabled = false;
+                                      editor.m_Lights.Free(pLight->m_Light.m_Id);
+                                      pLight->m_Created = false;
+                                      pLight->m_Light.m_Id = -1;
+                                  }
 
-            if (auto pMesh = entity.GetMeshComponent())
-            {
-                CEntityTextureService::RestoreModelTextures(&entity);
-                pMesh->ReleaseOwnedResources();
-            }
-        });
+                                  if (auto pMesh = entity.GetMeshComponent())
+                                  {
+                                      CEntityTextureService::RestoreModelTextures(&entity);
+                                      pMesh->ReleaseOwnedResources();
+                                  }
+                              });
 }
 
 void CSceneEntityCommands::EraseSelection(CEditor& editor)
@@ -266,24 +267,23 @@ void CSceneEntityCommands::EraseSelection(CEditor& editor)
         return;
     }
 
-    EraseEntitiesAndDescendants(
-        editor.m_Scene, vRoots,
-        [&editor](CEntity& entity, int)
-        {
-            if (auto pLight = entity.GetLightComponent(); pLight && pLight->m_Created)
-            {
-                pLight->m_Light.m_Enabled = false;
-                editor.m_Lights.Free(pLight->m_Light.m_Id);
-                pLight->m_Created = false;
-                pLight->m_Light.m_Id = -1;
-            }
+    EraseEntitiesAndDescendants(editor.m_Scene, vRoots,
+                                [&editor](CEntity& entity, int)
+                                {
+                                    if (auto pLight = entity.GetLightComponent(); pLight && pLight->m_Created)
+                                    {
+                                        pLight->m_Light.m_Enabled = false;
+                                        editor.m_Lights.Free(pLight->m_Light.m_Id);
+                                        pLight->m_Created = false;
+                                        pLight->m_Light.m_Id = -1;
+                                    }
 
-            if (auto pMesh = entity.GetMeshComponent())
-            {
-                CEntityTextureService::RestoreModelTextures(&entity);
-                pMesh->ReleaseOwnedResources();
-            }
-        });
+                                    if (auto pMesh = entity.GetMeshComponent())
+                                    {
+                                        CEntityTextureService::RestoreModelTextures(&entity);
+                                        pMesh->ReleaseOwnedResources();
+                                    }
+                                });
 
     editor.m_SceneDirty = true;
     editor.RequestSceneRedraw();

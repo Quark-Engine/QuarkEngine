@@ -12,11 +12,7 @@ Vec3 CScenePicker::RayPlaneHit(Ray ray)
 
     const float t = -ray.position.y / ray.direction.y;
 
-    return {
-        ray.position.x + ray.direction.x * t,
-        0.0f,
-        ray.position.z + ray.direction.z * t
-    };
+    return { ray.position.x + ray.direction.x * t, 0.0f, ray.position.z + ray.direction.z * t };
 }
 
 namespace
@@ -27,11 +23,9 @@ namespace
     Vec4 WorldToClip(const CViewportState& viewport, const Vec3& world, const Camera3D& camera)
     {
         const Mat4 view = Mat4::lookAt(camera.position, camera.target, camera.up);
-        const Mat4 projection = Mat4::perspective(
-            camera.fovy * DEG2RAD,
-            viewport.m_WindowSize.x / viewport.m_WindowSize.y,
-            VIEWPORT_NEAR_PLANE,
-            VIEWPORT_FAR_PLANE);
+        const Mat4 projection =
+            Mat4::perspective(camera.fovy * DEG2RAD, viewport.m_WindowSize.x / viewport.m_WindowSize.y,
+                              VIEWPORT_NEAR_PLANE, VIEWPORT_FAR_PLANE);
         return projection * (view * Vec4{ world.x, world.y, world.z, 1.0f });
     }
 
@@ -44,32 +38,25 @@ namespace
 
         const float nx = clip.x / clip.w * 0.5f + 0.5f;
         const float ny = -clip.y / clip.w * 0.5f + 0.5f;
-        return {
-            viewport.m_WindowPos.x + nx * viewport.m_WindowSize.x,
-            viewport.m_WindowPos.y + ny * viewport.m_WindowSize.y
-        };
+        return { viewport.m_WindowPos.x + nx * viewport.m_WindowSize.x,
+                 viewport.m_WindowPos.y + ny * viewport.m_WindowSize.y };
     }
 
     Vec4 ClipToNearPlane(const Vec4& behind, const Vec4& front)
     {
         const float t = (VIEWPORT_NEAR_PLANE - behind.w) / (front.w - behind.w);
-        return Vec4{
-            behind.x + (front.x - behind.x) * t,
-            behind.y + (front.y - behind.y) * t,
-            behind.z + (front.z - behind.z) * t,
-            VIEWPORT_NEAR_PLANE
-        };
+        return Vec4{ behind.x + (front.x - behind.x) * t, behind.y + (front.y - behind.y) * t,
+                     behind.z + (front.z - behind.z) * t, VIEWPORT_NEAR_PLANE };
     }
 } // anonymous
 
-Vec2 CScenePicker::WorldToScreen(const CViewportState& viewport, const Vec3& world,
-                                 const Camera3D& camera)
+Vec2 CScenePicker::WorldToScreen(const CViewportState& viewport, const Vec3& world, const Camera3D& camera)
 {
     return ClipToScreen(viewport, WorldToClip(viewport, world, camera));
 }
 
-bool CScenePicker::WorldToVisibleScreen(const CViewportState& viewport, const Vec3& world,
-                                        const Camera3D& camera, Vec2& outScreen)
+bool CScenePicker::WorldToVisibleScreen(const CViewportState& viewport, const Vec3& world, const Camera3D& camera,
+                                        Vec2& outScreen)
 {
     const Vec4 clip = WorldToClip(viewport, world, camera);
     if (clip.w < VIEWPORT_NEAR_PLANE)
@@ -102,32 +89,20 @@ bool CScenePicker::WorldSegmentToScreen(const CViewportState& viewport, const Ve
     return true;
 }
 
-Ray CScenePicker::ScreenToWorldRay(const CViewportState& viewport, const Vec2& mouse,
-                                   const Camera3D& camera)
+Ray CScenePicker::ScreenToWorldRay(const CViewportState& viewport, const Vec2& mouse, const Camera3D& camera)
 {
     if (viewport.m_WindowSize.x <= 1.0f || viewport.m_WindowSize.y <= 1.0f)
     {
         return Ray{ camera.position, (camera.target - camera.position).normalized() };
     }
 
-    const Vec2 localMouse = {
-        mouse.x - viewport.m_WindowPos.x,
-        mouse.y - viewport.m_WindowPos.y
-    };
-    return GetScreenToWorldRayEx(
-        localMouse,
-        camera,
-        static_cast<int>(viewport.m_WindowSize.x),
-        static_cast<int>(viewport.m_WindowSize.y));
+    const Vec2 localMouse = { mouse.x - viewport.m_WindowPos.x, mouse.y - viewport.m_WindowPos.y };
+    return GetScreenToWorldRayEx(localMouse, camera, static_cast<int>(viewport.m_WindowSize.x),
+                                 static_cast<int>(viewport.m_WindowSize.y));
 }
 
-bool CScenePicker::PickMeshTriangle(
-    const CScene& scene,
-    const CEntity& entity,
-    int meshIndex,
-    Ray ray,
-    int& outTriangleIndex,
-    int& outVertexCorner)
+bool CScenePicker::PickMeshTriangle(const CScene& scene, const CEntity& entity, int meshIndex, Ray ray,
+                                    int& outTriangleIndex, int& outVertexCorner)
 {
     const CMeshComponent* pMeshComponent = entity.GetMeshComponent();
     if (!pMeshComponent || !HasValidModelData(pMeshComponent->m_Model))
@@ -161,7 +136,9 @@ bool CScenePicker::PickMeshTriangle(
         Vec3 aVertices[3] = {};
         for (int i = 0; i < 3; i++)
         {
-            aVertices[i] = transform * Vec3(mesh.vertices[aIndices[i] * 3 + 0], mesh.vertices[aIndices[i] * 3 + 1], mesh.vertices[aIndices[i] * 3 + 2]);
+            aVertices[i] = transform *
+                Vec3(mesh.vertices[aIndices[i] * 3 + 0], mesh.vertices[aIndices[i] * 3 + 1],
+                     mesh.vertices[aIndices[i] * 3 + 2]);
         }
 
         const RayCollision hit = GetRayCollisionTriangle(ray, aVertices[0], aVertices[1], aVertices[2]);
@@ -195,8 +172,7 @@ bool CScenePicker::PickMeshTriangle(
     return true;
 }
 
-bool CScenePicker::RaycastEntity(const CScene& scene, const CEntity& entity, Ray ray,
-                                 float& outDistance)
+bool CScenePicker::RaycastEntity(const CScene& scene, const CEntity& entity, Ray ray, float& outDistance)
 {
     const CMeshComponent* pMesh = entity.GetMeshComponent();
     if (!pMesh || !pMesh->m_Enabled || !HasValidModelData(pMesh->m_Model))
@@ -225,12 +201,13 @@ bool CScenePicker::RaycastEntity(const CScene& scene, const CEntity& entity, Ray
 
             for (int k = 0; k < 3; k++)
             {
-                aVerts[k] = Vec3Transform(Vec3{
-                                              m.vertices[aIndices[k] * 3 + 0],
-                                              m.vertices[aIndices[k] * 3 + 1],
-                                              m.vertices[aIndices[k] * 3 + 2],
-                                          },
-                                          transform);
+                aVerts[k] = Vec3Transform(
+                    Vec3{
+                        m.vertices[aIndices[k] * 3 + 0],
+                        m.vertices[aIndices[k] * 3 + 1],
+                        m.vertices[aIndices[k] * 3 + 2],
+                    },
+                    transform);
             }
 
             const RayCollision hit = GetRayCollisionTriangle(ray, aVerts[0], aVerts[1], aVerts[2]);

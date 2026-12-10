@@ -69,9 +69,7 @@ std::vector<int> GetEntityDescendants(const CScene& scene, int entityId)
     return vDescendants;
 }
 
-void EraseEntityAndDescendants(
-    CScene& scene, int entityIndex,
-    const std::function<void(CEntity&, int)>& beforeErase)
+void EraseEntityAndDescendants(CScene& scene, int entityIndex, const std::function<void(CEntity&, int)>& beforeErase)
 {
     if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
     {
@@ -81,9 +79,8 @@ void EraseEntityAndDescendants(
     EraseEntitiesAndDescendants(scene, { entityIndex }, beforeErase);
 }
 
-void EraseEntitiesAndDescendants(
-    CScene& scene, const std::vector<int>& vEntityIndices,
-    const std::function<void(CEntity&, int)>& beforeErase)
+void EraseEntitiesAndDescendants(CScene& scene, const std::vector<int>& vEntityIndices,
+                                 const std::function<void(CEntity&, int)>& beforeErase)
 {
     std::vector<int> vIndices;
     std::vector<bool> vMarked(scene.m_vEntities.size(), false);
@@ -181,9 +178,7 @@ void MoveEntityToParent(CScene& scene, int entityId, int newParentId)
     }
 
     const Mat4 worldTransform = quark::ComposeWorld(scene, entityId);
-    const Mat4 parentTransform = newParentId >= 0
-        ? quark::ComposeWorld(scene, newParentId)
-        : Mat4::identity();
+    const Mat4 parentTransform = newParentId >= 0 ? quark::ComposeWorld(scene, newParentId) : Mat4::identity();
     Mat4 inverseParent;
     if (!quark::TryInvertAffine(parentTransform, inverseParent))
     {

@@ -346,40 +346,31 @@ namespace
         {
             ImGui::SameLine();
         };
-        pCtx->pfnUiPlotLines = [](const char* pLabel, const float* pValues,
-                                  int valueCount, float minimum, float maximum)
+        pCtx->pfnUiPlotLines =
+            [](const char* pLabel, const float* pValues, int valueCount, float minimum, float maximum)
         {
-            ImGui::PlotLines(pLabel, pValues, valueCount, 0, nullptr,
-                             minimum, maximum, ImVec2(0.0f, 60.0f));
+            ImGui::PlotLines(pLabel, pValues, valueCount, 0, nullptr, minimum, maximum, ImVec2(0.0f, 60.0f));
         };
         pCtx->pfnUiInputText = [](const char* pLabel, char* pBuffer, size_t bufferSize)
         {
-            return pLabel && pBuffer && bufferSize > 0 &&
-                ImGui::InputText(pLabel, pBuffer, bufferSize);
+            return pLabel && pBuffer && bufferSize > 0 && ImGui::InputText(pLabel, pBuffer, bufferSize);
         };
         pCtx->pfnUiSliderInt = [](const char* pLabel, int* pValue, int minimum, int maximum)
         {
-            return pLabel && pValue && minimum < maximum &&
-                ImGui::SliderInt(pLabel, pValue, minimum, maximum);
+            return pLabel && pValue && minimum < maximum && ImGui::SliderInt(pLabel, pValue, minimum, maximum);
         };
-        pCtx->pfnUiDragFloat = [](const char* pLabel, float* pValue, float speed,
-                                  float minimum, float maximum)
+        pCtx->pfnUiDragFloat = [](const char* pLabel, float* pValue, float speed, float minimum, float maximum)
         {
-            return pLabel && pValue &&
-                ImGui::DragFloat(pLabel, pValue, speed, minimum, maximum);
+            return pLabel && pValue && ImGui::DragFloat(pLabel, pValue, speed, minimum, maximum);
         };
-        pCtx->pfnUiDragInt = [](const char* pLabel, int* pValue, float speed,
-                                int minimum, int maximum)
+        pCtx->pfnUiDragInt = [](const char* pLabel, int* pValue, float speed, int minimum, int maximum)
         {
-            return pLabel && pValue &&
-                ImGui::DragInt(pLabel, pValue, speed, minimum, maximum);
+            return pLabel && pValue && ImGui::DragInt(pLabel, pValue, speed, minimum, maximum);
         };
-        pCtx->pfnUiCombo = [](const char* pLabel, const char* const* ppItems,
-                              int itemCount, int* pSelectedIndex)
+        pCtx->pfnUiCombo = [](const char* pLabel, const char* const* ppItems, int itemCount, int* pSelectedIndex)
         {
-            return pLabel && ppItems && itemCount > 0 && pSelectedIndex &&
-                *pSelectedIndex >= 0 && *pSelectedIndex < itemCount &&
-                ImGui::Combo(pLabel, pSelectedIndex, ppItems, itemCount);
+            return pLabel && ppItems && itemCount > 0 && pSelectedIndex && *pSelectedIndex >= 0 &&
+                *pSelectedIndex < itemCount && ImGui::Combo(pLabel, pSelectedIndex, ppItems, itemCount);
         };
         pCtx->pfnUiProgressBar = [](float fraction, const char* pOverlay)
         {
@@ -435,12 +426,10 @@ namespace
         pCtx->pfnUiBeginTable = [](const char* pId, int columnCount, bool sortable)
         {
             const ImGuiTableFlags flags = sortable
-                ? ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable |
-                    ImGuiTableFlags_Sortable | ImGuiTableFlags_SortMulti |
-                    ImGuiTableFlags_RowBg |
-                    ImGuiTableFlags_Borders
-                : ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable |
-                    ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders;
+                ? ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Sortable |
+                    ImGuiTableFlags_SortMulti | ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders
+                : ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_RowBg |
+                    ImGuiTableFlags_Borders;
             return pId && columnCount > 0 && ImGui::BeginTable(pId, columnCount, flags);
         };
         pCtx->pfnUiEndTable = []()
@@ -451,8 +440,7 @@ namespace
         {
             if (pLabel)
             {
-                ImGui::TableSetupColumn(pLabel,
-                                        sortable ? ImGuiTableColumnFlags_None : ImGuiTableColumnFlags_NoSort);
+                ImGui::TableSetupColumn(pLabel, sortable ? ImGuiTableColumnFlags_None : ImGuiTableColumnFlags_NoSort);
             }
         };
         pCtx->pfnUiTableHeadersRow = []()
@@ -467,8 +455,7 @@ namespace
         {
             return ImGui::TableNextColumn();
         };
-        pCtx->pfnUiTableGetSortSpec = [](int* pColumnIndex, int* pSortDirection,
-                                         bool* pSpecsDirty)
+        pCtx->pfnUiTableGetSortSpec = [](int* pColumnIndex, int* pSortDirection, bool* pSpecsDirty)
         {
             if (!pColumnIndex || !pSortDirection || !pSpecsDirty)
             {
@@ -536,8 +523,8 @@ namespace
         {
             return pLabel && pValue && ImGui::InputInt(pLabel, pValue);
         };
-        pCtx->pfnUiInputTextMultiline = [](const char* pLabel, char* pBuffer,
-                                           size_t bufferSize, float width, float height)
+        pCtx->pfnUiInputTextMultiline =
+            [](const char* pLabel, char* pBuffer, size_t bufferSize, float width, float height)
         {
             return pLabel && pBuffer && bufferSize > 0 &&
                 ImGui::InputTextMultiline(pLabel, pBuffer, bufferSize, ImVec2(width, height));
@@ -581,17 +568,14 @@ namespace
         {
             ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_FirstUseEver);
         };
-        pCtx->pfnUiImage = [](CAssetLibrary* pAssets, int textureIndex,
-                              float width, float height)
+        pCtx->pfnUiImage = [](CAssetLibrary* pAssets, int textureIndex, float width, float height)
         {
-            if (!pAssets || textureIndex < 0 ||
-                static_cast<size_t>(textureIndex) >= pAssets->TextureCount())
+            if (!pAssets || textureIndex < 0 || static_cast<size_t>(textureIndex) >= pAssets->TextureCount())
             {
                 return false;
             }
 
-            const Texture2D& texture =
-                pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
+            const Texture2D& texture = pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
             const ImTextureID textureId = QcImGuiGetTextureId(&texture);
             if (textureId == ImTextureID_Invalid)
             {
@@ -601,17 +585,15 @@ namespace
             ImGui::Image(ImTextureRef(textureId), ImVec2(width, height));
             return true;
         };
-        pCtx->pfnUiImageButton = [](const char* pLabel, CAssetLibrary* pAssets,
-                                    int textureIndex, float width, float height)
+        pCtx->pfnUiImageButton =
+            [](const char* pLabel, CAssetLibrary* pAssets, int textureIndex, float width, float height)
         {
-            if (!pLabel || !pAssets || textureIndex < 0 ||
-                static_cast<size_t>(textureIndex) >= pAssets->TextureCount())
+            if (!pLabel || !pAssets || textureIndex < 0 || static_cast<size_t>(textureIndex) >= pAssets->TextureCount())
             {
                 return false;
             }
 
-            const Texture2D& texture =
-                pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
+            const Texture2D& texture = pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
             const ImTextureID textureId = QcImGuiGetTextureId(&texture);
             return textureId != ImTextureID_Invalid &&
                 ImGui::ImageButton(pLabel, ImTextureRef(textureId), ImVec2(width, height));
@@ -622,8 +604,7 @@ namespace
         };
         pCtx->pfnAssetGetTextureName = [](CAssetLibrary* pAssets, int textureIndex)
         {
-            if (!pAssets || textureIndex < 0 ||
-                static_cast<size_t>(textureIndex) >= pAssets->TextureCount())
+            if (!pAssets || textureIndex < 0 || static_cast<size_t>(textureIndex) >= pAssets->TextureCount())
             {
                 return static_cast<const char*>(nullptr);
             }
@@ -633,11 +614,9 @@ namespace
         {
             return ImGui::BeginDragDropSource();
         };
-        pCtx->pfnUiSetDragDropPayload = [](const char* pType, const void* pData,
-                                           size_t dataSize)
+        pCtx->pfnUiSetDragDropPayload = [](const char* pType, const void* pData, size_t dataSize)
         {
-            return pType && pData && dataSize > 0 &&
-                dataSize <= static_cast<size_t>(std::numeric_limits<int>::max()) &&
+            return pType && pData && dataSize > 0 && dataSize <= static_cast<size_t>(std::numeric_limits<int>::max()) &&
                 ImGui::SetDragDropPayload(pType, pData, dataSize);
         };
         pCtx->pfnUiEndDragDropSource = []()
@@ -648,8 +627,7 @@ namespace
         {
             return ImGui::BeginDragDropTarget();
         };
-        pCtx->pfnUiAcceptDragDropPayload = [](const char* pType, void* pBuffer,
-                                              size_t bufferSize, size_t* pPayloadSize)
+        pCtx->pfnUiAcceptDragDropPayload = [](const char* pType, void* pBuffer, size_t bufferSize, size_t* pPayloadSize)
         {
             if (!pPayloadSize)
             {
@@ -703,8 +681,7 @@ namespace
         {
             ImGui::EndMenuBar();
         };
-        pCtx->pfnUiMenuItemEx = [](const char* pLabel, const char* pShortcut,
-                                   bool* pSelected, bool enabled)
+        pCtx->pfnUiMenuItemEx = [](const char* pLabel, const char* pShortcut, bool* pSelected, bool enabled)
         {
             return pLabel && ImGui::MenuItem(pLabel, pShortcut, pSelected, enabled);
         };
@@ -732,11 +709,11 @@ namespace
         {
             ImGui::EndCombo();
         };
-        pCtx->pfnUiListBox = [](const char* pLabel, const char* const* ppItems,
-                                int itemCount, int* pSelectedIndex, int heightInItems)
+        pCtx->pfnUiListBox =
+            [](const char* pLabel, const char* const* ppItems, int itemCount, int* pSelectedIndex, int heightInItems)
         {
-            return pLabel && ppItems && itemCount > 0 && pSelectedIndex &&
-                *pSelectedIndex >= 0 && *pSelectedIndex < itemCount &&
+            return pLabel && ppItems && itemCount > 0 && pSelectedIndex && *pSelectedIndex >= 0 &&
+                *pSelectedIndex < itemCount &&
                 ImGui::ListBox(pLabel, pSelectedIndex, ppItems, itemCount, heightInItems);
         };
         pCtx->pfnUiTreeNode = [](const char* pLabel)
@@ -771,23 +748,17 @@ namespace
         {
             return pLabel && aValues && ImGui::InputInt4(pLabel, aValues);
         };
-        pCtx->pfnUiDragFloat2 = [](const char* pLabel, float aValues[2], float speed,
-                                   float minimum, float maximum)
+        pCtx->pfnUiDragFloat2 = [](const char* pLabel, float aValues[2], float speed, float minimum, float maximum)
         {
-            return pLabel && aValues &&
-                ImGui::DragFloat2(pLabel, aValues, speed, minimum, maximum);
+            return pLabel && aValues && ImGui::DragFloat2(pLabel, aValues, speed, minimum, maximum);
         };
-        pCtx->pfnUiDragFloat3 = [](const char* pLabel, float aValues[3], float speed,
-                                   float minimum, float maximum)
+        pCtx->pfnUiDragFloat3 = [](const char* pLabel, float aValues[3], float speed, float minimum, float maximum)
         {
-            return pLabel && aValues &&
-                ImGui::DragFloat3(pLabel, aValues, speed, minimum, maximum);
+            return pLabel && aValues && ImGui::DragFloat3(pLabel, aValues, speed, minimum, maximum);
         };
-        pCtx->pfnUiDragFloat4 = [](const char* pLabel, float aValues[4], float speed,
-                                   float minimum, float maximum)
+        pCtx->pfnUiDragFloat4 = [](const char* pLabel, float aValues[4], float speed, float minimum, float maximum)
         {
-            return pLabel && aValues &&
-                ImGui::DragFloat4(pLabel, aValues, speed, minimum, maximum);
+            return pLabel && aValues && ImGui::DragFloat4(pLabel, aValues, speed, minimum, maximum);
         };
         pCtx->pfnUiColorPicker4 = [](const char* pLabel, float aColor[4])
         {
@@ -807,18 +778,17 @@ namespace
         };
         pCtx->pfnUiIsItemClicked = [](int button)
         {
-            return button >= 0 && button <= 2 &&
-                ImGui::IsItemClicked(static_cast<ImGuiMouseButton>(button));
+            return button >= 0 && button <= 2 && ImGui::IsItemClicked(static_cast<ImGuiMouseButton>(button));
         };
         pCtx->pfnUiIsItemVisible = []()
         {
             return ImGui::IsItemVisible();
         };
-        pCtx->pfnUiRadioButtonGroup = [](const char* pLabel, const char* const* ppItems,
-                                         int itemCount, int* pSelectedIndex)
+        pCtx->pfnUiRadioButtonGroup =
+            [](const char* pLabel, const char* const* ppItems, int itemCount, int* pSelectedIndex)
         {
-            if (!pLabel || !ppItems || itemCount <= 0 || !pSelectedIndex ||
-                *pSelectedIndex < 0 || *pSelectedIndex >= itemCount)
+            if (!pLabel || !ppItems || itemCount <= 0 || !pSelectedIndex || *pSelectedIndex < 0 ||
+                *pSelectedIndex >= itemCount)
             {
                 return false;
             }
@@ -867,11 +837,10 @@ namespace
             const ImGuiTableColumnFlags flags = ImGui::TableGetColumnFlags(columnIndex);
             return (flags & ImGuiTableColumnFlags_IsVisible) != 0;
         };
-        pCtx->pfnUiTableGetSortSpecs = [](int* aColumnIndices, int* aSortDirections,
-                                          int capacity, int* pSortCount, bool* pSpecsDirty)
+        pCtx->pfnUiTableGetSortSpecs =
+            [](int* aColumnIndices, int* aSortDirections, int capacity, int* pSortCount, bool* pSpecsDirty)
         {
-            if (!pSortCount || !pSpecsDirty || capacity < 0 ||
-                (capacity > 0 && (!aColumnIndices || !aSortDirections)))
+            if (!pSortCount || !pSpecsDirty || capacity < 0 || (capacity > 0 && (!aColumnIndices || !aSortDirections)))
             {
                 return false;
             }
@@ -889,13 +858,11 @@ namespace
             for (int sortIndex = 0; sortIndex < copiedCount; ++sortIndex)
             {
                 aColumnIndices[sortIndex] = pSpecs->Specs[sortIndex].ColumnIndex;
-                aSortDirections[sortIndex] =
-                    static_cast<int>(pSpecs->Specs[sortIndex].SortDirection);
+                aSortDirections[sortIndex] = static_cast<int>(pSpecs->Specs[sortIndex].SortDirection);
             }
             return pSpecs->SpecsCount > 0;
         };
-        pCtx->pfnUiPushStyleColor = [](EPluginUiColor color, float red, float green,
-                                       float blue, float alpha)
+        pCtx->pfnUiPushStyleColor = [](EPluginUiColor color, float red, float green, float blue, float alpha)
         {
             ImGuiCol imguiColor;
             switch (color)
@@ -1024,8 +991,7 @@ namespace
             *pX = cursor.x;
             *pY = cursor.y;
         };
-        pCtx->pfnUiGetItemRect = [](float* pMinX, float* pMinY,
-                                    float* pMaxX, float* pMaxY)
+        pCtx->pfnUiGetItemRect = [](float* pMinX, float* pMinY, float* pMaxX, float* pMaxY)
         {
             if (!pMinX || !pMinY || !pMaxX || !pMaxY)
             {
@@ -1038,9 +1004,8 @@ namespace
             *pMaxX = max.x;
             *pMaxY = max.y;
         };
-        pCtx->pfnUiDrawLine = [](float x1, float y1, float x2, float y2,
-                                 float red, float green, float blue, float alpha,
-                                 float thickness)
+        pCtx->pfnUiDrawLine =
+            [](float x1, float y1, float x2, float y2, float red, float green, float blue, float alpha, float thickness)
         {
             if (thickness > 0.0f)
             {
@@ -1048,34 +1013,33 @@ namespace
                                                     ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), thickness);
             }
         };
-        pCtx->pfnUiDrawRect = [](float x1, float y1, float x2, float y2,
-                                 float red, float green, float blue, float alpha,
-                                 float thickness)
+        pCtx->pfnUiDrawRect =
+            [](float x1, float y1, float x2, float y2, float red, float green, float blue, float alpha, float thickness)
         {
             if (thickness > 0.0f)
             {
                 ImGui::GetWindowDrawList()->AddRect(ImVec2(x1, y1), ImVec2(x2, y2),
-                                                    ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), 0.0f, thickness);
+                                                    ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), 0.0f,
+                                                    thickness);
             }
         };
-        pCtx->pfnUiDrawRectFilled = [](float x1, float y1, float x2, float y2,
-                                       float red, float green, float blue, float alpha)
+        pCtx->pfnUiDrawRectFilled =
+            [](float x1, float y1, float x2, float y2, float red, float green, float blue, float alpha)
         {
             ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x1, y1), ImVec2(x2, y2),
                                                       ImGui::GetColorU32(ImVec4(red, green, blue, alpha)));
         };
-        pCtx->pfnUiDrawCircle = [](float x, float y, float radius,
-                                   float red, float green, float blue, float alpha,
-                                   float thickness)
+        pCtx->pfnUiDrawCircle =
+            [](float x, float y, float radius, float red, float green, float blue, float alpha, float thickness)
         {
             if (radius > 0.0f && thickness > 0.0f)
             {
-                ImGui::GetWindowDrawList()->AddCircle(ImVec2(x, y), radius,
-                                                      ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), 0, thickness);
+                ImGui::GetWindowDrawList()->AddCircle(
+                    ImVec2(x, y), radius, ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), 0, thickness);
             }
         };
-        pCtx->pfnUiDrawCircleFilled = [](float x, float y, float radius,
-                                         float red, float green, float blue, float alpha)
+        pCtx->pfnUiDrawCircleFilled =
+            [](float x, float y, float radius, float red, float green, float blue, float alpha)
         {
             if (radius > 0.0f)
             {
@@ -1083,22 +1047,20 @@ namespace
                                                             ImGui::GetColorU32(ImVec4(red, green, blue, alpha)));
             }
         };
-        pCtx->pfnUiDrawText = [](float x, float y, const char* pText,
-                                 float red, float green, float blue, float alpha)
+        pCtx->pfnUiDrawText = [](float x, float y, const char* pText, float red, float green, float blue, float alpha)
         {
             if (pText)
             {
-                ImGui::GetWindowDrawList()->AddText(ImVec2(x, y),
-                                                    ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), pText);
+                ImGui::GetWindowDrawList()->AddText(ImVec2(x, y), ImGui::GetColorU32(ImVec4(red, green, blue, alpha)),
+                                                    pText);
             }
         };
-        pCtx->pfnUiPlotHistogram = [](const char* pLabel, const float* pValues,
-                                      int valueCount, float minimum, float maximum)
+        pCtx->pfnUiPlotHistogram =
+            [](const char* pLabel, const float* pValues, int valueCount, float minimum, float maximum)
         {
             if (pLabel && pValues && valueCount > 0)
             {
-                ImGui::PlotHistogram(pLabel, pValues, valueCount, 0, nullptr,
-                                     minimum, maximum, ImVec2(0.0f, 60.0f));
+                ImGui::PlotHistogram(pLabel, pValues, valueCount, 0, nullptr, minimum, maximum, ImVec2(0.0f, 60.0f));
             }
         };
         pCtx->pfnUiBeginEx = [](const char* pTitle, bool* pOpen, int options)
@@ -1147,19 +1109,16 @@ namespace
             }
             return ImGui::Begin(pTitle, pOpen, flags);
         };
-        pCtx->pfnUiBeginChildEx = [](const char* pId, float width, float height,
-                                     bool border)
+        pCtx->pfnUiBeginChildEx = [](const char* pId, float width, float height, bool border)
         {
             if (!pId)
             {
                 return false;
             }
-            const ImGuiChildFlags flags = border ? ImGuiChildFlags_Borders
-                                                 : ImGuiChildFlags_None;
+            const ImGuiChildFlags flags = border ? ImGuiChildFlags_Borders : ImGuiChildFlags_None;
             return ImGui::BeginChild(pId, ImVec2(width, height), flags);
         };
-        pCtx->pfnUiTextColored = [](const char* pText, float red, float green,
-                                    float blue, float alpha)
+        pCtx->pfnUiTextColored = [](const char* pText, float red, float green, float blue, float alpha)
         {
             if (pText)
             {
@@ -1193,8 +1152,7 @@ namespace
         };
         pCtx->pfnUiInvisibleButton = [](const char* pId, float width, float height)
         {
-            return pId && width > 0.0f && height > 0.0f &&
-                ImGui::InvisibleButton(pId, ImVec2(width, height));
+            return pId && width > 0.0f && height > 0.0f && ImGui::InvisibleButton(pId, ImVec2(width, height));
         };
         pCtx->pfnUiArrowButton = [](const char* pId, EPluginUiDirection direction)
         {
@@ -1224,42 +1182,34 @@ namespace
         };
         pCtx->pfnUiCheckboxFlags = [](const char* pLabel, int* pValue, int flagsMask)
         {
-            return pLabel && pValue && flagsMask != 0 &&
-                ImGui::CheckboxFlags(pLabel, pValue, flagsMask);
+            return pLabel && pValue && flagsMask != 0 && ImGui::CheckboxFlags(pLabel, pValue, flagsMask);
         };
         pCtx->pfnUiRadioButtonEx = [](const char* pLabel, bool active)
         {
             return pLabel && ImGui::RadioButton(pLabel, active);
         };
-        pCtx->pfnUiInputFloatEx = [](const char* pLabel, float* pValue,
-                                     float step, float stepFast, const char* pFormat)
+        pCtx->pfnUiInputFloatEx = [](const char* pLabel, float* pValue, float step, float stepFast, const char* pFormat)
         {
-            return pLabel && pValue &&
-                ImGui::InputFloat(pLabel, pValue, step, stepFast, pFormat);
+            return pLabel && pValue && ImGui::InputFloat(pLabel, pValue, step, stepFast, pFormat);
         };
-        pCtx->pfnUiInputIntEx = [](const char* pLabel, int* pValue,
-                                   int step, int stepFast)
+        pCtx->pfnUiInputIntEx = [](const char* pLabel, int* pValue, int step, int stepFast)
         {
             return pLabel && pValue && ImGui::InputInt(pLabel, pValue, step, stepFast);
         };
-        pCtx->pfnUiInputDouble = [](const char* pLabel, double* pValue,
-                                    double step, double stepFast, const char* pFormat)
+        pCtx->pfnUiInputDouble =
+            [](const char* pLabel, double* pValue, double step, double stepFast, const char* pFormat)
         {
-            return pLabel && pValue &&
-                ImGui::InputDouble(pLabel, pValue, step, stepFast, pFormat);
+            return pLabel && pValue && ImGui::InputDouble(pLabel, pValue, step, stepFast, pFormat);
         };
-        pCtx->pfnUiInputTextWithHint = [](const char* pLabel, const char* pHint,
-                                          char* pBuffer, size_t bufferSize)
+        pCtx->pfnUiInputTextWithHint = [](const char* pLabel, const char* pHint, char* pBuffer, size_t bufferSize)
         {
             return pLabel && pHint && pBuffer && bufferSize > 0 &&
                 ImGui::InputTextWithHint(pLabel, pHint, pBuffer, bufferSize);
         };
-        pCtx->pfnUiDragFloatN = [](const char* pLabel, float* aValues,
-                                   int componentCount, float speed,
-                                   float minimum, float maximum)
+        pCtx->pfnUiDragFloatN =
+            [](const char* pLabel, float* aValues, int componentCount, float speed, float minimum, float maximum)
         {
-            if (!pLabel || !aValues ||
-                (componentCount != 2 && componentCount != 3 && componentCount != 4))
+            if (!pLabel || !aValues || (componentCount != 2 && componentCount != 3 && componentCount != 4))
             {
                 return false;
             }
@@ -1275,24 +1225,20 @@ namespace
                     return false;
             }
         };
-        pCtx->pfnUiDragIntRange2 = [](const char* pLabel, int* pCurrentMin,
-                                      int* pCurrentMax, float speed,
-                                      int minimum, int maximum)
+        pCtx->pfnUiDragIntRange2 =
+            [](const char* pLabel, int* pCurrentMin, int* pCurrentMax, float speed, int minimum, int maximum)
         {
             return pLabel && pCurrentMin && pCurrentMax &&
-                ImGui::DragIntRange2(pLabel, pCurrentMin, pCurrentMax, speed,
-                                     minimum, maximum);
+                ImGui::DragIntRange2(pLabel, pCurrentMin, pCurrentMax, speed, minimum, maximum);
         };
-        pCtx->pfnUiDragFloatRange2 = [](const char* pLabel, float* pCurrentMin,
-                                        float* pCurrentMax, float speed,
-                                        float minimum, float maximum)
+        pCtx->pfnUiDragFloatRange2 =
+            [](const char* pLabel, float* pCurrentMin, float* pCurrentMax, float speed, float minimum, float maximum)
         {
             return pLabel && pCurrentMin && pCurrentMax &&
-                ImGui::DragFloatRange2(pLabel, pCurrentMin, pCurrentMax, speed,
-                                       minimum, maximum);
+                ImGui::DragFloatRange2(pLabel, pCurrentMin, pCurrentMax, speed, minimum, maximum);
         };
-        pCtx->pfnUiSliderFloatN = [](const char* pLabel, float* aValues,
-                                     int componentCount, float minimum, float maximum)
+        pCtx->pfnUiSliderFloatN =
+            [](const char* pLabel, float* aValues, int componentCount, float minimum, float maximum)
         {
             if (!pLabel || !aValues || minimum >= maximum ||
                 (componentCount != 2 && componentCount != 3 && componentCount != 4))
@@ -1311,8 +1257,7 @@ namespace
                     return false;
             }
         };
-        pCtx->pfnUiSliderIntN = [](const char* pLabel, int* aValues,
-                                   int componentCount, int minimum, int maximum)
+        pCtx->pfnUiSliderIntN = [](const char* pLabel, int* aValues, int componentCount, int minimum, int maximum)
         {
             if (!pLabel || !aValues || minimum >= maximum ||
                 (componentCount != 2 && componentCount != 3 && componentCount != 4))
@@ -1331,27 +1276,21 @@ namespace
                     return false;
             }
         };
-        pCtx->pfnUiSliderAngle = [](const char* pLabel, float* pRadians,
-                                    float minimumDegrees, float maximumDegrees)
+        pCtx->pfnUiSliderAngle = [](const char* pLabel, float* pRadians, float minimumDegrees, float maximumDegrees)
         {
             return pLabel && pRadians && minimumDegrees < maximumDegrees &&
                 ImGui::SliderAngle(pLabel, pRadians, minimumDegrees, maximumDegrees);
         };
-        pCtx->pfnUiVSliderFloat = [](const char* pLabel, float width, float height,
-                                     float* pValue, float minimum, float maximum)
+        pCtx->pfnUiVSliderFloat =
+            [](const char* pLabel, float width, float height, float* pValue, float minimum, float maximum)
         {
-            return pLabel && pValue && width > 0.0f && height > 0.0f &&
-                minimum < maximum &&
-                ImGui::VSliderFloat(pLabel, ImVec2(width, height), pValue,
-                                    minimum, maximum);
+            return pLabel && pValue && width > 0.0f && height > 0.0f && minimum < maximum &&
+                ImGui::VSliderFloat(pLabel, ImVec2(width, height), pValue, minimum, maximum);
         };
-        pCtx->pfnUiVSliderInt = [](const char* pLabel, float width, float height,
-                                   int* pValue, int minimum, int maximum)
+        pCtx->pfnUiVSliderInt = [](const char* pLabel, float width, float height, int* pValue, int minimum, int maximum)
         {
-            return pLabel && pValue && width > 0.0f && height > 0.0f &&
-                minimum < maximum &&
-                ImGui::VSliderInt(pLabel, ImVec2(width, height), pValue,
-                                  minimum, maximum);
+            return pLabel && pValue && width > 0.0f && height > 0.0f && minimum < maximum &&
+                ImGui::VSliderInt(pLabel, ImVec2(width, height), pValue, minimum, maximum);
         };
         pCtx->pfnUiColorPicker3 = [](const char* pLabel, float aColor[3])
         {
@@ -1390,8 +1329,8 @@ namespace
             }
             return ImGui::TreeNodeEx(pLabel, flags);
         };
-        pCtx->pfnUiSelectableEx = [](const char* pLabel, bool* pSelected,
-                                     bool allowDoubleClick, bool spanAvailableWidth)
+        pCtx->pfnUiSelectableEx =
+            [](const char* pLabel, bool* pSelected, bool allowDoubleClick, bool spanAvailableWidth)
         {
             if (!pLabel || !pSelected)
             {
@@ -1416,8 +1355,7 @@ namespace
         {
             return ImGui::IsWindowCollapsed();
         };
-        pCtx->pfnUiGetWindowRect = [](float* pX, float* pY,
-                                      float* pWidth, float* pHeight)
+        pCtx->pfnUiGetWindowRect = [](float* pX, float* pY, float* pWidth, float* pHeight)
         {
             if (!pX || !pY || !pWidth || !pHeight)
             {
@@ -1466,14 +1404,11 @@ namespace
             *pWidth = size.x;
             *pHeight = size.y;
         };
-        pCtx->pfnUiSetNextWindowSizeConstraints = [](float minimumWidth,
-                                                     float minimumHeight,
-                                                     float maximumWidth,
-                                                     float maximumHeight)
+        pCtx->pfnUiSetNextWindowSizeConstraints =
+            [](float minimumWidth, float minimumHeight, float maximumWidth, float maximumHeight)
         {
-            ImGui::SetNextWindowSizeConstraints(
-                ImVec2(minimumWidth, minimumHeight),
-                ImVec2(maximumWidth, maximumHeight));
+            ImGui::SetNextWindowSizeConstraints(ImVec2(minimumWidth, minimumHeight),
+                                                ImVec2(maximumWidth, maximumHeight));
         };
         pCtx->pfnUiSetNextWindowContentSize = [](float width, float height)
         {
@@ -1506,8 +1441,7 @@ namespace
         {
             ImGui::SetWindowFocus();
         };
-        pCtx->pfnUiGetWindowScroll = [](float* pX, float* pY,
-                                        float* pMaxX, float* pMaxY)
+        pCtx->pfnUiGetWindowScroll = [](float* pX, float* pY, float* pMaxX, float* pMaxY)
         {
             if (!pX || !pY || !pMaxX || !pMaxY)
             {
@@ -1575,13 +1509,10 @@ namespace
         {
             ImGui::AlignTextToFramePadding();
         };
-        pCtx->pfnUiGetLayoutMetrics = [](float* pTextLineHeight,
-                                         float* pTextLineHeightWithSpacing,
-                                         float* pFrameHeight,
+        pCtx->pfnUiGetLayoutMetrics = [](float* pTextLineHeight, float* pTextLineHeightWithSpacing, float* pFrameHeight,
                                          float* pFrameHeightWithSpacing)
         {
-            if (!pTextLineHeight || !pTextLineHeightWithSpacing ||
-                !pFrameHeight || !pFrameHeightWithSpacing)
+            if (!pTextLineHeight || !pTextLineHeightWithSpacing || !pFrameHeight || !pFrameHeightWithSpacing)
             {
                 return;
             }
@@ -1594,12 +1525,11 @@ namespace
         {
             ImGui::SameLine(offsetFromStartX, spacing);
         };
-        pCtx->pfnUiColorButton = [](const char* pId, float red, float green,
-                                    float blue, float alpha, float width, float height)
+        pCtx->pfnUiColorButton =
+            [](const char* pId, float red, float green, float blue, float alpha, float width, float height)
         {
             return pId && width >= 0.0f && height >= 0.0f &&
-                ImGui::ColorButton(pId, ImVec4(red, green, blue, alpha), 0,
-                                   ImVec2(width, height));
+                ImGui::ColorButton(pId, ImVec4(red, green, blue, alpha), 0, ImVec2(width, height));
         };
         pCtx->pfnUiSetNextItemOpen = [](bool open, EPluginUiCondition condition)
         {
@@ -1617,21 +1547,18 @@ namespace
         {
             return pId && ImGui::TreeNodeGetOpen(ImGui::GetID(pId));
         };
-        pCtx->pfnUiSelectableSized = [](const char* pLabel, bool selected,
-                                        float width, float height,
-                                        bool allowDoubleClick)
+        pCtx->pfnUiSelectableSized =
+            [](const char* pLabel, bool selected, float width, float height, bool allowDoubleClick)
         {
             if (!pLabel || width < 0.0f || height < 0.0f)
             {
                 return false;
             }
-            const ImGuiSelectableFlags flags = allowDoubleClick
-                ? ImGuiSelectableFlags_AllowDoubleClick
-                : ImGuiSelectableFlags_None;
+            const ImGuiSelectableFlags flags =
+                allowDoubleClick ? ImGuiSelectableFlags_AllowDoubleClick : ImGuiSelectableFlags_None;
             return ImGui::Selectable(pLabel, selected, flags, ImVec2(width, height));
         };
-        pCtx->pfnUiOpenPopupOnItemClick = [](const char* pId,
-                                             EPluginUiMouseButton mouseButton)
+        pCtx->pfnUiOpenPopupOnItemClick = [](const char* pId, EPluginUiMouseButton mouseButton)
         {
             ImGuiMouseButton imguiButton;
             if (pId && TryGetImGuiMouseButton(mouseButton, &imguiButton))
@@ -1639,8 +1566,7 @@ namespace
                 ImGui::OpenPopupOnItemClick(pId, imguiButton);
             }
         };
-        pCtx->pfnUiBeginPopupContextVoid = [](const char* pId,
-                                              EPluginUiMouseButton mouseButton)
+        pCtx->pfnUiBeginPopupContextVoid = [](const char* pId, EPluginUiMouseButton mouseButton)
         {
             ImGuiMouseButton imguiButton;
             return pId && TryGetImGuiMouseButton(mouseButton, &imguiButton) &&
@@ -1650,8 +1576,7 @@ namespace
         {
             return pId && ImGui::IsPopupOpen(pId);
         };
-        pCtx->pfnUiTableGetPosition = [](int* pRowIndex, int* pColumnIndex,
-                                         int* pColumnCount)
+        pCtx->pfnUiTableGetPosition = [](int* pRowIndex, int* pColumnIndex, int* pColumnCount)
         {
             if (!pRowIndex || !pColumnIndex || !pColumnCount)
             {
@@ -1665,9 +1590,8 @@ namespace
         {
             return columnIndex >= 0 && ImGui::TableSetColumnIndex(columnIndex);
         };
-        pCtx->pfnUiTableSetBgColor = [](EPluginUiTableColorTarget target,
-                                        float red, float green, float blue, float alpha,
-                                        int columnIndex)
+        pCtx->pfnUiTableSetBgColor =
+            [](EPluginUiTableColorTarget target, float red, float green, float blue, float alpha, int columnIndex)
         {
             ImGuiTableBgTarget imguiTarget;
             switch (target)
@@ -1684,8 +1608,7 @@ namespace
                 default:
                     return;
             }
-            ImGui::TableSetBgColor(imguiTarget,
-                                   ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), columnIndex);
+            ImGui::TableSetBgColor(imguiTarget, ImGui::GetColorU32(ImVec4(red, green, blue, alpha)), columnIndex);
         };
         pCtx->pfnUiTableHeader = [](const char* pLabel)
         {
@@ -1698,14 +1621,12 @@ namespace
         {
             ImGui::TableAngledHeadersRow();
         };
-        pCtx->pfnUiTableSetupColumnEx = [](const char* pLabel, bool sortable,
-                                           float widthOrWeight)
+        pCtx->pfnUiTableSetupColumnEx = [](const char* pLabel, bool sortable, float widthOrWeight)
         {
             if (pLabel && widthOrWeight >= 0.0f)
             {
-                const ImGuiTableColumnFlags flags = sortable
-                    ? ImGuiTableColumnFlags_None
-                    : ImGuiTableColumnFlags_NoSort;
+                const ImGuiTableColumnFlags flags =
+                    sortable ? ImGuiTableColumnFlags_None : ImGuiTableColumnFlags_NoSort;
                 ImGui::TableSetupColumn(pLabel, flags, widthOrWeight);
             }
         };
@@ -1730,8 +1651,7 @@ namespace
         {
             return ImGui::IsItemToggledOpen();
         };
-        pCtx->pfnUiGetAnyItemState = [](bool* pHovered, bool* pActive,
-                                        bool* pFocused)
+        pCtx->pfnUiGetAnyItemState = [](bool* pHovered, bool* pActive, bool* pFocused)
         {
             if (!pHovered || !pActive || !pFocused)
             {
@@ -1743,11 +1663,9 @@ namespace
         };
         pCtx->pfnUiIsRectVisible = [](float width, float height)
         {
-            return width >= 0.0f && height >= 0.0f &&
-                ImGui::IsRectVisible(ImVec2(width, height));
+            return width >= 0.0f && height >= 0.0f && ImGui::IsRectVisible(ImVec2(width, height));
         };
-        pCtx->pfnUiCalcTextSize = [](const char* pText, float wrapWidth,
-                                     float* pWidth, float* pHeight)
+        pCtx->pfnUiCalcTextSize = [](const char* pText, float wrapWidth, float* pWidth, float* pHeight)
         {
             if (!pText || !pWidth || !pHeight)
             {
@@ -1757,8 +1675,8 @@ namespace
             *pWidth = size.x;
             *pHeight = size.y;
         };
-        pCtx->pfnUiColorRgbToHsv = [](float red, float green, float blue,
-                                      float* pHue, float* pSaturation, float* pValue)
+        pCtx->pfnUiColorRgbToHsv =
+            [](float red, float green, float blue, float* pHue, float* pSaturation, float* pValue)
         {
             if (!pHue || !pSaturation || !pValue)
             {
@@ -1766,8 +1684,8 @@ namespace
             }
             ImGui::ColorConvertRGBtoHSV(red, green, blue, *pHue, *pSaturation, *pValue);
         };
-        pCtx->pfnUiColorHsvToRgb = [](float hue, float saturation, float value,
-                                      float* pRed, float* pGreen, float* pBlue)
+        pCtx->pfnUiColorHsvToRgb =
+            [](float hue, float saturation, float value, float* pRed, float* pGreen, float* pBlue)
         {
             if (!pRed || !pGreen || !pBlue)
             {
@@ -1784,12 +1702,10 @@ namespace
             *pFrameCount = ImGui::GetFrameCount();
             *pTimeSeconds = ImGui::GetTime();
         };
-        pCtx->pfnUiGetKeyState = [](EPluginUiKey key, bool* pDown,
-                                    bool* pPressed, bool* pReleased)
+        pCtx->pfnUiGetKeyState = [](EPluginUiKey key, bool* pDown, bool* pPressed, bool* pReleased)
         {
             ImGuiKey imguiKey;
-            if (!pDown || !pPressed || !pReleased ||
-                !TryGetImGuiKey(key, &imguiKey))
+            if (!pDown || !pPressed || !pReleased || !TryGetImGuiKey(key, &imguiKey))
             {
                 return;
             }
@@ -1797,13 +1713,10 @@ namespace
             *pPressed = ImGui::IsKeyPressed(imguiKey, false);
             *pReleased = ImGui::IsKeyReleased(imguiKey);
         };
-        pCtx->pfnUiGetMouseButtonState = [](EPluginUiMouseButton button,
-                                            bool* pDown, bool* pClicked,
-                                            bool* pReleased)
+        pCtx->pfnUiGetMouseButtonState = [](EPluginUiMouseButton button, bool* pDown, bool* pClicked, bool* pReleased)
         {
             ImGuiMouseButton imguiButton;
-            if (!pDown || !pClicked || !pReleased ||
-                !TryGetImGuiMouseButton(button, &imguiButton))
+            if (!pDown || !pClicked || !pReleased || !TryGetImGuiMouseButton(button, &imguiButton))
             {
                 return;
             }
@@ -1822,13 +1735,11 @@ namespace
             *pY = position.y;
             *pValid = ImGui::IsMousePosValid(&position);
         };
-        pCtx->pfnUiPushClipRect = [](float minX, float minY, float maxX, float maxY,
-                                     bool intersectCurrent)
+        pCtx->pfnUiPushClipRect = [](float minX, float minY, float maxX, float maxY, bool intersectCurrent)
         {
             if (minX <= maxX && minY <= maxY)
             {
-                ImGui::PushClipRect(ImVec2(minX, minY), ImVec2(maxX, maxY),
-                                    intersectCurrent);
+                ImGui::PushClipRect(ImVec2(minX, minY), ImVec2(maxX, maxY), intersectCurrent);
             }
         };
         pCtx->pfnUiPopClipRect = []()
@@ -1854,9 +1765,8 @@ namespace
         {
             ImGui::NextColumn();
         };
-        pCtx->pfnUiLegacyColumnGetSet = [](int columnIndex, float* pWidth,
-                                           float* pOffset, bool setWidth, float width,
-                                           bool setOffset, float offset)
+        pCtx->pfnUiLegacyColumnGetSet =
+            [](int columnIndex, float* pWidth, float* pOffset, bool setWidth, float width, bool setOffset, float offset)
         {
             if (pWidth)
             {
@@ -1901,30 +1811,24 @@ namespace
         {
             ImGui::LogFinish();
         };
-        pCtx->pfnUiSetNextWindowPosEx = [](float x, float y, float pivotX,
-                                           float pivotY, EPluginUiCondition condition)
+        pCtx->pfnUiSetNextWindowPosEx = [](float x, float y, float pivotX, float pivotY, EPluginUiCondition condition)
         {
             ImGuiCond imguiCondition;
-            if (TryGetImGuiCondition(condition, &imguiCondition) &&
-                pivotX >= 0.0f && pivotX <= 1.0f &&
+            if (TryGetImGuiCondition(condition, &imguiCondition) && pivotX >= 0.0f && pivotX <= 1.0f &&
                 pivotY >= 0.0f && pivotY <= 1.0f)
             {
-                ImGui::SetNextWindowPos(ImVec2(x, y), imguiCondition,
-                                        ImVec2(pivotX, pivotY));
+                ImGui::SetNextWindowPos(ImVec2(x, y), imguiCondition, ImVec2(pivotX, pivotY));
             }
         };
-        pCtx->pfnUiSetNextWindowSizeEx = [](float width, float height,
-                                            EPluginUiCondition condition)
+        pCtx->pfnUiSetNextWindowSizeEx = [](float width, float height, EPluginUiCondition condition)
         {
             ImGuiCond imguiCondition;
-            if (TryGetImGuiCondition(condition, &imguiCondition) &&
-                width >= 0.0f && height >= 0.0f)
+            if (TryGetImGuiCondition(condition, &imguiCondition) && width >= 0.0f && height >= 0.0f)
             {
                 ImGui::SetNextWindowSize(ImVec2(width, height), imguiCondition);
             }
         };
-        pCtx->pfnUiSetNextWindowCollapsedEx = [](bool collapsed,
-                                                 EPluginUiCondition condition)
+        pCtx->pfnUiSetNextWindowCollapsedEx = [](bool collapsed, EPluginUiCondition condition)
         {
             ImGuiCond imguiCondition;
             if (TryGetImGuiCondition(condition, &imguiCondition))
@@ -1936,8 +1840,7 @@ namespace
         {
             return ImGui::GetWindowDpiScale();
         };
-        pCtx->pfnUiGetWindowRectDetailed = [](float* pX, float* pY,
-                                              float* pWidth, float* pHeight)
+        pCtx->pfnUiGetWindowRectDetailed = [](float* pX, float* pY, float* pWidth, float* pHeight)
         {
             if (!pX || !pY || !pWidth || !pHeight)
             {
@@ -1965,40 +1868,31 @@ namespace
                 ImGui::SetItemTooltip("%s", pText);
             }
         };
-        pCtx->pfnUiPlotLinesEx = [](const char* pLabel, const float* pValues,
-                                    int valueCount, int valueOffset,
-                                    const char* pOverlay, float minimum, float maximum,
-                                    float width, float height)
+        pCtx->pfnUiPlotLinesEx = [](const char* pLabel, const float* pValues, int valueCount, int valueOffset,
+                                    const char* pOverlay, float minimum, float maximum, float width, float height)
         {
-            if (pLabel && pValues && valueCount > 0 && height > 0.0f &&
-                width >= 0.0f && valueOffset >= 0 && valueOffset < valueCount &&
-                minimum <= maximum)
+            if (pLabel && pValues && valueCount > 0 && height > 0.0f && width >= 0.0f && valueOffset >= 0 &&
+                valueOffset < valueCount && minimum <= maximum)
             {
-                ImGui::PlotLines(pLabel, pValues, valueCount, valueOffset, pOverlay,
-                                 minimum, maximum, ImVec2(width, height));
+                ImGui::PlotLines(pLabel, pValues, valueCount, valueOffset, pOverlay, minimum, maximum,
+                                 ImVec2(width, height));
             }
         };
-        pCtx->pfnUiPlotHistogramEx = [](const char* pLabel, const float* pValues,
-                                        int valueCount, int valueOffset,
-                                        const char* pOverlay, float minimum,
-                                        float maximum, float width, float height)
+        pCtx->pfnUiPlotHistogramEx = [](const char* pLabel, const float* pValues, int valueCount, int valueOffset,
+                                        const char* pOverlay, float minimum, float maximum, float width, float height)
         {
-            if (pLabel && pValues && valueCount > 0 && height > 0.0f &&
-                width >= 0.0f && valueOffset >= 0 && valueOffset < valueCount &&
-                minimum <= maximum)
+            if (pLabel && pValues && valueCount > 0 && height > 0.0f && width >= 0.0f && valueOffset >= 0 &&
+                valueOffset < valueCount && minimum <= maximum)
             {
-                ImGui::PlotHistogram(pLabel, pValues, valueCount, valueOffset,
-                                     pOverlay, minimum, maximum,
+                ImGui::PlotHistogram(pLabel, pValues, valueCount, valueOffset, pOverlay, minimum, maximum,
                                      ImVec2(width, height));
             }
         };
-        pCtx->pfnUiGetMouseButtonDetails = [](EPluginUiMouseButton button,
-                                              bool* pDoubleClicked, int* pClickCount,
+        pCtx->pfnUiGetMouseButtonDetails = [](EPluginUiMouseButton button, bool* pDoubleClicked, int* pClickCount,
                                               bool* pDragging, float dragThreshold)
         {
             ImGuiMouseButton imguiButton;
-            if (!pDoubleClicked || !pClickCount || !pDragging ||
-                !TryGetImGuiMouseButton(button, &imguiButton))
+            if (!pDoubleClicked || !pClickCount || !pDragging || !TryGetImGuiMouseButton(button, &imguiButton))
             {
                 return;
             }
@@ -2006,12 +1900,10 @@ namespace
             *pClickCount = ImGui::GetMouseClickedCount(imguiButton);
             *pDragging = ImGui::IsMouseDragging(imguiButton, dragThreshold);
         };
-        pCtx->pfnUiIsMouseHoveringRect = [](float minX, float minY,
-                                            float maxX, float maxY, bool clipToUi)
+        pCtx->pfnUiIsMouseHoveringRect = [](float minX, float minY, float maxX, float maxY, bool clipToUi)
         {
             return minX <= maxX && minY <= maxY &&
-                ImGui::IsMouseHoveringRect(ImVec2(minX, minY), ImVec2(maxX, maxY),
-                                           clipToUi);
+                ImGui::IsMouseHoveringRect(ImVec2(minX, minY), ImVec2(maxX, maxY), clipToUi);
         };
         pCtx->pfnUiGetPopupOpeningMousePosition = [](float* pX, float* pY)
         {
@@ -2027,19 +1919,16 @@ namespace
         {
             return ImGui::IsAnyMouseDown();
         };
-        pCtx->pfnUiGetKeyPressedAmount = [](EPluginUiKey key, float repeatDelay,
-                                            float repeatRate)
+        pCtx->pfnUiGetKeyPressedAmount = [](EPluginUiKey key, float repeatDelay, float repeatRate)
         {
             ImGuiKey imguiKey;
-            if (!TryGetImGuiKey(key, &imguiKey) || repeatDelay < 0.0f ||
-                repeatRate <= 0.0f)
+            if (!TryGetImGuiKey(key, &imguiKey) || repeatDelay < 0.0f || repeatRate <= 0.0f)
             {
                 return 0;
             }
             return ImGui::GetKeyPressedAmount(imguiKey, repeatDelay, repeatRate);
         };
-        pCtx->pfnUiGetKeyName = [](EPluginUiKey key, char* pBuffer,
-                                   size_t bufferSize)
+        pCtx->pfnUiGetKeyName = [](EPluginUiKey key, char* pBuffer, size_t bufferSize)
         {
             ImGuiKey imguiKey;
             if (!pBuffer || bufferSize == 0 || !TryGetImGuiKey(key, &imguiKey))
@@ -2059,8 +1948,7 @@ namespace
             std::memcpy(pBuffer, pName, nameSize + 1);
             return true;
         };
-        pCtx->pfnUiShortcut = [](EPluginUiKey key, bool control, bool shift,
-                                 bool alt, bool super, bool repeat)
+        pCtx->pfnUiShortcut = [](EPluginUiKey key, bool control, bool shift, bool alt, bool super, bool repeat)
         {
             ImGuiKey imguiKey;
             if (!TryGetImGuiKey(key, &imguiKey))
@@ -2084,8 +1972,7 @@ namespace
             {
                 chord |= ImGuiMod_Super;
             }
-            const ImGuiInputFlags flags = repeat ? ImGuiInputFlags_Repeat
-                                                 : ImGuiInputFlags_None;
+            const ImGuiInputFlags flags = repeat ? ImGuiInputFlags_Repeat : ImGuiInputFlags_None;
             return ImGui::Shortcut(chord, flags);
         };
         pCtx->pfnUiSetNavigationCursorVisible = [](bool visible)
@@ -2100,8 +1987,7 @@ namespace
             }
             return ImGui::DockSpace(ImGui::GetID(pId), ImVec2(width, height));
         };
-        pCtx->pfnUiSetNextWindowDockId = [](unsigned int dockId,
-                                            EPluginUiCondition condition)
+        pCtx->pfnUiSetNextWindowDockId = [](unsigned int dockId, EPluginUiCondition condition)
         {
             ImGuiCond imguiCondition;
             if (dockId != 0 && TryGetImGuiCondition(condition, &imguiCondition))
@@ -2151,8 +2037,7 @@ namespace
                 ImGui::Value(pLabel, value);
             }
         };
-        pCtx->pfnUiValueFloat = [](const char* pLabel, float value,
-                                   const char* pFormat)
+        pCtx->pfnUiValueFloat = [](const char* pLabel, float value, const char* pFormat)
         {
             if (pLabel)
             {
@@ -2194,10 +2079,8 @@ namespace
         {
             ImGui::PopTextWrapPos();
         };
-        pCtx->pfnUiImageWithBg = [](CAssetLibrary* pAssets, int textureIndex,
-                                    float width, float height,
-                                    float bgRed, float bgGreen, float bgBlue, float bgAlpha,
-                                    float tintRed, float tintGreen,
+        pCtx->pfnUiImageWithBg = [](CAssetLibrary* pAssets, int textureIndex, float width, float height, float bgRed,
+                                    float bgGreen, float bgBlue, float bgAlpha, float tintRed, float tintGreen,
                                     float tintBlue, float tintAlpha)
         {
             if (!pAssets || textureIndex < 0 || width <= 0.0f || height <= 0.0f ||
@@ -2205,26 +2088,22 @@ namespace
             {
                 return false;
             }
-            const Texture2D& texture =
-                pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
+            const Texture2D& texture = pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
             const ImTextureID textureId = QcImGuiGetTextureId(&texture);
             if (textureId == ImTextureID_Invalid)
             {
                 return false;
             }
-            ImGui::ImageWithBg(ImTextureRef(textureId), ImVec2(width, height),
-                               ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f),
+            ImGui::ImageWithBg(ImTextureRef(textureId), ImVec2(width, height), ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f),
                                ImVec4(bgRed, bgGreen, bgBlue, bgAlpha),
                                ImVec4(tintRed, tintGreen, tintBlue, tintAlpha));
             return true;
         };
-        pCtx->pfnUiGetMouseDragDelta = [](EPluginUiMouseButton button,
-                                          float lockThreshold,
-                                          float* pDeltaX, float* pDeltaY)
+        pCtx->pfnUiGetMouseDragDelta =
+            [](EPluginUiMouseButton button, float lockThreshold, float* pDeltaX, float* pDeltaY)
         {
             ImGuiMouseButton imguiButton;
-            if (!pDeltaX || !pDeltaY ||
-                !TryGetImGuiMouseButton(button, &imguiButton))
+            if (!pDeltaX || !pDeltaY || !TryGetImGuiMouseButton(button, &imguiButton))
             {
                 return;
             }
@@ -2332,83 +2211,64 @@ namespace
             std::memcpy(pBuffer, pVersion, versionSize + 1);
             return true;
         };
-        pCtx->pfnUiDragScalar = [](const char* pLabel, EPluginUiScalarType type,
-                                   void* pValues, int componentCount, float speed,
-                                   const void* pMinimum, const void* pMaximum,
-                                   const char* pFormat)
+        pCtx->pfnUiDragScalar = [](const char* pLabel, EPluginUiScalarType type, void* pValues, int componentCount,
+                                   float speed, const void* pMinimum, const void* pMaximum, const char* pFormat)
         {
             ImGuiDataType imguiDataType;
-            if (!pLabel || !pValues || componentCount <= 0 ||
-                !TryGetImGuiDataType(type, &imguiDataType))
+            if (!pLabel || !pValues || componentCount <= 0 || !TryGetImGuiDataType(type, &imguiDataType))
             {
                 return false;
             }
             if (componentCount == 1)
             {
-                return ImGui::DragScalar(pLabel, imguiDataType, pValues, speed,
-                                         pMinimum, pMaximum, pFormat);
+                return ImGui::DragScalar(pLabel, imguiDataType, pValues, speed, pMinimum, pMaximum, pFormat);
             }
-            return ImGui::DragScalarN(pLabel, imguiDataType, pValues,
-                                      componentCount, speed, pMinimum, pMaximum,
+            return ImGui::DragScalarN(pLabel, imguiDataType, pValues, componentCount, speed, pMinimum, pMaximum,
                                       pFormat);
         };
-        pCtx->pfnUiSliderScalar = [](const char* pLabel, EPluginUiScalarType type,
-                                     void* pValues, int componentCount,
-                                     const void* pMinimum, const void* pMaximum,
-                                     const char* pFormat)
+        pCtx->pfnUiSliderScalar = [](const char* pLabel, EPluginUiScalarType type, void* pValues, int componentCount,
+                                     const void* pMinimum, const void* pMaximum, const char* pFormat)
         {
             ImGuiDataType imguiDataType;
-            if (!pLabel || !pValues || componentCount <= 0 || !pMinimum ||
-                !pMaximum || !TryGetImGuiDataType(type, &imguiDataType))
-            {
-                return false;
-            }
-            if (componentCount == 1)
-            {
-                return ImGui::SliderScalar(pLabel, imguiDataType, pValues,
-                                           pMinimum, pMaximum, pFormat);
-            }
-            return ImGui::SliderScalarN(pLabel, imguiDataType, pValues,
-                                        componentCount, pMinimum, pMaximum, pFormat);
-        };
-        pCtx->pfnUiInputScalar = [](const char* pLabel, EPluginUiScalarType type,
-                                    void* pValues, int componentCount,
-                                    const void* pStep, const void* pStepFast,
-                                    const char* pFormat)
-        {
-            ImGuiDataType imguiDataType;
-            if (!pLabel || !pValues || componentCount <= 0 ||
+            if (!pLabel || !pValues || componentCount <= 0 || !pMinimum || !pMaximum ||
                 !TryGetImGuiDataType(type, &imguiDataType))
             {
                 return false;
             }
             if (componentCount == 1)
             {
-                return ImGui::InputScalar(pLabel, imguiDataType, pValues,
-                                          pStep, pStepFast, pFormat);
+                return ImGui::SliderScalar(pLabel, imguiDataType, pValues, pMinimum, pMaximum, pFormat);
             }
-            return ImGui::InputScalarN(pLabel, imguiDataType, pValues,
-                                       componentCount, pStep, pStepFast, pFormat);
+            return ImGui::SliderScalarN(pLabel, imguiDataType, pValues, componentCount, pMinimum, pMaximum, pFormat);
         };
-        pCtx->pfnUiVSliderScalar = [](const char* pLabel, EPluginUiScalarType type,
-                                      void* pValue, float width, float height,
-                                      const void* pMinimum, const void* pMaximum,
-                                      const char* pFormat)
+        pCtx->pfnUiInputScalar = [](const char* pLabel, EPluginUiScalarType type, void* pValues, int componentCount,
+                                    const void* pStep, const void* pStepFast, const char* pFormat)
         {
             ImGuiDataType imguiDataType;
-            return pLabel && pValue && width > 0.0f && height > 0.0f &&
-                pMinimum && pMaximum &&
+            if (!pLabel || !pValues || componentCount <= 0 || !TryGetImGuiDataType(type, &imguiDataType))
+            {
+                return false;
+            }
+            if (componentCount == 1)
+            {
+                return ImGui::InputScalar(pLabel, imguiDataType, pValues, pStep, pStepFast, pFormat);
+            }
+            return ImGui::InputScalarN(pLabel, imguiDataType, pValues, componentCount, pStep, pStepFast, pFormat);
+        };
+        pCtx->pfnUiVSliderScalar = [](const char* pLabel, EPluginUiScalarType type, void* pValue, float width,
+                                      float height, const void* pMinimum, const void* pMaximum, const char* pFormat)
+        {
+            ImGuiDataType imguiDataType;
+            return pLabel && pValue && width > 0.0f && height > 0.0f && pMinimum && pMaximum &&
                 TryGetImGuiDataType(type, &imguiDataType) &&
-                ImGui::VSliderScalar(pLabel, ImVec2(width, height), imguiDataType,
-                                     pValue, pMinimum, pMaximum, pFormat);
+                ImGui::VSliderScalar(pLabel, ImVec2(width, height), imguiDataType, pValue, pMinimum, pMaximum, pFormat);
         };
         pCtx->pfnUiColorPackRgba = [](float red, float green, float blue, float alpha)
         {
             return ImGui::ColorConvertFloat4ToU32(ImVec4(red, green, blue, alpha));
         };
-        pCtx->pfnUiColorUnpackRgba = [](unsigned int packedColor,
-                                        float* pRed, float* pGreen,
-                                        float* pBlue, float* pAlpha)
+        pCtx->pfnUiColorUnpackRgba =
+            [](unsigned int packedColor, float* pRed, float* pGreen, float* pBlue, float* pAlpha)
         {
             if (!pRed || !pGreen || !pBlue || !pAlpha)
             {
@@ -2422,16 +2282,19 @@ namespace
         };
     }
 
-    bool RegisterComponentFactoryForPlugins(SPluginContext* pCtx, const char* pTypeName, FPluginComponentFactory pfnCreate)
+    bool RegisterComponentFactoryForPlugins(SPluginContext* pCtx, const char* pTypeName,
+                                            FPluginComponentFactory pfnCreate)
     {
         if (!pCtx || !pCtx->m_pComponentRegistry || !pTypeName || !pfnCreate)
         {
             return false;
         }
-        return pCtx->m_pComponentRegistry->Register(pTypeName, [pfnCreate]() -> std::shared_ptr<IComponent>
+        return pCtx->m_pComponentRegistry->Register(pTypeName,
+                                                    [pfnCreate]() -> std::shared_ptr<IComponent>
                                                     {
                                                         IComponent* pComponent = static_cast<IComponent*>(pfnCreate());
-                                                        return pComponent ? std::shared_ptr<IComponent>(pComponent) : nullptr;
+                                                        return pComponent ? std::shared_ptr<IComponent>(pComponent)
+                                                                          : nullptr;
                                                     });
     }
 
@@ -2486,8 +2349,8 @@ namespace
         }
     }
 
-    void EntityGetColor(CScene* pScene, int index, unsigned char* pR, unsigned char* pG,
-                        unsigned char* pB, unsigned char* pA)
+    void EntityGetColor(CScene* pScene, int index, unsigned char* pR, unsigned char* pG, unsigned char* pB,
+                        unsigned char* pA)
     {
         if (auto* pMaterial = pScene->m_vEntities[index].GetMaterialComponent())
         {
@@ -2528,8 +2391,7 @@ namespace
         }
     }
 
-    void EntitySetColor(CScene* pScene, int index, unsigned char r, unsigned char g,
-                        unsigned char b, unsigned char a)
+    void EntitySetColor(CScene* pScene, int index, unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
         if (auto* pMaterial = pScene->m_vEntities[index].GetMaterialComponent())
         {
@@ -2556,8 +2418,7 @@ namespace
         return pMesh->m_AssetName.c_str();
     }
 
-    void RegisterEventCallbackForPlugins(SPluginContext* pCtx, EPluginEvent event,
-                                         FPluginEventCallback pfnCallback)
+    void RegisterEventCallbackForPlugins(SPluginContext* pCtx, EPluginEvent event, FPluginEventCallback pfnCallback)
     {
         if (pCtx && pCtx->m_pPluginManager)
         {
@@ -2565,8 +2426,7 @@ namespace
         }
     }
 
-    void UnregisterEventCallbackForPlugins(SPluginContext* pCtx, EPluginEvent event,
-                                           FPluginEventCallback pfnCallback)
+    void UnregisterEventCallbackForPlugins(SPluginContext* pCtx, EPluginEvent event, FPluginEventCallback pfnCallback)
     {
         if (pCtx && pCtx->m_pPluginManager)
         {
@@ -2585,9 +2445,8 @@ namespace
 
     bool EntitySetParent(CScene* pScene, int index, int parentIndex)
     {
-        if (!pScene || index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) ||
-            parentIndex < -1 || parentIndex >= static_cast<int>(pScene->m_vEntities.size()) ||
-            parentIndex == index)
+        if (!pScene || index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) || parentIndex < -1 ||
+            parentIndex >= static_cast<int>(pScene->m_vEntities.size()) || parentIndex == index)
         {
             return false;
         }
@@ -2632,8 +2491,7 @@ namespace
 
     const char* EntityGetComponentType(CScene* pScene, int index, int componentIndex)
     {
-        if (!pScene || index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) ||
-            componentIndex < 0)
+        if (!pScene || index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) || componentIndex < 0)
         {
             return nullptr;
         }
@@ -2662,8 +2520,7 @@ namespace
 
     bool EntityAddComponent(CScene* pScene, int index, const char* pTypeName)
     {
-        if (!pScene || !pScene->m_pComponentRegistry || !pTypeName ||
-            FindEntityComponent(pScene, index, pTypeName))
+        if (!pScene || !pScene->m_pComponentRegistry || !pTypeName || FindEntityComponent(pScene, index, pTypeName))
         {
             return false;
         }
@@ -2735,8 +2592,8 @@ namespace
 
     const char* EntityGetTag(CScene* pScene, int index, int tagIndex)
     {
-        if (!pScene || index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) ||
-            tagIndex < 0 || tagIndex >= static_cast<int>(pScene->m_vEntities[index].m_vTags.size()))
+        if (!pScene || index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) || tagIndex < 0 ||
+            tagIndex >= static_cast<int>(pScene->m_vEntities[index].m_vTags.size()))
         {
             return nullptr;
         }
@@ -2756,8 +2613,7 @@ namespace
 
     bool EntityAddTag(CScene* pScene, int index, const char* pTag)
     {
-        if (!pScene || !pTag || pTag[0] == '\0' ||
-            index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) ||
+        if (!pScene || !pTag || pTag[0] == '\0' || index < 0 || index >= static_cast<int>(pScene->m_vEntities.size()) ||
             EntityHasTag(pScene, index, pTag))
         {
             return false;
@@ -2849,8 +2705,7 @@ namespace
         return -1;
     }
 
-    int SceneSpawnEx(CAssetLibrary* pAssets, CScene* pScene, const char* pAssetName,
-                     float x, float y, float z)
+    int SceneSpawnEx(CAssetLibrary* pAssets, CScene* pScene, const char* pAssetName, float x, float y, float z)
     {
         const int entityIndex = SceneSpawn(pAssets, pScene, pAssetName);
         if (entityIndex < 0)
@@ -2909,8 +2764,7 @@ namespace
 
     int SceneGetSelectedAt(CScene* pScene, int selectionIndex)
     {
-        if (!pScene || selectionIndex < 0 ||
-            selectionIndex >= static_cast<int>(pScene->m_vSelectedEntities.size()))
+        if (!pScene || selectionIndex < 0 || selectionIndex >= static_cast<int>(pScene->m_vSelectedEntities.size()))
         {
             return -1;
         }
@@ -2960,8 +2814,7 @@ namespace
 
     void EditorFocusEntity(int index)
     {
-        if (!s_pEditor || !s_pCamera || index < 0 ||
-            index >= static_cast<int>(s_pEditor->m_Scene.m_vEntities.size()))
+        if (!s_pEditor || !s_pCamera || index < 0 || index >= static_cast<int>(s_pEditor->m_Scene.m_vEntities.size()))
         {
             return;
         }
@@ -3184,8 +3037,8 @@ namespace
         return SetComponentProperty(pScene, index, pTypeName, pProperty, nlohmann::json(value));
     }
 
-    int ComponentGetFloats(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
-                           float* pValues, int maxCount)
+    int ComponentGetFloats(CScene* pScene, int index, const char* pTypeName, const char* pProperty, float* pValues,
+                           int maxCount)
     {
         nlohmann::json value;
         if (!GetComponentProperty(pScene, index, pTypeName, pProperty, value) || !value.is_array())
@@ -3235,8 +3088,7 @@ namespace
         return StoreThreadLocalString(value.get<std::string>());
     }
 
-    bool ComponentSetString(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
-                            const char* pValue)
+    bool ComponentSetString(CScene* pScene, int index, const char* pTypeName, const char* pProperty, const char* pValue)
     {
         return pValue && SetComponentProperty(pScene, index, pTypeName, pProperty, nlohmann::json(pValue));
     }
@@ -3244,12 +3096,10 @@ namespace
     Color UnpackPluginColor(unsigned int packedColor)
     {
         const ImVec4 color = ImGui::ColorConvertU32ToFloat4(packedColor);
-        return Color{
-            static_cast<unsigned char>(std::clamp(color.x, 0.0f, 1.0f) * 255.0f + 0.5f),
-            static_cast<unsigned char>(std::clamp(color.y, 0.0f, 1.0f) * 255.0f + 0.5f),
-            static_cast<unsigned char>(std::clamp(color.z, 0.0f, 1.0f) * 255.0f + 0.5f),
-            static_cast<unsigned char>(std::clamp(color.w, 0.0f, 1.0f) * 255.0f + 0.5f)
-        };
+        return Color{ static_cast<unsigned char>(std::clamp(color.x, 0.0f, 1.0f) * 255.0f + 0.5f),
+                      static_cast<unsigned char>(std::clamp(color.y, 0.0f, 1.0f) * 255.0f + 0.5f),
+                      static_cast<unsigned char>(std::clamp(color.z, 0.0f, 1.0f) * 255.0f + 0.5f),
+                      static_cast<unsigned char>(std::clamp(color.w, 0.0f, 1.0f) * 255.0f + 0.5f) };
     }
 
     void SceneDrawLine(float startX, float startY, float startZ, float endX, float endY, float endZ,
@@ -3276,8 +3126,8 @@ namespace
         s_SceneDebugDraw.Add(shape);
     }
 
-    void SceneDrawWireSphere(float centerX, float centerY, float centerZ, float radius,
-                             unsigned int packedColor, float duration)
+    void SceneDrawWireSphere(float centerX, float centerY, float centerZ, float radius, unsigned int packedColor,
+                             float duration)
     {
         quark::SSceneDebugShape shape;
         shape.m_Shape = quark::ESceneDebugShape::WIRE_SPHERE;
@@ -3301,8 +3151,8 @@ namespace
             return false;
         }
         const ImVec2 mouse = ImGui::GetIO().MousePos;
-        const Ray ray = CScenePicker::ScreenToWorldRay(s_pEditor->m_Ui.m_Viewport, { mouse.x, mouse.y },
-                                                       s_pCamera->GetCamera());
+        const Ray ray =
+            CScenePicker::ScreenToWorldRay(s_pEditor->m_Ui.m_Viewport, { mouse.x, mouse.y }, s_pCamera->GetCamera());
         pOrigin[0] = ray.position.x;
         pOrigin[1] = ray.position.y;
         pOrigin[2] = ray.position.z;
@@ -3316,8 +3166,8 @@ namespace
     {
         Vec2 screen;
         if (!pScreenX || !pScreenY || !IsSceneView3DAvailable() ||
-            !CScenePicker::WorldToVisibleScreen(s_pEditor->m_Ui.m_Viewport, Vec3(x, y, z),
-                                                s_pCamera->GetCamera(), screen))
+            !CScenePicker::WorldToVisibleScreen(s_pEditor->m_Ui.m_Viewport, Vec3(x, y, z), s_pCamera->GetCamera(),
+                                                screen))
         {
             return false;
         }
@@ -3326,8 +3176,8 @@ namespace
         return true;
     }
 
-    bool SceneRaycast(CScene* pScene, const float* pOrigin, const float* pDirection,
-                      int* pEntityIndex, float* pDistance)
+    bool SceneRaycast(CScene* pScene, const float* pOrigin, const float* pDirection, int* pEntityIndex,
+                      float* pDistance)
     {
         if (!pScene || !pOrigin || !pDirection)
         {
@@ -3430,15 +3280,12 @@ void CPluginBridge::SyncContext(CEditor& editor, CPluginManager& pluginManager)
     m_vPluginThreadUsage.reserve(m_vThreadUsageSnapshots.size());
     for (const SThreadUsageSnapshot& snapshot : m_vThreadUsageSnapshots)
     {
-        m_vPluginThreadUsage.push_back({ snapshot.m_Name.c_str(),
-                                         snapshot.m_CurrentTask.empty() ? nullptr : snapshot.m_CurrentTask.c_str(),
-                                         snapshot.m_UtilizationPercent,
-                                         snapshot.m_vHistory.empty() ? nullptr : snapshot.m_vHistory.data(),
-                                         static_cast<int>(snapshot.m_vHistory.size()) });
+        m_vPluginThreadUsage.push_back(
+            { snapshot.m_Name.c_str(), snapshot.m_CurrentTask.empty() ? nullptr : snapshot.m_CurrentTask.c_str(),
+              snapshot.m_UtilizationPercent, snapshot.m_vHistory.empty() ? nullptr : snapshot.m_vHistory.data(),
+              static_cast<int>(snapshot.m_vHistory.size()) });
     }
-    ctx.m_pThreadUsages = m_vPluginThreadUsage.empty()
-        ? nullptr
-        : m_vPluginThreadUsage.data();
+    ctx.m_pThreadUsages = m_vPluginThreadUsage.empty() ? nullptr : m_vPluginThreadUsage.data();
     ctx.m_ThreadUsageCount = static_cast<int>(m_vPluginThreadUsage.size());
 
     AssignUiCallbacks(&ctx);

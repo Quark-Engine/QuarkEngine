@@ -40,18 +40,15 @@ public:
     void SampleUsage(std::chrono::nanoseconds interval);
     std::vector<SThreadUsageSnapshot> GetThreadUsageSnapshot() const;
 
-    template <typename F>
-    auto Submit(F&& function) -> std::future<std::invoke_result_t<F>>
+    template <typename F> auto Submit(F&& function) -> std::future<std::invoke_result_t<F>>
     {
         return Submit("General CPU task", std::forward<F>(function));
     }
 
-    template <typename F>
-    auto Submit(const std::string& taskName, F&& function) -> std::future<std::invoke_result_t<F>>
+    template <typename F> auto Submit(const std::string& taskName, F&& function) -> std::future<std::invoke_result_t<F>>
     {
         using TResult = std::invoke_result_t<F>;
-        auto pTask = std::make_shared<std::packaged_task<TResult()>>(
-            std::forward<F>(function));
+        auto pTask = std::make_shared<std::packaged_task<TResult()>>(std::forward<F>(function));
         std::future<TResult> future = pTask->get_future();
         {
             std::lock_guard<std::mutex> lock(m_Mutex);

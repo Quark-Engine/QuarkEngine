@@ -66,14 +66,14 @@ namespace
     {
         switch (backend)
         {
-        case RendererType::OpenGL:
-            return "OpenGL";
-        case RendererType::D3D11:
-            return "Direct3D 11";
-        case RendererType::Vulkan:
-            return "Vulkan";
-        default:
-            return "Unknown";
+            case RendererType::OpenGL:
+                return "OpenGL";
+            case RendererType::D3D11:
+                return "Direct3D 11";
+            case RendererType::Vulkan:
+                return "Vulkan";
+            default:
+                return "Unknown";
         }
     }
 
@@ -93,9 +93,7 @@ namespace
 #ifdef _WIN32
         PROCESS_MEMORY_COUNTERS_EX pmc{};
         pmc.cb = sizeof(pmc);
-        if (K32GetProcessMemoryInfo(GetCurrentProcess(),
-                                    reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pmc),
-                                    sizeof(pmc)))
+        if (K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pmc), sizeof(pmc)))
         {
             s_CachedSample.m_RamUsedMb = static_cast<float>(pmc.WorkingSetSize) * BYTES_TO_MB;
             s_CachedSample.m_RamPeakMb = static_cast<float>(pmc.PeakWorkingSetSize) * BYTES_TO_MB;
@@ -138,11 +136,10 @@ namespace
                         bool matches = false;
                         if (SUCCEEDED(pAdapter1->GetDesc1(&desc)) && (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0)
                         {
-                            WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1,
-                                                aUtf8Name, sizeof(aUtf8Name), nullptr, nullptr);
-                            matches = rendererGpu.empty()
-                                ? s_pPrimaryAdapter == nullptr
-                                : rendererGpu.rfind(aUtf8Name, 0) == 0;
+                            WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1, aUtf8Name, sizeof(aUtf8Name), nullptr,
+                                                nullptr);
+                            matches = rendererGpu.empty() ? s_pPrimaryAdapter == nullptr
+                                                          : rendererGpu.rfind(aUtf8Name, 0) == 0;
                         }
                         IDXGIAdapter3* pAdapter3 = nullptr;
                         if (matches &&
@@ -221,9 +218,7 @@ namespace
 
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
-        return std::chrono::duration<float, std::milli>(
-                   std::chrono::steady_clock::now() - start)
-            .count();
+        return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     }
 
     bool FindSceneCamera(const CScene& scene, Camera3D& camera)
@@ -259,8 +254,7 @@ namespace
     }
 } // anonymous
 
-CApplication::CApplication(const SCommandLineOptions& options)
-    : m_Options(options)
+CApplication::CApplication(const SCommandLineOptions& options) : m_Options(options)
 {
 }
 
@@ -329,9 +323,7 @@ void CApplication::Initialize()
 
     SetMSAASamples(m_Editor.m_Preferences.m_MsaaSamples);
     SetGpuPreference(m_Editor.m_Preferences.m_GpuPreference);
-    SetTextureFilterMode(m_Editor.m_Preferences.m_TextureFilter == 0
-                             ? TEXTURE_FILTER_POINT
-                             : TEXTURE_FILTER_BILINEAR);
+    SetTextureFilterMode(m_Editor.m_Preferences.m_TextureFilter == 0 ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR);
 
     SetConfigFlags(FLAG_WINDOW_MAXIMIZED);
     InitWindow(1280, 720, "Quark Engine", rendererType);
@@ -375,8 +367,8 @@ void CApplication::Initialize()
             CThemeManager::Apply(m_Editor.m_Preferences.m_ThemeName);
         }
         ImGui::GetStyle().ScaleAllSizes(m_Editor.m_Preferences.m_InterfaceScale);
-        ImGui::GetStyle().FontScaleMain = m_Editor.m_Preferences.m_InterfaceScale *
-            CThemeManager::GetAppliedFontScale();
+        ImGui::GetStyle().FontScaleMain =
+            m_Editor.m_Preferences.m_InterfaceScale * CThemeManager::GetAppliedFontScale();
         if (ImGui::GetStyle().WindowBorderHoverPadding <= 0.0f)
         {
             ImGui::GetStyle().WindowBorderHoverPadding = 1.0f;
@@ -391,8 +383,7 @@ void CApplication::Initialize()
 
     if (m_ProjectPath.empty() && !m_Headless)
     {
-        if (m_Editor.m_Preferences.m_OpenLastProject &&
-            !m_Editor.m_Preferences.m_LastProjectPath.empty() &&
+        if (m_Editor.m_Preferences.m_OpenLastProject && !m_Editor.m_Preferences.m_LastProjectPath.empty() &&
             CProjectService::IsValid(m_Editor.m_Preferences.m_LastProjectPath))
         {
             m_ProjectPath = m_Editor.m_Preferences.m_LastProjectPath;
@@ -428,11 +419,8 @@ void CApplication::Initialize()
     m_Camera.m_Cam.fovy = m_Editor.m_Preferences.m_CameraFov;
 
     m_SceneRenderer.SetTaskPool(m_Editor.m_CpuTaskPool);
-    m_SceneRenderer.Initialize(
-        m_Editor.m_Preferences.m_ShadowMapSize,
-        m_Editor.m_Preferences.m_ShadowsEnabled,
-        m_Editor.m_Preferences.m_ShadowBias,
-        m_Editor.m_Preferences.m_ShadowFilterQuality);
+    m_SceneRenderer.Initialize(m_Editor.m_Preferences.m_ShadowMapSize, m_Editor.m_Preferences.m_ShadowsEnabled,
+                               m_Editor.m_Preferences.m_ShadowBias, m_Editor.m_Preferences.m_ShadowFilterQuality);
 
     m_PluginBridge.Initialize(m_Editor, m_PluginManager);
     m_PluginBridge.SetCamera(m_Camera);
@@ -442,7 +430,8 @@ void CApplication::Initialize()
 
     if (CProjectService::IsValid(m_ProjectPath) && !m_Options.m_NewProject)
     {
-        CProjectService::Load(m_ProjectPath, m_Editor.m_Scene, m_Editor.m_Assets, m_Editor.m_Lights, m_Editor.m_ComponentFactories);
+        CProjectService::Load(m_ProjectPath, m_Editor.m_Scene, m_Editor.m_Assets, m_Editor.m_Lights,
+                              m_Editor.m_ComponentFactories);
     }
     else
     {
@@ -450,8 +439,8 @@ void CApplication::Initialize()
         quark::CSceneRuntime::RestoreSceneEntityModels(m_Editor.m_Scene, m_Editor.m_Assets);
         quark::CSceneRuntime::ResetSceneLightRuntime(m_Editor.m_Scene, m_Editor.m_Lights);
     }
-    m_Editor.m_ActiveScenePath = std::filesystem::absolute(
-        std::filesystem::path(CProjectService::GetActiveScenePath(m_ProjectPath)));
+    m_Editor.m_ActiveScenePath =
+        std::filesystem::absolute(std::filesystem::path(CProjectService::GetActiveScenePath(m_ProjectPath)));
 
     if (m_Headless)
     {
@@ -508,15 +497,11 @@ void CApplication::UpdateFrame()
     const bool buildSettingsOpen = m_Editor.m_BuildSettingsModalOpen;
     const bool anyPopupOpen = ImGui::GetCurrentContext() != nullptr &&
         ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
-    const bool imguiBlockingViewport = ImGui::GetCurrentContext() != nullptr &&
-        (ImGui::IsAnyItemHovered() || anyPopupOpen);
-    const bool cursorOverSceneViewport =
-        m_Editor.m_Ui.m_Viewport.m_Hovered &&
-        !imguiBlockingViewport &&
-        mousePosition.x >= viewportPosition.x &&
-        mousePosition.x <= viewportPosition.x + viewportSize.x &&
-        mousePosition.y >= viewportPosition.y &&
-        mousePosition.y <= viewportPosition.y + viewportSize.y;
+    const bool imguiBlockingViewport =
+        ImGui::GetCurrentContext() != nullptr && (ImGui::IsAnyItemHovered() || anyPopupOpen);
+    const bool cursorOverSceneViewport = m_Editor.m_Ui.m_Viewport.m_Hovered && !imguiBlockingViewport &&
+        mousePosition.x >= viewportPosition.x && mousePosition.x <= viewportPosition.x + viewportSize.x &&
+        mousePosition.y >= viewportPosition.y && mousePosition.y <= viewportPosition.y + viewportSize.y;
     if (m_Editor.m_Preferences.m_FocusOnSelection && m_Editor.m_Scene.m_Selected != m_LastSelectedEntity)
     {
         CEntity* pSelectedEntity = m_Editor.m_Scene.GetSelected();
@@ -524,18 +509,16 @@ void CApplication::UpdateFrame()
         if (pSelectedTransform)
         {
             const int selectedIndex = m_Editor.m_Scene.m_Selected;
-            const Vec3 worldPosition = Vec3Transform(
-                Vec3{ 0.0f, 0.0f, 0.0f },
-                m_SceneRenderer.GetCachedWorldTransform(selectedIndex));
+            const Vec3 worldPosition =
+                Vec3Transform(Vec3{ 0.0f, 0.0f, 0.0f }, m_SceneRenderer.GetCachedWorldTransform(selectedIndex));
             m_Camera.FocusOn(worldPosition);
         }
     }
     m_LastSelectedEntity = m_Editor.m_Scene.m_Selected;
 
     if (!m_Editor.m_IsPlaying && !m_Camera.m_Active && !ImGui::GetIO().WantTextInput &&
-        (m_Editor.m_Ui.m_Viewport.m_Hovered || m_Editor.m_Ui.m_Viewport.m_Focused) &&
-        !IsKeyDown(KEY_LEFT_CONTROL) && !IsKeyDown(KEY_RIGHT_CONTROL) &&
-        IsKeyPressed(KEY_F))
+        (m_Editor.m_Ui.m_Viewport.m_Hovered || m_Editor.m_Ui.m_Viewport.m_Focused) && !IsKeyDown(KEY_LEFT_CONTROL) &&
+        !IsKeyDown(KEY_RIGHT_CONTROL) && IsKeyPressed(KEY_F))
     {
         Vec3 focusSum = { 0.0f, 0.0f, 0.0f };
         int focusCount = 0;
@@ -545,8 +528,8 @@ void CApplication::UpdateFrame()
             {
                 if (selIdx >= 0 && selIdx < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()))
                 {
-                    const Vec3 wp = Vec3Transform(Vec3{ 0.0f, 0.0f, 0.0f },
-                                                  m_SceneRenderer.GetCachedWorldTransform(selIdx));
+                    const Vec3 wp =
+                        Vec3Transform(Vec3{ 0.0f, 0.0f, 0.0f }, m_SceneRenderer.GetCachedWorldTransform(selIdx));
                     focusSum = focusSum + wp;
                     ++focusCount;
                 }
@@ -566,11 +549,9 @@ void CApplication::UpdateFrame()
         }
     }
 
-    if (!m_Editor.m_IsPlaying && !m_Camera.m_Active && !m_Editor.m_Scene2DMode &&
-        !ImGui::GetIO().WantTextInput &&
+    if (!m_Editor.m_IsPlaying && !m_Camera.m_Active && !m_Editor.m_Scene2DMode && !ImGui::GetIO().WantTextInput &&
         (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) &&
-        (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) &&
-        IsKeyPressed(KEY_F))
+        (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) && IsKeyPressed(KEY_F))
     {
         CEntity* pSelectedEntity = m_Editor.m_Scene.GetSelected();
         CTransformComponent* pSelectedTransform = pSelectedEntity ? pSelectedEntity->GetTransformComponent() : nullptr;
@@ -599,8 +580,7 @@ void CApplication::UpdateFrame()
          (m_Editor.m_Ui.m_GameViewport.m_Visible && m_Editor.m_Ui.m_GameViewport.m_Hovered)) &&
         !m_Camera.m_Active;
     quark::script::CScriptEngine::Get().SetViewportHovered(gameViewportInteractive);
-    if (m_Editor.m_Ui.m_GameViewport.m_WindowSize.x > 0.0f &&
-        m_Editor.m_Ui.m_GameViewport.m_WindowSize.y > 0.0f)
+    if (m_Editor.m_Ui.m_GameViewport.m_WindowSize.x > 0.0f && m_Editor.m_Ui.m_GameViewport.m_WindowSize.y > 0.0f)
     {
         quark::script::CScriptEngine::Get().SetActiveViewportRect(
             Vec2{ m_Editor.m_Ui.m_GameViewport.m_WindowPos.x, m_Editor.m_Ui.m_GameViewport.m_WindowPos.y },
@@ -632,8 +612,8 @@ void CApplication::UpdateFrame()
         const float viewportHeight = std::max(1.0f, m_Editor.m_Ui.m_Viewport.m_WindowSize.y);
 
         static bool s_Initial2DZoomApplied = false;
-        if (!s_Initial2DZoomApplied && m_Editor.m_Scene2DZoom == 1.0f &&
-            m_Editor.m_Scene2DPan.x == 0.0f && m_Editor.m_Scene2DPan.y == 0.0f)
+        if (!s_Initial2DZoomApplied && m_Editor.m_Scene2DZoom == 1.0f && m_Editor.m_Scene2DPan.x == 0.0f &&
+            m_Editor.m_Scene2DPan.y == 0.0f)
         {
             for (const CEntity& entity : m_Editor.m_Scene.m_vEntities)
             {
@@ -655,8 +635,7 @@ void CApplication::UpdateFrame()
             const float wheel = GetMouseWheelMove();
             if (std::fabs(wheel) > 0.001f)
             {
-                m_Editor.m_Scene2DZoom = std::clamp(
-                    m_Editor.m_Scene2DZoom * std::pow(1.1f, wheel), 0.1f, 8.0f);
+                m_Editor.m_Scene2DZoom = std::clamp(m_Editor.m_Scene2DZoom * std::pow(1.1f, wheel), 0.1f, 8.0f);
             }
             if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE))
             {
@@ -667,11 +646,8 @@ void CApplication::UpdateFrame()
         }
 
         const float viewHeight = viewportHeight / m_Editor.m_Scene2DZoom;
-        const Vec3 target = {
-            viewportWidth * 0.5f + m_Editor.m_Scene2DPan.x,
-            viewportHeight * 0.5f + m_Editor.m_Scene2DPan.y,
-            0.0f
-        };
+        const Vec3 target = { viewportWidth * 0.5f + m_Editor.m_Scene2DPan.x,
+                              viewportHeight * 0.5f + m_Editor.m_Scene2DPan.y, 0.0f };
         m_Camera.m_Cam.position = { target.x, target.y, -100.0f };
         m_Camera.m_Cam.target = target;
         m_Camera.m_Cam.up = { 0.0f, -1.0f, 0.0f };
@@ -679,18 +655,15 @@ void CApplication::UpdateFrame()
         m_Camera.m_Cam.projection = CAMERA_ORTHOGRAPHIC;
     }
 
-    if (!m_Editor.m_Scene2DMode &&
-        !buildSettingsOpen && !m_Editor.m_GameViewActive && !m_GameCursorCaptured &&
-        (m_Camera.m_Active || (!ImGuizmo::IsOver() && !ImGuizmo::IsUsing() &&
-                               !CGizmoController::IsCustomGizmoOver() &&
-                               !CGizmoController::IsCustomGizmoUsing() &&
-                               cursorOverSceneViewport)))
+    if (!m_Editor.m_Scene2DMode && !buildSettingsOpen && !m_Editor.m_GameViewActive && !m_GameCursorCaptured &&
+        (m_Camera.m_Active ||
+         (!ImGuizmo::IsOver() && !ImGuizmo::IsUsing() && !CGizmoController::IsCustomGizmoOver() &&
+          !CGizmoController::IsCustomGizmoUsing() && cursorOverSceneViewport)))
     {
         m_Camera.Update(m_Editor.m_Scene, m_Editor.m_Preferences);
     }
 
-    if (!m_Editor.m_Scene2DMode && !m_Editor.m_GameViewActive &&
-        m_Camera.UpdateFocusTransition(GetDeltaTime()))
+    if (!m_Editor.m_Scene2DMode && !m_Editor.m_GameViewActive && m_Camera.UpdateFocusTransition(GetDeltaTime()))
     {
         m_Editor.RequestSceneRedraw();
     }
@@ -704,11 +677,8 @@ void CApplication::UpdateFrame()
             const fs::path activePath = m_Editor.m_ActiveScenePath.empty()
                 ? (fs::path(m_Editor.m_ProjectPath) / "scene.json")
                 : m_Editor.m_ActiveScenePath;
-            fs::copy_file(
-                activePath,
-                fs::path(activePath.string() + ".bak"),
-                fs::copy_options::overwrite_existing,
-                backupError);
+            fs::copy_file(activePath, fs::path(activePath.string() + ".bak"), fs::copy_options::overwrite_existing,
+                          backupError);
         }
         m_Editor.SaveActiveScene();
         m_LastAutosaveTime = GetTime();
@@ -716,21 +686,15 @@ void CApplication::UpdateFrame()
 
     const double nowSeconds = GetTime();
     const int currentFps = GetFPS();
-    const std::string sceneTitle = m_Editor.m_ActiveScenePath.empty()
-        ? std::string("scene.json")
-        : m_Editor.m_ActiveScenePath.filename().string();
+    const std::string sceneTitle =
+        m_Editor.m_ActiveScenePath.empty() ? std::string("scene.json") : m_Editor.m_ActiveScenePath.filename().string();
     static std::string s_LastTitleScene;
-    if (m_LastTitleUpdateTime < 0.0 ||
-        m_Editor.m_SceneDirty != m_LastTitleDirty ||
-        sceneTitle != s_LastTitleScene ||
+    if (m_LastTitleUpdateTime < 0.0 || m_Editor.m_SceneDirty != m_LastTitleDirty || sceneTitle != s_LastTitleScene ||
         (nowSeconds - m_LastTitleUpdateTime >= 0.25 && currentFps != m_LastTitleFps))
     {
         const std::string projectTitle = fs::path(m_Editor.m_ProjectPath).filename().string();
-        SetWindowTitle(TextFormat("Quark Engine | %s - %s%s | FPS: %d",
-                                  projectTitle.c_str(),
-                                  sceneTitle.c_str(),
-                                  m_Editor.m_SceneDirty ? " *" : "",
-                                  currentFps));
+        SetWindowTitle(TextFormat("Quark Engine | %s - %s%s | FPS: %d", projectTitle.c_str(), sceneTitle.c_str(),
+                                  m_Editor.m_SceneDirty ? " *" : "", currentFps));
         m_LastTitleUpdateTime = nowSeconds;
         m_LastTitleFps = currentFps;
         m_LastTitleDirty = m_Editor.m_SceneDirty;
@@ -749,19 +713,17 @@ void CApplication::RenderFrame()
     m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera);
     const Camera3D& renderCamera = m_Camera.GetCamera();
     BeginDrawing();
-    const Vec3& renderCameraPosition = m_Editor.m_GameViewActive &&
-            m_Editor.m_GameCameraAvailable
-        ? gameCamera.position
-        : renderCamera.position;
-    m_SceneRenderer.Update(m_Editor.m_Scene, m_Editor.m_Lights, renderCameraPosition, m_Editor.m_Preferences.m_ShadowsEnabled,
-                           m_Editor.m_Preferences.m_ShadowBias, m_Editor.m_Preferences.m_ShadowFilterQuality);
+    const Vec3& renderCameraPosition =
+        m_Editor.m_GameViewActive && m_Editor.m_GameCameraAvailable ? gameCamera.position : renderCamera.position;
+    m_SceneRenderer.Update(m_Editor.m_Scene, m_Editor.m_Lights, renderCameraPosition,
+                           m_Editor.m_Preferences.m_ShadowsEnabled, m_Editor.m_Preferences.m_ShadowBias,
+                           m_Editor.m_Preferences.m_ShadowFilterQuality);
     ClearBackground(DARKGRAY);
     quark::ui::CCanvasSystem::Get().UpdateCanvasTextures(m_Editor.m_Scene);
 
     m_FrameTimings.m_Main3dPassMs = 0.0f;
 
-    if (m_Editor.m_Ui.m_Viewport.m_Visible &&
-        m_Editor.m_Ui.m_Viewport.m_RenderTexture.id > 0 &&
+    if (m_Editor.m_Ui.m_Viewport.m_Visible && m_Editor.m_Ui.m_Viewport.m_RenderTexture.id > 0 &&
         IsRenderTextureValid(m_Editor.m_Ui.m_Viewport.m_RenderTexture))
     {
         BeginTextureMode(m_Editor.m_Ui.m_Viewport.m_RenderTexture);
@@ -774,8 +736,8 @@ void CApplication::RenderFrame()
             BeginMode3D(renderCamera);
             if (m_Editor.m_Preferences.m_ShowGrid)
             {
-                CInfiniteGrid::Draw(m_Camera.GetCamera(), (int)m_Editor.m_Ui.m_Viewport.m_WindowSize.x, (int)m_Editor.m_Ui.m_Viewport.m_WindowSize.y, 1.0f,
-                                    GRAY);
+                CInfiniteGrid::Draw(m_Camera.GetCamera(), (int)m_Editor.m_Ui.m_Viewport.m_WindowSize.x,
+                                    (int)m_Editor.m_Ui.m_Viewport.m_WindowSize.y, 1.0f, GRAY);
             }
             if (m_Editor.m_Preferences.m_ShowAxes)
             {
@@ -787,16 +749,17 @@ void CApplication::RenderFrame()
             const float viewportHeight = m_Editor.m_Ui.m_Viewport.m_WindowSize.y;
             const float aspectRatio = viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
 
-            m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, renderCamera, aspectRatio,
-                                              &m_Editor.m_Preferences, true);
+            m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, renderCamera, aspectRatio, &m_Editor.m_Preferences,
+                                              true);
 
             if (m_Editor.m_Preferences.m_ShowSelectionVisualization || m_Editor.m_Preferences.m_ShowBoundingBoxes)
             {
                 const quark::SFrustum viewFrustum = quark::BuildCameraFrustum(renderCamera, aspectRatio);
-                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()); ++entityIndex)
+                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
+                     ++entityIndex)
                 {
-                    const bool drawSelection = m_Editor.m_Preferences.m_ShowSelectionVisualization &&
-                        m_Editor.m_Scene.IsSelected(entityIndex);
+                    const bool drawSelection =
+                        m_Editor.m_Preferences.m_ShowSelectionVisualization && m_Editor.m_Scene.IsSelected(entityIndex);
                     if (!drawSelection && !m_Editor.m_Preferences.m_ShowBoundingBoxes)
                     {
                         continue;
@@ -817,21 +780,29 @@ void CApplication::RenderFrame()
                         PushMatrix();
                         MultMatrix(m_SceneRenderer.GetCachedMeshWorldTransform(entityIndex));
                         const bool primarySelection = entityIndex == m_Editor.m_Scene.m_Selected;
-                        DrawBoundingBox(GetModelBoundingBox(pMesh->m_Model), Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_SelectionRed), static_cast<unsigned char>(m_Editor.m_Preferences.m_SelectionGreen), static_cast<unsigned char>(m_Editor.m_Preferences.m_SelectionBlue), static_cast<unsigned char>(primarySelection ? 255 : 150) });
+                        DrawBoundingBox(GetModelBoundingBox(pMesh->m_Model),
+                                        Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_SelectionRed),
+                                               static_cast<unsigned char>(m_Editor.m_Preferences.m_SelectionGreen),
+                                               static_cast<unsigned char>(m_Editor.m_Preferences.m_SelectionBlue),
+                                               static_cast<unsigned char>(primarySelection ? 255 : 150) });
                         PopMatrix();
                     }
                     if (m_Editor.m_Preferences.m_ShowBoundingBoxes)
                     {
                         PushMatrix();
                         MultMatrix(m_SceneRenderer.GetCachedMeshWorldTransform(entityIndex));
-                        DrawBoundingBox(GetModelBoundingBox(pMesh->m_Model), Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BoundsRed), static_cast<unsigned char>(m_Editor.m_Preferences.m_BoundsGreen), static_cast<unsigned char>(m_Editor.m_Preferences.m_BoundsBlue), 255 });
+                        DrawBoundingBox(GetModelBoundingBox(pMesh->m_Model),
+                                        Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BoundsRed),
+                                               static_cast<unsigned char>(m_Editor.m_Preferences.m_BoundsGreen),
+                                               static_cast<unsigned char>(m_Editor.m_Preferences.m_BoundsBlue), 255 });
                         PopMatrix();
                     }
                 }
             }
             if (m_Editor.m_Preferences.m_ShowLightHelpers)
             {
-                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()); ++entityIndex)
+                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
+                     ++entityIndex)
                 {
                     auto& entity = m_Editor.m_Scene.m_vEntities[entityIndex];
                     CLightComponent* pLight = entity.GetLightComponent();
@@ -854,8 +825,10 @@ void CApplication::RenderFrame()
                 const float length = 1.5f;
                 const float halfWidth = tanf(editorCamera.fovy * DEG2RAD * 0.5f) * length;
                 const Vec3 center = editorCamera.position + forward * length;
-                const Vec3 aCorners[4] = { center + up * halfWidth - right * halfWidth, center + up * halfWidth + right * halfWidth,
-                                           center - up * halfWidth + right * halfWidth, center - up * halfWidth - right * halfWidth };
+                const Vec3 aCorners[4] = { center + up * halfWidth - right * halfWidth,
+                                           center + up * halfWidth + right * halfWidth,
+                                           center - up * halfWidth + right * halfWidth,
+                                           center - up * halfWidth - right * halfWidth };
                 for (int i = 0; i < 4; ++i)
                 {
                     DrawLine3D(editorCamera.position, aCorners[i], YELLOW);
@@ -868,7 +841,8 @@ void CApplication::RenderFrame()
                                              m_Editor.m_Ui.m_GameViewport.m_WindowSize.y > 1.0f)
                     ? (m_Editor.m_Ui.m_GameViewport.m_WindowSize.x / m_Editor.m_Ui.m_GameViewport.m_WindowSize.y)
                     : (16.0f / 9.0f);
-                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()); ++entityIndex)
+                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
+                     ++entityIndex)
                 {
                     const bool isSelected = m_Editor.m_Scene.IsSelected(entityIndex);
                     if (!isSelected && !m_Editor.m_Preferences.m_ShowCameras)
@@ -905,18 +879,14 @@ void CApplication::RenderFrame()
 
                     const Vec3 nearCenter = camPos + forward * nearDist;
                     const Vec3 farCenter = camPos + forward * farDist;
-                    const Vec3 aNear[4] = {
-                        nearCenter + up * nearHalfH - right * nearHalfW,
-                        nearCenter + up * nearHalfH + right * nearHalfW,
-                        nearCenter - up * nearHalfH + right * nearHalfW,
-                        nearCenter - up * nearHalfH - right * nearHalfW
-                    };
-                    const Vec3 aFar[4] = {
-                        farCenter + up * farHalfH - right * farHalfW,
-                        farCenter + up * farHalfH + right * farHalfW,
-                        farCenter - up * farHalfH + right * farHalfW,
-                        farCenter - up * farHalfH - right * farHalfW
-                    };
+                    const Vec3 aNear[4] = { nearCenter + up * nearHalfH - right * nearHalfW,
+                                            nearCenter + up * nearHalfH + right * nearHalfW,
+                                            nearCenter - up * nearHalfH + right * nearHalfW,
+                                            nearCenter - up * nearHalfH - right * nearHalfW };
+                    const Vec3 aFar[4] = { farCenter + up * farHalfH - right * farHalfW,
+                                           farCenter + up * farHalfH + right * farHalfW,
+                                           farCenter - up * farHalfH + right * farHalfW,
+                                           farCenter - up * farHalfH - right * farHalfW };
 
                     const Color frustumColor = isSelected ? Color{ 160, 230, 255, 255 } : Color{ 230, 210, 110, 190 };
                     for (int i = 0; i < 4; ++i)
@@ -933,7 +903,8 @@ void CApplication::RenderFrame()
             }
 
             {
-                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()); ++entityIndex)
+                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
+                     ++entityIndex)
                 {
                     if (!m_Editor.m_Scene.IsSelected(entityIndex))
                     {
@@ -955,12 +926,9 @@ void CApplication::RenderFrame()
 
                     constexpr float STATE_RADIUS = 0.22f;
                     const Vec3 aDiamond[6] = {
-                        bodyPos + Vec3{ STATE_RADIUS, 0.0f, 0.0f },
-                        bodyPos + Vec3{ -STATE_RADIUS, 0.0f, 0.0f },
-                        bodyPos + Vec3{ 0.0f, STATE_RADIUS, 0.0f },
-                        bodyPos + Vec3{ 0.0f, -STATE_RADIUS, 0.0f },
-                        bodyPos + Vec3{ 0.0f, 0.0f, STATE_RADIUS },
-                        bodyPos + Vec3{ 0.0f, 0.0f, -STATE_RADIUS }
+                        bodyPos + Vec3{ STATE_RADIUS, 0.0f, 0.0f }, bodyPos + Vec3{ -STATE_RADIUS, 0.0f, 0.0f },
+                        bodyPos + Vec3{ 0.0f, STATE_RADIUS, 0.0f }, bodyPos + Vec3{ 0.0f, -STATE_RADIUS, 0.0f },
+                        bodyPos + Vec3{ 0.0f, 0.0f, STATE_RADIUS }, bodyPos + Vec3{ 0.0f, 0.0f, -STATE_RADIUS }
                     };
                     DrawLine3D(aDiamond[0], aDiamond[2], stateColor);
                     DrawLine3D(aDiamond[1], aDiamond[2], stateColor);
@@ -980,7 +948,8 @@ void CApplication::RenderFrame()
                         const Color velColor = Color{ 60, 225, 255, 255 };
                         DrawLine3D(bodyPos, tip, velColor);
 
-                        const Vec3 refUp = (std::fabs(dir.y) < 0.9f) ? Vec3{ 0.0f, 1.0f, 0.0f } : Vec3{ 1.0f, 0.0f, 0.0f };
+                        const Vec3 refUp =
+                            (std::fabs(dir.y) < 0.9f) ? Vec3{ 0.0f, 1.0f, 0.0f } : Vec3{ 1.0f, 0.0f, 0.0f };
                         const Vec3 side = dir.cross(refUp).normalized();
                         const Vec3 headBase = tip - dir * (arrowLen * 0.22f);
                         const float headSpread = arrowLen * 0.12f;
@@ -990,7 +959,8 @@ void CApplication::RenderFrame()
                 }
             }
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, renderCamera);
-            quark::ui::CCanvasSystem::Get().DrawCanvasGizmos(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected, renderCamera);
+            quark::ui::CCanvasSystem::Get().DrawCanvasGizmos(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected,
+                                                             renderCamera);
             if (m_Editor.m_IsPlaying)
             {
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
@@ -1007,8 +977,10 @@ void CApplication::RenderFrame()
                 {
                     const Camera3D& editorCamera = m_Camera.GetCamera();
                     const Mat4 view = Mat4::lookAt(editorCamera.position, editorCamera.target, editorCamera.up);
-                    const Mat4 projection = Mat4::perspective(
-                        editorCamera.fovy * DEG2RAD, m_Editor.m_Ui.m_Viewport.m_WindowSize.x / m_Editor.m_Ui.m_Viewport.m_WindowSize.y, 0.1f, 1000.0f);
+                    const Mat4 projection = Mat4::perspective(editorCamera.fovy * DEG2RAD,
+                                                              m_Editor.m_Ui.m_Viewport.m_WindowSize.x /
+                                                                  m_Editor.m_Ui.m_Viewport.m_WindowSize.y,
+                                                              0.1f, 1000.0f);
                     const float texW = static_cast<float>(pLightHelper->width);
                     const float texH = static_cast<float>(pLightHelper->height);
                     const float aspect = texH / texW;
@@ -1016,7 +988,8 @@ void CApplication::RenderFrame()
                     const float helperMaxPx = m_Editor.m_Ui.m_Viewport.m_WindowSize.y * 0.2f;
                     const float fovScale = tanf(editorCamera.fovy * DEG2RAD * 0.5f);
 
-                    for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size()); ++entityIndex)
+                    for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
+                         ++entityIndex)
                     {
                         auto& entity = m_Editor.m_Scene.m_vEntities[entityIndex];
                         CLightComponent* pLight = entity.GetLightComponent();
@@ -1039,8 +1012,10 @@ void CApplication::RenderFrame()
                         {
                             continue;
                         }
-                        const float sx = nx * static_cast<float>(m_Editor.m_Ui.m_Viewport.m_RenderTexture.texture.width);
-                        const float sy = ny * static_cast<float>(m_Editor.m_Ui.m_Viewport.m_RenderTexture.texture.height);
+                        const float sx =
+                            nx * static_cast<float>(m_Editor.m_Ui.m_Viewport.m_RenderTexture.texture.width);
+                        const float sy =
+                            ny * static_cast<float>(m_Editor.m_Ui.m_Viewport.m_RenderTexture.texture.height);
 
                         const Vec3 toCamera = editorCamera.position - worldPos;
                         float dist = toCamera.length();
@@ -1048,7 +1023,8 @@ void CApplication::RenderFrame()
                         {
                             dist = 0.0001f;
                         }
-                        const float pixelsPerMeter = (m_Editor.m_Ui.m_Viewport.m_WindowSize.y * 0.5f) / (fovScale * dist);
+                        const float pixelsPerMeter =
+                            (m_Editor.m_Ui.m_Viewport.m_WindowSize.y * 0.5f) / (fovScale * dist);
                         float helperH = helperWorldSize * pixelsPerMeter;
                         if (helperH > helperMaxPx)
                         {
@@ -1056,7 +1032,8 @@ void CApplication::RenderFrame()
                         }
                         const float helperW = helperH / aspect;
 
-                        DrawTexturePro(*pLightHelper, { 0.0f, 0.0f, texW, texH }, { sx, sy, helperW, helperH }, { helperW * 0.5f, helperH * 0.5f }, 0.0f, WHITE);
+                        DrawTexturePro(*pLightHelper, { 0.0f, 0.0f, texW, texH }, { sx, sy, helperW, helperH },
+                                       { helperW * 0.5f, helperH * 0.5f }, 0.0f, WHITE);
                     }
                 }
             }
@@ -1064,9 +1041,14 @@ void CApplication::RenderFrame()
         {
             const CViewportState& sceneVp = m_Editor.m_Ui.m_Viewport;
             const Vec2 rawMouse = GetMousePosition();
-            const float scaleX = sceneVp.m_WindowSize.x > 0.0f ? static_cast<float>(sceneVp.m_RenderTexture.texture.width) / sceneVp.m_WindowSize.x : 1.0f;
-            const float scaleY = sceneVp.m_WindowSize.y > 0.0f ? static_cast<float>(sceneVp.m_RenderTexture.texture.height) / sceneVp.m_WindowSize.y : 1.0f;
-            const Vec2 localMouse = { (rawMouse.x - sceneVp.m_WindowPos.x) * scaleX, (rawMouse.y - sceneVp.m_WindowPos.y) * scaleY };
+            const float scaleX = sceneVp.m_WindowSize.x > 0.0f
+                ? static_cast<float>(sceneVp.m_RenderTexture.texture.width) / sceneVp.m_WindowSize.x
+                : 1.0f;
+            const float scaleY = sceneVp.m_WindowSize.y > 0.0f
+                ? static_cast<float>(sceneVp.m_RenderTexture.texture.height) / sceneVp.m_WindowSize.y
+                : 1.0f;
+            const Vec2 localMouse = { (rawMouse.x - sceneVp.m_WindowPos.x) * scaleX,
+                                      (rawMouse.y - sceneVp.m_WindowPos.y) * scaleY };
             const bool sceneGuiInteractive = m_Editor.m_IsPlaying && !m_Editor.m_GameViewActive;
             const bool sceneGui2D = m_Editor.m_Scene2DMode;
             Camera2D guiCamera = {};
@@ -1081,19 +1063,19 @@ void CApplication::RenderFrame()
             quark::gui::RenderSceneGui(m_Editor.m_Scene, localMouse, sceneGuiInteractive);
             if (sceneGui2D)
             {
-                quark::ui::CCanvasSystem::Get().Render2DCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport, m_Editor.m_Scene.m_Selected);
+                quark::ui::CCanvasSystem::Get().Render2DCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
+                                                                 m_Editor.m_Scene.m_Selected);
             }
             if (sceneGui2D)
             {
                 quark::gui::SetGuiScissorCamera2D(nullptr);
                 EndMode2D();
             }
-            quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(
-                m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport, localMouse,
-                sceneGuiInteractive, renderCamera, EUiCanvasViewport::EDITOR_SCENE);
-            quark::ui::CCanvasSystem::Get().UpdateInteraction(
-                m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport, renderCamera,
-                sceneGuiInteractive);
+            quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
+                                                                      localMouse, sceneGuiInteractive, renderCamera,
+                                                                      EUiCanvasViewport::EDITOR_SCENE);
+            quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport, renderCamera,
+                                                              sceneGuiInteractive);
         }
         EndTextureMode();
         if (!m_Editor.m_Scene2DMode)
@@ -1103,8 +1085,7 @@ void CApplication::RenderFrame()
     }
 
     CViewportState& gameViewport = m_Editor.m_Ui.m_GameViewport;
-    if (m_Editor.m_ShowGameView && gameViewport.m_Visible &&
-        gameViewport.m_RenderTexture.id > 0 &&
+    if (m_Editor.m_ShowGameView && gameViewport.m_Visible && gameViewport.m_RenderTexture.id > 0 &&
         IsRenderTextureValid(gameViewport.m_RenderTexture))
     {
         const auto game3dStart = std::chrono::steady_clock::now();
@@ -1115,20 +1096,15 @@ void CApplication::RenderFrame()
         }
         else
         {
-            ClearBackground(Color{ static_cast<unsigned char>(
-                                       m_Editor.m_Preferences.m_BackgroundRed),
-                                   static_cast<unsigned char>(
-                                       m_Editor.m_Preferences.m_BackgroundGreen),
-                                   static_cast<unsigned char>(
-                                       m_Editor.m_Preferences.m_BackgroundBlue),
-                                   255 });
+            ClearBackground(Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
+                                   static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
+                                   static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundBlue), 255 });
             const float viewportWidth = gameViewport.m_WindowSize.x;
             const float viewportHeight = gameViewport.m_WindowSize.y;
-            const float aspectRatio =
-                viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
+            const float aspectRatio = viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
             BeginMode3D(gameCamera);
-            m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, gameCamera, aspectRatio,
-                                              &m_Editor.m_Preferences, false);
+            m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, gameCamera, aspectRatio, &m_Editor.m_Preferences,
+                                              false);
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, gameCamera);
             if (m_Editor.m_IsPlaying)
             {
@@ -1138,30 +1114,22 @@ void CApplication::RenderFrame()
         }
         {
             const Vec2 rawMouse = GetMousePosition();
-            const float scaleX =
-                gameViewport.m_WindowSize.x > 0.0f
-                ? static_cast<float>(
-                      gameViewport.m_RenderTexture.texture.width) /
-                    gameViewport.m_WindowSize.x
+            const float scaleX = gameViewport.m_WindowSize.x > 0.0f
+                ? static_cast<float>(gameViewport.m_RenderTexture.texture.width) / gameViewport.m_WindowSize.x
                 : 1.0f;
-            const float scaleY =
-                gameViewport.m_WindowSize.y > 0.0f
-                ? static_cast<float>(
-                      gameViewport.m_RenderTexture.texture.height) /
-                    gameViewport.m_WindowSize.y
+            const float scaleY = gameViewport.m_WindowSize.y > 0.0f
+                ? static_cast<float>(gameViewport.m_RenderTexture.texture.height) / gameViewport.m_WindowSize.y
                 : 1.0f;
-            const Vec2 localMouse = {
-                (rawMouse.x - gameViewport.m_WindowPos.x) * scaleX,
-                (rawMouse.y - gameViewport.m_WindowPos.y) * scaleY
-            };
+            const Vec2 localMouse = { (rawMouse.x - gameViewport.m_WindowPos.x) * scaleX,
+                                      (rawMouse.y - gameViewport.m_WindowPos.y) * scaleY };
             const bool gameGuiInteractive =
                 m_Editor.m_IsPlaying || m_Editor.m_GameViewActive || m_Editor.m_Ui.m_GameViewport.m_Hovered;
-            quark::gui::RenderSceneGui(m_Editor.m_Scene, localMouse,
-                                       gameGuiInteractive);
-            quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(
-                m_Editor.m_Scene, gameViewport, localMouse,
-                gameGuiInteractive, gameCamera, EUiCanvasViewport::EDITOR_GAME);
-            quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, gameViewport, gameCamera, gameGuiInteractive);
+            quark::gui::RenderSceneGui(m_Editor.m_Scene, localMouse, gameGuiInteractive);
+            quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(m_Editor.m_Scene, gameViewport, localMouse,
+                                                                      gameGuiInteractive, gameCamera,
+                                                                      EUiCanvasViewport::EDITOR_GAME);
+            quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, gameViewport, gameCamera,
+                                                              gameGuiInteractive);
         }
         EndTextureMode();
         if (m_Editor.m_GameCameraAvailable)
@@ -1178,14 +1146,10 @@ void CApplication::RenderFrame()
     {
         const CViewportState& gameViewport = m_Editor.m_Ui.m_GameViewport;
         const ImVec2 mousePos = ImGui::GetIO().MousePos;
-        const bool anyPopupOpen = ImGui::IsPopupOpen(
-            nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
-        const bool mouseOverGameViewport =
-            gameViewport.m_Visible &&
-            gameViewport.m_Hovered &&
-            !anyPopupOpen &&
-            !ImGui::IsAnyItemHovered() &&
-            mousePos.x >= gameViewport.m_WindowPos.x &&
+        const bool anyPopupOpen =
+            ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+        const bool mouseOverGameViewport = gameViewport.m_Visible && gameViewport.m_Hovered && !anyPopupOpen &&
+            !ImGui::IsAnyItemHovered() && mousePos.x >= gameViewport.m_WindowPos.x &&
             mousePos.x <= gameViewport.m_WindowPos.x + gameViewport.m_WindowSize.x &&
             mousePos.y >= gameViewport.m_WindowPos.y &&
             mousePos.y <= gameViewport.m_WindowPos.y + gameViewport.m_WindowSize.y;
@@ -1196,12 +1160,10 @@ void CApplication::RenderFrame()
         {
             quark::script::CScriptEngine::Get().SetCursorLocked(false);
         }
-        else if (!hasSceneUi &&
-                 !m_Camera.m_Active &&
-                 !m_Editor.m_IsPaused &&
+        else if (!hasSceneUi && !m_Camera.m_Active && !m_Editor.m_IsPaused &&
                  !quark::gui::CGuiSystem::Get().WantsMouseCapture() &&
-                 !quark::script::CScriptEngine::Get().IsCursorLocked() &&
-                 mouseOverGameViewport && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+                 !quark::script::CScriptEngine::Get().IsCursorLocked() && mouseOverGameViewport &&
+                 IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
             quark::script::CScriptEngine::Get().SetCursorLocked(true);
         }
@@ -1222,8 +1184,7 @@ void CApplication::RenderFrame()
         m_Camera.ReleaseCapture();
     }
 
-    const bool scriptCursorCaptured = m_Editor.m_IsPlaying &&
-        quark::script::CScriptEngine::Get().IsCursorLocked();
+    const bool scriptCursorCaptured = m_Editor.m_IsPlaying && quark::script::CScriptEngine::Get().IsCursorLocked();
 
     ImGuiIO& io = ImGui::GetIO();
     if (scriptCursorCaptured)
@@ -1250,10 +1211,10 @@ void CApplication::RenderFrame()
     {
         if (SDL_Window* pWindow = GetNativeWindow())
         {
-            if (SDL_GetWindowMouseRect(pWindow) != nullptr &&
-                !SDL_SetWindowMouseRect(pWindow, nullptr))
+            if (SDL_GetWindowMouseRect(pWindow) != nullptr && !SDL_SetWindowMouseRect(pWindow, nullptr))
             {
-                TraceLog(LogLevel::Error, "APPLICATION", TextFormat("Failed to release mouse confinement: %s", SDL_GetError()));
+                TraceLog(LogLevel::Error, "APPLICATION",
+                         TextFormat("Failed to release mouse confinement: %s", SDL_GetError()));
             }
         }
     }
@@ -1274,31 +1235,26 @@ void CApplication::RenderFrame()
 
     if (SDL_Window* pWindow = GetNativeWindow())
     {
-        const bool editorCameraCaptured =
-            !m_Editor.m_IsPlaying && !m_Editor.m_GameViewActive &&
-            m_Camera.m_Active;
+        const bool editorCameraCaptured = !m_Editor.m_IsPlaying && !m_Editor.m_GameViewActive && m_Camera.m_Active;
         if (scriptCursorCaptured || editorCameraCaptured)
         {
             const CViewportState& viewport = (m_Editor.m_IsPlaying && !m_Editor.m_GameViewActive)
                 ? m_Editor.m_Ui.m_Viewport
                 : (scriptCursorCaptured ? m_Editor.m_Ui.m_GameViewport : m_Editor.m_Ui.m_Viewport);
             const ImGuiViewport* pMainViewport = ImGui::GetMainViewport();
-            const SDL_Rect mouseRect = {
-                static_cast<int>(viewport.m_WindowPos.x - pMainViewport->Pos.x),
-                static_cast<int>(viewport.m_WindowPos.y - pMainViewport->Pos.y),
-                static_cast<int>(viewport.m_WindowSize.x),
-                static_cast<int>(viewport.m_WindowSize.y)
-            };
+            const SDL_Rect mouseRect = { static_cast<int>(viewport.m_WindowPos.x - pMainViewport->Pos.x),
+                                         static_cast<int>(viewport.m_WindowPos.y - pMainViewport->Pos.y),
+                                         static_cast<int>(viewport.m_WindowSize.x),
+                                         static_cast<int>(viewport.m_WindowSize.y) };
             const SDL_Rect* pCurrentMouseRect = SDL_GetWindowMouseRect(pWindow);
             if (mouseRect.w > 0 && mouseRect.h > 0 &&
-                (pCurrentMouseRect == nullptr ||
-                 pCurrentMouseRect->x != mouseRect.x ||
-                 pCurrentMouseRect->y != mouseRect.y ||
-                 pCurrentMouseRect->w != mouseRect.w ||
+                (pCurrentMouseRect == nullptr || pCurrentMouseRect->x != mouseRect.x ||
+                 pCurrentMouseRect->y != mouseRect.y || pCurrentMouseRect->w != mouseRect.w ||
                  pCurrentMouseRect->h != mouseRect.h) &&
                 !SDL_SetWindowMouseRect(pWindow, &mouseRect))
             {
-                TraceLog(LogLevel::Error, "APPLICATION", TextFormat("Failed to confine mouse for Play mode: %s", SDL_GetError()));
+                TraceLog(LogLevel::Error, "APPLICATION",
+                         TextFormat("Failed to confine mouse for Play mode: %s", SDL_GetError()));
             }
         }
     }
@@ -1319,8 +1275,7 @@ void CApplication::RenderFrame()
 
     QcImGuiEnd();
     m_FrameTimings.m_ImguiEditorMs = ElapsedMilliseconds(imguiStart);
-    m_Editor.m_CpuTaskPool.RecordMainThreadBusy(
-        CTaskPool::CurrentThreadCpuTime() - renderStart);
+    m_Editor.m_CpuTaskPool.RecordMainThreadBusy(CTaskPool::CurrentThreadCpuTime() - renderStart);
     m_Editor.m_CpuTaskPool.SetMainThreadTask("");
     const auto endDrawingStart = std::chrono::steady_clock::now();
     EndDrawing();
@@ -1417,8 +1372,7 @@ void CApplication::Run()
         const SSceneRendererTimings rendererTimings = m_SceneRenderer.GetTimings();
         m_FrameTimings.m_SceneRendererUpdateMs = rendererTimings.m_UpdateMs;
         m_FrameTimings.m_ShadowPassMs = rendererTimings.m_ShadowPassMs;
-        m_Editor.m_CpuTaskPool.RecordMainThreadBusy(
-            CTaskPool::CurrentThreadCpuTime() - frameStart);
+        m_Editor.m_CpuTaskPool.RecordMainThreadBusy(CTaskPool::CurrentThreadCpuTime() - frameStart);
         m_Editor.m_CpuTaskPool.SetMainThreadTask("");
         RenderFrame();
 
@@ -1426,8 +1380,7 @@ void CApplication::Run()
         const auto sampleElapsed = sampleTime - lastUsageSample;
         if (sampleElapsed >= USAGE_SAMPLE_INTERVAL)
         {
-            m_Editor.m_CpuTaskPool.SampleUsage(
-                std::chrono::duration_cast<std::chrono::nanoseconds>(sampleElapsed));
+            m_Editor.m_CpuTaskPool.SampleUsage(std::chrono::duration_cast<std::chrono::nanoseconds>(sampleElapsed));
             lastUsageSample = sampleTime;
         }
     }

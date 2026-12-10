@@ -42,8 +42,8 @@ namespace quark
         return plane;
     }
 
-    inline SFrustum BuildCameraFrustum(const Camera3D& camera, float aspectRatio,
-                                       float nearPlane = 0.01f, float farPlane = 1000.0f)
+    inline SFrustum BuildCameraFrustum(const Camera3D& camera, float aspectRatio, float nearPlane = 0.01f,
+                                       float farPlane = 1000.0f)
     {
         SFrustum frustum;
 
@@ -114,11 +114,9 @@ namespace quark
 
         for (const SFrustumPlane& plane : frustum.m_aPlanes)
         {
-            const Vec3 positiveVertex = {
-                plane.m_Normal.x >= 0.0f ? bounds.max.x : bounds.min.x,
-                plane.m_Normal.y >= 0.0f ? bounds.max.y : bounds.min.y,
-                plane.m_Normal.z >= 0.0f ? bounds.max.z : bounds.min.z
-            };
+            const Vec3 positiveVertex = { plane.m_Normal.x >= 0.0f ? bounds.max.x : bounds.min.x,
+                                          plane.m_Normal.y >= 0.0f ? bounds.max.y : bounds.min.y,
+                                          plane.m_Normal.z >= 0.0f ? bounds.max.z : bounds.min.z };
             if (plane.SignedDistance(positiveVertex) < 0.0f)
             {
                 return false;

@@ -215,8 +215,7 @@ public:
     EComponentType m_Type;
 
     IComponent() = default;
-    IComponent(EComponentType typeVal, const std::string& nameVal)
-        : m_Name(nameVal), m_Type(typeVal)
+    IComponent(EComponentType typeVal, const std::string& nameVal) : m_Name(nameVal), m_Type(typeVal)
     {
     }
 
@@ -350,22 +349,12 @@ public:
     }
 
     CMeshComponent(const CMeshComponent& other)
-        : IComponent(other),
-          m_Model{},
-          m_OwnsModelInstance(false),
-          m_pAsset(other.m_pAsset),
-          m_AssetName(other.m_AssetName),
-          m_MeshTrianglesDetached(false),
-          m_vMeshVertexOverrides(other.m_vMeshVertexOverrides),
-          m_Segments(other.m_Segments),
-          m_Type(other.m_Type),
-          m_ShaderAssigned(false),
-          m_OwnsMaterials(false),
-          m_UvDirty(other.m_UvDirty),
-          m_BoundsDirty(other.m_BoundsDirty),
-          m_CachedLocalBounds(other.m_CachedLocalBounds),
-          m_EditableMesh(other.m_EditableMesh),
-          m_IsEditableMesh(other.m_IsEditableMesh),
+        : IComponent(other), m_Model{}, m_OwnsModelInstance(false), m_pAsset(other.m_pAsset),
+          m_AssetName(other.m_AssetName), m_MeshTrianglesDetached(false),
+          m_vMeshVertexOverrides(other.m_vMeshVertexOverrides), m_Segments(other.m_Segments), m_Type(other.m_Type),
+          m_ShaderAssigned(false), m_OwnsMaterials(false), m_UvDirty(other.m_UvDirty),
+          m_BoundsDirty(other.m_BoundsDirty), m_CachedLocalBounds(other.m_CachedLocalBounds),
+          m_EditableMesh(other.m_EditableMesh), m_IsEditableMesh(other.m_IsEditableMesh),
           m_VertexGizmo(other.m_VertexGizmo)
     {
     }
@@ -547,12 +536,11 @@ public:
         if (json.contains("emission_color") && json["emission_color"].is_array() && json["emission_color"].size() >= 3)
         {
             auto& c = json["emission_color"];
-            m_EmissionColor = {
-                static_cast<unsigned char>(c[0].get<int>()),
-                static_cast<unsigned char>(c[1].get<int>()),
-                static_cast<unsigned char>(c[2].get<int>()),
-                c.size() >= 4 ? static_cast<unsigned char>(c[3].get<int>()) : static_cast<unsigned char>(255)
-            };
+            m_EmissionColor = { static_cast<unsigned char>(c[0].get<int>()),
+                                static_cast<unsigned char>(c[1].get<int>()),
+                                static_cast<unsigned char>(c[2].get<int>()),
+                                c.size() >= 4 ? static_cast<unsigned char>(c[3].get<int>())
+                                              : static_cast<unsigned char>(255) };
         }
         if (json.contains("emission_intensity") && json["emission_intensity"].is_number())
         {
@@ -869,8 +857,7 @@ class CCameraComponent : public IComponent
 public:
     float m_FieldOfView = 60.0f;
 
-    CCameraComponent()
-        : IComponent(COMPONENT_CAMERA, "Camera")
+    CCameraComponent() : IComponent(COMPONENT_CAMERA, "Camera")
     {
     }
 
@@ -951,8 +938,7 @@ public:
     std::array<std::uint64_t, 3> m_aScreenSpaceHashes = {};
     RendererType m_QuadBackend = RendererType::Auto;
 
-    CCanvasComponent()
-        : IComponent(COMPONENT_CANVAS, "Canvas")
+    CCanvasComponent() : IComponent(COMPONENT_CANVAS, "Canvas")
     {
     }
 
@@ -990,8 +976,7 @@ public:
     Vec2 m_OffsetMax = { 0.0f, 0.0f };
     bool m_ClipChildren = false;
 
-    CUiRectTransformComponent()
-        : IComponent(COMPONENT_UI_RECT_TRANSFORM, "Rect Transform")
+    CUiRectTransformComponent() : IComponent(COMPONENT_UI_RECT_TRANSFORM, "Rect Transform")
     {
     }
 
@@ -1029,8 +1014,7 @@ public:
     bool m_TextureLoaded = false;
     std::string m_LoadedTexturePath;
 
-    CImageComponent()
-        : IComponent(COMPONENT_IMAGE, "Image")
+    CImageComponent() : IComponent(COMPONENT_IMAGE, "Image")
     {
     }
 
@@ -1064,8 +1048,7 @@ public:
     bool m_TextureLoaded = false;
     std::string m_LoadedTexturePath;
 
-    CPanelComponent()
-        : IComponent(COMPONENT_PANEL, "Panel")
+    CPanelComponent() : IComponent(COMPONENT_PANEL, "Panel")
     {
     }
 
@@ -1115,8 +1098,7 @@ public:
     bool m_IsPressed = false;
     bool m_IsSelected = false;
 
-    CButtonComponent()
-        : IComponent(COMPONENT_BUTTON, "Button")
+    CButtonComponent() : IComponent(COMPONENT_BUTTON, "Button")
     {
     }
 
@@ -1154,8 +1136,7 @@ public:
     std::string m_Material = "None (Material)";
     bool m_RaycastTarget = true;
 
-    CTextComponent()
-        : IComponent(COMPONENT_TEXT, "Text")
+    CTextComponent() : IComponent(COMPONENT_TEXT, "Text")
     {
     }
 
@@ -1195,8 +1176,7 @@ public:
     bool m_IsHovered = false;
     bool m_IsPressed = false;
 
-    CSliderComponent()
-        : IComponent(COMPONENT_SLIDER, "Slider")
+    CSliderComponent() : IComponent(COMPONENT_SLIDER, "Slider")
     {
     }
 
@@ -1236,8 +1216,7 @@ public:
     bool m_IsHovered = false;
     bool m_IsPressed = false;
 
-    CToggleComponent()
-        : IComponent(COMPONENT_TOGGLE, "Toggle")
+    CToggleComponent() : IComponent(COMPONENT_TOGGLE, "Toggle")
     {
     }
 
@@ -1269,8 +1248,7 @@ public:
     bool m_ShowPercentageText = true;
     bool m_RaycastTarget = false;
 
-    CProgressBarComponent()
-        : IComponent(COMPONENT_PROGRESS_BAR, "Progress Bar")
+    CProgressBarComponent() : IComponent(COMPONENT_PROGRESS_BAR, "Progress Bar")
     {
     }
 
@@ -1310,8 +1288,7 @@ public:
     Color m_ScrollbarThumbColor = { 95, 105, 125, 240 };
     bool m_RaycastTarget = true;
 
-    CScrollViewComponent()
-        : IComponent(COMPONENT_SCROLL_VIEW, "Scroll View")
+    CScrollViewComponent() : IComponent(COMPONENT_SCROLL_VIEW, "Scroll View")
     {
     }
 
@@ -1343,8 +1320,7 @@ public:
     bool m_ChildForceExpandWidth = true;
     bool m_ChildForceExpandHeight = true;
 
-    CHorizontalLayoutComponent()
-        : IComponent(COMPONENT_HORIZONTAL_LAYOUT, "Horizontal Layout Group")
+    CHorizontalLayoutComponent() : IComponent(COMPONENT_HORIZONTAL_LAYOUT, "Horizontal Layout Group")
     {
     }
 
@@ -1376,8 +1352,7 @@ public:
     bool m_ChildForceExpandWidth = true;
     bool m_ChildForceExpandHeight = true;
 
-    CVerticalLayoutComponent()
-        : IComponent(COMPONENT_VERTICAL_LAYOUT, "Vertical Layout Group")
+    CVerticalLayoutComponent() : IComponent(COMPONENT_VERTICAL_LAYOUT, "Vertical Layout Group")
     {
     }
 
@@ -1407,8 +1382,7 @@ public:
     EUiGridConstraint m_Constraint = EUiGridConstraint::FLEXIBLE;
     int m_ConstraintCount = 2;
 
-    CGridLayoutComponent()
-        : IComponent(COMPONENT_GRID_LAYOUT, "Grid Layout Group")
+    CGridLayoutComponent() : IComponent(COMPONENT_GRID_LAYOUT, "Grid Layout Group")
     {
     }
 
@@ -1472,8 +1446,7 @@ public:
         return "Ui Button";
     }
 
-    void SyncToRuntimeDesc(const CUiRectTransformComponent* pRectTransform,
-                           const CTextComponent* pTextComponent)
+    void SyncToRuntimeDesc(const CUiRectTransformComponent* pRectTransform, const CTextComponent* pTextComponent)
     {
         m_RuntimeDesc.m_WidgetId = reinterpret_cast<uint64_t>(this);
         m_RuntimeDesc.m_WidgetType = m_WidgetType;
@@ -1556,8 +1529,7 @@ private:
     std::vector<std::shared_ptr<IComponent>> m_vComponents;
     std::array<IComponent*, COMPONENT_COUNT> m_apFastLookup = {};
 
-    template <typename T>
-    static constexpr EComponentType StaticComponentType()
+    template <typename T> static constexpr EComponentType StaticComponentType()
     {
         if constexpr (std::is_same_v<T, CTransformComponent>)
         {
@@ -1668,8 +1640,7 @@ public:
         }
     }
 
-    template <typename T>
-    T* GetFastComponent(EComponentType type) const
+    template <typename T> T* GetFastComponent(EComponentType type) const
     {
         const int typeIdx = static_cast<int>(type);
         if (typeIdx >= 0 && typeIdx < static_cast<int>(COMPONENT_COUNT))
@@ -1754,8 +1725,7 @@ public:
         return m_vComponents.size();
     }
 
-    template <typename T>
-    std::shared_ptr<T> GetComponentOfType()
+    template <typename T> std::shared_ptr<T> GetComponentOfType()
     {
         constexpr EComponentType targetType = StaticComponentType<T>();
         if constexpr (targetType != COMPONENT_CUSTOM)

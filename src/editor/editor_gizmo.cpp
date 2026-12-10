@@ -34,11 +34,7 @@ namespace
             return { 0.0f, 0.0f, 0.0f };
         }
 
-        return Vec3{
-            diff.dot(col0) / scaleX2,
-            diff.dot(col1) / scaleY2,
-            diff.dot(col2) / scaleZ2
-        };
+        return Vec3{ diff.dot(col0) / scaleX2, diff.dot(col1) / scaleY2, diff.dot(col2) / scaleZ2 };
     }
 
     Vec2 s_UiDragStartAnchoredPos = { 0.0f, 0.0f };
@@ -71,10 +67,10 @@ namespace
         return true;
     }
 
-    bool DrawInteractiveUiRectAndAnchorsGizmo(
-        CEditor& editor, int selectedEntityIndex, int canvasIndex,
-        const CCanvasComponent* pCanvas, CUiRectTransformComponent* pRectTransform,
-        const CViewportState& viewport, float zoom2D, float targetX, float targetY)
+    bool DrawInteractiveUiRectAndAnchorsGizmo(CEditor& editor, int selectedEntityIndex, int canvasIndex,
+                                              const CCanvasComponent* pCanvas,
+                                              CUiRectTransformComponent* pRectTransform, const CViewportState& viewport,
+                                              float zoom2D, float targetX, float targetY)
     {
         if (!pCanvas || !pRectTransform || selectedEntityIndex == canvasIndex || editor.m_IsPlaying)
         {
@@ -90,19 +86,15 @@ namespace
         {
             const float wx = canvasX + cx;
             const float wy = canvasY + (canvasH - cy);
-            return ImVec2(
-                viewport.m_WindowPos.x + viewport.m_WindowSize.x * 0.5f + (wx - targetX) * zoom2D,
-                viewport.m_WindowPos.y + viewport.m_WindowSize.y * 0.5f + (wy - targetY) * zoom2D);
+            return ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x * 0.5f + (wx - targetX) * zoom2D,
+                          viewport.m_WindowPos.y + viewport.m_WindowSize.y * 0.5f + (wy - targetY) * zoom2D);
         };
 
         auto screenToCanvas = [&](ImVec2 screenPt) -> Vec2
         {
             const float wx = (screenPt.x - viewport.m_WindowPos.x - viewport.m_WindowSize.x * 0.5f) / zoom2D + targetX;
             const float wy = (screenPt.y - viewport.m_WindowPos.y - viewport.m_WindowSize.y * 0.5f) / zoom2D + targetY;
-            return Vec2{
-                wx - canvasX,
-                canvasH - (wy - canvasY)
-            };
+            return Vec2{ wx - canvasX, canvasH - (wy - canvasY) };
         };
 
         const CEntity& entity = editor.m_Scene.m_vEntities[selectedEntityIndex];
@@ -128,8 +120,8 @@ namespace
             }
             if (parentIdx >= 0 && parentIdx != canvasIndex)
             {
-                parentCanvasRect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-                    editor.m_Scene, parentIdx, { canvasW, canvasH });
+                parentCanvasRect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(editor.m_Scene, parentIdx,
+                                                                                            { canvasW, canvasH });
             }
         }
 
@@ -137,30 +129,20 @@ namespace
             editor.m_Scene, selectedEntityIndex, { canvasW, canvasH });
 
         const Vec2 aAnchorCanvasPts[4] = {
-            {
-                parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMin.x,
-                parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMin.y
-            },
-            {
-                parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMax.x,
-                parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMin.y
-            },
-            {
-                parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMax.x,
-                parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMax.y
-            },
-            {
-                parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMin.x,
-                parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMax.y
-            }
+            { parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMin.x,
+              parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMin.y },
+            { parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMax.x,
+              parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMin.y },
+            { parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMax.x,
+              parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMax.y },
+            { parentCanvasRect.x + parentCanvasRect.width * pRectTransform->m_AnchorMin.x,
+              parentCanvasRect.y + parentCanvasRect.height * pRectTransform->m_AnchorMax.y }
         };
 
-        const Vec2 aCornerCanvasPts[4] = {
-            { elemRect.x, elemRect.y },
-            { elemRect.x + elemRect.width, elemRect.y },
-            { elemRect.x + elemRect.width, elemRect.y + elemRect.height },
-            { elemRect.x, elemRect.y + elemRect.height }
-        };
+        const Vec2 aCornerCanvasPts[4] = { { elemRect.x, elemRect.y },
+                                           { elemRect.x + elemRect.width, elemRect.y },
+                                           { elemRect.x + elemRect.width, elemRect.y + elemRect.height },
+                                           { elemRect.x, elemRect.y + elemRect.height } };
 
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         const ImVec2 anchorScreenMin = canvasToScreen(aAnchorCanvasPts[0].x, aAnchorCanvasPts[2].y);
@@ -198,18 +180,10 @@ namespace
             const bool activeOrHovered = (s_ActiveUiHandle == i || hoveredHandle == i);
             const ImU32 fillCol = activeOrHovered ? IM_COL32(255, 240, 80, 255) : IM_COL32(0, 215, 255, 230);
             const float r = activeOrHovered ? 7.0f : 5.5f;
-            pDrawList->AddQuadFilled(
-                ImVec2(sp.x, sp.y - r),
-                ImVec2(sp.x + r, sp.y),
-                ImVec2(sp.x, sp.y + r),
-                ImVec2(sp.x - r, sp.y),
-                fillCol);
-            pDrawList->AddQuad(
-                ImVec2(sp.x, sp.y - r),
-                ImVec2(sp.x + r, sp.y),
-                ImVec2(sp.x, sp.y + r),
-                ImVec2(sp.x - r, sp.y),
-                IM_COL32(20, 30, 40, 255), 1.5f);
+            pDrawList->AddQuadFilled(ImVec2(sp.x, sp.y - r), ImVec2(sp.x + r, sp.y), ImVec2(sp.x, sp.y + r),
+                                     ImVec2(sp.x - r, sp.y), fillCol);
+            pDrawList->AddQuad(ImVec2(sp.x, sp.y - r), ImVec2(sp.x + r, sp.y), ImVec2(sp.x, sp.y + r),
+                               ImVec2(sp.x - r, sp.y), IM_COL32(20, 30, 40, 255), 1.5f);
         }
 
         for (int i = 0; i < 4; ++i)
@@ -219,7 +193,8 @@ namespace
             const ImU32 fillCol = activeOrHovered ? IM_COL32(255, 255, 255, 255) : IM_COL32(255, 200, 50, 240);
             const float r = activeOrHovered ? 5.5f : 4.5f;
             pDrawList->AddRectFilled(ImVec2(sp.x - r, sp.y - r), ImVec2(sp.x + r, sp.y + r), fillCol);
-            pDrawList->AddRect(ImVec2(sp.x - r, sp.y - r), ImVec2(sp.x + r, sp.y + r), IM_COL32(25, 25, 30, 255), 0.0f, 1.2f);
+            pDrawList->AddRect(ImVec2(sp.x - r, sp.y - r), ImVec2(sp.x + r, sp.y + r), IM_COL32(25, 25, 30, 255), 0.0f,
+                               1.2f);
         }
 
         s_HoveredUiHandle = (hoveredHandle >= 0);
@@ -239,11 +214,9 @@ namespace
                 if (s_ActiveUiHandle < 4)
                 {
                     const float normX = std::clamp(
-                        (mouseCanvas.x - parentCanvasRect.x) / std::max(1.0f, parentCanvasRect.width),
-                        0.0f, 1.0f);
+                        (mouseCanvas.x - parentCanvasRect.x) / std::max(1.0f, parentCanvasRect.width), 0.0f, 1.0f);
                     const float normY = std::clamp(
-                        (mouseCanvas.y - parentCanvasRect.y) / std::max(1.0f, parentCanvasRect.height),
-                        0.0f, 1.0f);
+                        (mouseCanvas.y - parentCanvasRect.y) / std::max(1.0f, parentCanvasRect.height), 0.0f, 1.0f);
 
                     if (s_ActiveUiHandle == 0 || s_ActiveUiHandle == 3)
                     {
@@ -327,9 +300,8 @@ namespace
         return hoveredHandle >= 0;
     }
 
-    bool DrawInteractiveColliderGizmo(
-        CEditor& editor, CEntity& entity, int entityIndex,
-        const Mat4& view, const Mat4& projection, const CViewportState& viewport)
+    bool DrawInteractiveColliderGizmo(CEditor& editor, CEntity& entity, int entityIndex, const Mat4& view,
+                                      const Mat4& projection, const CViewportState& viewport)
     {
         if (editor.m_Scene2DMode || editor.m_IsPlaying)
         {
@@ -346,11 +318,8 @@ namespace
         const Vec3 localCenter = pCollision->m_Center;
         const Vec3 worldCenter = entityWorld * localCenter;
 
-        Vec3 aLocalHalf = {
-            std::max(0.05f, pCollision->m_Size.x * 0.5f),
-            std::max(0.05f, pCollision->m_Size.y * 0.5f),
-            std::max(0.05f, pCollision->m_Size.z * 0.5f)
-        };
+        Vec3 aLocalHalf = { std::max(0.05f, pCollision->m_Size.x * 0.5f), std::max(0.05f, pCollision->m_Size.y * 0.5f),
+                            std::max(0.05f, pCollision->m_Size.z * 0.5f) };
         if (pCollision->m_ColliderType == COLLIDER_SPHERE)
         {
             const float r = std::max(0.05f, pCollision->m_Radius);
@@ -363,41 +332,30 @@ namespace
             aLocalHalf = { r, hh, r };
         }
 
-        const Vec3 aLocalDirs[6] = {
-            { 1.0f, 0.0f, 0.0f },
-            { -1.0f, 0.0f, 0.0f },
-            { 0.0f, 1.0f, 0.0f },
-            { 0.0f, -1.0f, 0.0f },
-            { 0.0f, 0.0f, 1.0f },
-            { 0.0f, 0.0f, -1.0f }
-        };
+        const Vec3 aLocalDirs[6] = { { 1.0f, 0.0f, 0.0f },  { -1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f },
+                                     { 0.0f, -1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f },  { 0.0f, 0.0f, -1.0f } };
         const float aExtents[3] = { aLocalHalf.x, aLocalHalf.y, aLocalHalf.z };
 
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         const ImU32 wireColor = IM_COL32(60, 235, 110, 210);
 
-        const Vec3 aBoxCorners[8] = {
-            entityWorld * (localCenter + Vec3{ -aLocalHalf.x, -aLocalHalf.y, -aLocalHalf.z }),
-            entityWorld * (localCenter + Vec3{  aLocalHalf.x, -aLocalHalf.y, -aLocalHalf.z }),
-            entityWorld * (localCenter + Vec3{  aLocalHalf.x,  aLocalHalf.y, -aLocalHalf.z }),
-            entityWorld * (localCenter + Vec3{ -aLocalHalf.x,  aLocalHalf.y, -aLocalHalf.z }),
-            entityWorld * (localCenter + Vec3{ -aLocalHalf.x, -aLocalHalf.y,  aLocalHalf.z }),
-            entityWorld * (localCenter + Vec3{  aLocalHalf.x, -aLocalHalf.y,  aLocalHalf.z }),
-            entityWorld * (localCenter + Vec3{  aLocalHalf.x,  aLocalHalf.y,  aLocalHalf.z }),
-            entityWorld * (localCenter + Vec3{ -aLocalHalf.x,  aLocalHalf.y,  aLocalHalf.z })
-        };
+        const Vec3 aBoxCorners[8] = { entityWorld * (localCenter + Vec3{ -aLocalHalf.x, -aLocalHalf.y, -aLocalHalf.z }),
+                                      entityWorld * (localCenter + Vec3{ aLocalHalf.x, -aLocalHalf.y, -aLocalHalf.z }),
+                                      entityWorld * (localCenter + Vec3{ aLocalHalf.x, aLocalHalf.y, -aLocalHalf.z }),
+                                      entityWorld * (localCenter + Vec3{ -aLocalHalf.x, aLocalHalf.y, -aLocalHalf.z }),
+                                      entityWorld * (localCenter + Vec3{ -aLocalHalf.x, -aLocalHalf.y, aLocalHalf.z }),
+                                      entityWorld * (localCenter + Vec3{ aLocalHalf.x, -aLocalHalf.y, aLocalHalf.z }),
+                                      entityWorld * (localCenter + Vec3{ aLocalHalf.x, aLocalHalf.y, aLocalHalf.z }),
+                                      entityWorld * (localCenter + Vec3{ -aLocalHalf.x, aLocalHalf.y, aLocalHalf.z }) };
         ImVec2 aScreenCorners[8] = {};
         bool aCornerVisible[8] = {};
         for (int i = 0; i < 8; ++i)
         {
-            aCornerVisible[i] = ProjectWorldPointToViewport(
-                aBoxCorners[i], view, projection, viewport, aScreenCorners[i]);
+            aCornerVisible[i] =
+                ProjectWorldPointToViewport(aBoxCorners[i], view, projection, viewport, aScreenCorners[i]);
         }
-        constexpr int aEdges[12][2] = {
-            { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 },
-            { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 4 },
-            { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 }
-        };
+        constexpr int aEdges[12][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 }, { 4, 5 }, { 5, 6 },
+                                        { 6, 7 }, { 7, 4 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
         for (const auto& edge : aEdges)
         {
             if (aCornerVisible[edge[0]] && aCornerVisible[edge[1]])
@@ -416,8 +374,7 @@ namespace
             const int axis = i / 2;
             const Vec3 handleLocal = localCenter + aLocalDirs[i] * aExtents[axis];
             const Vec3 handleWorld = entityWorld * handleLocal;
-            aHandleVis[i] = ProjectWorldPointToViewport(
-                handleWorld, view, projection, viewport, aHandleScreen[i]);
+            aHandleVis[i] = ProjectWorldPointToViewport(handleWorld, view, projection, viewport, aHandleScreen[i]);
             if (aHandleVis[i])
             {
                 const float dx = mousePos.x - aHandleScreen[i].x;
@@ -438,14 +395,11 @@ namespace
             const bool activeOrHovered = (s_ActiveColliderHandle == i || hoveredHandle == i);
             const float r = activeOrHovered ? 6.0f : 4.5f;
             const ImU32 fillCol = activeOrHovered ? IM_COL32(180, 255, 120, 255) : IM_COL32(50, 230, 100, 240);
-            pDrawList->AddRectFilled(
-                ImVec2(aHandleScreen[i].x - r, aHandleScreen[i].y - r),
-                ImVec2(aHandleScreen[i].x + r, aHandleScreen[i].y + r),
-                fillCol);
-            pDrawList->AddRect(
-                ImVec2(aHandleScreen[i].x - r, aHandleScreen[i].y - r),
-                ImVec2(aHandleScreen[i].x + r, aHandleScreen[i].y + r),
-                IM_COL32(15, 35, 20, 255), 0.0f, 1.3f);
+            pDrawList->AddRectFilled(ImVec2(aHandleScreen[i].x - r, aHandleScreen[i].y - r),
+                                     ImVec2(aHandleScreen[i].x + r, aHandleScreen[i].y + r), fillCol);
+            pDrawList->AddRect(ImVec2(aHandleScreen[i].x - r, aHandleScreen[i].y - r),
+                               ImVec2(aHandleScreen[i].x + r, aHandleScreen[i].y + r), IM_COL32(15, 35, 20, 255), 0.0f,
+                               1.3f);
         }
 
         s_HoveredColliderHandle = (hoveredHandle >= 0);
@@ -475,9 +429,8 @@ namespace
                     const float axisLenSq = screenAxis.x * screenAxis.x + screenAxis.y * screenAxis.y;
                     if (axisLenSq > 1e-3f)
                     {
-                        const ImVec2 mouseDelta(
-                            mousePos.x - s_ColliderDragStartMouse.x,
-                            mousePos.y - s_ColliderDragStartMouse.y);
+                        const ImVec2 mouseDelta(mousePos.x - s_ColliderDragStartMouse.x,
+                                                mousePos.y - s_ColliderDragStartMouse.y);
                         const float deltaUnits =
                             (mouseDelta.x * screenAxis.x + mouseDelta.y * screenAxis.y) / axisLenSq;
                         const float newExtent = std::max(0.05f, s_ColliderDragStartExtent + deltaUnits);
@@ -485,7 +438,8 @@ namespace
                         if (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT))
                         {
                             const float shiftAmount = (newExtent - s_ColliderDragStartExtent) * 0.5f;
-                            pCollision->m_Center = s_ColliderDragStartCenter + aLocalDirs[s_ActiveColliderHandle] * shiftAmount;
+                            pCollision->m_Center =
+                                s_ColliderDragStartCenter + aLocalDirs[s_ActiveColliderHandle] * shiftAmount;
                         }
 
                         if (pCollision->m_ColliderType == COLLIDER_SPHERE)
@@ -536,8 +490,7 @@ namespace
 
 bool CGizmoController::IsCustomGizmoOver()
 {
-    return s_HoveredColliderHandle || s_HoveredUiHandle ||
-        s_ActiveColliderHandle >= 0 || s_ActiveUiHandle >= 0;
+    return s_HoveredColliderHandle || s_HoveredUiHandle || s_ActiveColliderHandle >= 0 || s_ActiveUiHandle >= 0;
 }
 
 bool CGizmoController::IsCustomGizmoUsing()
@@ -565,9 +518,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         return;
     }
 
-    if (editor.m_Scene2DMode && !editor.m_IsPlaying && viewport.m_Hovered &&
-        !ImGuizmo::IsOver() && !ImGuizmo::IsUsing() &&
-        IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+    if (editor.m_Scene2DMode && !editor.m_IsPlaying && viewport.m_Hovered && !ImGuizmo::IsOver() &&
+        !ImGuizmo::IsUsing() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
         const float zoom2D = std::max(0.01f, editor.m_Scene2DZoom);
         const float targetX = viewport.m_WindowSize.x * 0.5f + editor.m_Scene2DPan.x;
@@ -578,15 +530,12 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         const float worldMouseX = (localMouseX - viewport.m_WindowSize.x * 0.5f) / zoom2D + targetX;
         const float worldMouseY = (localMouseY - viewport.m_WindowSize.y * 0.5f) / zoom2D + targetY;
 
-        for (int entityIndex = static_cast<int>(editor.m_Scene.m_vEntities.size()) - 1;
-             entityIndex >= 0;
-             --entityIndex)
+        for (int entityIndex = static_cast<int>(editor.m_Scene.m_vEntities.size()) - 1; entityIndex >= 0; --entityIndex)
         {
             CEntity& candidate = editor.m_Scene.m_vEntities[entityIndex];
             CComponentManager* pCandidateComponents = candidate.GetComponents();
-            auto pCandidateRect = pCandidateComponents
-                ? pCandidateComponents->GetComponentOfType<CUiRectTransformComponent>()
-                : nullptr;
+            auto pCandidateRect =
+                pCandidateComponents ? pCandidateComponents->GetComponentOfType<CUiRectTransformComponent>() : nullptr;
             if (!pCandidateRect || !pCandidateRect->m_Enabled)
             {
                 continue;
@@ -605,8 +554,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 const float cH = pCandCanvas ? pCandCanvas->m_Height : 600.0f;
                 const float canvasX = (viewport.m_WindowSize.x - cW) * 0.5f;
                 const float canvasY = (viewport.m_WindowSize.y - cH) * 0.5f;
-                const Rectangle elemRect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-                    editor.m_Scene, entityIndex, { cW, cH });
+                const Rectangle elemRect =
+                    quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(editor.m_Scene, entityIndex, { cW, cH });
                 const float screenY = canvasY + (cH - (elemRect.y + elemRect.height));
                 minX = canvasX + elemRect.x;
                 minY = screenY;
@@ -621,8 +570,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 maxY = minY + std::max(1.0f, pCandidateRect->m_Size.y);
             }
 
-            if (worldMouseX >= minX && worldMouseX <= maxX &&
-                worldMouseY >= minY && worldMouseY <= maxY)
+            if (worldMouseX >= minX && worldMouseX <= maxX && worldMouseY >= minY && worldMouseY <= maxY)
             {
                 const bool additive = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
                 editor.m_Scene.SelectEntity(entityIndex, additive);
@@ -650,52 +598,40 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
     }
 
     const int selectedEntityIndex = editor.m_Scene.m_Selected;
-    const int canvasIndex = pRectTransform
-        ? quark::ui::CCanvasSystem::Get().FindCanvasForEntity(editor.m_Scene, selectedEntityIndex)
-        : -1;
-    const CCanvasComponent* pCanvas = (canvasIndex >= 0 && canvasIndex < static_cast<int>(editor.m_Scene.m_vEntities.size()))
+    const int canvasIndex =
+        pRectTransform ? quark::ui::CCanvasSystem::Get().FindCanvasForEntity(editor.m_Scene, selectedEntityIndex) : -1;
+    const CCanvasComponent* pCanvas =
+        (canvasIndex >= 0 && canvasIndex < static_cast<int>(editor.m_Scene.m_vEntities.size()))
         ? editor.m_Scene.m_vEntities[canvasIndex].GetCanvasComponent()
         : nullptr;
-    const bool isWorldSpaceCanvasElement = (!editor.m_Scene2DMode && pRectTransform != nullptr &&
-                                            pCanvas != nullptr && pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE &&
-                                            selectedEntityIndex != canvasIndex);
+    const bool isWorldSpaceCanvasElement =
+        (!editor.m_Scene2DMode && pRectTransform != nullptr && pCanvas != nullptr &&
+         pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE && selectedEntityIndex != canvasIndex);
 
     ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
     ImGuizmo::SetRect(viewport.m_WindowPos.x, viewport.m_WindowPos.y, viewport.m_WindowSize.x, viewport.m_WindowSize.y);
-    ImGuizmo::SetOrthographic(editor.m_Scene2DMode || (pRectTransform != nullptr && !isWorldSpaceCanvasElement && (selectedEntityIndex != canvasIndex || !pTransform)));
+    ImGuizmo::SetOrthographic(editor.m_Scene2DMode ||
+                              (pRectTransform != nullptr && !isWorldSpaceCanvasElement &&
+                               (selectedEntityIndex != canvasIndex || !pTransform)));
     ImGuizmo::AllowAxisFlip(false);
     ImGuizmo::Enable(viewport.m_Hovered || ImGuizmo::IsUsing());
 
-    float aTranslationSnap[3] = {
-        editor.m_Preferences.m_GizmoTranslationSnap,
-        editor.m_Preferences.m_GizmoTranslationSnap,
-        editor.m_Preferences.m_GizmoTranslationSnap
-    };
-    float aRotationSnap[3] = {
-        editor.m_Preferences.m_GizmoRotationSnap,
-        editor.m_Preferences.m_GizmoRotationSnap,
-        editor.m_Preferences.m_GizmoRotationSnap
-    };
-    float aScaleSnap[3] = {
-        editor.m_Preferences.m_GizmoScaleSnap,
-        editor.m_Preferences.m_GizmoScaleSnap,
-        editor.m_Preferences.m_GizmoScaleSnap
-    };
-    const bool gizmoSnapEnabled = editor.m_Preferences.m_GizmoSnapEnabled ||
-        IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    float aTranslationSnap[3] = { editor.m_Preferences.m_GizmoTranslationSnap,
+                                  editor.m_Preferences.m_GizmoTranslationSnap,
+                                  editor.m_Preferences.m_GizmoTranslationSnap };
+    float aRotationSnap[3] = { editor.m_Preferences.m_GizmoRotationSnap, editor.m_Preferences.m_GizmoRotationSnap,
+                               editor.m_Preferences.m_GizmoRotationSnap };
+    float aScaleSnap[3] = { editor.m_Preferences.m_GizmoScaleSnap, editor.m_Preferences.m_GizmoScaleSnap,
+                            editor.m_Preferences.m_GizmoScaleSnap };
+    const bool gizmoSnapEnabled =
+        editor.m_Preferences.m_GizmoSnapEnabled || IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
     if (isWorldSpaceCanvasElement)
     {
         ImGuizmo::SetOrthographic(false);
-        const Mat4 view = Mat4::lookAt(
-            camera.GetCamera().position,
-            camera.GetCamera().target,
-            camera.GetCamera().up);
-        const Mat4 projection = Mat4::perspective(
-            camera.GetCamera().fovy * DEG2RAD,
-            viewport.m_WindowSize.x / viewport.m_WindowSize.y,
-            0.1f,
-            1000.0f);
+        const Mat4 view = Mat4::lookAt(camera.GetCamera().position, camera.GetCamera().target, camera.GetCamera().up);
+        const Mat4 projection = Mat4::perspective(camera.GetCamera().fovy * DEG2RAD,
+                                                  viewport.m_WindowSize.x / viewport.m_WindowSize.y, 0.1f, 1000.0f);
 
         float aViewMat4[16] = {};
         float aProjectionMat4[16] = {};
@@ -712,8 +648,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         const float localCenterY = elemRect.y + elemRect.height * 0.5f - canvasH * 0.5f;
         const float localCenterZ = 0.002f;
 
-        const Mat4 elemWorld = canvasWorld *
-            Mat4::translation(localCenterX, localCenterY, localCenterZ) *
+        const Mat4 elemWorld = canvasWorld * Mat4::translation(localCenterX, localCenterY, localCenterZ) *
             Mat4::rotationZ(pRectTransform->m_Rotation2D * DEG2RAD) *
             Mat4::scale(pRectTransform->m_Scale2D.x, pRectTransform->m_Scale2D.y, 1.0f);
 
@@ -725,12 +660,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             : ((editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::ROTATE) ? ImGuizmo::ROTATE : ImGuizmo::TRANSLATE);
 
         ImGuizmo::Manipulate(
-            aViewMat4,
-            aProjectionMat4,
-            op,
-            ImGuizmo::LOCAL,
-            aElemTransformMat4,
-            nullptr,
+            aViewMat4, aProjectionMat4, op, ImGuizmo::LOCAL, aElemTransformMat4, nullptr,
             gizmoSnapEnabled
                 ? (op == ImGuizmo::SCALE ? aScaleSnap : (op == ImGuizmo::ROTATE ? aRotationSnap : aTranslationSnap))
                 : nullptr);
@@ -749,11 +679,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             float aNextTranslation[3] = {};
             float aNextRotation[3] = {};
             float aNextScale[3] = {};
-            ImGuizmo::DecomposeMatrixToComponents(
-                aElemTransformMat4,
-                aNextTranslation,
-                aNextRotation,
-                aNextScale);
+            ImGuizmo::DecomposeMatrixToComponents(aElemTransformMat4, aNextTranslation, aNextRotation, aNextScale);
 
             const Vec3 newWorldPos = { aNextTranslation[0], aNextTranslation[1], aNextTranslation[2] };
             const Vec3 newLocalPos = WorldToCanvasLocal(canvasWorld, newWorldPos);
@@ -761,20 +687,16 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             const float deltaLocalX = newLocalPos.x - s_UiDragStartCenter.x;
             const float deltaLocalY = newLocalPos.y - s_UiDragStartCenter.y;
 
-            pRectTransform->SetAnchoredPosition({
-                s_UiDragStartAnchoredPos.x + deltaLocalX,
-                s_UiDragStartAnchoredPos.y + deltaLocalY
-            });
+            pRectTransform->SetAnchoredPosition(
+                { s_UiDragStartAnchoredPos.x + deltaLocalX, s_UiDragStartAnchoredPos.y + deltaLocalY });
             if (op == ImGuizmo::ROTATE)
             {
                 pRectTransform->m_Rotation2D = aNextRotation[2];
             }
             if (op == ImGuizmo::SCALE)
             {
-                pRectTransform->m_Scale2D = {
-                    std::max(0.01f, std::fabs(aNextScale[0])),
-                    std::max(0.01f, std::fabs(aNextScale[1]))
-                };
+                pRectTransform->m_Scale2D = { std::max(0.01f, std::fabs(aNextScale[0])),
+                                              std::max(0.01f, std::fabs(aNextScale[1])) };
             }
 
             if (CUiComponent* pUi = pEntity->GetUiComponent())
@@ -806,17 +728,9 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         const float halfWidth = (viewport.m_WindowSize.x / zoom2D) * 0.5f;
         const float halfHeight = (viewport.m_WindowSize.y / zoom2D) * 0.5f;
 
-        const Mat4 uiView = Mat4::lookAt(
-            { targetX, -targetY, 100.0f },
-            { targetX, -targetY, 0.0f },
-            { 0.0f, 1.0f, 0.0f });
-        const Mat4 uiProjection = Mat4::ortho(
-            -halfWidth,
-            halfWidth,
-            -halfHeight,
-            halfHeight,
-            0.1f,
-            1000.0f);
+        const Mat4 uiView =
+            Mat4::lookAt({ targetX, -targetY, 100.0f }, { targetX, -targetY, 0.0f }, { 0.0f, 1.0f, 0.0f });
+        const Mat4 uiProjection = Mat4::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight, 0.1f, 1000.0f);
 
         Vec2 realCenter = { 0.0f, 0.0f };
         Vec2 realSize = { 100.0f, 100.0f };
@@ -835,39 +749,27 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         }
         else
         {
-            realSize = {
-                std::max(1.0f, pRectTransform->m_Size.x),
-                std::max(1.0f, pRectTransform->m_Size.y)
-            };
-            realCenter = {
-                pRectTransform->m_Position.x + realSize.x * 0.5f,
-                pRectTransform->m_Position.y + realSize.y * 0.5f
-            };
+            realSize = { std::max(1.0f, pRectTransform->m_Size.x), std::max(1.0f, pRectTransform->m_Size.y) };
+            realCenter = { pRectTransform->m_Position.x + realSize.x * 0.5f,
+                           pRectTransform->m_Position.y + realSize.y * 0.5f };
         }
 
         if (editor.m_Preferences.m_ShowSelectionVisualization)
         {
-            const ImVec2 rectMin(
-                viewport.m_WindowPos.x + viewport.m_WindowSize.x * 0.5f + (realCenter.x - realSize.x * 0.5f - targetX) * zoom2D,
-                viewport.m_WindowPos.y + viewport.m_WindowSize.y * 0.5f + (realCenter.y - realSize.y * 0.5f - targetY) * zoom2D);
-            const ImVec2 rectMax(
-                rectMin.x + realSize.x * zoom2D,
-                rectMin.y + realSize.y * zoom2D);
-            ImGui::GetWindowDrawList()->AddRect(
-                rectMin,
-                rectMax,
-                IM_COL32(
-                    editor.m_Preferences.m_SelectionRed,
-                    editor.m_Preferences.m_SelectionGreen,
-                    editor.m_Preferences.m_SelectionBlue,
-                    255),
-                0.0f,
-                1.5f);
+            const ImVec2 rectMin(viewport.m_WindowPos.x + viewport.m_WindowSize.x * 0.5f +
+                                     (realCenter.x - realSize.x * 0.5f - targetX) * zoom2D,
+                                 viewport.m_WindowPos.y + viewport.m_WindowSize.y * 0.5f +
+                                     (realCenter.y - realSize.y * 0.5f - targetY) * zoom2D);
+            const ImVec2 rectMax(rectMin.x + realSize.x * zoom2D, rectMin.y + realSize.y * zoom2D);
+            ImGui::GetWindowDrawList()->AddRect(rectMin, rectMax,
+                                                IM_COL32(editor.m_Preferences.m_SelectionRed,
+                                                         editor.m_Preferences.m_SelectionGreen,
+                                                         editor.m_Preferences.m_SelectionBlue, 255),
+                                                0.0f, 1.5f);
         }
 
-        if (DrawInteractiveUiRectAndAnchorsGizmo(
-                editor, selectedEntityIndex, canvasIndex, pCanvas, pRectTransform.get(),
-                viewport, zoom2D, targetX, targetY) &&
+        if (DrawInteractiveUiRectAndAnchorsGizmo(editor, selectedEntityIndex, canvasIndex, pCanvas,
+                                                 pRectTransform.get(), viewport, zoom2D, targetX, targetY) &&
             s_ActiveUiHandle >= 0)
         {
             return;
@@ -882,27 +784,18 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         float aUiTranslation[3] = { realCenter.x, -realCenter.y, 0.0f };
         float aUiRotation[3] = { 0.0f, 0.0f, pRectTransform->m_Rotation2D };
         float aUiScale[3] = { realSize.x, realSize.y, 1.0f };
-        ImGuizmo::RecomposeMatrixFromComponents(
-            aUiTranslation,
-            aUiRotation,
-            aUiScale,
-            aUiTransformMat4);
+        ImGuizmo::RecomposeMatrixFromComponents(aUiTranslation, aUiRotation, aUiScale, aUiTransformMat4);
 
-        const ImGuizmo::OPERATION uiOperation =
-            (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::SCALE)
-                ? ImGuizmo::SCALE
-                : ((editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::ROTATE) ? ImGuizmo::ROTATE : ImGuizmo::TRANSLATE);
+        const ImGuizmo::OPERATION uiOperation = (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::SCALE)
+            ? ImGuizmo::SCALE
+            : ((editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::ROTATE) ? ImGuizmo::ROTATE : ImGuizmo::TRANSLATE);
 
-        ImGuizmo::Manipulate(
-            aUiViewMat4,
-            aUiProjectionMat4,
-            uiOperation,
-            ImGuizmo::LOCAL,
-            aUiTransformMat4,
-            nullptr,
-            gizmoSnapEnabled
-                ? (uiOperation == ImGuizmo::SCALE ? aScaleSnap : (uiOperation == ImGuizmo::ROTATE ? aRotationSnap : aTranslationSnap))
-                : nullptr);
+        ImGuizmo::Manipulate(aUiViewMat4, aUiProjectionMat4, uiOperation, ImGuizmo::LOCAL, aUiTransformMat4, nullptr,
+                             gizmoSnapEnabled
+                                 ? (uiOperation == ImGuizmo::SCALE
+                                        ? aScaleSnap
+                                        : (uiOperation == ImGuizmo::ROTATE ? aRotationSnap : aTranslationSnap))
+                                 : nullptr);
 
         if (ImGuizmo::IsUsing() && (!s_UiDragging || s_UiDragEntityIndex != selectedEntityIndex))
         {
@@ -918,33 +811,22 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             float aNextTranslation[3] = {};
             float aNextRotation[3] = {};
             float aNextScale[3] = {};
-            ImGuizmo::DecomposeMatrixToComponents(
-                aUiTransformMat4,
-                aNextTranslation,
-                aNextRotation,
-                aNextScale);
+            ImGuizmo::DecomposeMatrixToComponents(aUiTransformMat4, aNextTranslation, aNextRotation, aNextScale);
 
-            const Vec2 newCenter = {
-                aNextTranslation[0],
-                -aNextTranslation[1]
-            };
+            const Vec2 newCenter = { aNextTranslation[0], -aNextTranslation[1] };
             const float deltaX = newCenter.x - s_UiDragStartCenter.x;
             const float deltaY = -(newCenter.y - s_UiDragStartCenter.y);
 
-            pRectTransform->SetAnchoredPosition({
-                s_UiDragStartAnchoredPos.x + deltaX,
-                s_UiDragStartAnchoredPos.y + deltaY
-            });
+            pRectTransform->SetAnchoredPosition(
+                { s_UiDragStartAnchoredPos.x + deltaX, s_UiDragStartAnchoredPos.y + deltaY });
             if (uiOperation == ImGuizmo::ROTATE)
             {
                 pRectTransform->m_Rotation2D = aNextRotation[2];
             }
             if (uiOperation == ImGuizmo::SCALE)
             {
-                pRectTransform->m_Size = {
-                    std::max(1.0f, std::fabs(aNextScale[0])),
-                    std::max(1.0f, std::fabs(aNextScale[1]))
-                };
+                pRectTransform->m_Size = { std::max(1.0f, std::fabs(aNextScale[0])),
+                                           std::max(1.0f, std::fabs(aNextScale[1])) };
                 if (selectedEntityIndex == canvasIndex && pCanvas)
                 {
                     const_cast<CCanvasComponent*>(pCanvas)->m_Width = pRectTransform->m_Size.x;
@@ -977,24 +859,14 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         return;
     }
 
-    const Mat4 view = Mat4::lookAt(
-        camera.GetCamera().position,
-        camera.GetCamera().target,
-        camera.GetCamera().up);
+    const Mat4 view = Mat4::lookAt(camera.GetCamera().position, camera.GetCamera().target, camera.GetCamera().up);
 
     const Mat4 projection = editor.m_Scene2DMode
-        ? Mat4::ortho(
-              -camera.GetCamera().fovy * viewport.m_WindowSize.x / viewport.m_WindowSize.y * 0.5f,
-              camera.GetCamera().fovy * viewport.m_WindowSize.x / viewport.m_WindowSize.y * 0.5f,
-              -camera.GetCamera().fovy * 0.5f,
-              camera.GetCamera().fovy * 0.5f,
-              0.1f,
-              1000.0f)
-        : Mat4::perspective(
-              camera.GetCamera().fovy * DEG2RAD,
-              viewport.m_WindowSize.x / viewport.m_WindowSize.y,
-              0.1f,
-              1000.0f);
+        ? Mat4::ortho(-camera.GetCamera().fovy * viewport.m_WindowSize.x / viewport.m_WindowSize.y * 0.5f,
+                      camera.GetCamera().fovy * viewport.m_WindowSize.x / viewport.m_WindowSize.y * 0.5f,
+                      -camera.GetCamera().fovy * 0.5f, camera.GetCamera().fovy * 0.5f, 0.1f, 1000.0f)
+        : Mat4::perspective(camera.GetCamera().fovy * DEG2RAD, viewport.m_WindowSize.x / viewport.m_WindowSize.y, 0.1f,
+                            1000.0f);
 
     float aViewMat4[16] = {};
     float aProjectionMat4[16] = {};
@@ -1019,37 +891,20 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         }
 
         int vertexIndex = -1;
-        if (CMeshEditor::GetSelectedVertexIndex(
-                *pEntity,
-                edit.m_MeshIndex,
-                edit.m_TriangleIndex,
-                edit.m_VertexCorner,
-                vertexIndex))
+        if (CMeshEditor::GetSelectedVertexIndex(*pEntity, edit.m_MeshIndex, edit.m_TriangleIndex, edit.m_VertexCorner,
+                                                vertexIndex))
         {
-            const Vec3 vertexWorld = CMeshEditor::GetVertexWorldPosition(
-                editor.m_Scene,
-                *pEntity,
-                edit.m_MeshIndex,
-                vertexIndex);
+            const Vec3 vertexWorld =
+                CMeshEditor::GetVertexWorldPosition(editor.m_Scene, *pEntity, edit.m_MeshIndex, vertexIndex);
 
             float aVertexTranslation[3] = { vertexWorld.x, vertexWorld.y, vertexWorld.z };
             float aVertexRotation[3] = { 0.0f, 0.0f, 0.0f };
             float aVertexScale[3] = { 1.0f, 1.0f, 1.0f };
 
-            ImGuizmo::RecomposeMatrixFromComponents(
-                aVertexTranslation,
-                aVertexRotation,
-                aVertexScale,
-                aTransformMat4);
+            ImGuizmo::RecomposeMatrixFromComponents(aVertexTranslation, aVertexRotation, aVertexScale, aTransformMat4);
 
-            ImGuizmo::Manipulate(
-                aViewMat4,
-                aProjectionMat4,
-                ImGuizmo::TRANSLATE,
-                ImGuizmo::WORLD,
-                aTransformMat4,
-                nullptr,
-                gizmoSnapEnabled ? aTranslationSnap : nullptr);
+            ImGuizmo::Manipulate(aViewMat4, aProjectionMat4, ImGuizmo::TRANSLATE, ImGuizmo::WORLD, aTransformMat4,
+                                 nullptr, gizmoSnapEnabled ? aTranslationSnap : nullptr);
 
             if (ImGuizmo::IsUsing() && !gizmo.m_WasUsingMeshEdit)
             {
@@ -1061,18 +916,10 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 float aNextTranslation[3] = {};
                 float aNextRotation[3] = {};
                 float aNextScale[3] = {};
-                ImGuizmo::DecomposeMatrixToComponents(
-                    aTransformMat4,
-                    aNextTranslation,
-                    aNextRotation,
-                    aNextScale);
+                ImGuizmo::DecomposeMatrixToComponents(aTransformMat4, aNextTranslation, aNextRotation, aNextScale);
 
-                CMeshEditor::SetVertexWorldPosition(
-                    editor.m_Scene,
-                    *pEntity,
-                    edit.m_MeshIndex,
-                    vertexIndex,
-                    { aNextTranslation[0], aNextTranslation[1], aNextTranslation[2] });
+                CMeshEditor::SetVertexWorldPosition(editor.m_Scene, *pEntity, edit.m_MeshIndex, vertexIndex,
+                                                    { aNextTranslation[0], aNextTranslation[1], aNextTranslation[2] });
             }
 
             gizmo.m_WasUsingMeshEdit = ImGuizmo::IsUsing();
@@ -1085,32 +932,19 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
     Mat4 gizmoTransform = quark::ComposeWorld(editor.m_Scene, *pEntity);
     {
         constexpr float MIN_GIZMO_AXIS_LEN = 1e-3f;
-        const Mat4 fallbackRot =
-            Mat4::rotationY(pTransform->m_Rotation.y * DEG2RAD) *
-            Mat4::rotationX(pTransform->m_Rotation.x * DEG2RAD) *
-            Mat4::rotationZ(pTransform->m_Rotation.z * DEG2RAD);
+        const Mat4 fallbackRot = Mat4::rotationY(pTransform->m_Rotation.y * DEG2RAD) *
+            Mat4::rotationX(pTransform->m_Rotation.x * DEG2RAD) * Mat4::rotationZ(pTransform->m_Rotation.z * DEG2RAD);
         for (int col = 0; col < 3; ++col)
         {
-            Vec3 axis = {
-                gizmoTransform.m[col * 4 + 0],
-                gizmoTransform.m[col * 4 + 1],
-                gizmoTransform.m[col * 4 + 2]
-            };
+            Vec3 axis = { gizmoTransform.m[col * 4 + 0], gizmoTransform.m[col * 4 + 1], gizmoTransform.m[col * 4 + 2] };
             const float lenSq = axis.lengthSquared();
             if (!std::isfinite(lenSq) || lenSq < MIN_GIZMO_AXIS_LEN * MIN_GIZMO_AXIS_LEN)
             {
-                Vec3 fallbackAxis = {
-                    fallbackRot.m[col * 4 + 0],
-                    fallbackRot.m[col * 4 + 1],
-                    fallbackRot.m[col * 4 + 2]
-                };
+                Vec3 fallbackAxis = { fallbackRot.m[col * 4 + 0], fallbackRot.m[col * 4 + 1],
+                                      fallbackRot.m[col * 4 + 2] };
                 if (fallbackAxis.lengthSquared() < 1e-6f)
                 {
-                    fallbackAxis = {
-                        col == 0 ? 1.0f : 0.0f,
-                        col == 1 ? 1.0f : 0.0f,
-                        col == 2 ? 1.0f : 0.0f
-                    };
+                    fallbackAxis = { col == 0 ? 1.0f : 0.0f, col == 1 ? 1.0f : 0.0f, col == 2 ? 1.0f : 0.0f };
                 }
                 fallbackAxis = fallbackAxis.normalized() * MIN_GIZMO_AXIS_LEN;
                 gizmoTransform.m[col * 4 + 0] = fallbackAxis.x;
@@ -1122,16 +956,11 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
     memcpy(aTransformMat4, &gizmoTransform, sizeof(aTransformMat4));
 
     ImGuizmo::Manipulate(
-        aViewMat4,
-        aProjectionMat4,
-        editor.m_Ui.m_MeshEdit.m_GizmoMode,
-        ImGuizmo::WORLD,
-        aTransformMat4,
-        nullptr,
-        gizmoSnapEnabled
-            ? (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::TRANSLATE ? aTranslationSnap : editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::ROTATE ? aRotationSnap
-                                                                                                                                                     : aScaleSnap)
-            : nullptr);
+        aViewMat4, aProjectionMat4, editor.m_Ui.m_MeshEdit.m_GizmoMode, ImGuizmo::WORLD, aTransformMat4, nullptr,
+        gizmoSnapEnabled ? (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::TRANSLATE    ? aTranslationSnap
+                                : editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::ROTATE ? aRotationSnap
+                                                                                         : aScaleSnap)
+                         : nullptr);
 
     if (ImGuizmo::IsUsing() && !gizmo.m_WasUsingTransform)
     {
@@ -1163,7 +992,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             {
                 int parentIdx = editor.m_Scene.m_vEntities[entityIdx].m_ParentId;
                 int guard = 0;
-                while (parentIdx >= 0 && parentIdx < static_cast<int>(editor.m_Scene.m_vEntities.size()) && guard++ < 128)
+                while (parentIdx >= 0 && parentIdx < static_cast<int>(editor.m_Scene.m_vEntities.size()) &&
+                       guard++ < 128)
                 {
                     if (editor.m_Scene.IsSelected(parentIdx))
                     {
@@ -1195,8 +1025,10 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                         Mat4 selInverseParent = Mat4::identity();
                         const bool hasSelInverseParent = quark::TryInvertAffine(selParentWorld, selInverseParent);
                         const Mat4 selWorld = quark::ComposeWorld(editor.m_Scene, selectedEntity);
-                        const Vec3 selNextWorldPos = Vec3{ selWorld.m[12], selWorld.m[13], selWorld.m[14] } + worldDelta;
-                        const Vec3 selNextLocalPos = hasSelInverseParent ? Vec3(selInverseParent * selNextWorldPos) : selNextWorldPos;
+                        const Vec3 selNextWorldPos =
+                            Vec3{ selWorld.m[12], selWorld.m[13], selWorld.m[14] } + worldDelta;
+                        const Vec3 selNextLocalPos =
+                            hasSelInverseParent ? Vec3(selInverseParent * selNextWorldPos) : selNextWorldPos;
 
                         pSelectedTransform->m_Position = selNextLocalPos;
                         if (pSelectedTransform->m_HasLocalMatrixOverride)
@@ -1232,7 +1064,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 
                         for (int selectedIndex : editor.m_Scene.m_vSelectedEntities)
                         {
-                            if (selectedIndex < 0 || selectedIndex >= static_cast<int>(editor.m_Scene.m_vEntities.size()) ||
+                            if (selectedIndex < 0 ||
+                                selectedIndex >= static_cast<int>(editor.m_Scene.m_vEntities.size()) ||
                                 hasSelectedAncestor(selectedIndex))
                             {
                                 continue;

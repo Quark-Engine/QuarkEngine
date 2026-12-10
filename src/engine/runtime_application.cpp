@@ -68,9 +68,9 @@ namespace
                 continue;
             }
             const Mat4 worldTransform = quark::ComposeWorld(scene, entityIndex);
-            const Vec3 position = Vec3(worldTransform * Vec3{0.0f, 0.0f, 0.0f});
-            Vec3 forward = Vec3(worldTransform * Vec3{0.0f, 0.0f, -1.0f}) - position;
-            Vec3 up = Vec3(worldTransform * Vec3{0.0f, 1.0f, 0.0f}) - position;
+            const Vec3 position = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, 0.0f });
+            Vec3 forward = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, -1.0f }) - position;
+            Vec3 up = Vec3(worldTransform * Vec3{ 0.0f, 1.0f, 0.0f }) - position;
             if (forward.length() <= 0.000001f || up.length() <= 0.000001f)
             {
                 continue;
@@ -140,8 +140,7 @@ extern "C"
         fs::current_path(executablePath.parent_path());
         const fs::path dataPath = executablePath.parent_path() / "data";
         const auto runId = std::chrono::steady_clock::now().time_since_epoch().count();
-        const fs::path projectPath =
-            fs::temp_directory_path() /
+        const fs::path projectPath = fs::temp_directory_path() /
             ("QuarkRuntime-" + executablePath.stem().string() + "-" + std::to_string(runId));
         if (!quark::CScenePackage::Extract(dataPath / "scenes.pak", projectPath))
         {
@@ -252,14 +251,17 @@ extern "C"
         {
             const auto& proj = runtimeSettings["project_settings"];
             if (proj.contains("renderer_backend") && proj["renderer_backend"].is_number_integer())
+            {
                 projectBackend = std::clamp(proj["renderer_backend"].get<int>(), 0, 3);
+            }
             if (proj.contains("console_enabled") && proj["console_enabled"].is_boolean())
+            {
                 consoleEnabled = proj["console_enabled"].get<bool>();
+            }
         }
         SetMSAASamples(preferences.m_MsaaSamples);
         SetGpuPreference(preferences.m_GpuPreference);
-        SetTextureFilterMode(preferences.m_TextureFilter == 0 ? TEXTURE_FILTER_POINT
-                                                              : TEXTURE_FILTER_BILINEAR);
+        SetTextureFilterMode(preferences.m_TextureFilter == 0 ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR);
         RendererType rendererType = RendererType::Auto;
         if (projectBackend == 1)
         {
@@ -280,7 +282,7 @@ extern "C"
         int windowHeight = 720;
         bool fullscreen = false;
         bool resizableWindow = true;
-        Vec3 physicsGravity = {0.0f, -9.81f, 0.0f};
+        Vec3 physicsGravity = { 0.0f, -9.81f, 0.0f };
         float physicsFixedTimestep = 0.02f;
         if (runtimeSettings.contains("project_settings") && runtimeSettings["project_settings"].is_object())
         {
@@ -344,8 +346,8 @@ extern "C"
         const fs::path gameIconPath = settingsPath / "game.ico";
         if (fs::is_regular_file(gameIconPath))
         {
-            pGameIcon = static_cast<HICON>(LoadImageW(nullptr, gameIconPath.c_str(), IMAGE_ICON, 0, 0,
-                                                      LR_LOADFROMFILE | LR_DEFAULTSIZE));
+            pGameIcon = static_cast<HICON>(
+                LoadImageW(nullptr, gameIconPath.c_str(), IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE));
             if (pGameIcon != nullptr)
             {
                 const SDL_PropertiesID windowProperties = SDL_GetWindowProperties(GetNativeWindow());
@@ -392,12 +394,12 @@ extern "C"
 
         CSceneRenderer renderer;
         renderer.SetTaskPool(taskPool);
-        renderer.Initialize(preferences.m_ShadowMapSize, preferences.m_ShadowsEnabled,
-                            preferences.m_ShadowBias, preferences.m_ShadowFilterQuality, shaderPath);
+        renderer.Initialize(preferences.m_ShadowMapSize, preferences.m_ShadowsEnabled, preferences.m_ShadowBias,
+                            preferences.m_ShadowFilterQuality, shaderPath);
         Camera3D camera{};
-        camera.position = {0.0f, 2.0f, 6.0f};
-        camera.target = {0.0f, 0.0f, 0.0f};
-        camera.up = {0.0f, 1.0f, 0.0f};
+        camera.position = { 0.0f, 2.0f, 6.0f };
+        camera.target = { 0.0f, 0.0f, 0.0f };
+        camera.up = { 0.0f, 1.0f, 0.0f };
         camera.fovy = 45.0f;
         camera.projection = CAMERA_PERSPECTIVE;
 
@@ -411,9 +413,9 @@ extern "C"
             ".so";
 #endif
 
-        const std::vector<std::string> vScriptNames = {gameName + libExt, "lib" + gameName + libExt,
-                                                       "GameScripts" + libExt, "libGameScripts" + libExt,
-                                                       "GameName" + libExt};
+        const std::vector<std::string> vScriptNames = { gameName + libExt, "lib" + gameName + libExt,
+                                                        "GameScripts" + libExt, "libGameScripts" + libExt,
+                                                        "GameName" + libExt };
 
         std::vector<fs::path> vDllCandidates;
         for (const auto& name : vScriptNames)
@@ -466,8 +468,7 @@ extern "C"
             {
                 quark::CSceneRuntime::RestoreSceneEntityModels(loadedScene, assets);
                 quark::CSceneRuntime::ResetSceneLightRuntime(loadedScene, lights);
-                quark::script::CScriptEngine::Get().SetCursorLocked(
-                    !quark::gui::SceneHasActiveUiWidgets(loadedScene));
+                quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(loadedScene));
             });
         quark::script::CScriptEngine::Get().LoadRuntimeInputBindings();
         quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(scene));
@@ -490,18 +491,17 @@ extern "C"
             {
                 quark::script::CScriptEngine::Get().SetCursorLocked(false);
             }
-            else if (!runtimeConsole.IsOpen() && !hasSceneUi &&
-                     !quark::gui::CGuiSystem::Get().WantsMouseCapture() &&
-                     !quark::script::CScriptEngine::Get().IsCursorLocked() &&
-                     IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            else if (!runtimeConsole.IsOpen() && !hasSceneUi && !quark::gui::CGuiSystem::Get().WantsMouseCapture() &&
+                     !quark::script::CScriptEngine::Get().IsCursorLocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
                 quark::script::CScriptEngine::Get().SetCursorLocked(true);
             }
 
             const float deltaTime = static_cast<float>(GetFrameTime());
             quark::script::CScriptEngine::Get().SetActiveViewportRect(
-                {0.0f, 0.0f}, {static_cast<float>(std::max(1, GetScreenWidth())),
-                               static_cast<float>(std::max(1, GetScreenHeight()))});
+                { 0.0f, 0.0f },
+                { static_cast<float>(std::max(1, GetScreenWidth())),
+                  static_cast<float>(std::max(1, GetScreenHeight())) });
             if (!runtimeConsole.IsOpen())
             {
                 quark::script::CScriptEngine::Get().UpdatePlay(scene, deltaTime);
@@ -514,16 +514,16 @@ extern "C"
             FindSceneCamera(scene, camera);
             renderer.PrepareFrameCache(scene);
             BeginDrawing();
-            renderer.Update(scene, lights, camera.position, preferences.m_ShadowsEnabled,
-                            preferences.m_ShadowBias, preferences.m_ShadowFilterQuality);
+            renderer.Update(scene, lights, camera.position, preferences.m_ShadowsEnabled, preferences.m_ShadowBias,
+                            preferences.m_ShadowFilterQuality);
             quark::ui::CCanvasSystem::Get().UpdateCanvasTextures(scene);
 
             const int screenWidth = std::max(1, GetScreenWidth());
             const int screenHeight = std::max(1, GetScreenHeight());
             const float runtimeAspect = static_cast<float>(screenWidth) / static_cast<float>(screenHeight);
-            const Color clearColor = {static_cast<unsigned char>(preferences.m_BackgroundRed),
-                                      static_cast<unsigned char>(preferences.m_BackgroundGreen),
-                                      static_cast<unsigned char>(preferences.m_BackgroundBlue), 255};
+            const Color clearColor = { static_cast<unsigned char>(preferences.m_BackgroundRed),
+                                       static_cast<unsigned char>(preferences.m_BackgroundGreen),
+                                       static_cast<unsigned char>(preferences.m_BackgroundBlue), 255 };
             const bool useBloom = preferences.m_BloomStrength > 0.001f;
             if (useBloom)
             {
@@ -554,11 +554,11 @@ extern "C"
                 ClearBackground(BLACK);
                 DrawTexturePro(
                     runtimeTarget.texture,
-                    Rectangle{0.0f, static_cast<float>(runtimeTarget.texture.height),
-                              static_cast<float>(runtimeTarget.texture.width),
-                              -static_cast<float>(runtimeTarget.texture.height)},
-                    Rectangle{0.0f, 0.0f, static_cast<float>(screenWidth), static_cast<float>(screenHeight)},
-                    Vec2{0.0f, 0.0f}, 0.0f, WHITE);
+                    Rectangle{ 0.0f, static_cast<float>(runtimeTarget.texture.height),
+                               static_cast<float>(runtimeTarget.texture.width),
+                               -static_cast<float>(runtimeTarget.texture.height) },
+                    Rectangle{ 0.0f, 0.0f, static_cast<float>(screenWidth), static_cast<float>(screenHeight) },
+                    Vec2{ 0.0f, 0.0f }, 0.0f, WHITE);
             }
             else
             {
@@ -573,9 +573,9 @@ extern "C"
             quark::gui::RenderSceneGui(scene, GetMousePosition(), true);
             {
                 quark::ui::SUiViewport runtimeViewport(
-                    {0.0f, 0.0f}, {static_cast<float>(screenWidth), static_cast<float>(screenHeight)});
-                quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(
-                    scene, runtimeViewport, GetMousePosition(), true, camera, EUiCanvasViewport::RUNTIME);
+                    { 0.0f, 0.0f }, { static_cast<float>(screenWidth), static_cast<float>(screenHeight) });
+                quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(scene, runtimeViewport, GetMousePosition(),
+                                                                          true, camera, EUiCanvasViewport::RUNTIME);
                 quark::ui::CCanvasSystem::Get().UpdateInteraction(scene, runtimeViewport, camera, true);
                 if (runtimeConsole.IsOpen())
                 {

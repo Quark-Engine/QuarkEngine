@@ -31,7 +31,11 @@ namespace
     public:
         void OnStart() override
         {
-            EventBus::Subscribe("Ping", [](const std::string&) { ++g_Probe.m_EventHits; });
+            EventBus::Subscribe("Ping",
+                                [](const std::string&)
+                                {
+                                    ++g_Probe.m_EventHits;
+                                });
         }
 
         void OnDestroy() override
@@ -110,8 +114,16 @@ namespace
     public:
         void OnStart() override
         {
-            InvokeRepeating(0.0f, 0.001f, []() { ++g_Probe.m_TimerHits; });
-            EventBus::Subscribe("Ping", [](const std::string&) { ++g_Probe.m_EventHits; });
+            InvokeRepeating(0.0f, 0.001f,
+                            []()
+                            {
+                                ++g_Probe.m_TimerHits;
+                            });
+            EventBus::Subscribe("Ping",
+                                [](const std::string&)
+                                {
+                                    ++g_Probe.m_EventHits;
+                                });
         }
     };
 
@@ -139,11 +151,18 @@ namespace
         QUARK_PROPERTIES(QUARK_FIELD(m_Speed))
     };
 
-    template <typename TScript>
-    void RegisterScript(const char* pName)
+    template <typename TScript> void RegisterScript(const char* pName)
     {
         quark::script::CScriptRegistry::Get().Register(
-            pName, []() -> IScript* { return new TScript(); }, [](IScript* p) { delete p; });
+            pName,
+            []() -> IScript*
+            {
+                return new TScript();
+            },
+            [](IScript* p)
+            {
+                delete p;
+            });
     }
 
     CEntity& AddNamedEntity(CScene& scene, const std::string& name, const char* pScriptName = nullptr)
@@ -209,7 +228,10 @@ TEST(ScriptLifecycle, EventSubscriptionsAreRemovedWithTheirScript)
 
     auto& engine = quark::script::CScriptEngine::Get();
     engine.StartPlay(scene, "");
-    const std::uint64_t externalId = EventBus::Subscribe("Ping", [](const std::string&) {});
+    const std::uint64_t externalId = EventBus::Subscribe("Ping",
+                                                         [](const std::string&)
+                                                         {
+                                                         });
     CHECK(engine.GetEventSubscriptionCount() == 2);
 
     EventBus::Emit("Ping");
@@ -239,12 +261,17 @@ TEST(ScriptLifecycle, EmitToleratesUnsubscribeInsideCallback)
     int firstHits = 0;
     int secondHits = 0;
     std::uint64_t secondId = 0;
-    const std::uint64_t firstId = EventBus::Subscribe("Tick", [&](const std::string&)
-    {
-        ++firstHits;
-        EventBus::Unsubscribe(secondId);
-    });
-    secondId = EventBus::Subscribe("Tick", [&](const std::string&) { ++secondHits; });
+    const std::uint64_t firstId = EventBus::Subscribe("Tick",
+                                                      [&](const std::string&)
+                                                      {
+                                                          ++firstHits;
+                                                          EventBus::Unsubscribe(secondId);
+                                                      });
+    secondId = EventBus::Subscribe("Tick",
+                                   [&](const std::string&)
+                                   {
+                                       ++secondHits;
+                                   });
 
     EventBus::Emit("Tick");
     CHECK(firstHits == 1);

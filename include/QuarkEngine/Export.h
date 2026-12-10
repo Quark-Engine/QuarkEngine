@@ -12,4 +12,3 @@
 #endif
 
 #endif // QUARK_ENGINE_EXPORT_H
-

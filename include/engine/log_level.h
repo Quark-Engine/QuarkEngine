@@ -67,7 +67,8 @@ namespace quark
         SetLogLevel(level);
         if (!parsed)
         {
-            TraceLog(LogLevel::Warn, "LOG", TextFormat("Unknown log level '%s', expected trace|info|warn|error|none", levelText.c_str()));
+            TraceLog(LogLevel::Warn, "LOG",
+                     TextFormat("Unknown log level '%s', expected trace|info|warn|error|none", levelText.c_str()));
         }
     }
 } // quark

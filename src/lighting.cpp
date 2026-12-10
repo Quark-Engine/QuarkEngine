@@ -135,6 +135,5 @@ void InitializeLightingUniformCache(CLightState& lighting, Shader shader, int sl
     lighting.m_IntensityLoc = GetShaderLocation(shader, TextFormat("lights[%i].intensity", slot));
     lighting.m_RangeLoc = GetShaderLocation(shader, TextFormat("lights[%i].range", slot));
     lighting.m_SpotAngleLoc = GetShaderLocation(shader, TextFormat("lights[%i].spotAngle", slot));
-    lighting.m_Light.attenuationLoc = GetShaderLocation(shader,
-                                                        TextFormat("lights[%i].attenuation", slot));
+    lighting.m_Light.attenuationLoc = GetShaderLocation(shader, TextFormat("lights[%i].attenuation", slot));
 }

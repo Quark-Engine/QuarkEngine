@@ -103,8 +103,7 @@ const char* CLanguageManager::Word(const std::string& key) const
             {
                 size_t fallbackDot = key.find('.', fallbackStart);
                 std::string fallbackPart = key.substr(
-                    fallbackStart,
-                    fallbackDot == std::string::npos ? std::string::npos : fallbackDot - fallbackStart);
+                    fallbackStart, fallbackDot == std::string::npos ? std::string::npos : fallbackDot - fallbackStart);
                 if (!pFallback->contains(fallbackPart))
                 {
                     fallbackFound = false;
@@ -117,9 +116,7 @@ const char* CLanguageManager::Word(const std::string& key) const
                 }
                 fallbackStart = fallbackDot + 1;
             }
-            m_Cache[key] = fallbackFound && pFallback->is_string()
-                ? pFallback->get<std::string>()
-                : key;
+            m_Cache[key] = fallbackFound && pFallback->is_string() ? pFallback->get<std::string>() : key;
             return m_Cache[key].c_str();
         }
 

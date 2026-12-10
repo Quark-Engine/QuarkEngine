@@ -18,9 +18,9 @@ namespace quark
         static void RestoreEntityModel(CEntity& entity, CAssetLibrary& assets,
                                        const SEditableMeshBuildData* pEditableMeshBuildData = nullptr);
 
-        static void RestoreSceneEntityModels(CScene& scene, CAssetLibrary& assets,
-                                             CScene* pPreviousScene = nullptr,
-                                             const std::vector<std::optional<SEditableMeshBuildData>>* pvEditableMeshBuildData = nullptr);
+        static void RestoreSceneEntityModels(
+            CScene& scene, CAssetLibrary& assets, CScene* pPreviousScene = nullptr,
+            const std::vector<std::optional<SEditableMeshBuildData>>* pvEditableMeshBuildData = nullptr);
         static void RestoreSceneEntityMaterials(CScene& scene, const CAssetLibrary& assets);
 
         static void ResetEntityLightRuntime(CEntity& entity);

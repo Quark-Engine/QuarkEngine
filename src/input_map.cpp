@@ -56,39 +56,72 @@ namespace
 
         switch (keyCode)
         {
-            case KEY_SPACE: return "Space";
-            case KEY_ENTER: return "Enter";
-            case KEY_ESCAPE: return "Escape";
-            case KEY_TAB: return "Tab";
-            case KEY_BACKSPACE: return "Backspace";
-            case KEY_DELETE: return "Delete";
-            case KEY_INSERT: return "Insert";
-            case KEY_HOME: return "Home";
-            case KEY_END: return "End";
-            case KEY_PAGE_UP: return "PageUp";
-            case KEY_PAGE_DOWN: return "PageDown";
-            case KEY_UP: return "Up";
-            case KEY_DOWN: return "Down";
-            case KEY_LEFT: return "Left";
-            case KEY_RIGHT: return "Right";
-            case KEY_LEFT_SHIFT: return "Left Shift";
-            case KEY_RIGHT_SHIFT: return "Right Shift";
-            case KEY_LEFT_CONTROL: return "Left Ctrl";
-            case KEY_RIGHT_CONTROL: return "Right Ctrl";
-            case KEY_LEFT_ALT: return "Left Alt";
-            case KEY_RIGHT_ALT: return "Right Alt";
-            case KEY_APOSTROPHE: return "'";
-            case KEY_COMMA: return ",";
-            case KEY_MINUS: return "-";
-            case KEY_PERIOD: return ".";
-            case KEY_SLASH: return "/";
-            case KEY_SEMICOLON: return ";";
-            case KEY_EQUAL: return "=";
-            case KEY_LEFT_BRACKET: return "[";
-            case KEY_BACKSLASH: return "\\";
-            case KEY_RIGHT_BRACKET: return "]";
-            case KEY_GRAVE: return "`";
-            default: break;
+            case KEY_SPACE:
+                return "Space";
+            case KEY_ENTER:
+                return "Enter";
+            case KEY_ESCAPE:
+                return "Escape";
+            case KEY_TAB:
+                return "Tab";
+            case KEY_BACKSPACE:
+                return "Backspace";
+            case KEY_DELETE:
+                return "Delete";
+            case KEY_INSERT:
+                return "Insert";
+            case KEY_HOME:
+                return "Home";
+            case KEY_END:
+                return "End";
+            case KEY_PAGE_UP:
+                return "PageUp";
+            case KEY_PAGE_DOWN:
+                return "PageDown";
+            case KEY_UP:
+                return "Up";
+            case KEY_DOWN:
+                return "Down";
+            case KEY_LEFT:
+                return "Left";
+            case KEY_RIGHT:
+                return "Right";
+            case KEY_LEFT_SHIFT:
+                return "Left Shift";
+            case KEY_RIGHT_SHIFT:
+                return "Right Shift";
+            case KEY_LEFT_CONTROL:
+                return "Left Ctrl";
+            case KEY_RIGHT_CONTROL:
+                return "Right Ctrl";
+            case KEY_LEFT_ALT:
+                return "Left Alt";
+            case KEY_RIGHT_ALT:
+                return "Right Alt";
+            case KEY_APOSTROPHE:
+                return "'";
+            case KEY_COMMA:
+                return ",";
+            case KEY_MINUS:
+                return "-";
+            case KEY_PERIOD:
+                return ".";
+            case KEY_SLASH:
+                return "/";
+            case KEY_SEMICOLON:
+                return ";";
+            case KEY_EQUAL:
+                return "=";
+            case KEY_LEFT_BRACKET:
+                return "[";
+            case KEY_BACKSLASH:
+                return "\\";
+            case KEY_RIGHT_BRACKET:
+                return "]";
+            case KEY_GRAVE:
+                return "`";
+            default:
+                break;
         }
 
         return "Key " + std::to_string(keyCode);
@@ -98,12 +131,18 @@ namespace
     {
         switch (button)
         {
-            case MOUSE_BUTTON_LEFT: return "LMB";
-            case MOUSE_BUTTON_RIGHT: return "RMB";
-            case MOUSE_BUTTON_MIDDLE: return "MMB";
-            case MOUSE_BUTTON_SIDE: return "Mouse 4";
-            case MOUSE_BUTTON_EXTRA: return "Mouse 5";
-            default: break;
+            case MOUSE_BUTTON_LEFT:
+                return "LMB";
+            case MOUSE_BUTTON_RIGHT:
+                return "RMB";
+            case MOUSE_BUTTON_MIDDLE:
+                return "MMB";
+            case MOUSE_BUTTON_SIDE:
+                return "Mouse 4";
+            case MOUSE_BUTTON_EXTRA:
+                return "Mouse 5";
+            default:
+                break;
         }
         return "Mouse " + std::to_string(button);
     }
@@ -112,24 +151,42 @@ namespace
     {
         switch (button)
         {
-            case GAMEPAD_BUTTON_LEFT_FACE_UP: return "Gamepad D-Up";
-            case GAMEPAD_BUTTON_LEFT_FACE_RIGHT: return "Gamepad D-Right";
-            case GAMEPAD_BUTTON_LEFT_FACE_DOWN: return "Gamepad D-Down";
-            case GAMEPAD_BUTTON_LEFT_FACE_LEFT: return "Gamepad D-Left";
-            case GAMEPAD_BUTTON_RIGHT_FACE_UP: return "Gamepad Y";
-            case GAMEPAD_BUTTON_RIGHT_FACE_RIGHT: return "Gamepad B";
-            case GAMEPAD_BUTTON_RIGHT_FACE_DOWN: return "Gamepad A";
-            case GAMEPAD_BUTTON_RIGHT_FACE_LEFT: return "Gamepad X";
-            case GAMEPAD_BUTTON_LEFT_TRIGGER_1: return "Gamepad LB";
-            case GAMEPAD_BUTTON_LEFT_TRIGGER_2: return "Gamepad LT";
-            case GAMEPAD_BUTTON_RIGHT_TRIGGER_1: return "Gamepad RB";
-            case GAMEPAD_BUTTON_RIGHT_TRIGGER_2: return "Gamepad RT";
-            case GAMEPAD_BUTTON_MIDDLE_LEFT: return "Gamepad Back";
-            case GAMEPAD_BUTTON_MIDDLE: return "Gamepad Guide";
-            case GAMEPAD_BUTTON_MIDDLE_RIGHT: return "Gamepad Start";
-            case GAMEPAD_BUTTON_LEFT_THUMB: return "Gamepad L3";
-            case GAMEPAD_BUTTON_RIGHT_THUMB: return "Gamepad R3";
-            default: break;
+            case GAMEPAD_BUTTON_LEFT_FACE_UP:
+                return "Gamepad D-Up";
+            case GAMEPAD_BUTTON_LEFT_FACE_RIGHT:
+                return "Gamepad D-Right";
+            case GAMEPAD_BUTTON_LEFT_FACE_DOWN:
+                return "Gamepad D-Down";
+            case GAMEPAD_BUTTON_LEFT_FACE_LEFT:
+                return "Gamepad D-Left";
+            case GAMEPAD_BUTTON_RIGHT_FACE_UP:
+                return "Gamepad Y";
+            case GAMEPAD_BUTTON_RIGHT_FACE_RIGHT:
+                return "Gamepad B";
+            case GAMEPAD_BUTTON_RIGHT_FACE_DOWN:
+                return "Gamepad A";
+            case GAMEPAD_BUTTON_RIGHT_FACE_LEFT:
+                return "Gamepad X";
+            case GAMEPAD_BUTTON_LEFT_TRIGGER_1:
+                return "Gamepad LB";
+            case GAMEPAD_BUTTON_LEFT_TRIGGER_2:
+                return "Gamepad LT";
+            case GAMEPAD_BUTTON_RIGHT_TRIGGER_1:
+                return "Gamepad RB";
+            case GAMEPAD_BUTTON_RIGHT_TRIGGER_2:
+                return "Gamepad RT";
+            case GAMEPAD_BUTTON_MIDDLE_LEFT:
+                return "Gamepad Back";
+            case GAMEPAD_BUTTON_MIDDLE:
+                return "Gamepad Guide";
+            case GAMEPAD_BUTTON_MIDDLE_RIGHT:
+                return "Gamepad Start";
+            case GAMEPAD_BUTTON_LEFT_THUMB:
+                return "Gamepad L3";
+            case GAMEPAD_BUTTON_RIGHT_THUMB:
+                return "Gamepad R3";
+            default:
+                break;
         }
         return "Gamepad " + std::to_string(button);
     }
@@ -137,48 +194,37 @@ namespace
 
 std::vector<SInputAction> CInputMap::CreateDefaultActions()
 {
-    return {
-        { "MoveForward", {
-            { EInputBindingType::KEY, KEY_W, 0 },
-            { EInputBindingType::KEY, KEY_UP, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_UP, 0 }
-        } },
-        { "MoveBackward", {
-            { EInputBindingType::KEY, KEY_S, 0 },
-            { EInputBindingType::KEY, KEY_DOWN, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_DOWN, 0 }
-        } },
-        { "MoveLeft", {
-            { EInputBindingType::KEY, KEY_A, 0 },
-            { EInputBindingType::KEY, KEY_LEFT, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_LEFT, 0 }
-        } },
-        { "MoveRight", {
-            { EInputBindingType::KEY, KEY_D, 0 },
-            { EInputBindingType::KEY, KEY_RIGHT, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_RIGHT, 0 }
-        } },
-        { "Jump", {
-            { EInputBindingType::KEY, KEY_SPACE, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_RIGHT_FACE_DOWN, 0 }
-        } },
-        { "Fire", {
-            { EInputBindingType::MOUSE_BUTTON, MOUSE_BUTTON_LEFT, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_RIGHT_TRIGGER_2, 0 }
-        } },
-        { "Sprint", {
-            { EInputBindingType::KEY, KEY_LEFT_SHIFT, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_THUMB, 0 }
-        } },
-        { "Interact", {
-            { EInputBindingType::KEY, KEY_E, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_RIGHT_FACE_LEFT, 0 }
-        } },
-        { "Pause", {
-            { EInputBindingType::KEY, KEY_ESCAPE, 0 },
-            { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_MIDDLE_RIGHT, 0 }
-        } }
-    };
+    return { { "MoveForward",
+               { { EInputBindingType::KEY, KEY_W, 0 },
+                 { EInputBindingType::KEY, KEY_UP, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_UP, 0 } } },
+             { "MoveBackward",
+               { { EInputBindingType::KEY, KEY_S, 0 },
+                 { EInputBindingType::KEY, KEY_DOWN, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_DOWN, 0 } } },
+             { "MoveLeft",
+               { { EInputBindingType::KEY, KEY_A, 0 },
+                 { EInputBindingType::KEY, KEY_LEFT, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_LEFT, 0 } } },
+             { "MoveRight",
+               { { EInputBindingType::KEY, KEY_D, 0 },
+                 { EInputBindingType::KEY, KEY_RIGHT, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_FACE_RIGHT, 0 } } },
+             { "Jump",
+               { { EInputBindingType::KEY, KEY_SPACE, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_RIGHT_FACE_DOWN, 0 } } },
+             { "Fire",
+               { { EInputBindingType::MOUSE_BUTTON, MOUSE_BUTTON_LEFT, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_RIGHT_TRIGGER_2, 0 } } },
+             { "Sprint",
+               { { EInputBindingType::KEY, KEY_LEFT_SHIFT, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_LEFT_THUMB, 0 } } },
+             { "Interact",
+               { { EInputBindingType::KEY, KEY_E, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_RIGHT_FACE_LEFT, 0 } } },
+             { "Pause",
+               { { EInputBindingType::KEY, KEY_ESCAPE, 0 },
+                 { EInputBindingType::GAMEPAD_BUTTON, GAMEPAD_BUTTON_MIDDLE_RIGHT, 0 } } } };
 }
 
 std::string CInputMap::GetBindingDisplayName(const SInputBinding& binding)

@@ -28,8 +28,8 @@ void CEntityClipboard::Paste(CEditor& editor)
     {
         editor.SaveState();
         CEntity pasted = CEntityFactory::FromAsset(editor.m_Scene, *pAsset);
-        pasted.m_Name = CSceneEntityCommands::MakeDuplicateName(
-            editor.m_Scene, editor.m_Ui.m_MeshEdit.m_ClipboardData.m_Name);
+        pasted.m_Name =
+            CSceneEntityCommands::MakeDuplicateName(editor.m_Scene, editor.m_Ui.m_MeshEdit.m_ClipboardData.m_Name);
         if (auto pPastedTransform = pasted.GetTransformComponent(); pPastedTransform && pClipboardTransform)
         {
             pPastedTransform->m_Position = pClipboardTransform->m_Position;

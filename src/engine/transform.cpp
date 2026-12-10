@@ -13,8 +13,7 @@ namespace quark
         }
 
         return Mat4::translation(transform.m_Position.x, transform.m_Position.y, transform.m_Position.z) *
-            Mat4::rotationY(transform.m_Rotation.y * DEG2RAD) *
-            Mat4::rotationX(transform.m_Rotation.x * DEG2RAD) *
+            Mat4::rotationY(transform.m_Rotation.y * DEG2RAD) * Mat4::rotationX(transform.m_Rotation.x * DEG2RAD) *
             Mat4::rotationZ(transform.m_Rotation.z * DEG2RAD) *
             Mat4::scale(transform.m_Scale.x, transform.m_Scale.y, transform.m_Scale.z);
     }
@@ -32,9 +31,7 @@ namespace quark
     int IndexOfEntity(const CScene& scene, const CEntity& entity)
     {
         const std::vector<CEntity>& vEntities = scene.m_vEntities;
-        if (!vEntities.empty() &&
-            &entity >= vEntities.data() &&
-            &entity < vEntities.data() + vEntities.size())
+        if (!vEntities.empty() && &entity >= vEntities.data() && &entity < vEntities.data() + vEntities.size())
         {
             return static_cast<int>(&entity - vEntities.data());
         }
@@ -68,8 +65,8 @@ namespace quark
             pStack[depth] = entityIndex;
             const CEntity& entity = scene.m_vEntities[entityIndex];
             Mat4 world = ComposeLocal(entity);
-            if (entity.m_ParentId != entityIndex &&
-                entity.m_ParentId >= 0 && entity.m_ParentId < static_cast<int>(scene.m_vEntities.size()))
+            if (entity.m_ParentId != entityIndex && entity.m_ParentId >= 0 &&
+                entity.m_ParentId < static_cast<int>(scene.m_vEntities.size()))
             {
                 world = ComposeWorldFixed(scene, entity.m_ParentId, pStack, depth + 1) * world;
             }
@@ -92,8 +89,8 @@ namespace quark
         vStack.push_back(entityIndex);
         const CEntity& entity = scene.m_vEntities[entityIndex];
         Mat4 world = ComposeLocal(entity);
-        if (entity.m_ParentId != entityIndex &&
-            entity.m_ParentId >= 0 && entity.m_ParentId < static_cast<int>(scene.m_vEntities.size()))
+        if (entity.m_ParentId != entityIndex && entity.m_ParentId >= 0 &&
+            entity.m_ParentId < static_cast<int>(scene.m_vEntities.size()))
         {
             world = ComposeWorld(scene, entity.m_ParentId, vStack) * world;
         }
@@ -157,9 +154,7 @@ namespace quark
         const float a22 = matrix.m[10];
 
         const float determinant =
-            a00 * (a11 * a22 - a12 * a21) -
-            a01 * (a10 * a22 - a12 * a20) +
-            a02 * (a10 * a21 - a11 * a20);
+            a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
         if (!std::isfinite(determinant) || std::fabs(determinant) <= 1e-15f)
         {
             return false;
@@ -188,8 +183,7 @@ namespace quark
 
     bool HasNegativeDeterminant(const Mat4& matrix)
     {
-        const float determinant =
-            matrix.m[0] * (matrix.m[5] * matrix.m[10] - matrix.m[9] * matrix.m[6]) -
+        const float determinant = matrix.m[0] * (matrix.m[5] * matrix.m[10] - matrix.m[9] * matrix.m[6]) -
             matrix.m[4] * (matrix.m[1] * matrix.m[10] - matrix.m[9] * matrix.m[2]) +
             matrix.m[8] * (matrix.m[1] * matrix.m[6] - matrix.m[5] * matrix.m[2]);
         return determinant < 0.0f;
@@ -198,9 +192,7 @@ namespace quark
     void DecomposeLocal(const Mat4& parentWorld, const Mat4& world, CTransformComponent& out)
     {
         Mat4 inverseParent;
-        const Mat4 local = TryInvertAffine(parentWorld, inverseParent)
-            ? inverseParent * world
-            : world;
+        const Mat4 local = TryInvertAffine(parentWorld, inverseParent) ? inverseParent * world : world;
         out.m_Position = Vec3(local.m[12], local.m[13], local.m[14]);
 
         Mat4 parent3x3{};
@@ -214,11 +206,7 @@ namespace quark
             }
         }
 
-        Vec3 scale = {
-            Mat4Column(local, 0).length(),
-            Mat4Column(local, 1).length(),
-            Mat4Column(local, 2).length()
-        };
+        Vec3 scale = { Mat4Column(local, 0).length(), Mat4Column(local, 1).length(), Mat4Column(local, 2).length() };
         if (scale.x < 1e-6f)
         {
             scale.x = 1.0f;
@@ -271,10 +259,8 @@ namespace quark
                 const Vec3 right = Mat4Column(rotation, 0);
                 const Vec3 up = Mat4Column(rotation, 1);
                 const Vec3 dir = Mat4Column(rotation, 2);
-                out.m_Rotation = Vec3(
-                    std::asin(std::clamp(-dir.y, -1.0f, 1.0f)) * RAD2DEG,
-                    std::atan2(dir.x, dir.z) * RAD2DEG,
-                    std::atan2(right.y, up.y) * RAD2DEG);
+                out.m_Rotation = Vec3(std::asin(std::clamp(-dir.y, -1.0f, 1.0f)) * RAD2DEG,
+                                      std::atan2(dir.x, dir.z) * RAD2DEG, std::atan2(right.y, up.y) * RAD2DEG);
             }
         }
         out.m_Scale = scale;

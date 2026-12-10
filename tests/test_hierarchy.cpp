@@ -205,8 +205,7 @@ TEST(DeleteGroup, reparents_children_to_the_grandparent_by_default)
 
     CHECK(static_cast<int>(sceneUnderTest.m_vEntities.size()) == 2);
     CHECK(sceneUnderTest.m_vEntities[1].m_Name == "child");
-    CHECK_MSG(sceneUnderTest.m_vEntities[1].m_ParentId == 0,
-              "child must point at the erased group's parent");
+    CHECK_MSG(sceneUnderTest.m_vEntities[1].m_ParentId == 0, "child must point at the erased group's parent");
 }
 
 TEST(DeleteGroup, preserves_child_world_transform_under_a_non_uniform_parent)

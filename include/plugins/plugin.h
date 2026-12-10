@@ -53,12 +53,12 @@ enum EUIRegion
  */
 enum EPluginEvent
 {
-    PLUGIN_EVENT_ENTITY_CREATED, /**< A new entity was appended to the scene. */
-    PLUGIN_EVENT_ENTITY_DELETED, /**< An entity is about to be removed. */
-    PLUGIN_EVENT_ENTITY_SELECTED, /**< The active or multi-selection changed. */
+    PLUGIN_EVENT_ENTITY_CREATED,    /**< A new entity was appended to the scene. */
+    PLUGIN_EVENT_ENTITY_DELETED,    /**< An entity is about to be removed. */
+    PLUGIN_EVENT_ENTITY_SELECTED,   /**< The active or multi-selection changed. */
     PLUGIN_EVENT_TRANSFORM_CHANGED, /**< Position, rotation, or scale changed. */
-    PLUGIN_EVENT_SCENE_LOADED, /**< The current scene finished loading. */
-    PLUGIN_EVENT_SCENE_SAVED, /**< The current scene finished saving. */
+    PLUGIN_EVENT_SCENE_LOADED,      /**< The current scene finished loading. */
+    PLUGIN_EVENT_SCENE_SAVED,       /**< The current scene finished saving. */
 };
 
 /**
@@ -70,21 +70,21 @@ enum EPluginEvent
  */
 enum EPluginUiColor
 {
-    PLUGIN_UI_COLOR_TEXT, /**< Main text color. */
-    PLUGIN_UI_COLOR_TEXT_DISABLED, /**< Disabled text color. */
+    PLUGIN_UI_COLOR_TEXT,              /**< Main text color. */
+    PLUGIN_UI_COLOR_TEXT_DISABLED,     /**< Disabled text color. */
     PLUGIN_UI_COLOR_WINDOW_BACKGROUND, /**< Main window background. */
-    PLUGIN_UI_COLOR_CHILD_BACKGROUND, /**< Child window background. */
-    PLUGIN_UI_COLOR_POPUP_BACKGROUND, /**< Popup and menu background. */
-    PLUGIN_UI_COLOR_BORDER, /**< Window and widget border. */
-    PLUGIN_UI_COLOR_FRAME_BACKGROUND, /**< Input, slider, and checkbox background. */
-    PLUGIN_UI_COLOR_FRAME_HOVERED, /**< Hovered input/frame background. */
-    PLUGIN_UI_COLOR_FRAME_ACTIVE, /**< Active input/frame background. */
-    PLUGIN_UI_COLOR_BUTTON, /**< Button background. */
-    PLUGIN_UI_COLOR_BUTTON_HOVERED, /**< Hovered button background. */
-    PLUGIN_UI_COLOR_BUTTON_ACTIVE, /**< Active button background. */
-    PLUGIN_UI_COLOR_HEADER, /**< Tree, selectable, and section header. */
-    PLUGIN_UI_COLOR_HEADER_HOVERED, /**< Hovered tree/header background. */
-    PLUGIN_UI_COLOR_HEADER_ACTIVE /**< Active tree/header background. */
+    PLUGIN_UI_COLOR_CHILD_BACKGROUND,  /**< Child window background. */
+    PLUGIN_UI_COLOR_POPUP_BACKGROUND,  /**< Popup and menu background. */
+    PLUGIN_UI_COLOR_BORDER,            /**< Window and widget border. */
+    PLUGIN_UI_COLOR_FRAME_BACKGROUND,  /**< Input, slider, and checkbox background. */
+    PLUGIN_UI_COLOR_FRAME_HOVERED,     /**< Hovered input/frame background. */
+    PLUGIN_UI_COLOR_FRAME_ACTIVE,      /**< Active input/frame background. */
+    PLUGIN_UI_COLOR_BUTTON,            /**< Button background. */
+    PLUGIN_UI_COLOR_BUTTON_HOVERED,    /**< Hovered button background. */
+    PLUGIN_UI_COLOR_BUTTON_ACTIVE,     /**< Active button background. */
+    PLUGIN_UI_COLOR_HEADER,            /**< Tree, selectable, and section header. */
+    PLUGIN_UI_COLOR_HEADER_HOVERED,    /**< Hovered tree/header background. */
+    PLUGIN_UI_COLOR_HEADER_ACTIVE      /**< Active tree/header background. */
 };
 
 /**
@@ -96,16 +96,16 @@ enum EPluginUiColor
  */
 enum EPluginUiStyleVar
 {
-    PLUGIN_UI_STYLE_ALPHA, /**< Global UI alpha multiplier. */
-    PLUGIN_UI_STYLE_WINDOW_ROUNDING, /**< Window corner rounding. */
-    PLUGIN_UI_STYLE_FRAME_ROUNDING, /**< Widget frame corner rounding. */
+    PLUGIN_UI_STYLE_ALPHA,              /**< Global UI alpha multiplier. */
+    PLUGIN_UI_STYLE_WINDOW_ROUNDING,    /**< Window corner rounding. */
+    PLUGIN_UI_STYLE_FRAME_ROUNDING,     /**< Widget frame corner rounding. */
     PLUGIN_UI_STYLE_SCROLLBAR_ROUNDING, /**< Scrollbar grab corner rounding. */
-    PLUGIN_UI_STYLE_GRAB_ROUNDING, /**< Slider and scrollbar grab rounding. */
-    PLUGIN_UI_STYLE_WINDOW_PADDING, /**< Window inner padding (two-dimensional). */
-    PLUGIN_UI_STYLE_FRAME_PADDING, /**< Widget inner padding (two-dimensional). */
-    PLUGIN_UI_STYLE_ITEM_SPACING, /**< Spacing between widgets (two-dimensional). */
+    PLUGIN_UI_STYLE_GRAB_ROUNDING,      /**< Slider and scrollbar grab rounding. */
+    PLUGIN_UI_STYLE_WINDOW_PADDING,     /**< Window inner padding (two-dimensional). */
+    PLUGIN_UI_STYLE_FRAME_PADDING,      /**< Widget inner padding (two-dimensional). */
+    PLUGIN_UI_STYLE_ITEM_SPACING,       /**< Spacing between widgets (two-dimensional). */
     PLUGIN_UI_STYLE_ITEM_INNER_SPACING, /**< Spacing within compound widgets (two-dimensional). */
-    PLUGIN_UI_STYLE_CELL_PADDING /**< Table cell padding (two-dimensional). */
+    PLUGIN_UI_STYLE_CELL_PADDING        /**< Table cell padding (two-dimensional). */
 };
 
 /**
@@ -126,15 +126,15 @@ enum EPluginUiDirection
  */
 enum EPluginUiWindowOption
 {
-    PLUGIN_UI_WINDOW_NO_TITLE_BAR = 1 << 0, /**< Hide the title bar. */
-    PLUGIN_UI_WINDOW_NO_RESIZE = 1 << 1, /**< Disable user resizing. */
-    PLUGIN_UI_WINDOW_NO_MOVE = 1 << 2, /**< Disable user moving. */
-    PLUGIN_UI_WINDOW_NO_SCROLLBAR = 1 << 3, /**< Hide the scrollbar. */
-    PLUGIN_UI_WINDOW_NO_COLLAPSE = 1 << 4, /**< Disable title-bar collapse. */
-    PLUGIN_UI_WINDOW_NO_BACKGROUND = 1 << 5, /**< Hide the window background. */
+    PLUGIN_UI_WINDOW_NO_TITLE_BAR = 1 << 0,      /**< Hide the title bar. */
+    PLUGIN_UI_WINDOW_NO_RESIZE = 1 << 1,         /**< Disable user resizing. */
+    PLUGIN_UI_WINDOW_NO_MOVE = 1 << 2,           /**< Disable user moving. */
+    PLUGIN_UI_WINDOW_NO_SCROLLBAR = 1 << 3,      /**< Hide the scrollbar. */
+    PLUGIN_UI_WINDOW_NO_COLLAPSE = 1 << 4,       /**< Disable title-bar collapse. */
+    PLUGIN_UI_WINDOW_NO_BACKGROUND = 1 << 5,     /**< Hide the window background. */
     PLUGIN_UI_WINDOW_NO_SAVED_SETTINGS = 1 << 6, /**< Do not persist window state. */
-    PLUGIN_UI_WINDOW_MENU_BAR = 1 << 7, /**< Enable the window menu bar. */
-    PLUGIN_UI_WINDOW_NO_BRING_TO_FRONT = 1 << 8 /**< Do not raise on focus. */
+    PLUGIN_UI_WINDOW_MENU_BAR = 1 << 7,          /**< Enable the window menu bar. */
+    PLUGIN_UI_WINDOW_NO_BRING_TO_FRONT = 1 << 8  /**< Do not raise on focus. */
 };
 
 /**
@@ -143,11 +143,11 @@ enum EPluginUiWindowOption
  */
 enum EPluginUiTreeNodeOption
 {
-    PLUGIN_UI_TREE_SELECTED = 1 << 0, /**< Render the node as selected. */
-    PLUGIN_UI_TREE_DEFAULT_OPEN = 1 << 1, /**< Open the node on first use. */
-    PLUGIN_UI_TREE_LEAF = 1 << 2, /**< Render as a leaf without a toggle. */
-    PLUGIN_UI_TREE_BULLET = 1 << 3, /**< Render a bullet instead of an arrow. */
-    PLUGIN_UI_TREE_FRAMED = 1 << 4, /**< Render a full-width framed node. */
+    PLUGIN_UI_TREE_SELECTED = 1 << 0,      /**< Render the node as selected. */
+    PLUGIN_UI_TREE_DEFAULT_OPEN = 1 << 1,  /**< Open the node on first use. */
+    PLUGIN_UI_TREE_LEAF = 1 << 2,          /**< Render as a leaf without a toggle. */
+    PLUGIN_UI_TREE_BULLET = 1 << 3,        /**< Render a bullet instead of an arrow. */
+    PLUGIN_UI_TREE_FRAMED = 1 << 4,        /**< Render a full-width framed node. */
     PLUGIN_UI_TREE_SPAN_AVAILABLE = 1 << 5 /**< Extend the hit area across available width. */
 };
 
@@ -721,8 +721,8 @@ struct SPluginContext
      * @warning This helper does not validate the scene, index, or output
      *          pointers; all must be valid.
      */
-    void (*pfnEntityGetColor)(CScene* pScene, int index, unsigned char* pR, unsigned char* pG,
-                              unsigned char* pB, unsigned char* pA);
+    void (*pfnEntityGetColor)(CScene* pScene, int index, unsigned char* pR, unsigned char* pG, unsigned char* pB,
+                              unsigned char* pA);
 
     // -------------------------------------------------------------------------
     // Entity write — mutate entity state by index
@@ -794,8 +794,8 @@ struct SPluginContext
      * @warning This helper does not validate the scene or index. Supply a
      *          non-null scene and a currently valid index.
      */
-    void (*pfnEntitySetColor)(CScene* pScene, int index, unsigned char r, unsigned char g,
-                              unsigned char b, unsigned char a);
+    void (*pfnEntitySetColor)(CScene* pScene, int index, unsigned char r, unsigned char g, unsigned char b,
+                              unsigned char a);
 
     /**
      * @brief Replaces an entity's display name.
@@ -1011,8 +1011,7 @@ struct SPluginContext
      * @return true when a matching component was found and updated; false
      *         otherwise.
      */
-    bool (*pfnEntitySetComponentEnabled)(CScene* pScene, int index,
-                                         const char* pTypeName, bool enabled);
+    bool (*pfnEntitySetComponentEnabled)(CScene* pScene, int index, const char* pTypeName, bool enabled);
 
     /**
      * @brief Counts the tags attached to an entity.
@@ -1125,8 +1124,7 @@ struct SPluginContext
      * @warning Appending may invalidate references or pointers into scene
      *          entity storage. Re-query counts and indices after the call.
      */
-    int (*pfnSceneSpawnEx)(CAssetLibrary* pAssets, CScene* pScene,
-                           const char* pAssetName, float x, float y, float z);
+    int (*pfnSceneSpawnEx)(CAssetLibrary* pAssets, CScene* pScene, const char* pAssetName, float x, float y, float z);
 
     /**
      * @brief Gets the primary selected entity index.
@@ -1277,8 +1275,7 @@ struct SPluginContext
      *                    for as long as the registration exists.
      * @note This field is appended for ABI compatibility with older plugins.
      */
-    void (*pfnRegisterEventCallback)(SPluginContext* pCtx, EPluginEvent event,
-                                     FPluginEventCallback pfnCallback);
+    void (*pfnRegisterEventCallback)(SPluginContext* pCtx, EPluginEvent event, FPluginEventCallback pfnCallback);
 
     /**
      * @brief Removes matching callback registration(s) for an event.
@@ -1288,8 +1285,7 @@ struct SPluginContext
      * @note If the matching registration does not exist, the host leaves its
      *       event registry unchanged.
      */
-    void (*pfnUnregisterEventCallback)(SPluginContext* pCtx, EPluginEvent event,
-                                       FPluginEventCallback pfnCallback);
+    void (*pfnUnregisterEventCallback)(SPluginContext* pCtx, EPluginEvent event, FPluginEventCallback pfnCallback);
 
     /**
      * @brief Gets the asset name associated with an entity's mesh component.
@@ -1318,8 +1314,7 @@ struct SPluginContext
      *       sample pointer and count directly to the UI backend, so both must
      *       describe a valid contiguous array for the duration of the call.
      */
-    void (*pfnUiPlotLines)(const char* pLabel, const float* pValues,
-                           int valueCount, float minimum, float maximum);
+    void (*pfnUiPlotLines)(const char* pLabel, const float* pValues, int valueCount, float minimum, float maximum);
 
     /**
      * @brief Per-thread utilization snapshots supplied by the host.
@@ -1373,8 +1368,7 @@ struct SPluginContext
      *                @p minimum is less than @p maximum.
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiDragFloat)(const char* pLabel, float* pValue, float speed,
-                           float minimum, float maximum);
+    bool (*pfnUiDragFloat)(const char* pLabel, float* pValue, float speed, float minimum, float maximum);
 
     /**
      * @brief Displays a draggable field for editing an integer value.
@@ -1388,8 +1382,7 @@ struct SPluginContext
      *                @p minimum is less than @p maximum.
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiDragInt)(const char* pLabel, int* pValue, float speed,
-                         int minimum, int maximum);
+    bool (*pfnUiDragInt)(const char* pLabel, int* pValue, float speed, int minimum, int maximum);
 
     /**
      * @brief Displays a dropdown populated from a caller-owned array of labels.
@@ -1407,8 +1400,7 @@ struct SPluginContext
      *                       updates it when the user selects another item.
      * @return true when the selected index changes; otherwise false.
      */
-    bool (*pfnUiCombo)(const char* pLabel, const char* const* ppItems,
-                       int itemCount, int* pSelectedIndex);
+    bool (*pfnUiCombo)(const char* pLabel, const char* const* ppItems, int itemCount, int* pSelectedIndex);
 
     /**
      * @brief Displays a progress bar in the current UI region.
@@ -1600,8 +1592,7 @@ struct SPluginContext
      * @note When @p pSpecsDirty is true, apply the requested ordering to the
      *       plugin-owned rows and then call pfnUiTableClearSortDirty().
      */
-    bool (*pfnUiTableGetSortSpec)(int* pColumnIndex, int* pSortDirection,
-                                  bool* pSpecsDirty);
+    bool (*pfnUiTableGetSortSpec)(int* pColumnIndex, int* pSortDirection, bool* pSpecsDirty);
 
     /**
      * @brief Marks the current table's sort specification as handled.
@@ -1703,8 +1694,7 @@ struct SPluginContext
      * @note The plugin owns the buffer and must keep it writable and valid for
      *       the duration of this call.
      */
-    bool (*pfnUiInputTextMultiline)(const char* pLabel, char* pBuffer,
-                                    size_t bufferSize, float width, float height);
+    bool (*pfnUiInputTextMultiline)(const char* pLabel, char* pBuffer, size_t bufferSize, float width, float height);
 
     /**
      * @brief Displays an RGBA color editor and updates four normalized channels.
@@ -1812,8 +1802,7 @@ struct SPluginContext
      * @warning Refreshing the asset library can change texture indices; obtain
      *          the index again after a refresh.
      */
-    bool (*pfnUiImage)(CAssetLibrary* pAssets, int textureIndex,
-                       float width, float height);
+    bool (*pfnUiImage)(CAssetLibrary* pAssets, int textureIndex, float width, float height);
 
     /**
      * @brief Displays a clickable image button backed by a loaded host texture.
@@ -1829,8 +1818,7 @@ struct SPluginContext
      * @warning Refreshing the asset library can change texture indices; obtain
      *          the index again after a refresh.
      */
-    bool (*pfnUiImageButton)(const char* pLabel, CAssetLibrary* pAssets,
-                             int textureIndex, float width, float height);
+    bool (*pfnUiImageButton)(const char* pLabel, CAssetLibrary* pAssets, int textureIndex, float width, float height);
 
     /**
      * @brief Gets the number of loaded textures in the host asset library.
@@ -1871,8 +1859,7 @@ struct SPluginContext
      *       matching pfnUiEndDragDropSource(). The host copies the bytes and
      *       does not retain @p pData.
      */
-    bool (*pfnUiSetDragDropPayload)(const char* pType, const void* pData,
-                                    size_t dataSize);
+    bool (*pfnUiSetDragDropPayload)(const char* pType, const void* pData, size_t dataSize);
 
     /**
      * @brief Ends the drag source opened by a successful source begin call.
@@ -1908,8 +1895,7 @@ struct SPluginContext
      *       matching pfnUiEndDragDropTarget(). Validate copied bytes according
      *       to the agreed payload type before using them.
      */
-    bool (*pfnUiAcceptDragDropPayload)(const char* pType, void* pBuffer,
-                                       size_t bufferSize, size_t* pPayloadSize);
+    bool (*pfnUiAcceptDragDropPayload)(const char* pType, void* pBuffer, size_t bufferSize, size_t* pPayloadSize);
 
     /**
      * @brief Ends the drag target opened by a successful target begin call.
@@ -1973,8 +1959,7 @@ struct SPluginContext
      * @note Call inside a menu opened with pfnUiBeginMenu() or within a
      *       successful pfnUiBeginMenuBar() scope.
      */
-    bool (*pfnUiMenuItemEx)(const char* pLabel, const char* pShortcut,
-                            bool* pSelected, bool enabled);
+    bool (*pfnUiMenuItemEx)(const char* pLabel, const char* pShortcut, bool* pSelected, bool enabled);
 
     /**
      * @brief Begins a context popup associated with the most recently submitted
@@ -2037,8 +2022,8 @@ struct SPluginContext
      * @return true when the selected index changes; otherwise false.
      * @note The labels and strings are read only during this call.
      */
-    bool (*pfnUiListBox)(const char* pLabel, const char* const* ppItems,
-                         int itemCount, int* pSelectedIndex, int heightInItems);
+    bool (*pfnUiListBox)(const char* pLabel, const char* const* ppItems, int itemCount, int* pSelectedIndex,
+                         int heightInItems);
 
     /**
      * @brief Displays a collapsible tree node.
@@ -2113,8 +2098,7 @@ struct SPluginContext
      *                 than maximum.
      * @return true when either component changes; otherwise false.
      */
-    bool (*pfnUiDragFloat2)(const char* pLabel, float aValues[2], float speed,
-                            float minimum, float maximum);
+    bool (*pfnUiDragFloat2)(const char* pLabel, float aValues[2], float speed, float minimum, float maximum);
 
     /**
      * @brief Displays a three-component draggable floating-point field.
@@ -2127,8 +2111,7 @@ struct SPluginContext
      *                 than maximum.
      * @return true when any component changes; otherwise false.
      */
-    bool (*pfnUiDragFloat3)(const char* pLabel, float aValues[3], float speed,
-                            float minimum, float maximum);
+    bool (*pfnUiDragFloat3)(const char* pLabel, float aValues[3], float speed, float minimum, float maximum);
 
     /**
      * @brief Displays a four-component draggable floating-point field.
@@ -2141,8 +2124,7 @@ struct SPluginContext
      *                 than maximum.
      * @return true when any component changes; otherwise false.
      */
-    bool (*pfnUiDragFloat4)(const char* pLabel, float aValues[4], float speed,
-                            float minimum, float maximum);
+    bool (*pfnUiDragFloat4)(const char* pLabel, float aValues[4], float speed, float minimum, float maximum);
 
     /**
      * @brief Displays a color picker for a caller-owned RGBA color.
@@ -2202,8 +2184,7 @@ struct SPluginContext
      *                       [0, @p itemCount); updated when changed.
      * @return true when the selection changes; otherwise false.
      */
-    bool (*pfnUiRadioButtonGroup)(const char* pLabel, const char* const* ppItems,
-                                  int itemCount, int* pSelectedIndex);
+    bool (*pfnUiRadioButtonGroup)(const char* pLabel, const char* const* ppItems, int itemCount, int* pSelectedIndex);
 
     /**
      * @brief Freezes leading rows and columns in the current table.
@@ -2249,8 +2230,8 @@ struct SPluginContext
      * @note Call inside a successfully begun sortable table. When dirty, apply
      *       the available keys, then call pfnUiTableClearSortDirty().
      */
-    bool (*pfnUiTableGetSortSpecs)(int* aColumnIndices, int* aSortDirections,
-                                   int capacity, int* pSortCount, bool* pSpecsDirty);
+    bool (*pfnUiTableGetSortSpecs)(int* aColumnIndices, int* aSortDirections, int capacity, int* pSortCount,
+                                   bool* pSpecsDirty);
 
     /**
      * @brief Pushes a temporary color override for one supported semantic UI
@@ -2263,8 +2244,7 @@ struct SPluginContext
      * @note Pair every call with pfnUiPopStyleColor(), in last-in/first-out
      *       order, before returning from the callback.
      */
-    void (*pfnUiPushStyleColor)(EPluginUiColor color, float red, float green,
-                                float blue, float alpha);
+    void (*pfnUiPushStyleColor)(EPluginUiColor color, float red, float green, float blue, float alpha);
 
     /**
      * @brief Pops one or more color overrides from the UI style stack.
@@ -2317,8 +2297,7 @@ struct SPluginContext
      * @note Call immediately after the item to inspect. The item bounds are
      *       useful for positioning custom draw-list overlays.
      */
-    void (*pfnUiGetItemRect)(float* pMinX, float* pMinY,
-                             float* pMaxX, float* pMaxY);
+    void (*pfnUiGetItemRect)(float* pMinX, float* pMinY, float* pMaxX, float* pMaxY);
 
     /**
      * @brief Draws a line over the current window's UI draw list.
@@ -2332,8 +2311,7 @@ struct SPluginContext
      * @param alpha Alpha channel in [0.0, 1.0].
      * @param thickness Line thickness in UI units; must be positive.
      */
-    void (*pfnUiDrawLine)(float x1, float y1, float x2, float y2,
-                          float red, float green, float blue, float alpha,
+    void (*pfnUiDrawLine)(float x1, float y1, float x2, float y2, float red, float green, float blue, float alpha,
                           float thickness);
 
     /**
@@ -2348,8 +2326,7 @@ struct SPluginContext
      * @param alpha Alpha channel in [0.0, 1.0].
      * @param thickness Outline thickness in UI units; must be positive.
      */
-    void (*pfnUiDrawRect)(float x1, float y1, float x2, float y2,
-                          float red, float green, float blue, float alpha,
+    void (*pfnUiDrawRect)(float x1, float y1, float x2, float y2, float red, float green, float blue, float alpha,
                           float thickness);
 
     /**
@@ -2363,8 +2340,8 @@ struct SPluginContext
      * @param blue Blue channel in [0.0, 1.0].
      * @param alpha Alpha channel in [0.0, 1.0].
      */
-    void (*pfnUiDrawRectFilled)(float x1, float y1, float x2, float y2,
-                                float red, float green, float blue, float alpha);
+    void (*pfnUiDrawRectFilled)(float x1, float y1, float x2, float y2, float red, float green, float blue,
+                                float alpha);
 
     /**
      * @brief Draws an outlined circle over the current window's draw list.
@@ -2377,8 +2354,7 @@ struct SPluginContext
      * @param alpha Alpha channel in [0.0, 1.0].
      * @param thickness Outline thickness in UI units; must be positive.
      */
-    void (*pfnUiDrawCircle)(float x, float y, float radius,
-                            float red, float green, float blue, float alpha,
+    void (*pfnUiDrawCircle)(float x, float y, float radius, float red, float green, float blue, float alpha,
                             float thickness);
 
     /**
@@ -2391,8 +2367,7 @@ struct SPluginContext
      * @param blue Blue channel in [0.0, 1.0].
      * @param alpha Alpha channel in [0.0, 1.0].
      */
-    void (*pfnUiDrawCircleFilled)(float x, float y, float radius,
-                                  float red, float green, float blue, float alpha);
+    void (*pfnUiDrawCircleFilled)(float x, float y, float radius, float red, float green, float blue, float alpha);
 
     /**
      * @brief Draws plain text at a screen-space position on the current window.
@@ -2405,8 +2380,7 @@ struct SPluginContext
      * @param alpha Alpha channel in [0.0, 1.0].
      * @note The host reads the string during this call and does not retain it.
      */
-    void (*pfnUiDrawText)(float x, float y, const char* pText,
-                          float red, float green, float blue, float alpha);
+    void (*pfnUiDrawText)(float x, float y, const char* pText, float red, float green, float blue, float alpha);
 
     /**
      * @brief Draws a line chart from a contiguous sequence of float samples.
@@ -2417,8 +2391,7 @@ struct SPluginContext
      * @param maximum Fixed upper bound for the vertical axis.
      * @note The array is read only during this call and must remain valid.
      */
-    void (*pfnUiPlotHistogram)(const char* pLabel, const float* pValues,
-                               int valueCount, float minimum, float maximum);
+    void (*pfnUiPlotHistogram)(const char* pLabel, const float* pValues, int valueCount, float minimum, float maximum);
 
     /**
      * @brief Begins a window with a plugin-stable subset of window options.
@@ -2443,8 +2416,7 @@ struct SPluginContext
      * @note Call pfnUiEndChild() exactly once after every call, even when
      *       this function returns false.
      */
-    bool (*pfnUiBeginChildEx)(const char* pId, float width, float height,
-                              bool border);
+    bool (*pfnUiBeginChildEx)(const char* pId, float width, float height, bool border);
 
     /**
      * @brief Displays text using an explicit normalized RGBA color.
@@ -2455,8 +2427,7 @@ struct SPluginContext
      * @param blue Blue channel in [0.0, 1.0].
      * @param alpha Alpha channel in [0.0, 1.0].
      */
-    void (*pfnUiTextColored)(const char* pText, float red, float green,
-                             float blue, float alpha);
+    void (*pfnUiTextColored)(const char* pText, float red, float green, float blue, float alpha);
 
     /**
      * @brief Displays text using the host's disabled-text color.
@@ -2528,8 +2499,7 @@ struct SPluginContext
      * @param pFormat Optional printf-style float format, such as "%.3f".
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiInputFloatEx)(const char* pLabel, float* pValue,
-                              float step, float stepFast, const char* pFormat);
+    bool (*pfnUiInputFloatEx)(const char* pLabel, float* pValue, float step, float stepFast, const char* pFormat);
 
     /**
      * @brief Edits an integer with caller-selected step sizes.
@@ -2539,8 +2509,7 @@ struct SPluginContext
      * @param stepFast Amount added or removed by the fast step buttons.
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiInputIntEx)(const char* pLabel, int* pValue,
-                            int step, int stepFast);
+    bool (*pfnUiInputIntEx)(const char* pLabel, int* pValue, int step, int stepFast);
 
     /**
      * @brief Edits a double-precision value.
@@ -2551,8 +2520,7 @@ struct SPluginContext
      * @param pFormat Optional printf-style double format.
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiInputDouble)(const char* pLabel, double* pValue,
-                             double step, double stepFast, const char* pFormat);
+    bool (*pfnUiInputDouble)(const char* pLabel, double* pValue, double step, double stepFast, const char* pFormat);
 
     /**
      * @brief Edits a writable text buffer with a placeholder hint.
@@ -2564,8 +2532,7 @@ struct SPluginContext
      * @note The host uses the buffer only during the call and retains no
      *       pointer to it.
      */
-    bool (*pfnUiInputTextWithHint)(const char* pLabel, const char* pHint,
-                                   char* pBuffer, size_t bufferSize);
+    bool (*pfnUiInputTextWithHint)(const char* pLabel, const char* pHint, char* pBuffer, size_t bufferSize);
 
     /**
      * @brief Edits two, three, or four float values with drag controls.
@@ -2580,9 +2547,8 @@ struct SPluginContext
      *                equal to @p minimum.
      * @return true when any component changes; otherwise false.
      */
-    bool (*pfnUiDragFloatN)(const char* pLabel, float* aValues,
-                            int componentCount, float speed,
-                            float minimum, float maximum);
+    bool (*pfnUiDragFloatN)(const char* pLabel, float* aValues, int componentCount, float speed, float minimum,
+                            float maximum);
 
     /**
      * @brief Edits two integer endpoints as a bounded draggable range.
@@ -2596,9 +2562,8 @@ struct SPluginContext
      *                than or equal to @p minimum.
      * @return true when either endpoint changes; otherwise false.
      */
-    bool (*pfnUiDragIntRange2)(const char* pLabel, int* pCurrentMin,
-                               int* pCurrentMax, float speed,
-                               int minimum, int maximum);
+    bool (*pfnUiDragIntRange2)(const char* pLabel, int* pCurrentMin, int* pCurrentMax, float speed, int minimum,
+                               int maximum);
 
     /**
      * @brief Edits two float endpoints as a bounded draggable range.
@@ -2612,9 +2577,8 @@ struct SPluginContext
      *                than or equal to @p minimum.
      * @return true when either endpoint changes; otherwise false.
      */
-    bool (*pfnUiDragFloatRange2)(const char* pLabel, float* pCurrentMin,
-                                 float* pCurrentMax, float speed,
-                                 float minimum, float maximum);
+    bool (*pfnUiDragFloatRange2)(const char* pLabel, float* pCurrentMin, float* pCurrentMax, float speed, float minimum,
+                                 float maximum);
 
     /**
      * @brief Edits two, three, or four float values with slider controls.
@@ -2626,8 +2590,7 @@ struct SPluginContext
      * @param maximum Inclusive slider upper bound; must exceed @p minimum.
      * @return true when any component changes; otherwise false.
      */
-    bool (*pfnUiSliderFloatN)(const char* pLabel, float* aValues,
-                              int componentCount, float minimum, float maximum);
+    bool (*pfnUiSliderFloatN)(const char* pLabel, float* aValues, int componentCount, float minimum, float maximum);
 
     /**
      * @brief Edits two, three, or four integer values with slider controls.
@@ -2639,8 +2602,7 @@ struct SPluginContext
      * @param maximum Inclusive slider upper bound; must exceed @p minimum.
      * @return true when any component changes; otherwise false.
      */
-    bool (*pfnUiSliderIntN)(const char* pLabel, int* aValues,
-                            int componentCount, int minimum, int maximum);
+    bool (*pfnUiSliderIntN)(const char* pLabel, int* aValues, int componentCount, int minimum, int maximum);
 
     /**
      * @brief Edits an angle stored in radians using a degree-labelled slider.
@@ -2650,8 +2612,7 @@ struct SPluginContext
      * @param maximumDegrees Maximum displayed angle in degrees.
      * @return true when the angle changes; otherwise false.
      */
-    bool (*pfnUiSliderAngle)(const char* pLabel, float* pRadians,
-                             float minimumDegrees, float maximumDegrees);
+    bool (*pfnUiSliderAngle)(const char* pLabel, float* pRadians, float minimumDegrees, float maximumDegrees);
 
     /**
      * @brief Edits a float using a vertical slider.
@@ -2663,8 +2624,8 @@ struct SPluginContext
      * @param maximum Inclusive slider upper bound; must exceed @p minimum.
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiVSliderFloat)(const char* pLabel, float width, float height,
-                              float* pValue, float minimum, float maximum);
+    bool (*pfnUiVSliderFloat)(const char* pLabel, float width, float height, float* pValue, float minimum,
+                              float maximum);
 
     /**
      * @brief Edits an integer using a vertical slider.
@@ -2676,8 +2637,7 @@ struct SPluginContext
      * @param maximum Inclusive slider upper bound; must exceed @p minimum.
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiVSliderInt)(const char* pLabel, float width, float height,
-                            int* pValue, int minimum, int maximum);
+    bool (*pfnUiVSliderInt)(const char* pLabel, float width, float height, int* pValue, int minimum, int maximum);
 
     /**
      * @brief Edits a three-channel color with a full color picker.
@@ -2705,8 +2665,7 @@ struct SPluginContext
      * @param spanAvailableWidth True to extend the hit area across the row.
      * @return true when activated; otherwise false.
      */
-    bool (*pfnUiSelectableEx)(const char* pLabel, bool* pSelected,
-                              bool allowDoubleClick, bool spanAvailableWidth);
+    bool (*pfnUiSelectableEx)(const char* pLabel, bool* pSelected, bool allowDoubleClick, bool spanAvailableWidth);
 
     /**
      * @brief Reports whether the current window is being shown for the first
@@ -2729,8 +2688,7 @@ struct SPluginContext
      * @param pHeight Non-null output receiving the window height.
      * @note Every output pointer must be valid for writing.
      */
-    void (*pfnUiGetWindowRect)(float* pX, float* pY,
-                               float* pWidth, float* pHeight);
+    void (*pfnUiGetWindowRect)(float* pX, float* pY, float* pWidth, float* pHeight);
 
     /**
      * @brief Gets the available content-region width and height.
@@ -2788,9 +2746,7 @@ struct SPluginContext
      *       based constraints are intentionally unavailable across the plugin
      *       ABI.
      */
-    void (*pfnUiSetNextWindowSizeConstraints)(float minimumWidth,
-                                              float minimumHeight,
-                                              float maximumWidth,
+    void (*pfnUiSetNextWindowSizeConstraints)(float minimumWidth, float minimumHeight, float maximumWidth,
                                               float maximumHeight);
 
     /**
@@ -2851,8 +2807,7 @@ struct SPluginContext
      * @param pMaxX Non-null output receiving maximum horizontal scroll.
      * @param pMaxY Non-null output receiving maximum vertical scroll.
      */
-    void (*pfnUiGetWindowScroll)(float* pX, float* pY,
-                                 float* pMaxX, float* pMaxY);
+    void (*pfnUiGetWindowScroll)(float* pX, float* pY, float* pMaxX, float* pMaxY);
 
     /**
      * @brief Sets the current window scroll offset.
@@ -2928,9 +2883,7 @@ struct SPluginContext
      * @param pFrameHeightWithSpacing Non-null output receiving frame height
      *                                plus vertical item spacing.
      */
-    void (*pfnUiGetLayoutMetrics)(float* pTextLineHeight,
-                                  float* pTextLineHeightWithSpacing,
-                                  float* pFrameHeight,
+    void (*pfnUiGetLayoutMetrics)(float* pTextLineHeight, float* pTextLineHeightWithSpacing, float* pFrameHeight,
                                   float* pFrameHeightWithSpacing);
 
     /**
@@ -2953,8 +2906,8 @@ struct SPluginContext
      * @param height Requested swatch height; zero uses the default.
      * @return true when clicked; otherwise false.
      */
-    bool (*pfnUiColorButton)(const char* pId, float red, float green,
-                             float blue, float alpha, float width, float height);
+    bool (*pfnUiColorButton)(const char* pId, float red, float green, float blue, float alpha, float width,
+                             float height);
 
     /**
      * @brief Sets whether the next tree node or collapsing header starts open.
@@ -2989,9 +2942,7 @@ struct SPluginContext
      * @param allowDoubleClick True to activate on double click.
      * @return true when activated; otherwise false.
      */
-    bool (*pfnUiSelectableSized)(const char* pLabel, bool selected,
-                                 float width, float height,
-                                 bool allowDoubleClick);
+    bool (*pfnUiSelectableSized)(const char* pLabel, bool selected, float width, float height, bool allowDoubleClick);
 
     /**
      * @brief Opens a popup when the last submitted item is clicked.
@@ -2999,8 +2950,7 @@ struct SPluginContext
      * @param mouseButton Mouse button from EPluginUiMouseButton.
      * @note Call immediately after the item that should open the popup.
      */
-    void (*pfnUiOpenPopupOnItemClick)(const char* pId,
-                                      EPluginUiMouseButton mouseButton);
+    void (*pfnUiOpenPopupOnItemClick)(const char* pId, EPluginUiMouseButton mouseButton);
 
     /**
      * @brief Begins a context popup opened by clicking empty UI space.
@@ -3009,8 +2959,7 @@ struct SPluginContext
      * @return true when the popup is open and its contents may be submitted.
      * @note Pair a true result with pfnUiEndPopup().
      */
-    bool (*pfnUiBeginPopupContextVoid)(const char* pId,
-                                       EPluginUiMouseButton mouseButton);
+    bool (*pfnUiBeginPopupContextVoid)(const char* pId, EPluginUiMouseButton mouseButton);
 
     /**
      * @brief Reports whether a named popup is open in the current popup level.
@@ -3026,8 +2975,7 @@ struct SPluginContext
      * @param pColumnCount Non-null output receiving the table column count.
      * @note Call inside a successfully begun table.
      */
-    void (*pfnUiTableGetPosition)(int* pRowIndex, int* pColumnIndex,
-                                  int* pColumnCount);
+    void (*pfnUiTableGetPosition)(int* pRowIndex, int* pColumnIndex, int* pColumnCount);
 
     /**
      * @brief Selects a specific table column for subsequent widgets.
@@ -3047,8 +2995,7 @@ struct SPluginContext
      * @param columnIndex Column index for a cell target, or -1 for current.
      * @note Call inside a successfully begun table.
      */
-    void (*pfnUiTableSetBgColor)(EPluginUiTableColorTarget target,
-                                 float red, float green, float blue, float alpha,
+    void (*pfnUiTableSetBgColor)(EPluginUiTableColorTarget target, float red, float green, float blue, float alpha,
                                  int columnIndex);
 
     /**
@@ -3071,8 +3018,7 @@ struct SPluginContext
      * @param sortable True to allow sorting on the column.
      * @param widthOrWeight Initial width or stretch weight; zero uses defaults.
      */
-    void (*pfnUiTableSetupColumnEx)(const char* pLabel, bool sortable,
-                                    float widthOrWeight);
+    void (*pfnUiTableSetupColumnEx)(const char* pLabel, bool sortable, float widthOrWeight);
 
     /**
      * @brief Queries whether the current window is focused or hovered.
@@ -3123,8 +3069,7 @@ struct SPluginContext
      * @param pWidth Non-null output receiving measured width.
      * @param pHeight Non-null output receiving measured height.
      */
-    void (*pfnUiCalcTextSize)(const char* pText, float wrapWidth,
-                              float* pWidth, float* pHeight);
+    void (*pfnUiCalcTextSize)(const char* pText, float wrapWidth, float* pWidth, float* pHeight);
 
     /**
      * @brief Converts a normalized RGB color to HSV.
@@ -3135,8 +3080,7 @@ struct SPluginContext
      * @param pSaturation Non-null output saturation in [0.0, 1.0].
      * @param pValue Non-null output value in [0.0, 1.0].
      */
-    void (*pfnUiColorRgbToHsv)(float red, float green, float blue,
-                               float* pHue, float* pSaturation, float* pValue);
+    void (*pfnUiColorRgbToHsv)(float red, float green, float blue, float* pHue, float* pSaturation, float* pValue);
 
     /**
      * @brief Converts a normalized HSV color to RGB.
@@ -3147,8 +3091,7 @@ struct SPluginContext
      * @param pGreen Non-null output green channel in [0.0, 1.0].
      * @param pBlue Non-null output blue channel in [0.0, 1.0].
      */
-    void (*pfnUiColorHsvToRgb)(float hue, float saturation, float value,
-                               float* pRed, float* pGreen, float* pBlue);
+    void (*pfnUiColorHsvToRgb)(float hue, float saturation, float value, float* pRed, float* pGreen, float* pBlue);
 
     /**
      * @brief Gets the current frame number and elapsed UI time.
@@ -3168,8 +3111,7 @@ struct SPluginContext
      * @note Queries observe input owned by the host UI and do not change input
      *       routing or capture behavior.
      */
-    void (*pfnUiGetKeyState)(EPluginUiKey key, bool* pDown,
-                             bool* pPressed, bool* pReleased);
+    void (*pfnUiGetKeyState)(EPluginUiKey key, bool* pDown, bool* pPressed, bool* pReleased);
 
     /**
      * @brief Queries a mouse button using stable plugin mouse-button identifiers.
@@ -3180,9 +3122,7 @@ struct SPluginContext
      * @param pReleased Non-null output receiving whether it was released this
      *                  frame.
      */
-    void (*pfnUiGetMouseButtonState)(EPluginUiMouseButton button,
-                                     bool* pDown, bool* pClicked,
-                                     bool* pReleased);
+    void (*pfnUiGetMouseButtonState)(EPluginUiMouseButton button, bool* pDown, bool* pClicked, bool* pReleased);
 
     /**
      * @brief Reads the mouse position in screen coordinates.
@@ -3201,8 +3141,7 @@ struct SPluginContext
      * @param intersectCurrent True to intersect with the current clip region.
      * @note Pair with pfnUiPopClipRect() in last-in/first-out order.
      */
-    void (*pfnUiPushClipRect)(float minX, float minY, float maxX, float maxY,
-                              bool intersectCurrent);
+    void (*pfnUiPushClipRect)(float minX, float minY, float maxX, float maxY, bool intersectCurrent);
 
     /**
      * @brief Restores the clipping rectangle preceding the latest push.
@@ -3246,8 +3185,7 @@ struct SPluginContext
      * @param setOffset True to apply @p offset.
      * @param offset New horizontal offset when @p setOffset is true.
      */
-    void (*pfnUiLegacyColumnGetSet)(int columnIndex, float* pWidth,
-                                    float* pOffset, bool setWidth, float width,
+    void (*pfnUiLegacyColumnGetSet)(int columnIndex, float* pWidth, float* pOffset, bool setWidth, float width,
                                     bool setOffset, float offset);
 
     /**
@@ -3294,8 +3232,7 @@ struct SPluginContext
      * @param condition Condition controlling when the position is applied.
      * @note Call before pfnUiBegin().
      */
-    void (*pfnUiSetNextWindowPosEx)(float x, float y, float pivotX,
-                                    float pivotY, EPluginUiCondition condition);
+    void (*pfnUiSetNextWindowPosEx)(float x, float y, float pivotX, float pivotY, EPluginUiCondition condition);
 
     /**
      * @brief Sets the dimensions of the next window with a one-shot condition.
@@ -3304,8 +3241,7 @@ struct SPluginContext
      * @param condition Condition controlling when the size is applied.
      * @note Call before pfnUiBegin().
      */
-    void (*pfnUiSetNextWindowSizeEx)(float width, float height,
-                                     EPluginUiCondition condition);
+    void (*pfnUiSetNextWindowSizeEx)(float width, float height, EPluginUiCondition condition);
 
     /**
      * @brief Sets the collapsed state of the next window.
@@ -3313,8 +3249,7 @@ struct SPluginContext
      * @param condition Condition controlling when the state is applied.
      * @note Call before pfnUiBegin().
      */
-    void (*pfnUiSetNextWindowCollapsedEx)(bool collapsed,
-                                          EPluginUiCondition condition);
+    void (*pfnUiSetNextWindowCollapsedEx)(bool collapsed, EPluginUiCondition condition);
 
     /**
      * @brief Gets the current window's DPI scale.
@@ -3329,8 +3264,7 @@ struct SPluginContext
      * @param pWidth Non-null output receiving width.
      * @param pHeight Non-null output receiving height.
      */
-    void (*pfnUiGetWindowRectDetailed)(float* pX, float* pY,
-                                       float* pWidth, float* pHeight);
+    void (*pfnUiGetWindowRectDetailed)(float* pX, float* pY, float* pWidth, float* pHeight);
 
     /**
      * @brief Adds a text hyperlink-style widget.
@@ -3365,10 +3299,8 @@ struct SPluginContext
      * @param height Plot height; must be positive.
      * @note Sample memory is read only for the duration of the call.
      */
-    void (*pfnUiPlotLinesEx)(const char* pLabel, const float* pValues,
-                             int valueCount, int valueOffset,
-                             const char* pOverlay, float minimum, float maximum,
-                             float width, float height);
+    void (*pfnUiPlotLinesEx)(const char* pLabel, const float* pValues, int valueCount, int valueOffset,
+                             const char* pOverlay, float minimum, float maximum, float width, float height);
 
     /**
      * @brief Displays a histogram with caller-selected dimensions and overlay.
@@ -3382,10 +3314,8 @@ struct SPluginContext
      * @param width Plot width; zero uses available width.
      * @param height Plot height; must be positive.
      */
-    void (*pfnUiPlotHistogramEx)(const char* pLabel, const float* pValues,
-                                 int valueCount, int valueOffset,
-                                 const char* pOverlay, float minimum,
-                                 float maximum, float width, float height);
+    void (*pfnUiPlotHistogramEx)(const char* pLabel, const float* pValues, int valueCount, int valueOffset,
+                                 const char* pOverlay, float minimum, float maximum, float width, float height);
 
     /**
      * @brief Queries additional mouse-button interaction details.
@@ -3395,8 +3325,7 @@ struct SPluginContext
      * @param pDragging Non-null output receiving drag state.
      * @param dragThreshold Distance threshold; negative selects host default.
      */
-    void (*pfnUiGetMouseButtonDetails)(EPluginUiMouseButton button,
-                                       bool* pDoubleClicked, int* pClickCount,
+    void (*pfnUiGetMouseButtonDetails)(EPluginUiMouseButton button, bool* pDoubleClicked, int* pClickCount,
                                        bool* pDragging, float dragThreshold);
 
     /**
@@ -3408,8 +3337,7 @@ struct SPluginContext
      * @param clipToUi True to respect current UI clipping.
      * @return true when the mouse is inside the rectangle; otherwise false.
      */
-    bool (*pfnUiIsMouseHoveringRect)(float minX, float minY,
-                                     float maxX, float maxY, bool clipToUi);
+    bool (*pfnUiIsMouseHoveringRect)(float minX, float minY, float maxX, float maxY, bool clipToUi);
 
     /**
      * @brief Gets the mouse position recorded when the current popup opened.
@@ -3431,8 +3359,7 @@ struct SPluginContext
      * @param repeatRate Seconds between repeats; must be positive.
      * @return Number of presses/repeats this frame, or zero for invalid input.
      */
-    int (*pfnUiGetKeyPressedAmount)(EPluginUiKey key, float repeatDelay,
-                                    float repeatRate);
+    int (*pfnUiGetKeyPressedAmount)(EPluginUiKey key, float repeatDelay, float repeatRate);
 
     /**
      * @brief Copies the localized display name of a key into caller storage.
@@ -3454,8 +3381,7 @@ struct SPluginContext
      * @param repeat True to permit key repeat.
      * @return true when the shortcut is active for this scope; otherwise false.
      */
-    bool (*pfnUiShortcut)(EPluginUiKey key, bool control, bool shift,
-                          bool alt, bool super, bool repeat);
+    bool (*pfnUiShortcut)(EPluginUiKey key, bool control, bool shift, bool alt, bool super, bool repeat);
 
     /**
      * @brief Sets whether the current window's contents may use the navigation
@@ -3481,8 +3407,7 @@ struct SPluginContext
      * @param condition Condition controlling when the docking request applies.
      * @note Call before pfnUiBegin().
      */
-    void (*pfnUiSetNextWindowDockId)(unsigned int dockId,
-                                     EPluginUiCondition condition);
+    void (*pfnUiSetNextWindowDockId)(unsigned int dockId, EPluginUiCondition condition);
 
     /**
      * @brief Gets the current window's docking state and dockspace identifier.
@@ -3536,8 +3461,7 @@ struct SPluginContext
      * @param value Value to display.
      * @param pFormat Optional printf-style float format, such as "%.3f".
      */
-    void (*pfnUiValueFloat)(const char* pLabel, float value,
-                            const char* pFormat);
+    void (*pfnUiValueFloat)(const char* pLabel, float value, const char* pFormat);
 
     /**
      * @brief Pushes a temporary font size using the host's current font.
@@ -3605,11 +3529,9 @@ struct SPluginContext
      * @param tintAlpha Tint alpha channel in [0.0, 1.0].
      * @return true when the texture exists and the image was submitted.
      */
-    bool (*pfnUiImageWithBg)(CAssetLibrary* pAssets, int textureIndex,
-                             float width, float height,
-                             float bgRed, float bgGreen, float bgBlue, float bgAlpha,
-                             float tintRed, float tintGreen,
-                             float tintBlue, float tintAlpha);
+    bool (*pfnUiImageWithBg)(CAssetLibrary* pAssets, int textureIndex, float width, float height, float bgRed,
+                             float bgGreen, float bgBlue, float bgAlpha, float tintRed, float tintGreen, float tintBlue,
+                             float tintAlpha);
 
     /**
      * @brief Gets the mouse cursor movement delta for a mouse button.
@@ -3618,9 +3540,7 @@ struct SPluginContext
      * @param pDeltaX Non-null output receiving horizontal movement.
      * @param pDeltaY Non-null output receiving vertical movement.
      */
-    void (*pfnUiGetMouseDragDelta)(EPluginUiMouseButton button,
-                                   float lockThreshold,
-                                   float* pDeltaX, float* pDeltaY);
+    void (*pfnUiGetMouseDragDelta)(EPluginUiMouseButton button, float lockThreshold, float* pDeltaX, float* pDeltaY);
 
     /**
      * @brief Resets accumulated drag delta for a mouse button.
@@ -3695,10 +3615,8 @@ struct SPluginContext
      * @note All data pointers are read/written synchronously and must point to
      *       storage matching @p type.
      */
-    bool (*pfnUiDragScalar)(const char* pLabel, EPluginUiScalarType type,
-                            void* pValues, int componentCount, float speed,
-                            const void* pMinimum, const void* pMaximum,
-                            const char* pFormat);
+    bool (*pfnUiDragScalar)(const char* pLabel, EPluginUiScalarType type, void* pValues, int componentCount,
+                            float speed, const void* pMinimum, const void* pMaximum, const char* pFormat);
 
     /**
      * @brief Edits one or more plugin-owned values using a generic slider.
@@ -3712,10 +3630,8 @@ struct SPluginContext
      *                @p type.
      * @return true when at least one value changes; otherwise false.
      */
-    bool (*pfnUiSliderScalar)(const char* pLabel, EPluginUiScalarType type,
-                              void* pValues, int componentCount,
-                              const void* pMinimum, const void* pMaximum,
-                              const char* pFormat);
+    bool (*pfnUiSliderScalar)(const char* pLabel, EPluginUiScalarType type, void* pValues, int componentCount,
+                              const void* pMinimum, const void* pMaximum, const char* pFormat);
 
     /**
      * @brief Edits one or more plugin-owned values using generic keyboard input.
@@ -3729,10 +3645,8 @@ struct SPluginContext
      *                @p type.
      * @return true when at least one value changes; otherwise false.
      */
-    bool (*pfnUiInputScalar)(const char* pLabel, EPluginUiScalarType type,
-                             void* pValues, int componentCount,
-                             const void* pStep, const void* pStepFast,
-                             const char* pFormat);
+    bool (*pfnUiInputScalar)(const char* pLabel, EPluginUiScalarType type, void* pValues, int componentCount,
+                             const void* pStep, const void* pStepFast, const char* pFormat);
 
     /**
      * @brief Edits a plugin-owned scalar value using a vertical slider.
@@ -3747,10 +3661,8 @@ struct SPluginContext
      *                @p type.
      * @return true when the value changes; otherwise false.
      */
-    bool (*pfnUiVSliderScalar)(const char* pLabel, EPluginUiScalarType type,
-                               void* pValue, float width, float height,
-                               const void* pMinimum, const void* pMaximum,
-                               const char* pFormat);
+    bool (*pfnUiVSliderScalar)(const char* pLabel, EPluginUiScalarType type, void* pValue, float width, float height,
+                               const void* pMinimum, const void* pMaximum, const char* pFormat);
 
     /**
      * @brief Converts a normalized RGBA color to packed ImGui-compatible RGBA.
@@ -3760,8 +3672,7 @@ struct SPluginContext
      * @param alpha Alpha channel in [0.0, 1.0].
      * @return Packed color value suitable for plugin-facing color utilities.
      */
-    unsigned int (*pfnUiColorPackRgba)(float red, float green,
-                                       float blue, float alpha);
+    unsigned int (*pfnUiColorPackRgba)(float red, float green, float blue, float alpha);
 
     /**
      * @brief Converts a packed color value to normalized RGBA channels.
@@ -3771,9 +3682,7 @@ struct SPluginContext
      * @param pBlue Non-null output receiving blue in [0.0, 1.0].
      * @param pAlpha Non-null output receiving alpha in [0.0, 1.0].
      */
-    void (*pfnUiColorUnpackRgba)(unsigned int packedColor,
-                                 float* pRed, float* pGreen,
-                                 float* pBlue, float* pAlpha);
+    void (*pfnUiColorUnpackRgba)(unsigned int packedColor, float* pRed, float* pGreen, float* pBlue, float* pAlpha);
 
     /**
      * @brief Counts the named properties of one attached component.
@@ -3805,8 +3714,7 @@ struct SPluginContext
      * @note The order follows the component's serialized keys and can change
      *       when properties are added; look properties up by name.
      */
-    const char* (*pfnComponentGetPropertyName)(CScene* pScene, int index, const char* pTypeName,
-                                               int propertyIndex);
+    const char* (*pfnComponentGetPropertyName)(CScene* pScene, int index, const char* pTypeName, int propertyIndex);
     /**
      * @brief Reads a component property of any kind as JSON text.
      * @param pScene Scene to query; normally pass ctx->m_pScene.
@@ -3818,8 +3726,7 @@ struct SPluginContext
      *         exist. The pointer is overwritten by the next string-returning
      *         property getter on the same thread; copy it if it must be kept.
      */
-    const char* (*pfnComponentGetPropertyJson)(CScene* pScene, int index, const char* pTypeName,
-                                               const char* pProperty);
+    const char* (*pfnComponentGetPropertyJson)(CScene* pScene, int index, const char* pTypeName, const char* pProperty);
     /**
      * @brief Writes a component property from JSON text.
      *
@@ -3848,8 +3755,8 @@ struct SPluginContext
      * @note Wrap writes in pfnSceneBeginCommand()/pfnSceneEndCommand() to make
      *       them undoable.
      */
-    bool (*pfnComponentSetPropertyJson)(CScene* pScene, int index, const char* pTypeName,
-                                        const char* pProperty, const char* pJsonValue);
+    bool (*pfnComponentSetPropertyJson)(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                                        const char* pJsonValue);
     /**
      * @brief Reads a numeric or boolean component property as a float.
      * @param pScene Scene to query; normally pass ctx->m_pScene.
@@ -3860,8 +3767,8 @@ struct SPluginContext
      *               or 1.0. Left unchanged on failure.
      * @return true when the property exists and is a number or boolean.
      */
-    bool (*pfnComponentGetFloat)(CScene* pScene, int index, const char* pTypeName,
-                                 const char* pProperty, float* pValue);
+    bool (*pfnComponentGetFloat)(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                                 float* pValue);
     /**
      * @brief Writes a numeric or boolean component property.
      *
@@ -3877,8 +3784,7 @@ struct SPluginContext
      * @return true when the value was applied; false otherwise, leaving the
      *         component unchanged.
      */
-    bool (*pfnComponentSetFloat)(CScene* pScene, int index, const char* pTypeName,
-                                 const char* pProperty, float value);
+    bool (*pfnComponentSetFloat)(CScene* pScene, int index, const char* pTypeName, const char* pProperty, float value);
     /**
      * @brief Reads an array-of-numbers component property, such as a position
      *        or a color.
@@ -3892,8 +3798,8 @@ struct SPluginContext
      * @return The full array length, which may exceed @p maxCount, or -1 when
      *         the property does not exist or is not an array of numbers.
      */
-    int (*pfnComponentGetFloats)(CScene* pScene, int index, const char* pTypeName,
-                                 const char* pProperty, float* pValues, int maxCount);
+    int (*pfnComponentGetFloats)(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                                 float* pValues, int maxCount);
     /**
      * @brief Writes an array-of-numbers component property.
      *
@@ -3910,8 +3816,8 @@ struct SPluginContext
      * @return true when the value was applied; false otherwise, leaving the
      *         component unchanged.
      */
-    bool (*pfnComponentSetFloats)(CScene* pScene, int index, const char* pTypeName,
-                                  const char* pProperty, const float* pValues, int count);
+    bool (*pfnComponentSetFloats)(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                                  const float* pValues, int count);
     /**
      * @brief Reads a string component property.
      * @param pScene Scene to query; normally pass ctx->m_pScene.
@@ -3923,8 +3829,7 @@ struct SPluginContext
      *         overwritten by the next string-returning property getter on
      *         the same thread.
      */
-    const char* (*pfnComponentGetString)(CScene* pScene, int index, const char* pTypeName,
-                                         const char* pProperty);
+    const char* (*pfnComponentGetString)(CScene* pScene, int index, const char* pTypeName, const char* pProperty);
     /**
      * @brief Writes a string component property.
      *
@@ -3940,8 +3845,8 @@ struct SPluginContext
      * @return true when the value was applied; false otherwise, leaving the
      *         component unchanged.
      */
-    bool (*pfnComponentSetString)(CScene* pScene, int index, const char* pTypeName,
-                                  const char* pProperty, const char* pValue);
+    bool (*pfnComponentSetString)(CScene* pScene, int index, const char* pTypeName, const char* pProperty,
+                                  const char* pValue);
 
     /**
      * @brief Draws a world-space line in the editor scene view.
@@ -3962,8 +3867,7 @@ struct SPluginContext
      *                 call again every frame, for example from pfnOnUpdate(),
      *                 to keep it visible.
      */
-    void (*pfnSceneDrawLine)(float startX, float startY, float startZ,
-                             float endX, float endY, float endZ,
+    void (*pfnSceneDrawLine)(float startX, float startY, float startZ, float endX, float endY, float endZ,
                              unsigned int packedColor, float duration);
     /**
      * @brief Draws an axis-aligned wireframe box in the editor scene view.
@@ -3979,8 +3883,7 @@ struct SPluginContext
      * @param packedColor Color returned by pfnUiColorPackRgba().
      * @param duration Seconds to keep the shape; 0 draws it for one frame.
      */
-    void (*pfnSceneDrawWireBox)(float centerX, float centerY, float centerZ,
-                                float sizeX, float sizeY, float sizeZ,
+    void (*pfnSceneDrawWireBox)(float centerX, float centerY, float centerZ, float sizeX, float sizeY, float sizeZ,
                                 unsigned int packedColor, float duration);
     /**
      * @brief Draws a wireframe sphere in the editor scene view.
@@ -3995,8 +3898,8 @@ struct SPluginContext
      * @param packedColor Color returned by pfnUiColorPackRgba().
      * @param duration Seconds to keep the shape; 0 draws it for one frame.
      */
-    void (*pfnSceneDrawWireSphere)(float centerX, float centerY, float centerZ, float radius,
-                                   unsigned int packedColor, float duration);
+    void (*pfnSceneDrawWireSphere)(float centerX, float centerY, float centerZ, float radius, unsigned int packedColor,
+                                   float duration);
     /**
      * @brief Gets the world-space ray under the mouse cursor in the scene view.
      * @param pOrigin Non-null array of three floats receiving the ray origin.
@@ -4045,8 +3948,8 @@ struct SPluginContext
      * @return true when a mesh was hit; false for invalid arguments or no hit,
      *         leaving the outputs unchanged.
      */
-    bool (*pfnSceneRaycast)(CScene* pScene, const float* pOrigin, const float* pDirection,
-                            int* pEntityIndex, float* pDistance);
+    bool (*pfnSceneRaycast)(CScene* pScene, const float* pOrigin, const float* pDirection, int* pEntityIndex,
+                            float* pDistance);
 };
 
 /**

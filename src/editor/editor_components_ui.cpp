@@ -73,8 +73,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                     for (size_t c = 0; c < pScriptComp->m_ScriptName.size(); ++c)
                     {
                         const char ch = pScriptComp->m_ScriptName[c];
-                        if (c > 0 && ch >= 'A' && ch <= 'Z' &&
-                            pScriptComp->m_ScriptName[c - 1] >= 'a' &&
+                        if (c > 0 && ch >= 'A' && ch <= 'Z' && pScriptComp->m_ScriptName[c - 1] >= 'a' &&
                             pScriptComp->m_ScriptName[c - 1] <= 'z')
                         {
                             prettyName.push_back(' ');
@@ -195,9 +194,9 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
 
                 ImGui::Spacing();
 
-                bool canRemove = (pComp->GetType() != COMPONENT_TRANSFORM &&
-                                  pComp->GetType() != COMPONENT_UI_RECT_TRANSFORM &&
-                                  pComp->GetType() != COMPONENT_MESH);
+                bool canRemove =
+                    (pComp->GetType() != COMPONENT_TRANSFORM && pComp->GetType() != COMPONENT_UI_RECT_TRANSFORM &&
+                     pComp->GetType() != COMPONENT_MESH);
                 if (!canRemove)
                 {
                     ImGui::BeginDisabled();
@@ -674,13 +673,8 @@ void CComponentUIHelper::DrawMeshComponent(CEditor& editor, CEntity& entity, CMe
     }
 
     const char* apObjectTypeNames[] = {
-        lang.Word("cube"),
-        lang.Word("sphere"),
-        lang.Word("cone"),
-        lang.Word("cylinder"),
-        lang.Word("hemisphere"),
-        lang.Word("torus"),
-        "Capsule"
+        lang.Word("cube"),       lang.Word("sphere"), lang.Word("cone"), lang.Word("cylinder"),
+        lang.Word("hemisphere"), lang.Word("torus"),  "Capsule"
     };
 
     int currentObjectTypeIndex = static_cast<int>(pMesh->m_Type);
@@ -692,7 +686,8 @@ void CComponentUIHelper::DrawMeshComponent(CEditor& editor, CEntity& entity, CMe
         ImGui::BeginDisabled();
     }
 
-    if (ImGui::Combo(lang.Word("mesh_type_combo"), &currentObjectTypeIndex, apObjectTypeNames, IM_ARRAYSIZE(apObjectTypeNames)))
+    if (ImGui::Combo(lang.Word("mesh_type_combo"), &currentObjectTypeIndex, apObjectTypeNames,
+                     IM_ARRAYSIZE(apObjectTypeNames)))
     {
         if (currentObjectTypeIndex != static_cast<int>(pMesh->m_Type))
         {
@@ -760,11 +755,7 @@ void CComponentUIHelper::DrawMeshComponent(CEditor& editor, CEntity& entity, CMe
             std::vector<int> vRemap(m.vertexCount, -1);
             for (int i = 0; i < m.vertexCount; i++)
             {
-                Vec3 pos = {
-                    m.vertices[i * 3 + 0],
-                    m.vertices[i * 3 + 1],
-                    m.vertices[i * 3 + 2]
-                };
+                Vec3 pos = { m.vertices[i * 3 + 0], m.vertices[i * 3 + 1], m.vertices[i * 3 + 2] };
 
                 vRemap[i] = (int)pMesh->m_EditableMesh.m_vVertices.size();
                 SEditableVertex ev;
@@ -846,8 +837,7 @@ void CComponentUIHelper::DrawMeshComponent(CEditor& editor, CEntity& entity, CMe
             return;
         }
 
-        if (!edit.m_vSelectedVertices.empty() &&
-            edit.m_vSelectedVertices[0] >= 0 &&
+        if (!edit.m_vSelectedVertices.empty() && edit.m_vSelectedVertices[0] >= 0 &&
             edit.m_vSelectedVertices[0] < (int)pMesh->m_EditableMesh.m_vVertices.size())
         {
             SEditableVertex& selectedVertex = pMesh->m_EditableMesh.m_vVertices[edit.m_vSelectedVertices[0]];
@@ -918,12 +908,8 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         const bool hasNormal = material.maps && material.maps[MATERIAL_MAP_NORMAL].texture.valid;
         const bool hasRoughness = material.maps && material.maps[MATERIAL_MAP_ROUGHNESS].texture.valid;
         const bool hasMetallic = material.maps && material.maps[MATERIAL_MAP_METALNESS].texture.valid;
-        ImGui::Text("Slot %d: Albedo %s | Normal %s | Roughness %s | Metallic %s",
-                    slot,
-                    hasAlbedo ? "yes" : "no",
-                    hasNormal ? "yes" : "no",
-                    hasRoughness ? "yes" : "no",
-                    hasMetallic ? "yes" : "no");
+        ImGui::Text("Slot %d: Albedo %s | Normal %s | Roughness %s | Metallic %s", slot, hasAlbedo ? "yes" : "no",
+                    hasNormal ? "yes" : "no", hasRoughness ? "yes" : "no", hasMetallic ? "yes" : "no");
     }
 
     SMaterialPickerState& picker = editor.m_Ui.m_MaterialPicker;
@@ -997,9 +983,8 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
                     : std::filesystem::path(editor.m_Ui.m_Layout.m_DraggedSceneAssetName);
                 if (CSceneAssetDrop::IsMaterialExtension(draggedPath))
                 {
-                    ImGui::GetWindowDrawList()->AddRect(
-                        ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
-                        IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
+                    ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                        IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
                     if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
                     {
                         CSceneAssetDrop::ApplyMaterialToEntity(editor, entity, draggedPath, slot);
@@ -1053,7 +1038,8 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
                 pMat->m_Texture = { 0 };
                 pMat->m_TextureSource = TEXTURE_NONE;
             }
-            else if (picker.m_SelectedIndex > 0 && picker.m_SelectedIndex < static_cast<int>(picker.m_vMaterialPaths.size()))
+            else if (picker.m_SelectedIndex > 0 &&
+                     picker.m_SelectedIndex < static_cast<int>(picker.m_vMaterialPaths.size()))
             {
                 const std::string& selectedPath = picker.m_vMaterialPaths[picker.m_SelectedIndex];
                 if (std::filesystem::exists(selectedPath))
@@ -1081,7 +1067,9 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
     }
 
     ImGui::Text("Direct texture");
-    if (!vTextureNames.empty() && ImGui::Combo("##direct_texture", &editor.m_Ui.m_Inspector.m_SelectedTextureIndex, vTextureNames.data(), static_cast<int>(vTextureNames.size())))
+    if (!vTextureNames.empty() &&
+        ImGui::Combo("##direct_texture", &editor.m_Ui.m_Inspector.m_SelectedTextureIndex, vTextureNames.data(),
+                     static_cast<int>(vTextureNames.size())))
     {
         editor.SaveState();
         const int selectedTextureIndex = editor.m_Ui.m_Inspector.m_SelectedTextureIndex;
@@ -1119,7 +1107,9 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         }
     }
     ImGui::Text("Normal map");
-    if (!vTextureNames.empty() && ImGui::Combo("##normal_map", &editor.m_Ui.m_Inspector.m_SelectedNormalIndex, vTextureNames.data(), static_cast<int>(vTextureNames.size())))
+    if (!vTextureNames.empty() &&
+        ImGui::Combo("##normal_map", &editor.m_Ui.m_Inspector.m_SelectedNormalIndex, vTextureNames.data(),
+                     static_cast<int>(vTextureNames.size())))
     {
         editor.SaveState();
         const int selectedNormalIndex = editor.m_Ui.m_Inspector.m_SelectedNormalIndex;
@@ -1155,12 +1145,12 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
             : std::filesystem::path(editor.m_Ui.m_Layout.m_DraggedSceneAssetName);
         if (CSceneAssetDrop::IsTextureExtension(draggedPath))
         {
-            ImGui::GetWindowDrawList()->AddRect(
-                ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
-                IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
+            ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             {
-                CSceneAssetDrop::ApplyTextureToEntitySlot(editor, entity, draggedPath, CSceneAssetDrop::ETextureDropSlot::NORMAL);
+                CSceneAssetDrop::ApplyTextureToEntitySlot(editor, entity, draggedPath,
+                                                          CSceneAssetDrop::ETextureDropSlot::NORMAL);
                 editor.m_Ui.m_Layout.m_SceneAssetDragging = false;
                 editor.m_Ui.m_Layout.m_DraggedSceneAssetName.clear();
                 editor.m_Ui.m_Layout.m_DraggedSceneAssetPath.clear();
@@ -1168,8 +1158,8 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         }
     }
 
-    auto drawPbrTextureSlot = [&](const char* pLabel, const char* pComboId, std::string& textureName,
-                                  int mapIndex, CSceneAssetDrop::ETextureDropSlot dropSlot)
+    auto drawPbrTextureSlot = [&](const char* pLabel, const char* pComboId, std::string& textureName, int mapIndex,
+                                  CSceneAssetDrop::ETextureDropSlot dropSlot)
     {
         int selectedIndex = 0;
         for (size_t i = 0; i < editor.m_Assets.TextureCount(); ++i)
@@ -1181,7 +1171,8 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
             }
         }
         ImGui::Text("%s", pLabel);
-        if (!vTextureNames.empty() && ImGui::Combo(pComboId, &selectedIndex, vTextureNames.data(), static_cast<int>(vTextureNames.size())))
+        if (!vTextureNames.empty() &&
+            ImGui::Combo(pComboId, &selectedIndex, vTextureNames.data(), static_cast<int>(vTextureNames.size())))
         {
             editor.SaveState();
             if (selectedIndex == 0)
@@ -1218,9 +1209,8 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
                 : std::filesystem::path(editor.m_Ui.m_Layout.m_DraggedSceneAssetName);
             if (CSceneAssetDrop::IsTextureExtension(draggedPath))
             {
-                ImGui::GetWindowDrawList()->AddRect(
-                    ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
-                    IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
+                ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                    IM_COL32(80, 180, 255, 255), 3.0f, 2.0f);
                 if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
                 {
                     CSceneAssetDrop::ApplyTextureToEntitySlot(editor, entity, draggedPath, dropSlot);
@@ -1232,11 +1222,9 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         }
     };
 
-    drawPbrTextureSlot(lang.Word("roughness_map"), "##roughness_map",
-                       pMat->m_RoughnessTextureName, MATERIAL_MAP_ROUGHNESS,
-                       CSceneAssetDrop::ETextureDropSlot::ROUGHNESS);
-    drawPbrTextureSlot(lang.Word("metallic_map"), "##metallic_map",
-                       pMat->m_MetallicTextureName, MATERIAL_MAP_METALNESS,
+    drawPbrTextureSlot(lang.Word("roughness_map"), "##roughness_map", pMat->m_RoughnessTextureName,
+                       MATERIAL_MAP_ROUGHNESS, CSceneAssetDrop::ETextureDropSlot::ROUGHNESS);
+    drawPbrTextureSlot(lang.Word("metallic_map"), "##metallic_map", pMat->m_MetallicTextureName, MATERIAL_MAP_METALNESS,
                        CSceneAssetDrop::ETextureDropSlot::METALLIC);
 
     if (!pMat->m_TextureName.empty() && pMat->m_TextureName.length() > 4 &&
@@ -1336,20 +1324,15 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         editor.RequestSceneRedraw();
     }
 
-    float aEmissionColor[3] = {
-        static_cast<float>(pMat->m_EmissionColor.r) / 255.0f,
-        static_cast<float>(pMat->m_EmissionColor.g) / 255.0f,
-        static_cast<float>(pMat->m_EmissionColor.b) / 255.0f
-    };
+    float aEmissionColor[3] = { static_cast<float>(pMat->m_EmissionColor.r) / 255.0f,
+                                static_cast<float>(pMat->m_EmissionColor.g) / 255.0f,
+                                static_cast<float>(pMat->m_EmissionColor.b) / 255.0f };
     if (ImGui::ColorEdit3(lang.Word("emission_color"), aEmissionColor))
     {
         trackMaterialEdit();
-        pMat->m_EmissionColor = {
-            static_cast<unsigned char>(std::clamp(aEmissionColor[0], 0.0f, 1.0f) * 255.0f),
-            static_cast<unsigned char>(std::clamp(aEmissionColor[1], 0.0f, 1.0f) * 255.0f),
-            static_cast<unsigned char>(std::clamp(aEmissionColor[2], 0.0f, 1.0f) * 255.0f),
-            255
-        };
+        pMat->m_EmissionColor = { static_cast<unsigned char>(std::clamp(aEmissionColor[0], 0.0f, 1.0f) * 255.0f),
+                                  static_cast<unsigned char>(std::clamp(aEmissionColor[1], 0.0f, 1.0f) * 255.0f),
+                                  static_cast<unsigned char>(std::clamp(aEmissionColor[2], 0.0f, 1.0f) * 255.0f), 255 };
         if (pMat->m_EmissionIntensity <= 0.0f &&
             (pMat->m_EmissionColor.r > 0 || pMat->m_EmissionColor.g > 0 || pMat->m_EmissionColor.b > 0))
         {
@@ -1389,11 +1372,9 @@ void CComponentUIHelper::DrawLightComponent(CEditor& editor, CEntity& entity, CL
     bool changed = false;
 
     CTransformComponent* pTransform = entity.GetTransformComponent();
-    float aLightPosition[3] = {
-        pTransform ? pTransform->m_Position.x : pLight->m_Light.m_Position.x,
-        pTransform ? pTransform->m_Position.y : pLight->m_Light.m_Position.y,
-        pTransform ? pTransform->m_Position.z : pLight->m_Light.m_Position.z
-    };
+    float aLightPosition[3] = { pTransform ? pTransform->m_Position.x : pLight->m_Light.m_Position.x,
+                                pTransform ? pTransform->m_Position.y : pLight->m_Light.m_Position.y,
+                                pTransform ? pTransform->m_Position.z : pLight->m_Light.m_Position.z };
     if (ImGui::DragFloat3(lang.Word("position"), aLightPosition, 0.1f))
     {
         if (pTransform)
@@ -1407,20 +1388,14 @@ void CComponentUIHelper::DrawLightComponent(CEditor& editor, CEntity& entity, CL
     }
     changed |= ImGui::DragFloat3(lang.Word("target"), (float*)&pLight->m_Light.m_Target, 0.1f);
 
-    float aLightColor[4] = {
-        pLight->m_Light.m_Color.r / 255.0f,
-        pLight->m_Light.m_Color.g / 255.0f,
-        pLight->m_Light.m_Color.b / 255.0f,
-        pLight->m_Light.m_Color.a / 255.0f
-    };
+    float aLightColor[4] = { pLight->m_Light.m_Color.r / 255.0f, pLight->m_Light.m_Color.g / 255.0f,
+                             pLight->m_Light.m_Color.b / 255.0f, pLight->m_Light.m_Color.a / 255.0f };
     if (ImGui::ColorEdit4(lang.Word("color"), aLightColor))
     {
-        pLight->m_Light.m_Color = {
-            static_cast<unsigned char>(aLightColor[0] * 255.0f),
-            static_cast<unsigned char>(aLightColor[1] * 255.0f),
-            static_cast<unsigned char>(aLightColor[2] * 255.0f),
-            static_cast<unsigned char>(aLightColor[3] * 255.0f)
-        };
+        pLight->m_Light.m_Color = { static_cast<unsigned char>(aLightColor[0] * 255.0f),
+                                    static_cast<unsigned char>(aLightColor[1] * 255.0f),
+                                    static_cast<unsigned char>(aLightColor[2] * 255.0f),
+                                    static_cast<unsigned char>(aLightColor[3] * 255.0f) };
         changed = true;
     }
 
@@ -1428,17 +1403,9 @@ void CComponentUIHelper::DrawLightComponent(CEditor& editor, CEntity& entity, CL
     changed |= ImGui::DragFloat(lang.Word("range"), &pLight->m_Light.m_Range, 0.1f, 0.1f, 100.0f);
     changed |= ImGui::DragFloat(lang.Word("spot_angle"), &pLight->m_Light.m_SpotAngle, 1.0f, 5.0f, 180.0f);
 
-    const char* apLightTypes[] = {
-        lang.Word("directional"),
-        lang.Word("point"),
-        lang.Word("spot")
-    };
+    const char* apLightTypes[] = { lang.Word("directional"), lang.Word("point"), lang.Word("spot") };
 
-    const int aLightTypeValues[] = {
-        LIGHT_TYPE_DIRECTIONAL,
-        LIGHT_TYPE_POINT,
-        LIGHT_TYPE_SPOT
-    };
+    const int aLightTypeValues[] = { LIGHT_TYPE_DIRECTIONAL, LIGHT_TYPE_POINT, LIGHT_TYPE_SPOT };
 
     int lightTypeIndex = 0;
     for (int i = 0; i < IM_ARRAYSIZE(aLightTypeValues); i++)
@@ -1568,14 +1535,7 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
     {
         drawRowLabel("Material");
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const char* apMaterialPresets[] = {
-            "None (Physic Material)",
-            "Default",
-            "Bouncy",
-            "Ice",
-            "Rubber",
-            "Metal"
-        };
+        const char* apMaterialPresets[] = { "None (Physic Material)", "Default", "Bouncy", "Ice", "Rubber", "Metal" };
         int preset = static_cast<int>(pCollision->m_MaterialPreset);
         if (ImGui::Combo("##ColMaterial", &preset, apMaterialPresets, IM_ARRAYSIZE(apMaterialPresets)))
         {
@@ -1589,12 +1549,7 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
     {
         drawRowLabel("Type");
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const char* apColliderTypes[] = {
-            "Box Collider",
-            "Sphere Collider",
-            "Capsule Collider",
-            "Mesh Collider"
-        };
+        const char* apColliderTypes[] = { "Box Collider", "Sphere Collider", "Capsule Collider", "Mesh Collider" };
         int colliderType = static_cast<int>(pCollision->m_ColliderType);
         if (ImGui::Combo("##ColType", &colliderType, apColliderTypes, IM_ARRAYSIZE(apColliderTypes)))
         {
@@ -1788,9 +1743,8 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
                 std::string meshLabel = "None (Mesh)";
                 if (pMeshComp)
                 {
-                    meshLabel = pMeshComp->m_AssetName.empty()
-                        ? ObjectTypeName(pMeshComp->m_Type)
-                        : pMeshComp->m_AssetName;
+                    meshLabel =
+                        pMeshComp->m_AssetName.empty() ? ObjectTypeName(pMeshComp->m_Type) : pMeshComp->m_AssetName;
                 }
                 ImGui::BeginDisabled(true);
                 ImGui::SetNextItemWidth(-FLT_MIN);
@@ -1889,7 +1843,8 @@ void CComponentUIHelper::Draw3dTextComponent(CEditor& editor, CEntity& entity, C
     ImGui::Text("Font");
     if (!fonts.m_vFontNames.empty())
     {
-        if (ImGui::Combo("##font", &fonts.m_SelectedIndex, fonts.m_vFontNames.data(), static_cast<int>(fonts.m_vFontNames.size())))
+        if (ImGui::Combo("##font", &fonts.m_SelectedIndex, fonts.m_vFontNames.data(),
+                         static_cast<int>(fonts.m_vFontNames.size())))
         {
             editor.SaveState();
             pText->m_FontPath = fonts.m_vFonts[fonts.m_SelectedIndex].second;
@@ -1910,7 +1865,8 @@ void CComponentUIHelper::Draw3dTextComponent(CEditor& editor, CEntity& entity, C
     ImGui::SameLine();
     if (ImGui::Button("...##Browse3dFont"))
     {
-        const std::string browsedFont = BrowseForFileDialog("Font Files (*.ttf;*.otf)", "Font Files (*.ttf;*.otf)\0*.ttf;*.otf\0All Files (*.*)\0*.*\0");
+        const std::string browsedFont = BrowseForFileDialog(
+            "Font Files (*.ttf;*.otf)", "Font Files (*.ttf;*.otf)\0*.ttf;*.otf\0All Files (*.*)\0*.*\0");
         if (!browsedFont.empty())
         {
             editor.SaveState();
@@ -1972,9 +1928,8 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
             if (!ec)
             {
                 const auto it = s_HeaderWriteTimes.find(headerPath);
-                const bool needsSync = (it == s_HeaderWriteTimes.end() ||
-                                        it->second != writeTime ||
-                                        pScript->m_vFields.empty());
+                const bool needsSync =
+                    (it == s_HeaderWriteTimes.end() || it->second != writeTime || pScript->m_vFields.empty());
                 if (needsSync)
                 {
                     s_HeaderWriteTimes[headerPath] = writeTime;
@@ -2008,8 +1963,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                 }
                 continue;
             }
-            if (i > 0 && ch >= 'A' && ch <= 'Z' &&
-                src[i - 1] >= 'a' && src[i - 1] <= 'z')
+            if (i > 0 && ch >= 'A' && ch <= 'Z' && src[i - 1] >= 'a' && src[i - 1] <= 'z')
             {
                 pretty.push_back(' ');
             }
@@ -2046,8 +2000,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
     }
 
     bool valueChanged = false;
-    const ImGuiTableFlags tableFlags =
-        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoBordersInBody;
+    const ImGuiTableFlags tableFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoBordersInBody;
     if (ImGui::BeginTable("##ScriptPropsTable", 2, tableFlags))
     {
         ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.42f);
@@ -2195,12 +2148,8 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                     case quark::script::EScriptFieldType::COLOR:
                     {
                         ImGui::SetNextItemWidth(-FLT_MIN);
-                        float aCol[4] = {
-                            field.m_ColorValue.r / 255.0f,
-                            field.m_ColorValue.g / 255.0f,
-                            field.m_ColorValue.b / 255.0f,
-                            field.m_ColorValue.a / 255.0f
-                        };
+                        float aCol[4] = { field.m_ColorValue.r / 255.0f, field.m_ColorValue.g / 255.0f,
+                                          field.m_ColorValue.b / 255.0f, field.m_ColorValue.a / 255.0f };
                         if (ImGui::ColorEdit4("##val", aCol))
                         {
                             field.m_ColorValue = {
@@ -2238,7 +2187,8 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                             }
                             for (const auto& candidate : editor.m_Scene.m_vEntities)
                             {
-                                const std::string itemLabel = candidate.m_Name + " (#" + std::to_string(candidate.m_Id) + ")";
+                                const std::string itemLabel =
+                                    candidate.m_Name + " (#" + std::to_string(candidate.m_Id) + ")";
                                 const bool isSelected = (field.m_EntityIdValue == candidate.m_Id);
                                 if (ImGui::Selectable(itemLabel.c_str(), isSelected))
                                 {
@@ -2256,7 +2206,8 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                                 if (pPayload->IsDelivery() && pPayload->DataSize == sizeof(int))
                                 {
                                     const int droppedIndex = *static_cast<const int*>(pPayload->Data);
-                                    if (droppedIndex >= 0 && droppedIndex < static_cast<int>(editor.m_Scene.m_vEntities.size()))
+                                    if (droppedIndex >= 0 &&
+                                        droppedIndex < static_cast<int>(editor.m_Scene.m_vEntities.size()))
                                     {
                                         editor.SaveState();
                                         field.m_EntityIdValue = editor.m_Scene.m_vEntities[droppedIndex].m_Id;
@@ -2291,9 +2242,11 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                         ImGui::SameLine(0.0f, 4.0f);
                         if (ImGui::Button("...##browse_asset_ref"))
                         {
-                            const std::string browsed = BrowseForFileDialog(
-                                "Asset Files (*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)",
-                                "Asset Files (*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)\0*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb\0All Files (*.*)\0*.*\0");
+                            const std::string browsed =
+                                BrowseForFileDialog("Asset Files (*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)",
+                                                    "Asset Files "
+                                                    "(*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)\0*.prefab;*.png;*."
+                                                    "jpg;*.wav;*.ogg;*.obj;*.glb\0All Files (*.*)\0*.*\0");
                             if (!browsed.empty())
                             {
                                 editor.SaveState();
@@ -2337,8 +2290,8 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
         {
             if (CDesktopIntegration::OpenFileInCodeEditor(openTarget))
             {
-                editor.SetStatusMessage(TextFormat("Opened script: %s",
-                                                   std::filesystem::path(openTarget).filename().string().c_str()));
+                editor.SetStatusMessage(
+                    TextFormat("Opened script: %s", std::filesystem::path(openTarget).filename().string().c_str()));
             }
         }
         ImGui::EndDisabled();
@@ -2375,12 +2328,7 @@ namespace
     bool EditGuiColor4(CEditor& editor, const char* pLabel, Color& c)
     {
         static ImGuiID s_ActiveColorEditId = 0;
-        float aRgba[4] = {
-            c.r / 255.0f,
-            c.g / 255.0f,
-            c.b / 255.0f,
-            c.a / 255.0f
-        };
+        float aRgba[4] = { c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, c.a / 255.0f };
         const ImGuiID currentId = ImGui::GetID(pLabel);
         const bool colorChanged = ImGui::ColorEdit4(pLabel, aRgba, ImGuiColorEditFlags_NoInputs);
         if (ImGui::IsItemActivated())
@@ -2401,9 +2349,7 @@ namespace
             c.a = static_cast<unsigned char>(std::clamp(aRgba[3] * 255.0f, 0.0f, 255.0f));
             return true;
         }
-        if (s_ActiveColorEditId == currentId &&
-            !ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
-            !ImGui::IsAnyItemActive())
+        if (s_ActiveColorEditId == currentId && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsAnyItemActive())
         {
             s_ActiveColorEditId = 0;
         }
@@ -2411,9 +2357,7 @@ namespace
     }
 } // anonymous
 
-void CComponentUIHelper::DrawUiRectTransformComponent(
-    CEditor& editor,
-    CUiRectTransformComponent* pRectTransform)
+void CComponentUIHelper::DrawUiRectTransformComponent(CEditor& editor, CUiRectTransformComponent* pRectTransform)
 {
     if (!pRectTransform)
     {
@@ -2461,27 +2405,25 @@ void CComponentUIHelper::DrawUiRectTransformComponent(
             Vec2 m_Pivot;
             bool m_ResetOffsets;
         };
-        static const SAnchorPreset aPresets[16] = {
-            { "TL",    { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, false },
-            { "TC",    { 0.5f, 0.0f }, { 0.5f, 0.0f }, { 0.5f, 0.0f }, false },
-            { "TR",    { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, false },
-            { "T-Str", { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.0f }, true  },
+        static const SAnchorPreset aPresets[16] = { { "TL", { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f }, false },
+                                                    { "TC", { 0.5f, 0.0f }, { 0.5f, 0.0f }, { 0.5f, 0.0f }, false },
+                                                    { "TR", { 1.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f }, false },
+                                                    { "T-Str", { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.5f, 0.0f }, true },
 
-            { "ML",    { 0.0f, 0.5f }, { 0.0f, 0.5f }, { 0.0f, 0.5f }, false },
-            { "MC",    { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.5f, 0.5f }, false },
-            { "MR",    { 1.0f, 0.5f }, { 1.0f, 0.5f }, { 1.0f, 0.5f }, false },
-            { "M-Str", { 0.0f, 0.5f }, { 1.0f, 0.5f }, { 0.5f, 0.5f }, true  },
+                                                    { "ML", { 0.0f, 0.5f }, { 0.0f, 0.5f }, { 0.0f, 0.5f }, false },
+                                                    { "MC", { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.5f, 0.5f }, false },
+                                                    { "MR", { 1.0f, 0.5f }, { 1.0f, 0.5f }, { 1.0f, 0.5f }, false },
+                                                    { "M-Str", { 0.0f, 0.5f }, { 1.0f, 0.5f }, { 0.5f, 0.5f }, true },
 
-            { "BL",    { 0.0f, 1.0f }, { 0.0f, 1.0f }, { 0.0f, 1.0f }, false },
-            { "BC",    { 0.5f, 1.0f }, { 0.5f, 1.0f }, { 0.5f, 1.0f }, false },
-            { "BR",    { 1.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f }, false },
-            { "B-Str", { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 0.5f, 1.0f }, true  },
+                                                    { "BL", { 0.0f, 1.0f }, { 0.0f, 1.0f }, { 0.0f, 1.0f }, false },
+                                                    { "BC", { 0.5f, 1.0f }, { 0.5f, 1.0f }, { 0.5f, 1.0f }, false },
+                                                    { "BR", { 1.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 1.0f }, false },
+                                                    { "B-Str", { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 0.5f, 1.0f }, true },
 
-            { "L-Str", { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.5f }, true  },
-            { "C-Str", { 0.5f, 0.0f }, { 0.5f, 1.0f }, { 0.5f, 0.5f }, true  },
-            { "R-Str", { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.5f }, true  },
-            { "Full",  { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.5f, 0.5f }, true  }
-        };
+                                                    { "L-Str", { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.5f }, true },
+                                                    { "C-Str", { 0.5f, 0.0f }, { 0.5f, 1.0f }, { 0.5f, 0.5f }, true },
+                                                    { "R-Str", { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.5f }, true },
+                                                    { "Full", { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.5f, 0.5f }, true } };
 
         for (int i = 0; i < 16; ++i)
         {
@@ -2577,10 +2519,7 @@ void CComponentUIHelper::DrawUiRectTransformComponent(
     }
 }
 
-void CComponentUIHelper::DrawCanvasComponent(
-    CEditor& editor,
-    CEntity& entity,
-    CCanvasComponent* pCanvas)
+void CComponentUIHelper::DrawCanvasComponent(CEditor& editor, CEntity& entity, CCanvasComponent* pCanvas)
 {
     if (!pCanvas)
     {
@@ -2589,11 +2528,7 @@ void CComponentUIHelper::DrawCanvasComponent(
 
     bool changed = false;
 
-    const char* apRenderModes[] = {
-        "Screen Space - Overlay",
-        "Screen Space - Camera",
-        "World Space"
-    };
+    const char* apRenderModes[] = { "Screen Space - Overlay", "Screen Space - Camera", "World Space" };
     int currentMode = static_cast<int>(pCanvas->m_RenderMode);
     if (ImGui::Combo("Render Mode", &currentMode, apRenderModes, IM_ARRAYSIZE(apRenderModes)))
     {
@@ -2851,10 +2786,7 @@ void CComponentUIHelper::DrawCanvasComponent(
     }
 }
 
-void CComponentUIHelper::DrawImageComponent(
-    CEditor& editor,
-    CEntity& entity,
-    CImageComponent* pImage)
+void CComponentUIHelper::DrawImageComponent(CEditor& editor, CEntity& entity, CImageComponent* pImage)
 {
     if (!pImage)
     {
@@ -2877,7 +2809,9 @@ void CComponentUIHelper::DrawImageComponent(
     ImGui::SameLine();
     if (ImGui::Button("...##BrowseImageTexture"))
     {
-        const std::string browsed = BrowseForFileDialog("Image Files (*.png;*.jpg;*.jpeg;*.bmp)", "Image Files (*.png;*.jpg;*.jpeg;*.bmp)\0*.png;*.jpg;*.jpeg;*.bmp\0All Files (*.*)\0*.*\0");
+        const std::string browsed = BrowseForFileDialog(
+            "Image Files (*.png;*.jpg;*.jpeg;*.bmp)",
+            "Image Files (*.png;*.jpg;*.jpeg;*.bmp)\0*.png;*.jpg;*.jpeg;*.bmp\0All Files (*.*)\0*.*\0");
         if (!browsed.empty())
         {
             editor.SaveState();
@@ -2905,7 +2839,8 @@ void CComponentUIHelper::DrawImageComponent(
     ImGui::SameLine();
     if (ImGui::Button("...##BrowseImageMaterial"))
     {
-        const std::string browsed = BrowseForFileDialog("Material Files (*.mtl)", "Material Files (*.mtl)\0*.mtl\0All Files (*.*)\0*.*\0");
+        const std::string browsed =
+            BrowseForFileDialog("Material Files (*.mtl)", "Material Files (*.mtl)\0*.mtl\0All Files (*.*)\0*.*\0");
         if (!browsed.empty())
         {
             editor.SaveState();
@@ -2948,8 +2883,7 @@ void CComponentUIHelper::DrawImageComponent(
             pImage->m_FillCenter = fillCenter;
             changed = true;
         }
-        if (ImGui::DragFloat4(
-                "Slice Border", pImage->m_aBorder.data(), 1.0f, 0.0f, 4096.0f, "%.0f"))
+        if (ImGui::DragFloat4("Slice Border", pImage->m_aBorder.data(), 1.0f, 0.0f, 4096.0f, "%.0f"))
         {
             for (float& border : pImage->m_aBorder)
             {
@@ -2982,10 +2916,7 @@ void CComponentUIHelper::DrawImageComponent(
     }
 }
 
-void CComponentUIHelper::DrawPanelComponent(
-    CEditor& editor,
-    CEntity& entity,
-    CPanelComponent* pPanel)
+void CComponentUIHelper::DrawPanelComponent(CEditor& editor, CEntity& entity, CPanelComponent* pPanel)
 {
     if (!pPanel)
     {
@@ -3008,7 +2939,9 @@ void CComponentUIHelper::DrawPanelComponent(
     ImGui::SameLine();
     if (ImGui::Button("...##BrowsePanelImage"))
     {
-        const std::string browsed = BrowseForFileDialog("Image Files (*.png;*.jpg;*.jpeg;*.bmp)", "Image Files (*.png;*.jpg;*.jpeg;*.bmp)\0*.png;*.jpg;*.jpeg;*.bmp\0All Files (*.*)\0*.*\0");
+        const std::string browsed = BrowseForFileDialog(
+            "Image Files (*.png;*.jpg;*.jpeg;*.bmp)",
+            "Image Files (*.png;*.jpg;*.jpeg;*.bmp)\0*.png;*.jpg;*.jpeg;*.bmp\0All Files (*.*)\0*.*\0");
         if (!browsed.empty())
         {
             editor.SaveState();
@@ -3036,10 +2969,7 @@ void CComponentUIHelper::DrawPanelComponent(
     }
 }
 
-void CComponentUIHelper::DrawButtonComponent(
-    CEditor& editor,
-    CEntity& entity,
-    CButtonComponent* pButton)
+void CComponentUIHelper::DrawButtonComponent(CEditor& editor, CEntity& entity, CButtonComponent* pButton)
 {
     if (!pButton)
     {
@@ -3172,11 +3102,9 @@ void CComponentUIHelper::DrawButtonComponent(
         editor.SaveState();
     }
 
-    static const char* apEventNames[] = {
-        "Pointer Enter", "Pointer Exit", "Pointer Down", "Pointer Up",
-        "Click", "Begin Drag", "Drag", "End Drag", "Drop",
-        "Select", "Deselect", "Submit"
-    };
+    static const char* apEventNames[] = { "Pointer Enter", "Pointer Exit", "Pointer Down", "Pointer Up",
+                                          "Click",         "Begin Drag",   "Drag",         "End Drag",
+                                          "Drop",          "Select",       "Deselect",     "Submit" };
     ImGui::TextUnformatted("Event Callbacks");
     ImGui::Separator();
     if (ImGui::Button("Add Event Callback"))
@@ -3186,8 +3114,7 @@ void CComponentUIHelper::DrawButtonComponent(
         changed = true;
     }
 
-    for (size_t callbackIndex = 0;
-         callbackIndex < pButton->m_vEventCallbacks.size(); ++callbackIndex)
+    for (size_t callbackIndex = 0; callbackIndex < pButton->m_vEventCallbacks.size(); ++callbackIndex)
     {
         ImGui::PushID(static_cast<int>(callbackIndex));
         SUiEventCallback& callback = pButton->m_vEventCallbacks[callbackIndex];
@@ -3200,10 +3127,8 @@ void CComponentUIHelper::DrawButtonComponent(
         }
 
         char aCallbackAction[512] = {};
-        std::snprintf(
-            aCallbackAction, sizeof(aCallbackAction), "%s", callback.m_Action.c_str());
-        const bool actionChanged =
-            ImGui::InputText("Action", aCallbackAction, sizeof(aCallbackAction));
+        std::snprintf(aCallbackAction, sizeof(aCallbackAction), "%s", callback.m_Action.c_str());
+        const bool actionChanged = ImGui::InputText("Action", aCallbackAction, sizeof(aCallbackAction));
         if (ImGui::IsItemActivated())
         {
             editor.SaveState();
@@ -3217,8 +3142,7 @@ void CComponentUIHelper::DrawButtonComponent(
         if (ImGui::Button("Remove Callback"))
         {
             editor.SaveState();
-            pButton->m_vEventCallbacks.erase(
-                pButton->m_vEventCallbacks.begin() + callbackIndex);
+            pButton->m_vEventCallbacks.erase(pButton->m_vEventCallbacks.begin() + callbackIndex);
             changed = true;
             ImGui::PopID();
             break;
@@ -3240,8 +3164,6 @@ void CComponentUIHelper::DrawButtonComponent(
         editor.m_SceneDirty = true;
     }
 }
-
-
 
 void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pText)
 {
@@ -3306,8 +3228,7 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
         bool foundInFonts = false;
         for (size_t i = 0; i < fonts.m_vFonts.size(); ++i)
         {
-            if (fonts.m_vFonts[i].second == pText->m_Font ||
-                equalsIgnoreCase(fonts.m_vFonts[i].first, pText->m_Font) ||
+            if (fonts.m_vFonts[i].second == pText->m_Font || equalsIgnoreCase(fonts.m_vFonts[i].first, pText->m_Font) ||
                 (!fontStem.empty() && equalsIgnoreCase(fonts.m_vFonts[i].first, fontStem)))
             {
                 foundInFonts = true;
@@ -3335,8 +3256,7 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
         const std::string fontStem = std::filesystem::path(pText->m_Font).stem().string();
         for (size_t i = 0; i < fonts.m_vFonts.size(); ++i)
         {
-            if (fonts.m_vFonts[i].second == pText->m_Font ||
-                equalsIgnoreCase(fonts.m_vFonts[i].first, pText->m_Font) ||
+            if (fonts.m_vFonts[i].second == pText->m_Font || equalsIgnoreCase(fonts.m_vFonts[i].first, pText->m_Font) ||
                 (!fontStem.empty() && equalsIgnoreCase(fonts.m_vFonts[i].first, fontStem)))
             {
                 selectedFontIdx = static_cast<int>(i) + 1;
@@ -3365,7 +3285,8 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
     ImGui::SameLine();
     if (ImGui::Button("...##BrowseUiFont"))
     {
-        const std::string browsedFont = BrowseForFileDialog("Font Files (*.ttf;*.otf)", "Font Files (*.ttf;*.otf)\0*.ttf;*.otf\0All Files (*.*)\0*.*\0");
+        const std::string browsedFont = BrowseForFileDialog(
+            "Font Files (*.ttf;*.otf)", "Font Files (*.ttf;*.otf)\0*.ttf;*.otf\0All Files (*.*)\0*.*\0");
         if (!browsedFont.empty())
         {
             editor.SaveState();
@@ -3486,10 +3407,9 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
 
         for (const auto& matPath : matPicker.m_vMaterialPaths)
         {
-            matPicker.m_vDisplayNames.push_back(
-                (matPath == "None" || matPath == "None (Material)")
-                    ? "None (Material)"
-                    : std::filesystem::path(matPath).filename().generic_string());
+            matPicker.m_vDisplayNames.push_back((matPath == "None" || matPath == "None (Material)")
+                                                    ? "None (Material)"
+                                                    : std::filesystem::path(matPath).filename().generic_string());
         }
         for (const auto& displayName : matPicker.m_vDisplayNames)
         {
@@ -3499,9 +3419,7 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
     }
 
     int selectedMaterialIdx = 0;
-    if (!pText->m_Material.empty() &&
-        pText->m_Material != "None" &&
-        pText->m_Material != "None (Material)")
+    if (!pText->m_Material.empty() && pText->m_Material != "None" && pText->m_Material != "None (Material)")
     {
         const std::string matFilename = std::filesystem::path(pText->m_Material).filename().generic_string();
         bool foundInMaterials = false;
@@ -3544,8 +3462,7 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
             }
             changed = true;
         }
-        if (selectedMaterialIdx > 0 &&
-            selectedMaterialIdx < static_cast<int>(matPicker.m_vMaterialPaths.size()) &&
+        if (selectedMaterialIdx > 0 && selectedMaterialIdx < static_cast<int>(matPicker.m_vMaterialPaths.size()) &&
             ImGui::IsItemHovered())
         {
             ImGui::SetTooltip("%s", matPicker.m_vMaterialPaths[static_cast<size_t>(selectedMaterialIdx)].c_str());
@@ -3553,7 +3470,8 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
         ImGui::SameLine();
         if (ImGui::Button("...##BrowseUiMaterial"))
         {
-            const std::string browsedMaterial = BrowseForFileDialog("Material Files (*.mtl)", "Material Files (*.mtl)\0*.mtl\0All Files (*.*)\0*.*\0");
+            const std::string browsedMaterial =
+                BrowseForFileDialog("Material Files (*.mtl)", "Material Files (*.mtl)\0*.mtl\0All Files (*.*)\0*.*\0");
             if (!browsedMaterial.empty())
             {
                 editor.SaveState();
@@ -3569,8 +3487,6 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
         editor.m_SceneDirty = true;
     }
 }
-
-
 
 void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiComponent* pUi)
 {
@@ -3733,8 +3649,7 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
         {
             ImGui::PushID(i);
             char aItemBuf[256] = {};
-            std::snprintf(aItemBuf, sizeof(aItemBuf), "%s",
-                          pUi->m_vItems[static_cast<size_t>(i)].c_str());
+            std::snprintf(aItemBuf, sizeof(aItemBuf), "%s", pUi->m_vItems[static_cast<size_t>(i)].c_str());
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 36.0f);
             const bool itemChanged = ImGui::InputText("##item", aItemBuf, sizeof(aItemBuf));
             if (ImGui::IsItemActivated())
@@ -3772,7 +3687,8 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
         if (!pUi->m_vItems.empty())
         {
             int sel = std::clamp(pUi->m_SelectedIndex, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
-            const bool selChanged = ImGui::SliderInt("Selected Index", &sel, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
+            const bool selChanged =
+                ImGui::SliderInt("Selected Index", &sel, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
             if (ImGui::IsItemActivated())
             {
                 editor.SaveState();
@@ -3796,9 +3712,8 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
     {
         pUi->m_Name = pUi->GetTypeName();
         auto pComponents = entity.GetComponents();
-        pUi->SyncToRuntimeDesc(
-            pComponents->GetComponentOfType<CUiRectTransformComponent>().get(),
-            pComponents->GetComponentOfType<CTextComponent>().get());
+        pUi->SyncToRuntimeDesc(pComponents->GetComponentOfType<CUiRectTransformComponent>().get(),
+                               pComponents->GetComponentOfType<CTextComponent>().get());
         editor.m_SceneDirty = true;
     }
 }
@@ -3826,11 +3741,8 @@ namespace
 
     bool DrawChildAlignmentCombo(CEditor& editor, EUiLayoutChildAlignment& alignment)
     {
-        const char* apAlignments[] = {
-            "Upper Left", "Upper Center", "Upper Right",
-            "Middle Left", "Middle Center", "Middle Right",
-            "Lower Left", "Lower Center", "Lower Right"
-        };
+        const char* apAlignments[] = { "Upper Left",   "Upper Center", "Upper Right",  "Middle Left", "Middle Center",
+                                       "Middle Right", "Lower Left",   "Lower Center", "Lower Right" };
         int current = static_cast<int>(alignment);
         if (ImGui::Combo("Child Alignment", &current, apAlignments, IM_ARRAYSIZE(apAlignments)))
         {
@@ -3861,12 +3773,7 @@ void CComponentUIHelper::DrawSliderComponent(CEditor& editor, CSliderComponent* 
         changed = true;
     }
 
-    const char* apDirections[] = {
-        "Left To Right",
-        "Right To Left",
-        "Bottom To Top",
-        "Top To Bottom"
-    };
+    const char* apDirections[] = { "Left To Right", "Right To Left", "Bottom To Top", "Top To Bottom" };
     int dir = static_cast<int>(pSlider->m_Direction);
     if (ImGui::Combo("Direction", &dir, apDirections, IM_ARRAYSIZE(apDirections)))
     {
@@ -3905,8 +3812,7 @@ void CComponentUIHelper::DrawSliderComponent(CEditor& editor, CSliderComponent* 
 
     const float minVal = std::min(pSlider->m_MinValue, pSlider->m_MaxValue);
     const float maxVal = std::max(pSlider->m_MinValue, pSlider->m_MaxValue);
-    if (ImGui::SliderFloat("Value", &pSlider->m_Value, minVal, maxVal,
-                           pSlider->m_WholeNumbers ? "%.0f" : "%.2f"))
+    if (ImGui::SliderFloat("Value", &pSlider->m_Value, minVal, maxVal, pSlider->m_WholeNumbers ? "%.0f" : "%.2f"))
     {
         if (pSlider->m_WholeNumbers)
         {
@@ -3941,8 +3847,6 @@ void CComponentUIHelper::DrawSliderComponent(CEditor& editor, CSliderComponent* 
         editor.m_SceneDirty = true;
     }
 }
-
-
 
 void CComponentUIHelper::DrawToggleComponent(CEditor& editor, CToggleComponent* pToggle)
 {
@@ -4013,8 +3917,6 @@ void CComponentUIHelper::DrawToggleComponent(CEditor& editor, CToggleComponent* 
     }
 }
 
-
-
 void CComponentUIHelper::DrawProgressBarComponent(CEditor& editor, CProgressBarComponent* pProgressBar)
 {
     if (!pProgressBar)
@@ -4029,12 +3931,7 @@ void CComponentUIHelper::DrawProgressBarComponent(CEditor& editor, CProgressBarC
         changed = true;
     }
 
-    const char* apDirections[] = {
-        "Left To Right",
-        "Right To Left",
-        "Bottom To Top",
-        "Top To Bottom"
-    };
+    const char* apDirections[] = { "Left To Right", "Right To Left", "Bottom To Top", "Top To Bottom" };
     int dir = static_cast<int>(pProgressBar->m_Direction);
     if (ImGui::Combo("Direction", &dir, apDirections, IM_ARRAYSIZE(apDirections)))
     {
@@ -4088,8 +3985,6 @@ void CComponentUIHelper::DrawProgressBarComponent(CEditor& editor, CProgressBarC
         editor.m_SceneDirty = true;
     }
 }
-
-
 
 void CComponentUIHelper::DrawScrollViewComponent(CEditor& editor, CScrollViewComponent* pScrollView)
 {
@@ -4166,8 +4061,6 @@ void CComponentUIHelper::DrawScrollViewComponent(CEditor& editor, CScrollViewCom
         editor.m_SceneDirty = true;
     }
 }
-
-
 
 void CComponentUIHelper::DrawHorizontalLayoutComponent(CEditor& editor, CHorizontalLayoutComponent* pLayout)
 {
@@ -4247,8 +4140,6 @@ void CComponentUIHelper::DrawHorizontalLayoutComponent(CEditor& editor, CHorizon
     }
 }
 
-
-
 void CComponentUIHelper::DrawVerticalLayoutComponent(CEditor& editor, CVerticalLayoutComponent* pLayout)
 {
     if (!pLayout)
@@ -4326,8 +4217,6 @@ void CComponentUIHelper::DrawVerticalLayoutComponent(CEditor& editor, CVerticalL
         editor.m_SceneDirty = true;
     }
 }
-
-
 
 void CComponentUIHelper::DrawGridLayoutComponent(CEditor& editor, CGridLayoutComponent* pLayout)
 {
@@ -4461,19 +4350,22 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
         ImGui::TextUnformatted("X");
         ImGui::SameLine(0.0f, spacing);
         ImGui::SetNextItemWidth(fieldW);
-        ImGui::InputFloat((std::string("##") + pIdPrefix + "_X").c_str(), &x, 0.0f, 0.0f, "%g", ImGuiInputTextFlags_ReadOnly);
+        ImGui::InputFloat((std::string("##") + pIdPrefix + "_X").c_str(), &x, 0.0f, 0.0f, "%g",
+                          ImGuiInputTextFlags_ReadOnly);
 
         ImGui::SameLine(0.0f, spacing);
         ImGui::TextUnformatted("Y");
         ImGui::SameLine(0.0f, spacing);
         ImGui::SetNextItemWidth(fieldW);
-        ImGui::InputFloat((std::string("##") + pIdPrefix + "_Y").c_str(), &y, 0.0f, 0.0f, "%g", ImGuiInputTextFlags_ReadOnly);
+        ImGui::InputFloat((std::string("##") + pIdPrefix + "_Y").c_str(), &y, 0.0f, 0.0f, "%g",
+                          ImGuiInputTextFlags_ReadOnly);
 
         ImGui::SameLine(0.0f, spacing);
         ImGui::TextUnformatted("Z");
         ImGui::SameLine(0.0f, spacing);
         ImGui::SetNextItemWidth(fieldW);
-        ImGui::InputFloat((std::string("##") + pIdPrefix + "_Z").c_str(), &z, 0.0f, 0.0f, "%g", ImGuiInputTextFlags_ReadOnly);
+        ImGui::InputFloat((std::string("##") + pIdPrefix + "_Z").c_str(), &z, 0.0f, 0.0f, "%g",
+                          ImGuiInputTextFlags_ReadOnly);
     };
 
     if (beginPropertyTable("##RigidbodyMainTable"))
@@ -4560,12 +4452,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
 
         drawRowLabel("Collision Detection");
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const char* apCollisionModes[] = {
-            "Discrete",
-            "Continuous",
-            "Continuous Dynamic",
-            "Continuous Speculative"
-        };
+        const char* apCollisionModes[] = { "Discrete", "Continuous", "Continuous Dynamic", "Continuous Speculative" };
         int collisionMode = static_cast<int>(pBody->m_CollisionDetection);
         if (ImGui::Combo("##RbCollisionDetection", &collisionMode, apCollisionModes, IM_ARRAYSIZE(apCollisionModes)))
         {
@@ -4577,7 +4464,8 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
         ImGui::EndTable();
     }
 
-    if (ImGui::TreeNodeEx("Constraints##RbConstraints", ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen))
+    if (ImGui::TreeNodeEx("Constraints##RbConstraints",
+                          ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen))
     {
         if (beginPropertyTable("##RigidbodyConstraintsTable"))
         {

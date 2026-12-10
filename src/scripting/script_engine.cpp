@@ -79,9 +79,8 @@ namespace quark::script
         bool IsIgnoredScriptDirectory(const fs::path& path)
         {
             const std::string directoryName = path.filename().string();
-            return directoryName == ".script_build" || directoryName == ".git" ||
-                directoryName == "build" || directoryName == "Build" ||
-                directoryName == "cmake-build" || directoryName == "build-mingw" ||
+            return directoryName == ".script_build" || directoryName == ".git" || directoryName == "build" ||
+                directoryName == "Build" || directoryName == "cmake-build" || directoryName == "build-mingw" ||
                 directoryName == "build-msvc";
         }
 
@@ -92,7 +91,8 @@ namespace quark::script
             {
                 return L"";
             }
-            const int sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), static_cast<int>(str.size()), nullptr, 0);
+            const int sizeNeeded =
+                MultiByteToWideChar(CP_UTF8, 0, str.c_str(), static_cast<int>(str.size()), nullptr, 0);
             std::wstring wstr(sizeNeeded, 0);
             MultiByteToWideChar(CP_UTF8, 0, str.c_str(), static_cast<int>(str.size()), &wstr[0], sizeNeeded);
             return wstr;
@@ -190,13 +190,13 @@ namespace quark::script
         {
 #ifdef _WIN32
             std::wstring executablePath(MAX_PATH, L'\0');
-            DWORD pathLength = GetModuleFileNameW(nullptr, executablePath.data(),
-                                                  static_cast<DWORD>(executablePath.size()));
+            DWORD pathLength =
+                GetModuleFileNameW(nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
             while (pathLength == executablePath.size())
             {
                 executablePath.resize(executablePath.size() * 2);
-                pathLength = GetModuleFileNameW(nullptr, executablePath.data(),
-                                                static_cast<DWORD>(executablePath.size()));
+                pathLength =
+                    GetModuleFileNameW(nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
             }
             executablePath.resize(pathLength);
             return fs::path(executablePath).parent_path();
@@ -236,7 +236,8 @@ namespace quark::script
                     continue;
                 }
                 const size_t valueStart = line.find('=');
-                std::string cachedCompiler = valueStart == std::string::npos ? std::string() : line.substr(valueStart + 1);
+                std::string cachedCompiler =
+                    valueStart == std::string::npos ? std::string() : line.substr(valueStart + 1);
                 while (!cachedCompiler.empty() && (cachedCompiler.back() == '\r' || cachedCompiler.back() == ' '))
                 {
                     cachedCompiler.pop_back();
@@ -253,8 +254,7 @@ namespace quark::script
         }
 #endif
 
-        fs::path FindFirstExistingFile(const fs::path& directory,
-                                       const std::vector<std::string>& vFileNames)
+        fs::path FindFirstExistingFile(const fs::path& directory, const std::vector<std::string>& vFileNames)
         {
             for (const std::string& fileName : vFileNames)
             {
@@ -354,9 +354,8 @@ namespace quark::script
             {
                 return true;
             }
-            errorMessage = fullOutput.empty()
-                ? ("Build command failed with exit code " + std::to_string(result))
-                : fullOutput;
+            errorMessage =
+                fullOutput.empty() ? ("Build command failed with exit code " + std::to_string(result)) : fullOutput;
             return false;
         }
     } // anonymous
@@ -459,8 +458,8 @@ namespace quark::script
                 {
                     isPublic = true;
                 }
-                else if (label == "private" || label == "protected" ||
-                         label.find("private") != std::string::npos || label.find("protected") != std::string::npos)
+                else if (label == "private" || label == "protected" || label.find("private") != std::string::npos ||
+                         label.find("protected") != std::string::npos)
                 {
                     isPublic = false;
                 }
@@ -617,17 +616,14 @@ namespace quark::script
                         {
                             a = 255;
                         }
-                        field.m_ColorValue = {
-                            static_cast<unsigned char>(std::clamp(r, 0, 255)),
-                            static_cast<unsigned char>(std::clamp(g, 0, 255)),
-                            static_cast<unsigned char>(std::clamp(b, 0, 255)),
-                            static_cast<unsigned char>(std::clamp(a, 0, 255))
-                        };
+                        field.m_ColorValue = { static_cast<unsigned char>(std::clamp(r, 0, 255)),
+                                               static_cast<unsigned char>(std::clamp(g, 0, 255)),
+                                               static_cast<unsigned char>(std::clamp(b, 0, 255)),
+                                               static_cast<unsigned char>(std::clamp(a, 0, 255)) };
                     }
                 }
             }
-            else if (typeToken == "SEntityRef" || typeToken == "EntityRef" ||
-                     typeToken == "quark::script::SEntityRef")
+            else if (typeToken == "SEntityRef" || typeToken == "EntityRef" || typeToken == "quark::script::SEntityRef")
             {
                 field.m_Type = EScriptFieldType::ENTITY_REF;
                 if (!defaultValStr.empty())
@@ -642,8 +638,7 @@ namespace quark::script
                     }
                 }
             }
-            else if (typeToken == "SAssetRef" || typeToken == "AssetRef" ||
-                     typeToken == "quark::script::SAssetRef")
+            else if (typeToken == "SAssetRef" || typeToken == "AssetRef" || typeToken == "quark::script::SAssetRef")
             {
                 field.m_Type = EScriptFieldType::ASSET_REF;
                 if (!defaultValStr.empty())
@@ -678,7 +673,8 @@ namespace quark::script
             return vResults;
         }
 
-        for (const auto& entry : fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec))
+        for (const auto& entry :
+             fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec))
         {
             if (ec)
             {
@@ -1184,8 +1180,8 @@ namespace quark::script
             }
             return CScriptEngine::Get().GetInputMap().GetActionAxis(pNegAction, pPosAction);
         };
-        g_InputCallbacks.pfnRebindAction = [](const char* pAction, int bindingType, int code,
-                                              int gamepadIndex, int slotIndex) -> bool
+        g_InputCallbacks.pfnRebindAction = [](const char* pAction, int bindingType, int code, int gamepadIndex,
+                                              int slotIndex) -> bool
         {
             if (!pAction)
             {
@@ -1353,7 +1349,8 @@ namespace quark::script
             return nullptr;
         };
 
-        g_SceneCallbacks.pfnFindEntitiesWithTag = [](const char* pTag, CScriptEntity** ppOutEntities, int maxCount) -> int
+        g_SceneCallbacks.pfnFindEntitiesWithTag = [](const char* pTag, CScriptEntity** ppOutEntities,
+                                                     int maxCount) -> int
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
             if (!pScene || !pTag || pTag[0] == '\0')
@@ -1363,7 +1360,8 @@ namespace quark::script
             int foundCount = 0;
             for (auto& entity : pScene->m_vEntities)
             {
-                const bool hasTag = std::find(entity.m_vTags.begin(), entity.m_vTags.end(), pTag) != entity.m_vTags.end();
+                const bool hasTag =
+                    std::find(entity.m_vTags.begin(), entity.m_vTags.end(), pTag) != entity.m_vTags.end();
                 if (!hasTag || CScriptEngine::Get().IsEntityPendingDestroy(entity.m_Id))
                 {
                     continue;
@@ -1436,8 +1434,8 @@ namespace quark::script
                         Vec3* pRot = pTransform ? &pTransform->m_Rotation : nullptr;
                         Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
                         bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
-                        pScriptComp->m_pScriptEntity = std::make_unique<CScriptEntity>(
-                            &spawned, pPos, pRot, pScale, pHasOverride);
+                        pScriptComp->m_pScriptEntity =
+                            std::make_unique<CScriptEntity>(&spawned, pPos, pRot, pScale, pHasOverride);
                         pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
                         CScriptEngine::Get().ApplyScriptFields(*pScriptComp);
                         CScriptCallScope scope(pInstance);
@@ -1464,10 +1462,8 @@ namespace quark::script
             std::error_code ec;
             if (!fs::is_regular_file(resolvedPath, ec))
             {
-                for (const auto& candidate : {
-                         fs::path(pPrefabPath),
-                         fs::current_path() / pPrefabPath,
-                         fs::current_path() / "resources" / pPrefabPath })
+                for (const auto& candidate : { fs::path(pPrefabPath), fs::current_path() / pPrefabPath,
+                                               fs::current_path() / "resources" / pPrefabPath })
                 {
                     if (fs::is_regular_file(candidate, ec))
                     {
@@ -1486,9 +1482,8 @@ namespace quark::script
             buffer << prefabFile.rdbuf();
 
             CComponentFactoryRegistry defaultFactories;
-            const CComponentFactoryRegistry* pFactories = pScene->m_pComponentRegistry
-                ? pScene->m_pComponentRegistry
-                : &defaultFactories;
+            const CComponentFactoryRegistry* pFactories =
+                pScene->m_pComponentRegistry ? pScene->m_pComponentRegistry : &defaultFactories;
             std::vector<int> vCreatedIndices;
             if (!quark::CSceneDocument::InstantiatePrefab(buffer.str(), *pScene, *pFactories, -1, &vCreatedIndices) ||
                 vCreatedIndices.empty())
@@ -1518,8 +1513,8 @@ namespace quark::script
                             Vec3* pRot = pTransform ? &pTransform->m_Rotation : nullptr;
                             Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
                             bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
-                            pScriptComp->m_pScriptEntity = std::make_unique<CScriptEntity>(
-                                &spawned, pPos, pRot, pScale, pHasOverride);
+                            pScriptComp->m_pScriptEntity =
+                                std::make_unique<CScriptEntity>(&spawned, pPos, pRot, pScale, pHasOverride);
                             pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
                             CScriptEngine::Get().ApplyScriptFields(*pScriptComp);
                             CScriptCallScope scope(pInstance);
@@ -1563,7 +1558,8 @@ namespace quark::script
             return GetOrCreateScriptEntityWrapper(pScene->m_vEntities.back());
         };
 
-        g_SceneCallbacks.pfnCreatePrimitive = [](int primitiveType, const char* pName, Vec3 position, Vec3 scale) -> CScriptEntity*
+        g_SceneCallbacks.pfnCreatePrimitive = [](int primitiveType, const char* pName, Vec3 position,
+                                                 Vec3 scale) -> CScriptEntity*
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
             if (!pScene)
@@ -1686,8 +1682,8 @@ namespace quark::script
                 return 0;
             }
             std::vector<std::string> vScenes;
-            for (const auto& dirEntry : fs::recursive_directory_iterator(
-                     rootPath, fs::directory_options::skip_permission_denied, ec))
+            for (const auto& dirEntry :
+                 fs::recursive_directory_iterator(rootPath, fs::directory_options::skip_permission_denied, ec))
             {
                 if (ec || !dirEntry.is_regular_file(ec))
                 {
@@ -1730,8 +1726,8 @@ namespace quark::script
                 return nullptr;
             }
             std::vector<std::string> vScenes;
-            for (const auto& dirEntry : fs::recursive_directory_iterator(
-                     rootPath, fs::directory_options::skip_permission_denied, ec))
+            for (const auto& dirEntry :
+                 fs::recursive_directory_iterator(rootPath, fs::directory_options::skip_permission_denied, ec))
             {
                 if (ec || !dirEntry.is_regular_file(ec))
                 {
@@ -1867,9 +1863,8 @@ namespace quark::script
             CScriptEngine::Get().ClearPersistentData();
         };
 
-        g_PhysicsCallbacks.pfnRaycast = [](Vec3 origin, Vec3 direction, float maxDistance,
-                                           bool includeTriggers, int ignoreEntityId,
-                                           SRaycastHit* pOutHit) -> bool
+        g_PhysicsCallbacks.pfnRaycast = [](Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers,
+                                           int ignoreEntityId, SRaycastHit* pOutHit) -> bool
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
             if (!pScene || !pOutHit)
@@ -1877,8 +1872,8 @@ namespace quark::script
                 return false;
             }
             quark::physics::SPhysicsRaycastHit rawHit;
-            if (!CScriptEngine::Get().GetPhysicsWorld().Raycast(
-                    *pScene, origin, direction, maxDistance, rawHit, includeTriggers, ignoreEntityId))
+            if (!CScriptEngine::Get().GetPhysicsWorld().Raycast(*pScene, origin, direction, maxDistance, rawHit,
+                                                                includeTriggers, ignoreEntityId))
             {
                 *pOutHit = {};
                 return false;
@@ -1897,8 +1892,7 @@ namespace quark::script
             return true;
         };
         g_PhysicsCallbacks.pfnSphereCast = [](Vec3 origin, float radius, Vec3 direction, float maxDistance,
-                                              bool includeTriggers, int ignoreEntityId,
-                                              SRaycastHit* pOutHit) -> bool
+                                              bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) -> bool
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
             if (!pScene || !pOutHit)
@@ -1906,8 +1900,8 @@ namespace quark::script
                 return false;
             }
             quark::physics::SPhysicsRaycastHit rawHit;
-            if (!CScriptEngine::Get().GetPhysicsWorld().SphereCast(
-                    *pScene, origin, radius, direction, maxDistance, rawHit, includeTriggers, ignoreEntityId))
+            if (!CScriptEngine::Get().GetPhysicsWorld().SphereCast(*pScene, origin, radius, direction, maxDistance,
+                                                                   rawHit, includeTriggers, ignoreEntityId))
             {
                 *pOutHit = {};
                 return false;
@@ -1925,8 +1919,7 @@ namespace quark::script
             return true;
         };
         g_PhysicsCallbacks.pfnBoxCast = [](Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance,
-                                           bool includeTriggers, int ignoreEntityId,
-                                           SRaycastHit* pOutHit) -> bool
+                                           bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) -> bool
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
             if (!pScene || !pOutHit)
@@ -1934,8 +1927,8 @@ namespace quark::script
                 return false;
             }
             quark::physics::SPhysicsRaycastHit rawHit;
-            if (!CScriptEngine::Get().GetPhysicsWorld().BoxCast(
-                    *pScene, origin, halfExtents, direction, maxDistance, rawHit, includeTriggers, ignoreEntityId))
+            if (!CScriptEngine::Get().GetPhysicsWorld().BoxCast(*pScene, origin, halfExtents, direction, maxDistance,
+                                                                rawHit, includeTriggers, ignoreEntityId))
             {
                 *pOutHit = {};
                 return false;
@@ -1952,9 +1945,8 @@ namespace quark::script
             }
             return true;
         };
-        g_PhysicsCallbacks.pfnRaycastAll = [](Vec3 origin, Vec3 direction, float maxDistance,
-                                              bool includeTriggers, int ignoreEntityId,
-                                              SRaycastHit* pOutHits, int maxHits) -> int
+        g_PhysicsCallbacks.pfnRaycastAll = [](Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers,
+                                              int ignoreEntityId, SRaycastHit* pOutHits, int maxHits) -> int
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
             if (!pScene || maxDistance <= 0.0f || direction.lengthSquared() <= 1e-12f)
@@ -2002,8 +1994,7 @@ namespace quark::script
             }
             return static_cast<int>(vHits.size());
         };
-        g_PhysicsCallbacks.pfnOverlapSphere = [](Vec3 center, float radius,
-                                                 bool includeTriggers, int ignoreEntityId,
+        g_PhysicsCallbacks.pfnOverlapSphere = [](Vec3 center, float radius, bool includeTriggers, int ignoreEntityId,
                                                  CScriptEntity** ppOutEntities, int maxCount) -> int
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
@@ -2041,16 +2032,11 @@ namespace quark::script
                 }
                 else
                 {
-                    const Vec3 half = {
-                        std::fabs(pCol->m_Size.x * s.x) * 0.5f,
-                        std::fabs(pCol->m_Size.y * s.y) * 0.5f,
-                        std::fabs(pCol->m_Size.z * s.z) * 0.5f
-                    };
-                    const Vec3 clamped = {
-                        std::clamp(center.x, colCenter.x - half.x, colCenter.x + half.x),
-                        std::clamp(center.y, colCenter.y - half.y, colCenter.y + half.y),
-                        std::clamp(center.z, colCenter.z - half.z, colCenter.z + half.z)
-                    };
+                    const Vec3 half = { std::fabs(pCol->m_Size.x * s.x) * 0.5f, std::fabs(pCol->m_Size.y * s.y) * 0.5f,
+                                        std::fabs(pCol->m_Size.z * s.z) * 0.5f };
+                    const Vec3 clamped = { std::clamp(center.x, colCenter.x - half.x, colCenter.x + half.x),
+                                           std::clamp(center.y, colCenter.y - half.y, colCenter.y + half.y),
+                                           std::clamp(center.z, colCenter.z - half.z, colCenter.z + half.z) };
                     if ((clamped - center).lengthSquared() <= radius * radius)
                     {
                         if (ppOutEntities && foundCount < maxCount)
@@ -2073,8 +2059,7 @@ namespace quark::script
             }
             return foundCount;
         };
-        g_PhysicsCallbacks.pfnOverlapBox = [](Vec3 center, Vec3 halfExtents,
-                                              bool includeTriggers, int ignoreEntityId,
+        g_PhysicsCallbacks.pfnOverlapBox = [](Vec3 center, Vec3 halfExtents, bool includeTriggers, int ignoreEntityId,
                                               CScriptEntity** ppOutEntities, int maxCount) -> int
         {
             CScene* pScene = CScriptEngine::Get().GetActiveScene();
@@ -2101,11 +2086,8 @@ namespace quark::script
                 const Mat4 worldMat = quark::ComposeWorld(*pScene, i);
                 const Vec3 colCenter = Vec3(worldMat * pCol->m_Center);
                 const Vec3 s = pTr->m_Scale;
-                Vec3 cHalf = {
-                    std::fabs(pCol->m_Size.x * s.x) * 0.5f,
-                    std::fabs(pCol->m_Size.y * s.y) * 0.5f,
-                    std::fabs(pCol->m_Size.z * s.z) * 0.5f
-                };
+                Vec3 cHalf = { std::fabs(pCol->m_Size.x * s.x) * 0.5f, std::fabs(pCol->m_Size.y * s.y) * 0.5f,
+                               std::fabs(pCol->m_Size.z * s.z) * 0.5f };
                 if (pCol->m_ColliderType == COLLIDER_SPHERE)
                 {
                     const float r = pCol->m_Radius * std::max({ std::fabs(s.x), std::fabs(s.y), std::fabs(s.z) });
@@ -2710,10 +2692,8 @@ namespace quark::script
             CScriptEngine::Get().CancelOwnerTimers(pOwner);
         };
 
-        g_SceneCallbacks.pfnSubscribeEvent = [](const char* pEventName,
-                                                void (*pfnInvoke)(const char*, void*),
-                                                void (*pfnDestroy)(void*),
-                                                void* pUserData) -> std::uint64_t
+        g_SceneCallbacks.pfnSubscribeEvent = [](const char* pEventName, void (*pfnInvoke)(const char*, void*),
+                                                void (*pfnDestroy)(void*), void* pUserData) -> std::uint64_t
         {
             return CScriptEngine::Get().SubscribeEvent(pEventName, pfnInvoke, pfnDestroy, pUserData);
         };
@@ -3044,8 +3024,9 @@ namespace quark::script
     bool CScriptEngine::HasScriptSources(const std::string& projectPath) const
     {
         std::error_code ec;
-        for (fs::recursive_directory_iterator iterator(
-                 fs::path(projectPath), fs::directory_options::skip_permission_denied, ec), end;
+        for (fs::recursive_directory_iterator
+                 iterator(fs::path(projectPath), fs::directory_options::skip_permission_denied, ec),
+             end;
              !ec && iterator != end; iterator.increment(ec))
         {
             const fs::directory_entry& entry = *iterator;
@@ -3064,8 +3045,7 @@ namespace quark::script
     }
 
     bool CScriptEngine::BuildScriptDll(const std::string& projectPath, const std::string& gameName,
-                                       std::string& errorMessage,
-                                       const FProgressCallback& progressCallback,
+                                       std::string& errorMessage, const FProgressCallback& progressCallback,
                                        bool releaseBuild)
     {
         const fs::path projectRoot(projectPath);
@@ -3081,8 +3061,8 @@ namespace quark::script
         std::vector<fs::path> vScriptSources;
         fs::file_time_type newestScriptInputTime{};
         bool hasScriptInputTime = false;
-        for (fs::recursive_directory_iterator iterator(
-                 projectRoot, fs::directory_options::skip_permission_denied, ec), end;
+        for (fs::recursive_directory_iterator iterator(projectRoot, fs::directory_options::skip_permission_denied, ec),
+             end;
              !ec && iterator != end; iterator.increment(ec))
         {
             const fs::directory_entry& entry = *iterator;
@@ -3134,17 +3114,14 @@ namespace quark::script
         std::getline(abiFile, builtCompilerAbi);
         std::getline(profileFile, builtProfile);
         std::error_code freshnessError;
-        if (builtCompilerAbi == GetScriptCompilerAbi() &&
-            (!releaseBuild || builtProfile == buildProfile) &&
-            hasScriptInputTime && fs::is_regular_file(primaryDllPath, freshnessError) &&
-            !freshnessError && fs::is_regular_file(namedDllPath, freshnessError) && !freshnessError)
+        if (builtCompilerAbi == GetScriptCompilerAbi() && (!releaseBuild || builtProfile == buildProfile) &&
+            hasScriptInputTime && fs::is_regular_file(primaryDllPath, freshnessError) && !freshnessError &&
+            fs::is_regular_file(namedDllPath, freshnessError) && !freshnessError)
         {
-            const fs::file_time_type primaryDllWriteTime =
-                fs::last_write_time(primaryDllPath, freshnessError);
+            const fs::file_time_type primaryDllWriteTime = fs::last_write_time(primaryDllPath, freshnessError);
             if (!freshnessError && primaryDllWriteTime >= newestScriptInputTime)
             {
-                const fs::file_time_type namedDllWriteTime =
-                    fs::last_write_time(namedDllPath, freshnessError);
+                const fs::file_time_type namedDllWriteTime = fs::last_write_time(namedDllPath, freshnessError);
                 if (!freshnessError && namedDllWriteTime >= newestScriptInputTime)
                 {
                     return true;
@@ -3167,18 +3144,18 @@ namespace quark::script
         fs::path quarkEngineLib;
         fs::path sdl3Lib;
 #if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
-        quarkCoreLib = FindFirstExistingFile(executableDir,
+        quarkCoreLib = FindFirstExistingFile(
+            executableDir,
             { "libQuarkCore.dll.a", "QuarkCore.dll.a", "libQuarkCoreRuntime.dll.a", "QuarkCoreRuntime.dll.a" });
         quarkEngineLib = FindFirstExistingFile(
             executableDir,
-            { "libQuarkEngineRuntime.dll.a", "QuarkEngineRuntime.dll.a",
-              "libQuarkEngine.dll.a", "QuarkEngine.dll.a" });
+            { "libQuarkEngineRuntime.dll.a", "QuarkEngineRuntime.dll.a", "libQuarkEngine.dll.a", "QuarkEngine.dll.a" });
         sdl3Lib = FindFirstExistingFile(executableDir,
-            { "libSDL3.dll.a", "SDL3.dll.a", "libSDL3-static.a", "SDL3-static.a" });
+                                        { "libSDL3.dll.a", "SDL3.dll.a", "libSDL3-static.a", "SDL3-static.a" });
         if (quarkCoreLib.empty() || quarkEngineLib.empty())
         {
             errorMessage = "The MinGW engine is missing its QuarkCore or QuarkEngine import library "
-                "next to the executable";
+                           "next to the executable";
             return false;
         }
 #else
@@ -3214,42 +3191,48 @@ namespace quark::script
             bridgeOut << "    SRenderCallbacks g_RenderCallbacks;\n";
             bridgeOut << "    SDebugCallbacks g_DebugCallbacks;\n";
             bridgeOut << "} // quark::script\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptInputCallbacks(const ::quark::script::SInputCallbacks* pCallbacks)\n";
+            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptInputCallbacks(const "
+                         "::quark::script::SInputCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
             bridgeOut << "    if (pCallbacks)\n";
             bridgeOut << "    {\n";
             bridgeOut << "        ::quark::script::g_InputCallbacks = *pCallbacks;\n";
             bridgeOut << "    }\n";
             bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptTimeCallbacks(const ::quark::script::STimeCallbacks* pCallbacks)\n";
+            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptTimeCallbacks(const "
+                         "::quark::script::STimeCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
             bridgeOut << "    if (pCallbacks)\n";
             bridgeOut << "    {\n";
             bridgeOut << "        ::quark::script::g_TimeCallbacks = *pCallbacks;\n";
             bridgeOut << "    }\n";
             bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptSceneCallbacks(const ::quark::script::SSceneCallbacks* pCallbacks)\n";
+            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptSceneCallbacks(const "
+                         "::quark::script::SSceneCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
             bridgeOut << "    if (pCallbacks)\n";
             bridgeOut << "    {\n";
             bridgeOut << "        ::quark::script::g_SceneCallbacks = *pCallbacks;\n";
             bridgeOut << "    }\n";
             bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptPhysicsCallbacks(const ::quark::script::SPhysicsCallbacks* pCallbacks)\n";
+            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptPhysicsCallbacks(const "
+                         "::quark::script::SPhysicsCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
             bridgeOut << "    if (pCallbacks)\n";
             bridgeOut << "    {\n";
             bridgeOut << "        ::quark::script::g_PhysicsCallbacks = *pCallbacks;\n";
             bridgeOut << "    }\n";
             bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptRenderCallbacks(const ::quark::script::SRenderCallbacks* pCallbacks)\n";
+            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptRenderCallbacks(const "
+                         "::quark::script::SRenderCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
             bridgeOut << "    if (pCallbacks)\n";
             bridgeOut << "    {\n";
             bridgeOut << "        ::quark::script::g_RenderCallbacks = *pCallbacks;\n";
             bridgeOut << "    }\n";
             bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptDebugCallbacks(const ::quark::script::SDebugCallbacks* pCallbacks)\n";
+            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptDebugCallbacks(const "
+                         "::quark::script::SDebugCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
             bridgeOut << "    if (pCallbacks)\n";
             bridgeOut << "    {\n";
@@ -3306,7 +3289,7 @@ namespace quark::script
         cmakeOut << ")\n\n";
 
         cmakeOut << "target_compile_definitions(" << targetName
-            << " PRIVATE QUARK_SCRIPT_BUILD_DLL QUARKENGINE_RUNTIME_USE)\n";
+                 << " PRIVATE QUARK_SCRIPT_BUILD_DLL QUARKENGINE_RUNTIME_USE)\n";
         if (releaseBuild)
         {
             cmakeOut << "if(MSVC)\n";
@@ -3321,10 +3304,11 @@ namespace quark::script
 #endif
             cmakeOut << "elseif(MINGW)\n";
             cmakeOut << "    target_compile_options(" << targetName
-                << " PRIVATE -O2 -fvisibility=hidden -fno-ident -DNDEBUG)\n";
+                     << " PRIVATE -O2 -fvisibility=hidden -fno-ident -DNDEBUG)\n";
             cmakeOut << "    target_link_options(" << targetName << " PRIVATE -s -Wl,--strip-all)\n";
             cmakeOut << "else()\n";
-            cmakeOut << "    target_compile_options(" << targetName << " PRIVATE -O3 -flto -fvisibility=hidden -fno-ident -DNDEBUG)\n";
+            cmakeOut << "    target_compile_options(" << targetName
+                     << " PRIVATE -O3 -flto -fvisibility=hidden -fno-ident -DNDEBUG)\n";
             cmakeOut << "    if(APPLE)\n";
             cmakeOut << "        target_link_options(" << targetName << " PRIVATE -flto -Wl,-x)\n";
             cmakeOut << "    else()\n";
@@ -3337,9 +3321,12 @@ namespace quark::script
         cmakeOut << "target_include_directories(" << targetName << " PRIVATE\n";
         cmakeOut << "    " << QuotePath(engineSourceDir / "include") << "\n";
         cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "include") << "\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "SDL3" / "include") << "\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "Vulkan" / "include") << "\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "OpenAL" / "include") << "\n";
+        cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "SDL3" / "include")
+                 << "\n";
+        cmakeOut << "    "
+                 << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "Vulkan" / "include") << "\n";
+        cmakeOut << "    "
+                 << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "OpenAL" / "include") << "\n";
         cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "imgui" / "include") << "\n";
         cmakeOut << "    " << QuotePath(engineSourceDir / "src") << "\n";
         cmakeOut << "    " << QuotePath(projectRoot) << "\n";
@@ -3380,22 +3367,27 @@ namespace quark::script
         cmakeOut << "        set(QC_PLATFORM_EXT \".so\")\n";
         cmakeOut << "    endif()\n\n";
 
-        cmakeOut << "    find_library(QUARK_CORE_LOC NAMES QuarkCore libQuarkCore PATHS " << QuotePath(executableDir) << " NO_DEFAULT_PATH)\n";
+        cmakeOut << "    find_library(QUARK_CORE_LOC NAMES QuarkCore libQuarkCore PATHS " << QuotePath(executableDir)
+                 << " NO_DEFAULT_PATH)\n";
         cmakeOut << "    if(NOT QUARK_CORE_LOC)\n";
-        cmakeOut << "        set(QUARK_CORE_LOC \"" << executableDir.generic_string() << "/QuarkCore${QC_PLATFORM_EXT}\")\n";
+        cmakeOut << "        set(QUARK_CORE_LOC \"" << executableDir.generic_string()
+                 << "/QuarkCore${QC_PLATFORM_EXT}\")\n";
         cmakeOut << "    endif()\n";
         cmakeOut << "    add_library(QuarkCore SHARED IMPORTED GLOBAL)\n";
         cmakeOut << "    set_target_properties(QuarkCore PROPERTIES IMPORTED_LOCATION \"${QUARK_CORE_LOC}\")\n\n";
 
-        cmakeOut << "    find_library(QUARK_ENGINE_LOC NAMES QuarkEngine libQuarkEngine PATHS " << QuotePath(executableDir) << " NO_DEFAULT_PATH)\n";
+        cmakeOut << "    find_library(QUARK_ENGINE_LOC NAMES QuarkEngine libQuarkEngine PATHS "
+                 << QuotePath(executableDir) << " NO_DEFAULT_PATH)\n";
         cmakeOut << "    if(NOT QUARK_ENGINE_LOC)\n";
-        cmakeOut << "        set(QUARK_ENGINE_LOC \"" << executableDir.generic_string() << "/QuarkEngine${QC_PLATFORM_EXT}\")\n";
+        cmakeOut << "        set(QUARK_ENGINE_LOC \"" << executableDir.generic_string()
+                 << "/QuarkEngine${QC_PLATFORM_EXT}\")\n";
         cmakeOut << "    endif()\n";
         cmakeOut << "    add_library(QuarkEngine SHARED IMPORTED GLOBAL)\n";
         cmakeOut << "    set_target_properties(QuarkEngine PROPERTIES IMPORTED_LOCATION \"${QUARK_ENGINE_LOC}\")\n\n";
 
         cmakeOut << "    target_link_libraries(" << targetName << " PRIVATE QuarkEngine QuarkCore)\n";
-        cmakeOut << "    find_library(SDL3_LOC NAMES SDL3 libSDL3 PATHS " << QuotePath(executableDir) << " NO_DEFAULT_PATH)\n";
+        cmakeOut << "    find_library(SDL3_LOC NAMES SDL3 libSDL3 PATHS " << QuotePath(executableDir)
+                 << " NO_DEFAULT_PATH)\n";
         cmakeOut << "    if(SDL3_LOC)\n";
         cmakeOut << "        add_library(SDL3 SHARED IMPORTED GLOBAL)\n";
         cmakeOut << "        set_target_properties(SDL3 PROPERTIES IMPORTED_LOCATION \"${SDL3_LOC}\")\n";
@@ -3452,18 +3444,14 @@ namespace quark::script
             return false;
         }
         ResetCacheForOtherCompiler(cmakeBuild, toolchainCompiler);
-        configureCmd = cmakeCommand + " -G Ninja -S " + QuotePath(buildDir) +
-            " -B " + QuotePath(cmakeBuild) +
-            " -DCMAKE_BUILD_TYPE=" + buildConfig +
-            " -DCMAKE_AR=" + QuotePath(toolchainAr) +
-            " -DCMAKE_RANLIB=" + QuotePath(toolchainRanlib) +
-            " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainNinja) +
+        configureCmd = cmakeCommand + " -G Ninja -S " + QuotePath(buildDir) + " -B " + QuotePath(cmakeBuild) +
+            " -DCMAKE_BUILD_TYPE=" + buildConfig + " -DCMAKE_AR=" + QuotePath(toolchainAr) +
+            " -DCMAKE_RANLIB=" + QuotePath(toolchainRanlib) + " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainNinja) +
             " -DCMAKE_C_COMPILER=" + QuotePath(toolchainCCompiler) +
             " -DCMAKE_CXX_COMPILER=" + QuotePath(toolchainCompiler) +
             " -DCMAKE_RC_COMPILER=" + QuotePath(toolchainWindres);
 #else
-        configureCmd = "cmake -S " + QuotePath(buildDir) +
-            " -B " + QuotePath(cmakeBuild);
+        configureCmd = "cmake -S " + QuotePath(buildDir) + " -B " + QuotePath(cmakeBuild);
 #endif
 
         if (progressCallback)
@@ -3476,8 +3464,8 @@ namespace quark::script
         }
 
         const std::string ext = GetScriptLibraryExtension();
-        const std::string buildCmd = cmakeCommand + " --build " + QuotePath(cmakeBuild) +
-            " --config " + buildConfig + " --target " + targetName + " --parallel 2";
+        const std::string buildCmd = cmakeCommand + " --build " + QuotePath(cmakeBuild) + " --config " + buildConfig +
+            " --target " + targetName + " --parallel 2";
         if (progressCallback)
         {
             progressCallback("Compiling " + targetName + ext + " (" + buildConfig + ")...");
@@ -3511,8 +3499,8 @@ namespace quark::script
                     errorMessage = "Failed to install built script library: " + copyEc.message();
                     return false;
                 }
-                fs::copy_file(outPath, fs::path(projectPath) / (gameName + ext),
-                              fs::copy_options::overwrite_existing, copyEc);
+                fs::copy_file(outPath, fs::path(projectPath) / (gameName + ext), fs::copy_options::overwrite_existing,
+                              copyEc);
                 if (copyEc)
                 {
                     errorMessage = "Failed to install built script library: " + copyEc.message();
@@ -3580,8 +3568,8 @@ namespace quark::script
             fs::create_directories(hotDir, ec);
             if (!ec)
             {
-                const std::string shadowName =
-                    srcDll.stem().string() + "_hot_" + std::to_string(++m_ShadowDllCounter) + srcDll.extension().string();
+                const std::string shadowName = srcDll.stem().string() + "_hot_" + std::to_string(++m_ShadowDllCounter) +
+                    srcDll.extension().string();
                 const fs::path shadowPath = hotDir / shadowName;
                 if (fs::copy_file(srcDll, shadowPath, fs::copy_options::overwrite_existing, ec) && !ec)
                 {
@@ -3593,8 +3581,9 @@ namespace quark::script
 
         if (!m_Dll.Open(loadTargetPath))
         {
-            TraceLog(LogLevel::Error, "SCRIPT",
-                     TextFormat("Failed to load script DLL '%s': %s", loadTargetPath.c_str(), m_Dll.GetError().c_str()));
+            TraceLog(
+                LogLevel::Error, "SCRIPT",
+                TextFormat("Failed to load script DLL '%s': %s", loadTargetPath.c_str(), m_Dll.GetError().c_str()));
             return false;
         }
 
@@ -3799,10 +3788,8 @@ namespace quark::script
         }
     }
 
-    void CScriptEngine::StartPlay(CScene& scene, const std::string& projectPath,
-                                  CDynamicLibrary* pExternalDll,
-                                  const std::string& activeScenePath,
-                                  FSceneLoadedCallback onSceneLoaded)
+    void CScriptEngine::StartPlay(CScene& scene, const std::string& projectPath, CDynamicLibrary* pExternalDll,
+                                  const std::string& activeScenePath, FSceneLoadedCallback onSceneLoaded)
     {
         if (m_IsPlaying)
         {
@@ -3871,37 +3858,43 @@ namespace quark::script
         {
             m_pActiveDll = pExternalDll;
             using FSetScriptInputCallbacks = void (*)(const SInputCallbacks*);
-            auto pfnSetInput = reinterpret_cast<FSetScriptInputCallbacks>(m_pActiveDll->GetSymbol("SetScriptInputCallbacks"));
+            auto pfnSetInput =
+                reinterpret_cast<FSetScriptInputCallbacks>(m_pActiveDll->GetSymbol("SetScriptInputCallbacks"));
             if (pfnSetInput)
             {
                 pfnSetInput(&g_InputCallbacks);
             }
             using FSetScriptTimeCallbacks = void (*)(const STimeCallbacks*);
-            auto pfnSetTime = reinterpret_cast<FSetScriptTimeCallbacks>(m_pActiveDll->GetSymbol("SetScriptTimeCallbacks"));
+            auto pfnSetTime =
+                reinterpret_cast<FSetScriptTimeCallbacks>(m_pActiveDll->GetSymbol("SetScriptTimeCallbacks"));
             if (pfnSetTime)
             {
                 pfnSetTime(&g_TimeCallbacks);
             }
             using FSetScriptSceneCallbacks = void (*)(const SSceneCallbacks*);
-            auto pfnSetScene = reinterpret_cast<FSetScriptSceneCallbacks>(m_pActiveDll->GetSymbol("SetScriptSceneCallbacks"));
+            auto pfnSetScene =
+                reinterpret_cast<FSetScriptSceneCallbacks>(m_pActiveDll->GetSymbol("SetScriptSceneCallbacks"));
             if (pfnSetScene)
             {
                 pfnSetScene(&g_SceneCallbacks);
             }
             using FSetScriptPhysicsCallbacks = void (*)(const SPhysicsCallbacks*);
-            auto pfnSetPhysics = reinterpret_cast<FSetScriptPhysicsCallbacks>(m_pActiveDll->GetSymbol("SetScriptPhysicsCallbacks"));
+            auto pfnSetPhysics =
+                reinterpret_cast<FSetScriptPhysicsCallbacks>(m_pActiveDll->GetSymbol("SetScriptPhysicsCallbacks"));
             if (pfnSetPhysics)
             {
                 pfnSetPhysics(&g_PhysicsCallbacks);
             }
             using FSetScriptRenderCallbacks = void (*)(const SRenderCallbacks*);
-            auto pfnSetRender = reinterpret_cast<FSetScriptRenderCallbacks>(m_pActiveDll->GetSymbol("SetScriptRenderCallbacks"));
+            auto pfnSetRender =
+                reinterpret_cast<FSetScriptRenderCallbacks>(m_pActiveDll->GetSymbol("SetScriptRenderCallbacks"));
             if (pfnSetRender)
             {
                 pfnSetRender(&g_RenderCallbacks);
             }
             using FSetScriptDebugCallbacks = void (*)(const SDebugCallbacks*);
-            auto pfnSetDebug = reinterpret_cast<FSetScriptDebugCallbacks>(m_pActiveDll->GetSymbol("SetScriptDebugCallbacks"));
+            auto pfnSetDebug =
+                reinterpret_cast<FSetScriptDebugCallbacks>(m_pActiveDll->GetSymbol("SetScriptDebugCallbacks"));
             if (pfnSetDebug)
             {
                 pfnSetDebug(&g_DebugCallbacks);
@@ -3973,8 +3966,9 @@ namespace quark::script
                 auto dllWriteTime = fs::last_write_time(activeDllPath, ec);
                 if (!ec)
                 {
-                    for (fs::recursive_directory_iterator iterator(
-                             fs::path(projectPath), fs::directory_options::skip_permission_denied, ec), end;
+                    for (fs::recursive_directory_iterator
+                             iterator(fs::path(projectPath), fs::directory_options::skip_permission_denied, ec),
+                         end;
                          !ec && iterator != end; iterator.increment(ec))
                     {
                         const fs::directory_entry& entry = *iterator;
@@ -4006,8 +4000,7 @@ namespace quark::script
             {
                 if (LoadScriptDll(activeDllPath.string()))
                 {
-                    if (m_Dll.GetSymbol("SetScriptInputCallbacks") &&
-                        m_Dll.GetSymbol("SetScriptRenderCallbacks"))
+                    if (m_Dll.GetSymbol("SetScriptInputCallbacks") && m_Dll.GetSymbol("SetScriptRenderCallbacks"))
                     {
                         loaded = true;
                     }
@@ -4039,8 +4032,7 @@ namespace quark::script
                     }
                     else if (LoadScriptDll(primaryDllPath.string()))
                     {
-                        if (m_Dll.GetSymbol("SetScriptInputCallbacks") &&
-                            m_Dll.GetSymbol("SetScriptRenderCallbacks"))
+                        if (m_Dll.GetSymbol("SetScriptInputCallbacks") && m_Dll.GetSymbol("SetScriptRenderCallbacks"))
                         {
                             loaded = true;
                         }
@@ -4054,9 +4046,9 @@ namespace quark::script
                 }
                 else
                 {
-                    TraceLog(LogLevel::Error, "SCRIPT",
-                             TextFormat("Failed to build script DLL for '%s':\n%s",
-                                        gameName.c_str(), buildError.c_str()));
+                    TraceLog(
+                        LogLevel::Error, "SCRIPT",
+                        TextFormat("Failed to build script DLL for '%s':\n%s", gameName.c_str(), buildError.c_str()));
                 }
             }
         }
@@ -4130,9 +4122,8 @@ namespace quark::script
         m_PhysicsWorld.SyncBeforeFixedSteps(scene);
         int fixedIterations = 0;
         constexpr int MAX_FIXED_STEPS_PER_FRAME = 8;
-        m_FixedAccumulator = std::min(
-            m_FixedAccumulator + scaledDelta,
-            fixedStep * static_cast<float>(MAX_FIXED_STEPS_PER_FRAME));
+        m_FixedAccumulator =
+            std::min(m_FixedAccumulator + scaledDelta, fixedStep * static_cast<float>(MAX_FIXED_STEPS_PER_FRAME));
         while (m_FixedAccumulator >= fixedStep && fixedIterations < MAX_FIXED_STEPS_PER_FRAME)
         {
             m_FixedAccumulator -= fixedStep;
@@ -4150,9 +4141,8 @@ namespace quark::script
             std::vector<quark::physics::SPhysicsEvent> vPhysicsEvents;
             m_PhysicsWorld.Step(scene, fixedStep, vPhysicsEvents);
 
-            const auto dispatchToEntity = [&](int targetId, int otherId,
-                                              const quark::physics::SPhysicsEvent& ev,
-                                              const Vec3& normalForTarget)
+            const auto dispatchToEntity =
+                [&](int targetId, int otherId, const quark::physics::SPhysicsEvent& ev, const Vec3& normalForTarget)
             {
                 const int targetIdx = scene.FindEntityIndexById(targetId);
                 const int otherIdx = scene.FindEntityIndexById(otherId);
@@ -4167,8 +4157,8 @@ namespace quark::script
                 {
                     return;
                 }
-                CScriptEntity* pOtherWrapper = GetOrCreateScriptEntityWrapper(
-                    scene.m_vEntities[static_cast<size_t>(otherIdx)]);
+                CScriptEntity* pOtherWrapper =
+                    GetOrCreateScriptEntityWrapper(scene.m_vEntities[static_cast<size_t>(otherIdx)]);
                 if (!pOtherWrapper)
                 {
                     return;
@@ -4179,10 +4169,12 @@ namespace quark::script
                 switch (ev.m_Type)
                 {
                     case EPhysicsEventType::COLLISION_ENTER:
-                        pScriptComp->m_pInstance->OnCollisionEnter({ pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
+                        pScriptComp->m_pInstance->OnCollisionEnter(
+                            { pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
                         break;
                     case EPhysicsEventType::COLLISION_STAY:
-                        pScriptComp->m_pInstance->OnCollisionStay({ pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
+                        pScriptComp->m_pInstance->OnCollisionStay(
+                            { pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
                         break;
                     case EPhysicsEventType::COLLISION_EXIT:
                         pScriptComp->m_pInstance->OnCollisionExit(pOtherWrapper);
@@ -4391,10 +4383,8 @@ namespace quark::script
         if (!m_ActiveProjectPath.empty())
         {
             const fs::path projectRoot(m_ActiveProjectPath);
-            for (const fs::path& candidate : {
-                     projectRoot / scenePath,
-                     projectRoot / "resources" / scenePath,
-                     projectRoot / "scenes" / scenePath })
+            for (const fs::path& candidate :
+                 { projectRoot / scenePath, projectRoot / "resources" / scenePath, projectRoot / "scenes" / scenePath })
             {
                 if (std::string found = tryCandidate(candidate); !found.empty())
                 {
@@ -4403,9 +4393,8 @@ namespace quark::script
             }
         }
 
-        for (const fs::path& candidate : {
-                 fs::current_path() / scenePath,
-                 fs::current_path() / "resources" / scenePath })
+        for (const fs::path& candidate :
+             { fs::current_path() / scenePath, fs::current_path() / "resources" / scenePath })
         {
             if (std::string found = tryCandidate(candidate); !found.empty())
             {
@@ -4648,9 +4637,8 @@ namespace quark::script
         buffer << sceneFile.rdbuf();
 
         CComponentFactoryRegistry defaultFactories;
-        const CComponentFactoryRegistry* pFactories = scene.m_pComponentRegistry
-            ? scene.m_pComponentRegistry
-            : &defaultFactories;
+        const CComponentFactoryRegistry* pFactories =
+            scene.m_pComponentRegistry ? scene.m_pComponentRegistry : &defaultFactories;
 
         CScene loadedScene;
         loadedScene.m_pComponentRegistry = scene.m_pComponentRegistry;
@@ -4805,8 +4793,7 @@ namespace quark::script
             Vec3* pRot = pTransform ? &pTransform->m_Rotation : nullptr;
             Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
             bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
-            pScriptComp->m_pScriptEntity = std::make_unique<CScriptEntity>(
-                &entity, pPos, pRot, pScale, pHasOverride);
+            pScriptComp->m_pScriptEntity = std::make_unique<CScriptEntity>(&entity, pPos, pRot, pScale, pHasOverride);
             pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
             ApplyScriptFields(*pScriptComp);
             CScriptCallScope scope(pInstance);
@@ -4905,10 +4892,8 @@ namespace quark::script
 
     bool CScriptEngine::HasPersistentKey(const std::string& key) const
     {
-        return m_PersistentStrings.count(key) > 0 ||
-            m_PersistentInts.count(key) > 0 ||
-            m_PersistentFloats.count(key) > 0 ||
-            m_PersistentBools.count(key) > 0;
+        return m_PersistentStrings.count(key) > 0 || m_PersistentInts.count(key) > 0 ||
+            m_PersistentFloats.count(key) > 0 || m_PersistentBools.count(key) > 0;
     }
 
     void CScriptEngine::RemovePersistentKey(const std::string& key)
@@ -4939,8 +4924,8 @@ namespace quark::script
         m_DebugDraw.Render();
     }
 
-    std::uint64_t CScriptEngine::AddTimer(IScript* pOwner, float delay, float repeatInterval,
-                                          void (*pfnInvoke)(void*), void (*pfnDestroy)(void*), void* pUserData)
+    std::uint64_t CScriptEngine::AddTimer(IScript* pOwner, float delay, float repeatInterval, void (*pfnInvoke)(void*),
+                                          void (*pfnDestroy)(void*), void* pUserData)
     {
         if (!pfnInvoke)
         {
@@ -5045,10 +5030,8 @@ namespace quark::script
         }
     }
 
-    std::uint64_t CScriptEngine::SubscribeEvent(const char* pEventName,
-                                                void (*pfnInvoke)(const char*, void*),
-                                                void (*pfnDestroy)(void*),
-                                                void* pUserData)
+    std::uint64_t CScriptEngine::SubscribeEvent(const char* pEventName, void (*pfnInvoke)(const char*, void*),
+                                                void (*pfnDestroy)(void*), void* pUserData)
     {
         if (!pEventName || pEventName[0] == '\0' || !pfnInvoke)
         {

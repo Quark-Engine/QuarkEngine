@@ -11,14 +11,11 @@ class CRuntimeBuilder
 public:
     using FProgressCallback = std::function<void(const std::string&)>;
 
-    static bool Build(const std::string& projectPath, const std::string& sceneDocument,
-                      const CPreferences& preferences,
-                      const SProjectBuildSettings& buildSettings,
-                      std::string& outputPath, std::string& errorMessage,
+    static bool Build(const std::string& projectPath, const std::string& sceneDocument, const CPreferences& preferences,
+                      const SProjectBuildSettings& buildSettings, std::string& outputPath, std::string& errorMessage,
                       const FProgressCallback& progressCallback = {});
     static bool BuildAndRun(const std::string& projectPath, const std::string& sceneDocument,
-                            const CPreferences& preferences,
-                            const SProjectBuildSettings& buildSettings,
+                            const CPreferences& preferences, const SProjectBuildSettings& buildSettings,
                             std::string& outputPath, std::string& errorMessage,
                             const FProgressCallback& progressCallback = {});
 };

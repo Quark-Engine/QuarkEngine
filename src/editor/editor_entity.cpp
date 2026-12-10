@@ -18,8 +18,8 @@ namespace
         sanitized.reserve(rawName.size());
         for (unsigned char ch : rawName)
         {
-            if (ch < 32 || ch == '<' || ch == '>' || ch == ':' || ch == '"' ||
-                ch == '/' || ch == '\\' || ch == '|' || ch == '?' || ch == '*')
+            if (ch < 32 || ch == '<' || ch == '>' || ch == ':' || ch == '"' || ch == '/' || ch == '\\' || ch == '|' ||
+                ch == '?' || ch == '*')
             {
                 sanitized.push_back('_');
             }
@@ -531,8 +531,8 @@ bool CEntityFactory::SavePrefabToFile(const CScene& scene, int rootEntityIndex, 
     return true;
 }
 
-bool CEntityFactory::SavePrefab(const CScene& scene, int rootEntityIndex,
-                                const fs::path& directoryPath, fs::path* pOutFilePath)
+bool CEntityFactory::SavePrefab(const CScene& scene, int rootEntityIndex, const fs::path& directoryPath,
+                                fs::path* pOutFilePath)
 {
     if (rootEntityIndex < 0 || rootEntityIndex >= static_cast<int>(scene.m_vEntities.size()))
     {
@@ -562,10 +562,8 @@ void CEntityFactory::SavePrefab(CEntity entity, const fs::path path)
     SavePrefab(tempScene, 0, path);
 }
 
-std::vector<int> CEntityFactory::InstantiatePrefab(CScene& scene, CAssetLibrary& assets,
-                                                   const fs::path& filename,
-                                                   const CComponentFactoryRegistry& factories,
-                                                   int parentIndex)
+std::vector<int> CEntityFactory::InstantiatePrefab(CScene& scene, CAssetLibrary& assets, const fs::path& filename,
+                                                   const CComponentFactoryRegistry& factories, int parentIndex)
 {
     std::ifstream f(filename);
     if (!f.is_open())
@@ -722,8 +720,8 @@ bool CEntityFactory::RevertPrefabInstance(CScene& scene, CAssetLibrary& assets, 
     {
         const size_t prefabEntityIndex = childIdx + 1;
         CEntity prefabChild = tempPrefabScene.m_vEntities[prefabEntityIndex];
-        const int prefabParentIdx = (prefabChild.m_ParentId >= 0 &&
-                                     prefabChild.m_ParentId < static_cast<int>(vMappedSceneIndices.size()))
+        const int prefabParentIdx =
+            (prefabChild.m_ParentId >= 0 && prefabChild.m_ParentId < static_cast<int>(vMappedSceneIndices.size()))
             ? prefabChild.m_ParentId
             : 0;
         const int mappedParentSceneIdx = vMappedSceneIndices[prefabParentIdx];
@@ -756,8 +754,7 @@ bool CEntityFactory::RevertPrefabInstance(CScene& scene, CAssetLibrary& assets, 
 }
 
 int CEntityFactory::SyncPrefabInstances(CScene& scene, CAssetLibrary& assets, const fs::path& prefabPath,
-                                        const CComponentFactoryRegistry& factories,
-                                        int skipRootEntityIndex)
+                                        const CComponentFactoryRegistry& factories, int skipRootEntityIndex)
 {
     int syncedCount = 0;
     const int initialCount = static_cast<int>(scene.m_vEntities.size());

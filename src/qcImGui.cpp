@@ -106,8 +106,7 @@ namespace
 #if defined(_WIN32)
         if (GetCurrentBackend() == RendererType::D3D11)
         {
-            ID3D11ShaderResourceView* pShaderResourceView =
-                GetD3D11TextureShaderResourceView(pTexture->id);
+            ID3D11ShaderResourceView* pShaderResourceView = GetD3D11TextureShaderResourceView(pTexture->id);
             return static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(pShaderResourceView));
         }
 #endif
@@ -238,8 +237,7 @@ namespace
                 ImGui::DestroyContext();
                 return false;
             }
-            if (pDevice == nullptr || pDeviceContext == nullptr ||
-                !ImGui_ImplDX11_Init(pDevice, pDeviceContext))
+            if (pDevice == nullptr || pDeviceContext == nullptr || !ImGui_ImplDX11_Init(pDevice, pDeviceContext))
             {
                 ImGui_ImplSDL3_Shutdown();
                 ImGui::DestroyContext();
@@ -389,7 +387,8 @@ void QcImGuiImage(const Texture2D* pTexture, const ImVec2& size, const ImVec2& u
     ImGui::Image(textureId, size, uv0, uv1);
 }
 
-void QcImGuiAddImage(ImDrawList* pDrawList, const Texture2D* pTexture, const ImVec2& min, const ImVec2& max, const ImVec2& uv0, const ImVec2& uv1, ImU32 color)
+void QcImGuiAddImage(ImDrawList* pDrawList, const Texture2D* pTexture, const ImVec2& min, const ImVec2& max,
+                     const ImVec2& uv0, const ImVec2& uv1, ImU32 color)
 {
     if (pDrawList == nullptr)
     {
@@ -429,16 +428,12 @@ void QcImGuiImageRect(const Texture2D* pTexture, int width, int height, Rectangl
         std::swap(u0, u1);
     }
     const RendererType backend = GetCurrentBackend();
-    const bool topLeftTextureBackend =
-        backend == RendererType::D3D11 || backend == RendererType::Vulkan;
+    const bool topLeftTextureBackend = backend == RendererType::D3D11 || backend == RendererType::Vulkan;
     if (sourceRect.height < 0.0f && !topLeftTextureBackend)
     {
         std::swap(v0, v1);
     }
 
-    ImGui::Image(
-        textureId,
-        ImVec2(static_cast<float>(width), static_cast<float>(height)),
-        ImVec2(u0, v0),
-        ImVec2(u1, v1));
+    ImGui::Image(textureId, ImVec2(static_cast<float>(width), static_cast<float>(height)), ImVec2(u0, v0),
+                 ImVec2(u1, v1));
 }

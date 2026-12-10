@@ -85,9 +85,8 @@ struct SGuiBackend
     Vec2 (*pfnMeasureText)(const char* pText, float fontSize) = nullptr;
     void (*pfnSetTextContext)(const char* pFontPath, int fontStyle, const char* pMaterialPath) = nullptr;
     double (*pfnGetTime)() = nullptr;
-    void (*pfnDrawTextTransformed)(
-        const char* pText, float x, float y, float fontSize, float rotation, float spacing,
-        Color color) = nullptr;
+    void (*pfnDrawTextTransformed)(const char* pText, float x, float y, float fontSize, float rotation, float spacing,
+                                   Color color) = nullptr;
 };
 
 struct SGuiInputState
@@ -178,7 +177,8 @@ namespace quark
 
             QUARK_GUI_API void EndFrame();
 
-            QUARK_GUI_API void UpdateAndRender(std::vector<SGuiWidgetDesc*>& vWidgets, const SGuiInputState& input, bool interactive);
+            QUARK_GUI_API void UpdateAndRender(std::vector<SGuiWidgetDesc*>& vWidgets, const SGuiInputState& input,
+                                               bool interactive);
             QUARK_GUI_API void RenderOnly(std::vector<SGuiWidgetDesc*>& vWidgets);
 
             QUARK_GUI_API bool IsPointOverAnyWidget(const std::vector<SGuiWidgetDesc*>& vWidgets, Vec2 point) const;

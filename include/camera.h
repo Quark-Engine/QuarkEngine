@@ -26,7 +26,10 @@ public:
     void ReleaseCapture();
     void FocusOn(const Vec3& point);
     bool UpdateFocusTransition(float deltaTime);
-    bool IsFocusAnimating() const { return m_FocusAnimating; }
+    bool IsFocusAnimating() const
+    {
+        return m_FocusAnimating;
+    }
     Camera3D& GetCamera();
 
 private:

@@ -23,8 +23,7 @@ namespace
         return scene.m_vEntities.back();
     }
 
-    CEntity& AddBoxEntity(CScene& scene, const std::string& name,
-                          const Vec3& pos, const Vec3& size,
+    CEntity& AddBoxEntity(CScene& scene, const std::string& name, const Vec3& pos, const Vec3& size,
                           bool isTrigger = false)
     {
         CEntity entity(static_cast<int>(scene.m_vEntities.size()));
@@ -41,8 +40,7 @@ namespace
         return scene.m_vEntities.back();
     }
 
-    CEntity& AddSphereEntity(CScene& scene, const std::string& name,
-                             const Vec3& pos, float radius)
+    CEntity& AddSphereEntity(CScene& scene, const std::string& name, const Vec3& pos, float radius)
     {
         CEntity entity(static_cast<int>(scene.m_vEntities.size()));
         entity.m_Name = name;
@@ -57,8 +55,7 @@ namespace
         return scene.m_vEntities.back();
     }
 
-    CEntity& AddCapsuleEntity(CScene& scene, const std::string& name,
-                              const Vec3& pos, float radius, float height)
+    CEntity& AddCapsuleEntity(CScene& scene, const std::string& name, const Vec3& pos, float radius, float height)
     {
         CEntity entity(static_cast<int>(scene.m_vEntities.size()));
         entity.m_Name = name;
@@ -240,7 +237,8 @@ TEST(Physics, SphereCastAndBoxCastHitTargets)
     CHECK(hit.m_EntityId == 1);
     CHECK_NEAR(hit.m_Distance, 1.5f, 0.05f);
 
-    CHECK(!world.BoxCast(scene, { 1.3f, 0.0f, 0.0f }, { 0.5f, 0.5f, 0.5f }, { 0.0f, 0.0f, -1.0f }, 20.0f, hit, false, 0));
+    CHECK(
+        !world.BoxCast(scene, { 1.3f, 0.0f, 0.0f }, { 0.5f, 0.5f, 0.5f }, { 0.0f, 0.0f, -1.0f }, 20.0f, hit, false, 0));
 }
 
 TEST(Physics, RigidbodySerializationRoundTrip)
@@ -396,10 +394,7 @@ TEST(Physics, TriangleMeshColliderRampAndRaycast)
     CMeshComponent* pRampMesh = ramp.GetMeshComponent();
     pRampMesh->m_IsEditableMesh = true;
     pRampMesh->m_EditableMesh.m_vVertices = {
-        { { -2.0f, 2.0f, -2.0f } },
-        { {  2.0f, 0.0f, -2.0f } },
-        { {  2.0f, 0.0f,  2.0f } },
-        { { -2.0f, 2.0f,  2.0f } }
+        { { -2.0f, 2.0f, -2.0f } }, { { 2.0f, 0.0f, -2.0f } }, { { 2.0f, 0.0f, 2.0f } }, { { -2.0f, 2.0f, 2.0f } }
     };
     pRampMesh->m_EditableMesh.m_vTriangles = { { 0, 2, 1 }, { 0, 3, 2 } };
 
@@ -449,20 +444,13 @@ TEST(Physics, ConvexMeshDynamicVsConcaveMeshStatic)
     auto fillEditableCubeMesh = [](CMeshComponent* pMesh)
     {
         pMesh->m_IsEditableMesh = true;
-        pMesh->m_EditableMesh.m_vVertices = {
-            { { -0.5f, -0.5f, -0.5f } }, { {  0.5f, -0.5f, -0.5f } },
-            { {  0.5f,  0.5f, -0.5f } }, { { -0.5f,  0.5f, -0.5f } },
-            { { -0.5f, -0.5f,  0.5f } }, { {  0.5f, -0.5f,  0.5f } },
-            { {  0.5f,  0.5f,  0.5f } }, { { -0.5f,  0.5f,  0.5f } }
-        };
-        pMesh->m_EditableMesh.m_vTriangles = {
-            { 0, 1, 2 }, { 0, 2, 3 },
-            { 4, 6, 5 }, { 4, 7, 6 },
-            { 0, 4, 5 }, { 0, 5, 1 },
-            { 3, 2, 6 }, { 3, 6, 7 },
-            { 0, 3, 7 }, { 0, 7, 4 },
-            { 1, 5, 6 }, { 1, 6, 2 }
-        };
+        pMesh->m_EditableMesh.m_vVertices = { { { -0.5f, -0.5f, -0.5f } }, { { 0.5f, -0.5f, -0.5f } },
+                                              { { 0.5f, 0.5f, -0.5f } },   { { -0.5f, 0.5f, -0.5f } },
+                                              { { -0.5f, -0.5f, 0.5f } },  { { 0.5f, -0.5f, 0.5f } },
+                                              { { 0.5f, 0.5f, 0.5f } },    { { -0.5f, 0.5f, 0.5f } } };
+        pMesh->m_EditableMesh.m_vTriangles = { { 0, 1, 2 }, { 0, 2, 3 }, { 4, 6, 5 }, { 4, 7, 6 },
+                                               { 0, 4, 5 }, { 0, 5, 1 }, { 3, 2, 6 }, { 3, 6, 7 },
+                                               { 0, 3, 7 }, { 0, 7, 4 }, { 1, 5, 6 }, { 1, 6, 2 } };
     };
 
     auto& concaveCube = AddPhysicsEntity(scene, 1, "ConcaveMesh", { -2.0f, 3.0f, 0.0f });
@@ -548,10 +536,7 @@ TEST(Physics, InertiaTensorRotationForCapsuleAndMesh)
     CMeshComponent* pMesh = skewedMesh.GetMeshComponent();
     pMesh->m_IsEditableMesh = true;
     pMesh->m_EditableMesh.m_vVertices = {
-        { { -2.0f, -1.0f, 0.0f } },
-        { {  2.0f,  1.0f, 0.0f } },
-        { {  0.0f,  0.0f, 0.5f } },
-        { {  0.0f,  0.0f, -0.5f } }
+        { { -2.0f, -1.0f, 0.0f } }, { { 2.0f, 1.0f, 0.0f } }, { { 0.0f, 0.0f, 0.5f } }, { { 0.0f, 0.0f, -0.5f } }
     };
     auto pMeshCol = std::make_shared<CCollisionComponent>();
     pMeshCol->m_ColliderType = COLLIDER_MESH;
@@ -629,14 +614,9 @@ TEST(Physics, TiltedCubeFallsOffEdgeOntoFlatFace)
 
     const Vec3 rot3D = scene3D.m_vEntities[1].GetTransformComponent()->m_Rotation;
     const Mat4 finalRotMat =
-        Mat4::rotationY(rot3D.y * DEG2RAD) *
-        Mat4::rotationX(rot3D.x * DEG2RAD) *
-        Mat4::rotationZ(rot3D.z * DEG2RAD);
-    const float maxUpAlign = std::max({
-        std::fabs(finalRotMat.m[1]),
-        std::fabs(finalRotMat.m[5]),
-        std::fabs(finalRotMat.m[9])
-    });
+        Mat4::rotationY(rot3D.y * DEG2RAD) * Mat4::rotationX(rot3D.x * DEG2RAD) * Mat4::rotationZ(rot3D.z * DEG2RAD);
+    const float maxUpAlign =
+        std::max({ std::fabs(finalRotMat.m[1]), std::fabs(finalRotMat.m[5]), std::fabs(finalRotMat.m[9]) });
     CHECK(maxUpAlign > 0.999f);
 }
 
@@ -778,8 +758,8 @@ TEST(Physics, ScriptApiTriggerLoggingRaycastOverlapAndSpawn)
     CHECK(sawPlayerTriggerLog);
     CHECK(!sawFloorTriggerLog);
 
-    ScriptEntity* pSpawned = Scene::CreatePrimitive(
-        EScriptPrimitiveType::CUBE, "SpawnedCube", { 0.0f, 0.0f, -5.0f }, { 1.0f, 1.0f, 1.0f });
+    ScriptEntity* pSpawned =
+        Scene::CreatePrimitive(EScriptPrimitiveType::CUBE, "SpawnedCube", { 0.0f, 0.0f, -5.0f }, { 1.0f, 1.0f, 1.0f });
     CHECK(pSpawned != nullptr);
     MaterialAPI::SetColor(pSpawned, { 255, 64, 32, 255 });
     CHECK(MaterialAPI::GetColor(pSpawned).r == 255);
@@ -889,15 +869,11 @@ TEST(SceneManager, DeferredLoadDontDestroyAndPersistentData)
 
     CScriptEngine& engine = CScriptEngine::Get();
     int hostLoadedCount = 0;
-    engine.StartPlay(
-        level1,
-        tempRoot.string(),
-        nullptr,
-        level1Path.string(),
-        [&hostLoadedCount](CScene&)
-        {
-            ++hostLoadedCount;
-        });
+    engine.StartPlay(level1, tempRoot.string(), nullptr, level1Path.string(),
+                     [&hostLoadedCount](CScene&)
+                     {
+                         ++hostLoadedCount;
+                     });
 
     CHECK(SceneManager::GetActiveSceneName() == "level1");
     CHECK(SceneManager::GetSceneCount() == 2);
@@ -970,16 +946,8 @@ namespace
         std::uint64_t m_RepeatTimerId = 0;
         std::uint64_t m_SubId = 0;
 
-        QUARK_PROPERTIES(
-            QUARK_FIELD(m_Speed),
-            QUARK_FIELD(m_Health),
-            QUARK_FIELD(m_Invulnerable),
-            QUARK_FIELD(m_Title),
-            QUARK_FIELD(m_Offset),
-            QUARK_FIELD(m_Tint),
-            QUARK_FIELD(m_Target),
-            QUARK_FIELD(m_Asset)
-        )
+        QUARK_PROPERTIES(QUARK_FIELD(m_Speed), QUARK_FIELD(m_Health), QUARK_FIELD(m_Invulnerable), QUARK_FIELD(m_Title),
+                         QUARK_FIELD(m_Offset), QUARK_FIELD(m_Tint), QUARK_FIELD(m_Target), QUARK_FIELD(m_Asset))
 
         void TakeDamage(int amount)
         {
@@ -988,19 +956,22 @@ namespace
 
         void OnStart() override
         {
-            m_SubId = EventBus::Subscribe("OnHeal", [this](const std::string& payload)
-            {
-                m_LastEventPayload = payload;
-                m_Health += 25;
-            });
-            Invoke(0.05f, [this]()
-            {
-                ++m_InvokeHits;
-            });
-            m_RepeatTimerId = InvokeRepeating(0.04f, 0.04f, [this]()
-            {
-                ++m_RepeatHits;
-            });
+            m_SubId = EventBus::Subscribe("OnHeal",
+                                          [this](const std::string& payload)
+                                          {
+                                              m_LastEventPayload = payload;
+                                              m_Health += 25;
+                                          });
+            Invoke(0.05f,
+                   [this]()
+                   {
+                       ++m_InvokeHits;
+                   });
+            m_RepeatTimerId = InvokeRepeating(0.04f, 0.04f,
+                                              [this]()
+                                              {
+                                                  ++m_RepeatHits;
+                                              });
         }
     };
 } // anonymous
@@ -1035,9 +1006,16 @@ TEST(ScriptSDK, PropertiesEventBusTimersUiCameraDebugAndHierarchy)
     CHECK(propTest.GetPropertyAssetRef("m_Asset", outAsset) && outAsset.m_Path == "models/hero.glb");
 
     auto& registry = quark::script::CScriptRegistry::Get();
-    registry.Register("CHealthDemoScript",
-                      []() -> IScript* { return new CHealthDemoScript(); },
-                      [](IScript* p) { delete p; });
+    registry.Register(
+        "CHealthDemoScript",
+        []() -> IScript*
+        {
+            return new CHealthDemoScript();
+        },
+        [](IScript* p)
+        {
+            delete p;
+        });
 
     CScene scene;
     CEntity parent;
@@ -1180,8 +1158,7 @@ TEST(InputMap, DefaultActionsRebindAndPersistence)
     CHECK(Input::RebindActionMouse("Dash", Mouse::Right, 0));
     CHECK(Input::GetActionBindingName("Dash") == "RMB");
 
-    const std::filesystem::path tmpFile =
-        std::filesystem::temp_directory_path() / "quark_test_input_bindings.json";
+    const std::filesystem::path tmpFile = std::filesystem::temp_directory_path() / "quark_test_input_bindings.json";
     std::error_code ec;
     std::filesystem::remove(tmpFile, ec);
 

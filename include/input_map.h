@@ -19,9 +19,7 @@ struct SInputBinding
 
     bool operator==(const SInputBinding& other) const
     {
-        return m_Type == other.m_Type &&
-               m_Code == other.m_Code &&
-               m_GamepadIndex == other.m_GamepadIndex;
+        return m_Type == other.m_Type && m_Code == other.m_Code && m_GamepadIndex == other.m_GamepadIndex;
     }
 };
 

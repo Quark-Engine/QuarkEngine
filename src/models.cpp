@@ -16,7 +16,8 @@ namespace
 {
     std::string LowercaseCopy(std::string value)
     {
-        std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c)
+        std::transform(value.begin(), value.end(), value.begin(),
+                       [](unsigned char c)
                        {
                            return static_cast<char>(std::tolower(c));
                        });
@@ -117,9 +118,7 @@ namespace
         detached.vaoId = 0;
         detached.vboId = 0;
 
-        if (!detached.vertices ||
-            (mesh.texcoords && !detached.texcoords) ||
-            (mesh.normals && !detached.normals) ||
+        if (!detached.vertices || (mesh.texcoords && !detached.texcoords) || (mesh.normals && !detached.normals) ||
             (mesh.colors && !detached.colors))
         {
             delete[] detached.vertices;
@@ -259,21 +258,12 @@ void CModelService::RebuildMeshNormals(Mesh& mesh)
             continue;
         }
 
-        const Vec3 a = {
-            mesh.vertices[aIndices[0] * 3 + 0],
-            mesh.vertices[aIndices[0] * 3 + 1],
-            mesh.vertices[aIndices[0] * 3 + 2]
-        };
-        const Vec3 b = {
-            mesh.vertices[aIndices[1] * 3 + 0],
-            mesh.vertices[aIndices[1] * 3 + 1],
-            mesh.vertices[aIndices[1] * 3 + 2]
-        };
-        const Vec3 c = {
-            mesh.vertices[aIndices[2] * 3 + 0],
-            mesh.vertices[aIndices[2] * 3 + 1],
-            mesh.vertices[aIndices[2] * 3 + 2]
-        };
+        const Vec3 a = { mesh.vertices[aIndices[0] * 3 + 0], mesh.vertices[aIndices[0] * 3 + 1],
+                         mesh.vertices[aIndices[0] * 3 + 2] };
+        const Vec3 b = { mesh.vertices[aIndices[1] * 3 + 0], mesh.vertices[aIndices[1] * 3 + 1],
+                         mesh.vertices[aIndices[1] * 3 + 2] };
+        const Vec3 c = { mesh.vertices[aIndices[2] * 3 + 0], mesh.vertices[aIndices[2] * 3 + 1],
+                         mesh.vertices[aIndices[2] * 3 + 2] };
 
         const Vec3 ab = b - a;
         const Vec3 ac = c - a;
@@ -289,11 +279,8 @@ void CModelService::RebuildMeshNormals(Mesh& mesh)
 
     for (int vertexIndex = 0; vertexIndex < mesh.vertexCount; vertexIndex++)
     {
-        const Vec3 accumulated = {
-            mesh.normals[vertexIndex * 3 + 0],
-            mesh.normals[vertexIndex * 3 + 1],
-            mesh.normals[vertexIndex * 3 + 2]
-        };
+        const Vec3 accumulated = { mesh.normals[vertexIndex * 3 + 0], mesh.normals[vertexIndex * 3 + 1],
+                                   mesh.normals[vertexIndex * 3 + 2] };
         const Vec3 normalized = SafeNormalize(accumulated);
         mesh.normals[vertexIndex * 3 + 0] = normalized.x;
         mesh.normals[vertexIndex * 3 + 1] = normalized.y;
@@ -514,8 +501,10 @@ void CModelService::UpdateModel(CEntity* pEntity, const CFreetypeTextMesh& textM
 
     if (auto* pText3D = pEntity->GetComponents()->GetComponentOfType<CText3DComponent>().get())
     {
-        std::string fontPath = pText3D->m_FontPath.empty() ? CFreetypeTextMesh::GetDefaultFontPath() : pText3D->m_FontPath;
-        pMesh->m_Model = textMesh.Generate(pText3D->m_Text, pText3D->m_Size, pText3D->m_Thickness, pText3D->m_LetterSpacing, fontPath);
+        std::string fontPath =
+            pText3D->m_FontPath.empty() ? CFreetypeTextMesh::GetDefaultFontPath() : pText3D->m_FontPath;
+        pMesh->m_Model = textMesh.Generate(pText3D->m_Text, pText3D->m_Size, pText3D->m_Thickness,
+                                           pText3D->m_LetterSpacing, fontPath);
         pMesh->m_OwnsModelInstance = true;
         return;
     }
@@ -524,9 +513,7 @@ void CModelService::UpdateModel(CEntity* pEntity, const CFreetypeTextMesh& textM
     {
         pMesh->m_Model = {};
 
-        RebuildMeshFromEditable(
-            pMesh->m_Model,
-            pMesh->m_EditableMesh);
+        RebuildMeshFromEditable(pMesh->m_Model, pMesh->m_EditableMesh);
 
         pMesh->m_OwnsModelInstance = true;
         ApplyNegativeScaleWinding(pEntity);

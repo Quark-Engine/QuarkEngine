@@ -24,9 +24,7 @@ namespace
 {
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
-        return std::chrono::duration<float, std::milli>(
-                   std::chrono::steady_clock::now() - start)
-            .count();
+        return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     }
 
     void ExpandBoundsWithPoint(BoundingBox& bounds, const Vec3& point);
@@ -41,8 +39,7 @@ namespace
         }
     }
 
-    template <typename T>
-    void HashValue(std::uint64_t& hash, const T& value)
+    template <typename T> void HashValue(std::uint64_t& hash, const T& value)
     {
         HashBytes(hash, &value, sizeof(value));
     }
@@ -63,7 +60,10 @@ namespace
 
         const BoundingBox local = pMesh->m_CachedLocalBounds;
         const Vec3 aCorners[8] = {
-            { local.min.x, local.min.y, local.min.z }, { local.max.x, local.min.y, local.min.z }, { local.min.x, local.max.y, local.min.z }, { local.max.x, local.max.y, local.min.z }, { local.min.x, local.min.y, local.max.z }, { local.max.x, local.min.y, local.max.z }, { local.min.x, local.max.y, local.max.z }, { local.max.x, local.max.y, local.max.z }
+            { local.min.x, local.min.y, local.min.z }, { local.max.x, local.min.y, local.min.z },
+            { local.min.x, local.max.y, local.min.z }, { local.max.x, local.max.y, local.min.z },
+            { local.min.x, local.min.y, local.max.z }, { local.max.x, local.min.y, local.max.z },
+            { local.min.x, local.max.y, local.max.z }, { local.max.x, local.max.y, local.max.z }
         };
 
         BoundingBox world = { Vec3{ FLT_MAX, FLT_MAX, FLT_MAX }, Vec3{ -FLT_MAX, -FLT_MAX, -FLT_MAX } };
@@ -91,13 +91,9 @@ namespace
         bounds.max.z = fmaxf(bounds.max.z, point.z);
     }
 
-    BoundingBox ComputeSceneBounds(const CScene& scene,
-                                   const std::vector<SSceneEntityFrameData>& vFrameData)
+    BoundingBox ComputeSceneBounds(const CScene& scene, const std::vector<SSceneEntityFrameData>& vFrameData)
     {
-        BoundingBox bounds = {
-            { FLT_MAX, FLT_MAX, FLT_MAX },
-            { -FLT_MAX, -FLT_MAX, -FLT_MAX }
-        };
+        BoundingBox bounds = { { FLT_MAX, FLT_MAX, FLT_MAX }, { -FLT_MAX, -FLT_MAX, -FLT_MAX } };
         bool hasBounds = false;
 
         for (const auto& entity : scene.m_vEntities)
@@ -152,8 +148,8 @@ namespace
     }
 
     bool PrepareSceneLightUniforms(CScene& scene, CLightRegistry& lights, Shader shader,
-                                   const std::array<int, QC_MAX_LIGHTS>& aLightEnabledLocations, const Vec3& sceneCenter,
-                                   const std::vector<SSceneEntityFrameData>& vFrameData)
+                                   const std::array<int, QC_MAX_LIGHTS>& aLightEnabledLocations,
+                                   const Vec3& sceneCenter, const std::vector<SSceneEntityFrameData>& vFrameData)
     {
         DisableAllShaderLights(shader, aLightEnabledLocations);
 
@@ -190,8 +186,9 @@ namespace
                 if (newId != -1)
                 {
                     pLight->m_Light.m_Id = newId;
-                    pLight->m_Light.m_Light = CreateLightAtSlot(newId, pLight->m_Light.m_Light.type,
-                                                                worldPosition, pLight->m_Light.m_Target, pLight->m_Light.m_Color, shader);
+                    pLight->m_Light.m_Light =
+                        CreateLightAtSlot(newId, pLight->m_Light.m_Light.type, worldPosition, pLight->m_Light.m_Target,
+                                          pLight->m_Light.m_Color, shader);
                     InitializeLightingUniformCache(pLight->m_Light, shader, newId);
                     pLight->m_Created = true;
                 }
@@ -227,12 +224,9 @@ namespace
         return horizontalSpan > 12.0f && size.y < 2.5f;
     }
 
-    void ConfigureShadowCameraForLight(const CScene& scene,
-                                       const std::vector<SSceneEntityFrameData>& vFrameData,
-                                       const CLightComponent& lightComp,
-                                       const Vec3& lightPosition,
-                                       const Vec3& sceneCenter,
-                                       Camera3D& shadowCamera)
+    void ConfigureShadowCameraForLight(const CScene& scene, const std::vector<SSceneEntityFrameData>& vFrameData,
+                                       const CLightComponent& lightComp, const Vec3& lightPosition,
+                                       const Vec3& sceneCenter, Camera3D& shadowCamera)
     {
         shadowCamera.position = lightPosition;
         shadowCamera.projection = CAMERA_PERSPECTIVE;
@@ -251,9 +245,7 @@ namespace
             }
 
             const Vec3 lookDir = (shadowCamera.target - shadowCamera.position).normalized();
-            shadowCamera.up = (std::fabs(lookDir.y) > 0.98f)
-                ? Vec3{ 0.0f, 0.0f, -1.0f }
-                : Vec3{ 0.0f, 1.0f, 0.0f };
+            shadowCamera.up = (std::fabs(lookDir.y) > 0.98f) ? Vec3{ 0.0f, 0.0f, -1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
 
             if (lightType == LIGHT_TYPE_SPOT)
             {
@@ -316,14 +308,10 @@ namespace
             }
 
             const Vec3 aCorners[8] = {
-                { bounds.min.x, bounds.min.y, bounds.min.z },
-                { bounds.max.x, bounds.min.y, bounds.min.z },
-                { bounds.min.x, bounds.max.y, bounds.min.z },
-                { bounds.max.x, bounds.max.y, bounds.min.z },
-                { bounds.min.x, bounds.min.y, bounds.max.z },
-                { bounds.max.x, bounds.min.y, bounds.max.z },
-                { bounds.min.x, bounds.max.y, bounds.max.z },
-                { bounds.max.x, bounds.max.y, bounds.max.z }
+                { bounds.min.x, bounds.min.y, bounds.min.z }, { bounds.max.x, bounds.min.y, bounds.min.z },
+                { bounds.min.x, bounds.max.y, bounds.min.z }, { bounds.max.x, bounds.max.y, bounds.min.z },
+                { bounds.min.x, bounds.min.y, bounds.max.z }, { bounds.max.x, bounds.min.y, bounds.max.z },
+                { bounds.min.x, bounds.max.y, bounds.max.z }, { bounds.max.x, bounds.max.y, bounds.max.z }
             };
 
             for (const Vec3& corner : aCorners)
@@ -350,9 +338,7 @@ namespace
                 }
             }
             const Vec3 lookDir = (shadowCamera.target - shadowCamera.position).normalized();
-            shadowCamera.up = (std::fabs(lookDir.y) > 0.98f)
-                ? Vec3{ 0.0f, 0.0f, -1.0f }
-                : Vec3{ 0.0f, 1.0f, 0.0f };
+            shadowCamera.up = (std::fabs(lookDir.y) > 0.98f) ? Vec3{ 0.0f, 0.0f, -1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
             shadowCamera.fovy = 65.0f;
             return;
         }
@@ -374,9 +360,8 @@ namespace
             }
         }
 
-        Vec3 forward = (!vUnitDirs.empty() && dirSum.length() > 0.001f)
-            ? dirSum.normalized()
-            : Vec3{ 0.0f, -1.0f, 0.0f };
+        Vec3 forward =
+            (!vUnitDirs.empty() && dirSum.length() > 0.001f) ? dirSum.normalized() : Vec3{ 0.0f, -1.0f, 0.0f };
 
         for (int iter = 0; iter < 12 && !vUnitDirs.empty(); ++iter)
         {
@@ -399,14 +384,11 @@ namespace
             }
         }
 
-        const float avgDist = !vUnitDirs.empty()
-            ? std::max(distSum / static_cast<float>(vUnitDirs.size()), 1.0f)
-            : 4.0f;
+        const float avgDist =
+            !vUnitDirs.empty() ? std::max(distSum / static_cast<float>(vUnitDirs.size()), 1.0f) : 4.0f;
         shadowCamera.target = lightPosition + forward * avgDist;
 
-        shadowCamera.up = (std::fabs(forward.y) > 0.98f)
-            ? Vec3{ 0.0f, 0.0f, -1.0f }
-            : Vec3{ 0.0f, 1.0f, 0.0f };
+        shadowCamera.up = (std::fabs(forward.y) > 0.98f) ? Vec3{ 0.0f, 0.0f, -1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
         const Vec3 right = forward.cross(shadowCamera.up).normalized();
         const Vec3 up = right.cross(forward).normalized();
 
@@ -458,16 +440,12 @@ namespace
 
     Camera3D BuildPointShadowFaceCamera(const Vec3& lightPosition, int face)
     {
-        static const Vec3 s_aFaceForward[POINT_SHADOW_FACE_COUNT] = {
-            { 1.0f, 0.0f, 0.0f }, { -1.0f, 0.0f, 0.0f },
-            { 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f },
-            { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f }
-        };
-        static const Vec3 s_aFaceUp[POINT_SHADOW_FACE_COUNT] = {
-            { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 0.0f },
-            { 0.0f, 0.0f, -1.0f }, { 0.0f, 0.0f, 1.0f },
-            { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }
-        };
+        static const Vec3 s_aFaceForward[POINT_SHADOW_FACE_COUNT] = { { 1.0f, 0.0f, 0.0f }, { -1.0f, 0.0f, 0.0f },
+                                                                      { 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f },
+                                                                      { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f } };
+        static const Vec3 s_aFaceUp[POINT_SHADOW_FACE_COUNT] = { { 0.0f, 1.0f, 0.0f },  { 0.0f, 1.0f, 0.0f },
+                                                                 { 0.0f, 0.0f, -1.0f }, { 0.0f, 0.0f, 1.0f },
+                                                                 { 0.0f, 1.0f, 0.0f },  { 0.0f, 1.0f, 0.0f } };
 
         Camera3D camera = CreateCamera3D();
         camera.position = lightPosition;
@@ -493,8 +471,8 @@ namespace
             auto& source = scene.m_vEntities[sourceIndex];
             CMeshComponent* pMesh = source.GetMeshComponent();
             CTransformComponent* pSourceTransform = source.GetTransformComponent();
-            if (!pMesh || !pMesh->m_Enabled || !pSourceTransform ||
-                pMesh->m_Model.meshCount <= 0 || !pMesh->m_Model.meshes)
+            if (!pMesh || !pMesh->m_Enabled || !pSourceTransform || pMesh->m_Model.meshCount <= 0 ||
+                !pMesh->m_Model.meshes)
             {
                 continue;
             }
@@ -548,17 +526,12 @@ namespace
         }
     }
 
-    void RenderSceneShadowMaps(CScene& scene, Shader shadowShader,
-                               std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
-                               std::array<Camera3D, QC_MAX_LIGHTS>& aShadowCameras,
-                               const Vec3& sceneCenter,
-                               Shader lightingShader,
-                               std::array<Mat4, QC_MAX_LIGHTS>& aCachedLightViews,
-                               std::array<Mat4, QC_MAX_LIGHTS>& aCachedLightProjections,
-                               std::array<int, QC_MAX_LIGHTS>& aLightViewLocations,
-                               std::array<int, QC_MAX_LIGHTS>& aLightProjectionLocations,
-                               const std::array<bool, QC_MAX_LIGHTS>& aRenderSlots,
-                               const std::vector<SSceneEntityFrameData>& vFrameData)
+    void RenderSceneShadowMaps(
+        CScene& scene, Shader shadowShader, std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
+        std::array<Camera3D, QC_MAX_LIGHTS>& aShadowCameras, const Vec3& sceneCenter, Shader lightingShader,
+        std::array<Mat4, QC_MAX_LIGHTS>& aCachedLightViews, std::array<Mat4, QC_MAX_LIGHTS>& aCachedLightProjections,
+        std::array<int, QC_MAX_LIGHTS>& aLightViewLocations, std::array<int, QC_MAX_LIGHTS>& aLightProjectionLocations,
+        const std::array<bool, QC_MAX_LIGHTS>& aRenderSlots, const std::vector<SSceneEntityFrameData>& vFrameData)
     {
         std::array<bool, QC_MAX_LIGHTS> aRendered = {};
         Material shadowMaterial = {};
@@ -572,9 +545,8 @@ namespace
         {
             CLightComponent* pLight = entity.GetLightComponent();
             CTransformComponent* pTransform = entity.GetTransformComponent();
-            if (!pLight || !pTransform || !pLight->m_Enabled || !pLight->m_Created ||
-                pLight->m_Light.m_Id < 0 || pLight->m_Light.m_Id >= QC_MAX_LIGHTS ||
-                aRendered[pLight->m_Light.m_Id])
+            if (!pLight || !pTransform || !pLight->m_Enabled || !pLight->m_Created || pLight->m_Light.m_Id < 0 ||
+                pLight->m_Light.m_Id >= QC_MAX_LIGHTS || aRendered[pLight->m_Light.m_Id])
             {
                 continue;
             }
@@ -616,7 +588,8 @@ namespace
             }
             else
             {
-                ConfigureShadowCameraForLight(scene, vFrameData, *pLight, lightWorldPos, sceneCenter, aShadowCameras[slot]);
+                ConfigureShadowCameraForLight(scene, vFrameData, *pLight, lightWorldPos, sceneCenter,
+                                              aShadowCameras[slot]);
                 BeginMode3D(aShadowCameras[slot]);
                 BeginShaderMode(shadowShader);
                 DrawShadowCasters(scene, vFrameData, aShadowCameras[slot], shadowMaterial, shadowBatches);
@@ -637,8 +610,7 @@ namespace
         }
     }
 
-    void AssignShadowMaps(CScene& scene,
-                          const std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
+    void AssignShadowMaps(CScene& scene, const std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
                           Shader lightingShader)
     {
         for (auto& entity : scene.m_vEntities)
@@ -667,51 +639,39 @@ namespace
     }
 } // anonymous
 
-void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled,
-                                float shadowBias, int shadowFilterQuality,
+void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled, float shadowBias, int shadowFilterQuality,
                                 const std::filesystem::path& shaderDirectory)
 {
-    const std::filesystem::path shaderRoot = shaderDirectory.empty()
-        ? std::filesystem::path("assets/shader")
-        : shaderDirectory;
+    const std::filesystem::path shaderRoot =
+        shaderDirectory.empty() ? std::filesystem::path("assets/shader") : shaderDirectory;
     m_VulkanBackend = GetCurrentBackend() == RendererType::Vulkan;
     const bool d3d11Backend = GetCurrentBackend() == RendererType::D3D11;
-    const std::string lightingVertex = m_VulkanBackend
-        ? "lighting_vulkan.vs"
-        : (d3d11Backend ? "lighting_d3d11.vs" : "lighting.vs");
-    const std::string lightingFragment = m_VulkanBackend
-        ? "lighting_vulkan.fs"
-        : (d3d11Backend ? "lighting_d3d11.fs" : "lighting.fs");
-    const std::string shadowVertex = m_VulkanBackend
-        ? "shadow_depth_vulkan.vs"
-        : (d3d11Backend ? "shadow_depth_d3d11.vs" : "shadow_depth.vs");
-    const std::string shadowFragment = m_VulkanBackend
-        ? "shadow_depth_vulkan.fs"
-        : (d3d11Backend ? "shadow_depth_d3d11.fs" : "shadow_depth.fs");
-    const std::string skyboxVertex = m_VulkanBackend
-        ? "skybox_vulkan.vs"
-        : (d3d11Backend ? "skybox_d3d11.vs" : "skybox.vs");
-    const std::string skyboxFragment = m_VulkanBackend
-        ? "skybox_vulkan.fs"
-        : (d3d11Backend ? "skybox_d3d11.fs" : "skybox.fs");
-    const std::string bloomVertex = m_VulkanBackend
-        ? "bloom_vulkan.vs"
-        : (d3d11Backend ? "bloom_d3d11.vs" : "bloom.vs");
-    const std::string bloomFragment = m_VulkanBackend
-        ? "bloom_vulkan.fs"
-        : (d3d11Backend ? "bloom_d3d11.fs" : "bloom.fs");
-    m_LightingShader = LoadShader((shaderRoot / lightingVertex).string().c_str(),
-                                  (shaderRoot / lightingFragment).string().c_str());
-    m_ShadowShader = LoadShader((shaderRoot / shadowVertex).string().c_str(),
-                                (shaderRoot / shadowFragment).string().c_str());
-    m_SkyboxShader = LoadShader((shaderRoot / skyboxVertex).string().c_str(),
-                                (shaderRoot / skyboxFragment).string().c_str());
-    m_BloomShader = LoadShader((shaderRoot / bloomVertex).string().c_str(),
-                               (shaderRoot / bloomFragment).string().c_str());
+    const std::string lightingVertex =
+        m_VulkanBackend ? "lighting_vulkan.vs" : (d3d11Backend ? "lighting_d3d11.vs" : "lighting.vs");
+    const std::string lightingFragment =
+        m_VulkanBackend ? "lighting_vulkan.fs" : (d3d11Backend ? "lighting_d3d11.fs" : "lighting.fs");
+    const std::string shadowVertex =
+        m_VulkanBackend ? "shadow_depth_vulkan.vs" : (d3d11Backend ? "shadow_depth_d3d11.vs" : "shadow_depth.vs");
+    const std::string shadowFragment =
+        m_VulkanBackend ? "shadow_depth_vulkan.fs" : (d3d11Backend ? "shadow_depth_d3d11.fs" : "shadow_depth.fs");
+    const std::string skyboxVertex =
+        m_VulkanBackend ? "skybox_vulkan.vs" : (d3d11Backend ? "skybox_d3d11.vs" : "skybox.vs");
+    const std::string skyboxFragment =
+        m_VulkanBackend ? "skybox_vulkan.fs" : (d3d11Backend ? "skybox_d3d11.fs" : "skybox.fs");
+    const std::string bloomVertex =
+        m_VulkanBackend ? "bloom_vulkan.vs" : (d3d11Backend ? "bloom_d3d11.vs" : "bloom.vs");
+    const std::string bloomFragment =
+        m_VulkanBackend ? "bloom_vulkan.fs" : (d3d11Backend ? "bloom_d3d11.fs" : "bloom.fs");
+    m_LightingShader =
+        LoadShader((shaderRoot / lightingVertex).string().c_str(), (shaderRoot / lightingFragment).string().c_str());
+    m_ShadowShader =
+        LoadShader((shaderRoot / shadowVertex).string().c_str(), (shaderRoot / shadowFragment).string().c_str());
+    m_SkyboxShader =
+        LoadShader((shaderRoot / skyboxVertex).string().c_str(), (shaderRoot / skyboxFragment).string().c_str());
+    m_BloomShader =
+        LoadShader((shaderRoot / bloomVertex).string().c_str(), (shaderRoot / bloomFragment).string().c_str());
     m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW] = GetShaderLocation(m_LightingShader, "viewPos");
-    m_GlobalParamsLoc = m_VulkanBackend
-        ? GetShaderLocation(m_LightingShader, "lights[3].type")
-        : -1;
+    m_GlobalParamsLoc = m_VulkanBackend ? GetShaderLocation(m_LightingShader, "lights[3].type") : -1;
     m_ShadowsEnabledLoc = GetShaderLocation(m_LightingShader, "shadowsEnabled");
     m_ShadowBiasLoc = GetShaderLocation(m_LightingShader, "shadowBias");
     m_ShadowFilterLoc = GetShaderLocation(m_LightingShader, "shadowFilterQuality");
@@ -745,8 +705,7 @@ void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled,
         m_aShadowCameras[i].fovy = 55.0f;
         m_aCachedLightViews[i] = Mat4::identity();
         m_aCachedLightProjections[i] = Mat4::identity();
-        m_aLightEnabledLocations[i] = GetShaderLocation(m_LightingShader,
-                                                        TextFormat("lights[%i].enabled", i));
+        m_aLightEnabledLocations[i] = GetShaderLocation(m_LightingShader, TextFormat("lights[%i].enabled", i));
         m_aLightViewLocations[i] = GetShaderLocation(m_LightingShader, TextFormat("lightViews[%i]", i));
         m_aLightProjectionLocations[i] = GetShaderLocation(m_LightingShader, TextFormat("lightProjections[%i]", i));
     }
@@ -768,8 +727,8 @@ void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled,
     m_ShadowBindingsAssigned = false;
 }
 
-bool CSceneRenderer::IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTransform,
-                                   const Camera3D& camera, float aspectRatio) const
+bool CSceneRenderer::IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTransform, const Camera3D& camera,
+                                   float aspectRatio) const
 {
     if (!pMesh || !pMesh->m_Enabled || pMesh->m_Model.meshCount <= 0 || !pMesh->m_Model.meshes)
     {
@@ -803,7 +762,8 @@ void CSceneRenderer::PrepareFrameCache(CScene& scene)
             }
 
             CMeshComponent* pMesh = entity.GetMeshComponent();
-            const bool hasMesh = pMesh && pMesh->m_Enabled && pMesh->m_Model.meshCount > 0 && pMesh->m_Model.meshes != nullptr;
+            const bool hasMesh =
+                pMesh && pMesh->m_Enabled && pMesh->m_Model.meshCount > 0 && pMesh->m_Model.meshes != nullptr;
             if (!hasMesh)
             {
                 if (frameData.m_HasMesh)
@@ -815,12 +775,10 @@ void CSceneRenderer::PrepareFrameCache(CScene& scene)
             }
 
             const Mat4 newMeshWorldTransform = newWorldTransform * pMesh->m_Model.transform;
-            const bool meshTransformChanged =
-                !frameData.m_HasMesh ||
-                pMesh->m_BoundsDirty ||
-                frameData.m_pMeshes != pMesh->m_Model.meshes ||
-                frameData.m_MeshCount != pMesh->m_Model.meshCount ||
-                std::memcmp(frameData.m_MeshWorldTransform.m, newMeshWorldTransform.m, sizeof(newMeshWorldTransform.m)) != 0;
+            const bool meshTransformChanged = !frameData.m_HasMesh || pMesh->m_BoundsDirty ||
+                frameData.m_pMeshes != pMesh->m_Model.meshes || frameData.m_MeshCount != pMesh->m_Model.meshCount ||
+                std::memcmp(frameData.m_MeshWorldTransform.m, newMeshWorldTransform.m,
+                            sizeof(newMeshWorldTransform.m)) != 0;
             if (meshTransformChanged)
             {
                 frameData.m_HasMesh = true;
@@ -881,8 +839,7 @@ void CSceneRenderer::PrepareFrameCache(CScene& scene)
 
 bool CSceneRenderer::IsMeshVisible(int entityIndex, const Camera3D& camera, float aspectRatio) const
 {
-    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_vFrameData.size()) ||
-        !m_vFrameData[entityIndex].m_HasMesh)
+    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_vFrameData.size()) || !m_vFrameData[entityIndex].m_HasMesh)
     {
         return false;
     }
@@ -891,8 +848,7 @@ bool CSceneRenderer::IsMeshVisible(int entityIndex, const Camera3D& camera, floa
 
 bool CSceneRenderer::IsMeshVisible(int entityIndex, const quark::SFrustum& frustum) const
 {
-    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_vFrameData.size()) ||
-        !m_vFrameData[entityIndex].m_HasMesh)
+    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_vFrameData.size()) || !m_vFrameData[entityIndex].m_HasMesh)
     {
         return false;
     }
@@ -912,16 +868,15 @@ const Mat4& CSceneRenderer::GetCachedWorldTransform(int entityIndex) const
 const Mat4& CSceneRenderer::GetCachedMeshWorldTransform(int entityIndex) const
 {
     static const Mat4 s_Identity = Mat4::identity();
-    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_vFrameData.size()) ||
-        !m_vFrameData[entityIndex].m_HasMesh)
+    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_vFrameData.size()) || !m_vFrameData[entityIndex].m_HasMesh)
     {
         return s_Identity;
     }
     return m_vFrameData[entityIndex].m_MeshWorldTransform;
 }
 
-void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& cameraPosition,
-                            bool shadowsEnabled, float shadowBias, int shadowFilterQuality)
+void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& cameraPosition, bool shadowsEnabled,
+                            float shadowBias, int shadowFilterQuality)
 {
     const auto updateStart = std::chrono::steady_clock::now();
     m_Timings = {};
@@ -933,19 +888,17 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
     const BoundingBox& sceneBounds = m_LastSceneBounds;
     const std::uint64_t geometrySignature =
         CombineHash(1469598103934665603ull, &m_GeometryRevision, sizeof(m_GeometryRevision));
-    const Vec3 sceneCenter = {
-        (sceneBounds.min.x + sceneBounds.max.x) * 0.5f,
-        (sceneBounds.min.y + sceneBounds.max.y) * 0.5f,
-        (sceneBounds.min.z + sceneBounds.max.z) * 0.5f
-    };
+    const Vec3 sceneCenter = { (sceneBounds.min.x + sceneBounds.max.x) * 0.5f,
+                               (sceneBounds.min.y + sceneBounds.max.y) * 0.5f,
+                               (sceneBounds.min.z + sceneBounds.max.z) * 0.5f };
 
-    SetShaderValue(m_LightingShader, m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW], &cameraPosition, SHADER_UNIFORM_VEC3);
+    SetShaderValue(m_LightingShader, m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW], &cameraPosition,
+                   SHADER_UNIFORM_VEC3);
     const int runtimeShadowsEnabled = shadowsEnabled ? 1 : 0;
     SetShaderValue(m_LightingShader, m_ShadowsEnabledLoc, &runtimeShadowsEnabled, SHADER_UNIFORM_INT);
     SetShaderValue(m_LightingShader, m_ShadowBiasLoc, shadowBias);
     SetShaderValue(m_LightingShader, m_ShadowFilterLoc, shadowFilterQuality);
-    PrepareSceneLightUniforms(scene, lights, m_LightingShader, m_aLightEnabledLocations, sceneCenter,
-                              m_vFrameData);
+    PrepareSceneLightUniforms(scene, lights, m_LightingShader, m_aLightEnabledLocations, sceneCenter, m_vFrameData);
     m_ActiveLightCount = 0;
     for (const CEntity& entity : scene.m_vEntities)
     {
@@ -966,16 +919,15 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
         for (const auto& entity : scene.m_vEntities)
         {
             const CLightComponent* pLight = entity.GetLightComponent();
-            if (!pLight || !pLight->m_Enabled || !pLight->m_Created ||
-                pLight->m_Light.m_Id < 0 || pLight->m_Light.m_Id >= QC_MAX_LIGHTS)
+            if (!pLight || !pLight->m_Enabled || !pLight->m_Created || pLight->m_Light.m_Id < 0 ||
+                pLight->m_Light.m_Id >= QC_MAX_LIGHTS)
             {
                 continue;
             }
 
             const int slot = pLight->m_Light.m_Id;
             std::uint64_t signature = geometrySignature;
-            signature = CombineHash(signature, &pLight->m_Light.m_Light.type,
-                                    sizeof(pLight->m_Light.m_Light.type));
+            signature = CombineHash(signature, &pLight->m_Light.m_Light.type, sizeof(pLight->m_Light.m_Light.type));
             signature = CombineHash(signature, &pLight->m_Light.m_Position, sizeof(Vec3));
             signature = CombineHash(signature, &pLight->m_Light.m_Target, sizeof(Vec3));
             aNextSignatures[slot] = signature;
@@ -987,11 +939,9 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
                 (!m_ShadowCacheValid || aNextSignatures[slot] != m_aShadowSignatures[slot]);
         }
 
-        RenderSceneShadowMaps(scene, m_ShadowShader, m_aShadowMaps, m_aShadowCameras, sceneCenter,
-                              m_LightingShader, m_aCachedLightViews, m_aCachedLightProjections,
-                              m_aLightViewLocations,
-                              m_aLightProjectionLocations, aRenderSlots,
-                              m_vFrameData);
+        RenderSceneShadowMaps(scene, m_ShadowShader, m_aShadowMaps, m_aShadowCameras, sceneCenter, m_LightingShader,
+                              m_aCachedLightViews, m_aCachedLightProjections, m_aLightViewLocations,
+                              m_aLightProjectionLocations, aRenderSlots, m_vFrameData);
         m_Timings.m_ShadowPassMs = ElapsedMilliseconds(shadowStart);
         m_aShadowSignatures = aNextSignatures;
         m_ShadowCacheValid = true;
@@ -1009,8 +959,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
             {
                 continue;
             }
-            SetShaderValueMatrix(m_LightingShader, m_aLightViewLocations[slot],
-                                 m_aCachedLightViews[slot].m);
+            SetShaderValueMatrix(m_LightingShader, m_aLightViewLocations[slot], m_aCachedLightViews[slot].m);
             SetShaderValueMatrix(m_LightingShader, m_aLightProjectionLocations[slot],
                                  m_aCachedLightProjections[slot].m);
         }
@@ -1046,8 +995,7 @@ void CSceneRenderer::WriteVulkanGlobals(CScene& scene, bool shadowsEnabled, int 
     globals |= (static_cast<std::uint32_t>(std::clamp(shadowFilterQuality, 0, 3)) & 3u) << 1;
     globals |= 1u << 20;
 
-    const int packed = static_cast<int>(
-        (globals << 2) | (static_cast<std::uint32_t>(lightType) & 3u));
+    const int packed = static_cast<int>((globals << 2) | (static_cast<std::uint32_t>(lightType) & 3u));
     SetShaderValue(m_LightingShader, m_GlobalParamsLoc, &packed, SHADER_UNIFORM_INT);
 }
 
@@ -1170,8 +1118,7 @@ bool CSceneRenderer::NeedsRenderStateRefresh(const CMeshComponent& mesh) const
 }
 
 void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
-                                           int beginIndex, int endIndex, bool deferRefresh,
-                                           SCollectChunk& chunk) const
+                                           int beginIndex, int endIndex, bool deferRefresh, SCollectChunk& chunk) const
 {
     chunk.m_vCommands.clear();
     chunk.m_vDeferredEntities.clear();
@@ -1189,8 +1136,8 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
         {
             continue;
         }
-        if (pMeshComp->m_Model.meshCount <= 0 || !pMeshComp->m_Model.meshes ||
-            pMeshComp->m_Model.materialCount <= 0 || !pMeshComp->m_Model.materials)
+        if (pMeshComp->m_Model.meshCount <= 0 || !pMeshComp->m_Model.meshes || pMeshComp->m_Model.materialCount <= 0 ||
+            !pMeshComp->m_Model.materials)
         {
             continue;
         }
@@ -1224,9 +1171,8 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
         const Mat4& meshWorldTransform = GetCachedMeshWorldTransform(entityIndex);
         const bool hasOverride = CMeshOverrideService::Has(entity);
         const bool canInstance = !hasOverride && !pMeshComp->m_MeshTrianglesDetached;
-        const bool disableBackfaceCulling = hasOverride ||
-            pMeshComp->m_MeshTrianglesDetached ||
-            quark::HasNegativeDeterminant(meshWorldTransform);
+        const bool disableBackfaceCulling =
+            hasOverride || pMeshComp->m_MeshTrianglesDetached || quark::HasNegativeDeterminant(meshWorldTransform);
 
         float distanceSq = 0.0f;
         if (entityIndex < static_cast<int>(m_vFrameData.size()) && m_vFrameData[entityIndex].m_HasMesh)
@@ -1250,8 +1196,7 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
             chunk.m_Stats.m_TriangleCount += mesh.triangleCount;
 
             int materialIndex = 0;
-            if (pMeshComp->m_Model.meshMaterial &&
-                pMeshComp->m_Model.meshMaterial[meshIndex] >= 0 &&
+            if (pMeshComp->m_Model.meshMaterial && pMeshComp->m_Model.meshMaterial[meshIndex] >= 0 &&
                 pMeshComp->m_Model.meshMaterial[meshIndex] < pMeshComp->m_Model.materialCount)
             {
                 materialIndex = pMeshComp->m_Model.meshMaterial[meshIndex];
@@ -1344,11 +1289,9 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
             cmd.m_CanInstance = canInstance;
             cmd.m_DistanceSq = distanceSq;
             cmd.m_EffectiveColor = effectiveColor;
-            cmd.m_EmissionColor = {
-                static_cast<float>(pMatComp->m_EmissionColor.r) / 255.0f,
-                static_cast<float>(pMatComp->m_EmissionColor.g) / 255.0f,
-                static_cast<float>(pMatComp->m_EmissionColor.b) / 255.0f
-            };
+            cmd.m_EmissionColor = { static_cast<float>(pMatComp->m_EmissionColor.r) / 255.0f,
+                                    static_cast<float>(pMatComp->m_EmissionColor.g) / 255.0f,
+                                    static_cast<float>(pMatComp->m_EmissionColor.b) / 255.0f };
             cmd.m_EmissionIntensity = std::clamp(pMatComp->m_EmissionIntensity, 0.0f, 20.0f);
             cmd.m_Metallic = std::clamp(pMatComp->m_Metallic, 0.0f, 1.0f);
             cmd.m_Roughness = std::clamp(pMatComp->m_Roughness, 0.04f, 1.0f);
@@ -1530,9 +1473,8 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
     RenderSkybox(camera, pPreferences);
 
     const bool frustumCullingEnabled = pPreferences ? pPreferences->m_FrustumCullingEnabled : true;
-    const quark::SFrustum cameraFrustum = frustumCullingEnabled
-        ? quark::BuildCameraFrustum(camera, aspectRatio)
-        : quark::SFrustum{};
+    const quark::SFrustum cameraFrustum =
+        frustumCullingEnabled ? quark::BuildCameraFrustum(camera, aspectRatio) : quark::SFrustum{};
 
     BuildRenderCommands(scene, camera, frustumCullingEnabled ? &cameraFrustum : nullptr);
     const int entityCount = static_cast<int>(scene.m_vEntities.size());
@@ -1575,8 +1517,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
         }
         if (m_PbrParamsLoc >= 0)
         {
-            SetShaderValue(m_LightingShader, m_PbrParamsLoc,
-                           Vec4{ first.m_Metallic, first.m_Roughness, 0.0f, 0.0f });
+            SetShaderValue(m_LightingShader, m_PbrParamsLoc, Vec4{ first.m_Metallic, first.m_Roughness, 0.0f, 0.0f });
         }
 
         size_t batchEnd = index + 1;
@@ -1585,11 +1526,8 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             while (batchEnd < commandCount)
             {
                 const SRenderCommand& next = m_vRenderCommands[m_vDrawOrder[batchEnd]];
-                if (!next.m_CanInstance ||
-                    next.m_IsTransparent ||
-                    next.m_ShaderId != first.m_ShaderId ||
-                    next.m_MaterialId != first.m_MaterialId ||
-                    next.m_TextureId != first.m_TextureId ||
+                if (!next.m_CanInstance || next.m_IsTransparent || next.m_ShaderId != first.m_ShaderId ||
+                    next.m_MaterialId != first.m_MaterialId || next.m_TextureId != first.m_TextureId ||
                     next.m_MeshId != first.m_MeshId ||
                     next.m_DisableBackfaceCulling != first.m_DisableBackfaceCulling ||
                     next.m_HasTexture != first.m_HasTexture)
@@ -1646,12 +1584,9 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
 
     if (drawEditorOverlays && pPreferences)
     {
-        const Color wireframeColor = {
-            static_cast<unsigned char>(pPreferences->m_WireframeRed),
-            static_cast<unsigned char>(pPreferences->m_WireframeGreen),
-            static_cast<unsigned char>(pPreferences->m_WireframeBlue),
-            255
-        };
+        const Color wireframeColor = { static_cast<unsigned char>(pPreferences->m_WireframeRed),
+                                       static_cast<unsigned char>(pPreferences->m_WireframeGreen),
+                                       static_cast<unsigned char>(pPreferences->m_WireframeBlue), 255 };
         for (int entityIndex = 0; entityIndex < entityCount; ++entityIndex)
         {
             CEntity& entity = scene.m_vEntities[entityIndex];
@@ -1664,10 +1599,8 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             const Mat4& worldTransform = GetCachedWorldTransform(entityIndex);
             CMeshComponent* pMeshComp = entity.GetMeshComponent();
             CMaterialComponent* pMatComp = entity.GetMaterialComponent();
-            if (pPreferences->m_WireframeEnabled &&
-                pMeshComp && pMeshComp->m_Enabled &&
-                pMatComp && pMatComp->m_OutlineColor.a > 0 &&
-                IsMeshVisible(entityIndex, camera, aspectRatio))
+            if (pPreferences->m_WireframeEnabled && pMeshComp && pMeshComp->m_Enabled && pMatComp &&
+                pMatComp->m_OutlineColor.a > 0 && IsMeshVisible(entityIndex, camera, aspectRatio))
             {
                 PushMatrix();
                 MultMatrix(worldTransform);
@@ -1686,9 +1619,8 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
 
 void CSceneRenderer::ApplyBloom(RenderTexture2D& target, const CPreferences* pPreferences)
 {
-    if (!pPreferences || pPreferences->m_BloomStrength <= 0.001f ||
-        m_BloomShader.id == 0 || (!m_VulkanBackend && m_BloomParamsLoc < 0) ||
-        target.id == 0 || !IsRenderTextureValid(target))
+    if (!pPreferences || pPreferences->m_BloomStrength <= 0.001f || m_BloomShader.id == 0 ||
+        (!m_VulkanBackend && m_BloomParamsLoc < 0) || target.id == 0 || !IsRenderTextureValid(target))
     {
         return;
     }
@@ -1706,8 +1638,7 @@ void CSceneRenderer::ApplyBloom(RenderTexture2D& target, const CPreferences* pPr
     SBloomTargetSet* pSet = nullptr;
     for (SBloomTargetSet& candidate : m_aBloomSets)
     {
-        if (candidate.m_Width == width && candidate.m_Height == height &&
-            candidate.m_Composite.id != 0)
+        if (candidate.m_Width == width && candidate.m_Height == height && candidate.m_Composite.id != 0)
         {
             pSet = &candidate;
             break;
@@ -1751,8 +1682,7 @@ void CSceneRenderer::ApplyBloom(RenderTexture2D& target, const CPreferences* pPr
     }
 
     if (pSet->m_HalfA.id == 0 || pSet->m_HalfB.id == 0 || pSet->m_Composite.id == 0 ||
-        !IsRenderTextureValid(pSet->m_HalfA) ||
-        !IsRenderTextureValid(pSet->m_HalfB) ||
+        !IsRenderTextureValid(pSet->m_HalfA) || !IsRenderTextureValid(pSet->m_HalfB) ||
         !IsRenderTextureValid(pSet->m_Composite))
     {
         return;
@@ -1761,27 +1691,15 @@ void CSceneRenderer::ApplyBloom(RenderTexture2D& target, const CPreferences* pPr
     pSet->m_LastUsedFrame = ++m_BloomUseCounter;
 
     constexpr float BLOOM_THRESHOLD = 0.72f;
-    const Rectangle fullSource = {
-        0.0f,
-        static_cast<float>(height),
-        static_cast<float>(width),
-        -static_cast<float>(height)
-    };
-    const Rectangle halfSource = {
-        0.0f,
-        static_cast<float>(halfHeight),
-        static_cast<float>(halfWidth),
-        -static_cast<float>(halfHeight)
-    };
+    const Rectangle fullSource = { 0.0f, static_cast<float>(height), static_cast<float>(width),
+                                   -static_cast<float>(height) };
+    const Rectangle halfSource = { 0.0f, static_cast<float>(halfHeight), static_cast<float>(halfWidth),
+                                   -static_cast<float>(halfHeight) };
     const Rectangle fullDest = { 0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height) };
     const Rectangle halfDest = { 0.0f, 0.0f, static_cast<float>(halfWidth), static_cast<float>(halfHeight) };
 
-    const Vec4 extractParams = {
-        1.0f / static_cast<float>(width),
-        1.0f / static_cast<float>(height),
-        BLOOM_THRESHOLD,
-        0.0f
-    };
+    const Vec4 extractParams = { 1.0f / static_cast<float>(width), 1.0f / static_cast<float>(height), BLOOM_THRESHOLD,
+                                 0.0f };
     BeginTextureMode(pSet->m_HalfA);
     ClearBackground(BLACK);
     BeginShaderMode(m_BloomShader);
@@ -1793,12 +1711,8 @@ void CSceneRenderer::ApplyBloom(RenderTexture2D& target, const CPreferences* pPr
     EndShaderMode();
     EndTextureMode();
 
-    const Vec4 blurParams = {
-        1.0f / static_cast<float>(halfWidth),
-        1.0f / static_cast<float>(halfHeight),
-        BLOOM_THRESHOLD,
-        1.0f
-    };
+    const Vec4 blurParams = { 1.0f / static_cast<float>(halfWidth), 1.0f / static_cast<float>(halfHeight),
+                              BLOOM_THRESHOLD, 1.0f };
     BeginTextureMode(pSet->m_HalfB);
     ClearBackground(BLACK);
     BeginShaderMode(m_BloomShader);

@@ -34,8 +34,7 @@ CDynamicLibrary::~CDynamicLibrary()
 }
 
 CDynamicLibrary::CDynamicLibrary(CDynamicLibrary&& other) noexcept
-    : m_pHandle(other.m_pHandle),
-      m_Error(std::move(other.m_Error))
+    : m_pHandle(other.m_pHandle), m_Error(std::move(other.m_Error))
 {
     other.m_pHandle = nullptr;
 }

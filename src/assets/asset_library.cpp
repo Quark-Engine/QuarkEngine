@@ -35,22 +35,20 @@ namespace
             vResult.push_back(entry);
         }
 
-        std::sort(
-            vResult.begin(),
-            vResult.end(),
-            [](const fs::directory_entry& lhs, const fs::directory_entry& rhs)
-            {
-                std::error_code lhsEc;
-                std::error_code rhsEc;
-                const bool lhsIsDir = lhs.is_directory(lhsEc) && !lhsEc;
-                const bool rhsIsDir = rhs.is_directory(rhsEc) && !rhsEc;
+        std::sort(vResult.begin(), vResult.end(),
+                  [](const fs::directory_entry& lhs, const fs::directory_entry& rhs)
+                  {
+                      std::error_code lhsEc;
+                      std::error_code rhsEc;
+                      const bool lhsIsDir = lhs.is_directory(lhsEc) && !lhsEc;
+                      const bool rhsIsDir = rhs.is_directory(rhsEc) && !rhsEc;
 
-                if (lhsIsDir != rhsIsDir)
-                {
-                    return lhsIsDir;
-                }
-                return lhs.path().generic_string() < rhs.path().generic_string();
-            });
+                      if (lhsIsDir != rhsIsDir)
+                      {
+                          return lhsIsDir;
+                      }
+                      return lhs.path().generic_string() < rhs.path().generic_string();
+                  });
 
         return vResult;
     }
@@ -116,7 +114,9 @@ namespace
             fingerprint += stateError ? "|size-error" : "|" + std::to_string(size);
             stateError.clear();
             const auto writeTime = fs::last_write_time(filePath, stateError);
-            fingerprint += stateError ? "|time-error" : "|" + std::to_string(static_cast<long long>(writeTime.time_since_epoch().count()));
+            fingerprint += stateError
+                ? "|time-error"
+                : "|" + std::to_string(static_cast<long long>(writeTime.time_since_epoch().count()));
         };
         appendFileState(path);
         appendFileState(fs::path(path.string() + ".meta"));
@@ -127,7 +127,8 @@ namespace
     {
         std::string fingerprint = BuildFileFingerprint(modelPath);
         std::string extension = modelPath.extension().string();
-        std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char character)
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+                       [](unsigned char character)
                        {
                            return static_cast<char>(std::tolower(character));
                        });
@@ -277,8 +278,7 @@ namespace
             texture.m_Fingerprint = BuildFileFingerprint(path);
 
             const auto fingerprintIt = textureFingerprints.find(texture.m_Name);
-            if (fingerprintIt != textureFingerprints.end() &&
-                fingerprintIt->second == texture.m_Fingerprint)
+            if (fingerprintIt != textureFingerprints.end() && fingerprintIt->second == texture.m_Fingerprint)
             {
                 scan.m_vTextures.push_back(std::move(texture));
                 continue;
@@ -361,7 +361,8 @@ CAssetLibrary::~CAssetLibrary()
         }
         catch (const std::exception& exception)
         {
-            TraceLog(LogLevel::Error, "ASSETS", TextFormat("Resource scan failed during shutdown: %s", exception.what()));
+            TraceLog(LogLevel::Error, "ASSETS",
+                     TextFormat("Resource scan failed during shutdown: %s", exception.what()));
         }
     }
 }
@@ -855,15 +856,14 @@ void CAssetLibrary::StartResourceScan(const std::string& projectPath)
     const auto textureFingerprints = m_TextureFingerprints;
     m_ResourceScanPath = projectPath;
     m_ActiveScanGeneration = m_ResourceScanGeneration;
-    m_ResourceScanFuture = m_pTaskPool->Submit(
-        "Scan project assets and decode changed textures", [resourceDir, textureFingerprints]()
-        {
-            return ScanResources(resourceDir, textureFingerprints);
-        });
+    m_ResourceScanFuture = m_pTaskPool->Submit("Scan project assets and decode changed textures",
+                                               [resourceDir, textureFingerprints]()
+                                               {
+                                                   return ScanResources(resourceDir, textureFingerprints);
+                                               });
 }
 
-bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan,
-                                      const std::string& projectPath, CScene& scene)
+bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan, const std::string& projectPath, CScene& scene)
 {
     SScannedImageGuard imageGuard{ scan };
     if (scan.m_Signature == m_LastResourceSignature)
@@ -902,7 +902,8 @@ bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan,
             }
             else if (!scannedTexture.m_Error.empty())
             {
-                TraceLog(LogLevel::Error, "ASSETS", TextFormat("%s: %s", scannedTexture.m_Name.c_str(), scannedTexture.m_Error.c_str()));
+                TraceLog(LogLevel::Error, "ASSETS",
+                         TextFormat("%s: %s", scannedTexture.m_Name.c_str(), scannedTexture.m_Error.c_str()));
                 if (oldIt != oldByName.end())
                 {
                     vNextTextures.push_back({ scannedTexture.m_Name, oldIt->second });
@@ -918,8 +919,7 @@ bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan,
         }
 
         const auto fingerprintIt = m_TextureFingerprints.find(scannedTexture.m_Name);
-        if (oldIt != oldByName.end() &&
-            fingerprintIt != m_TextureFingerprints.end() &&
+        if (oldIt != oldByName.end() && fingerprintIt != m_TextureFingerprints.end() &&
             fingerprintIt->second == scannedTexture.m_Fingerprint)
         {
             vNextTextures.push_back({ scannedTexture.m_Name, oldIt->second });
@@ -931,7 +931,8 @@ bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan,
         Texture2D texture = LoadTextureFromImage(scannedTexture.m_ImageData);
         if (texture.id == 0)
         {
-            TraceLog(LogLevel::Error, "ASSETS", TextFormat("%s: GPU texture creation failed", scannedTexture.m_Name.c_str()));
+            TraceLog(LogLevel::Error, "ASSETS",
+                     TextFormat("%s: GPU texture creation failed", scannedTexture.m_Name.c_str()));
             if (oldIt != oldByName.end())
             {
                 vNextTextures.push_back({ scannedTexture.m_Name, oldIt->second });
@@ -1033,8 +1034,7 @@ bool CAssetLibrary::PollResources(const std::string& projectPath, CScene& scene,
             m_ResourceScanFailed = true;
         }
 
-        if (!m_ResourceScanFailed &&
-            m_ActiveScanGeneration == m_ResourceScanGeneration &&
+        if (!m_ResourceScanFailed && m_ActiveScanGeneration == m_ResourceScanGeneration &&
             m_ResourceScanPath == projectPath)
         {
             resourcesChanged = ApplyResourceScan(scan, projectPath, scene);
@@ -1059,9 +1059,7 @@ bool CAssetLibrary::PollResources(const std::string& projectPath, CScene& scene,
 
     m_LastPollTime = now;
     m_ForceResourceScan = false;
-    const std::string scanPath = requested && !m_RequestedRefreshPath.empty()
-        ? m_RequestedRefreshPath
-        : projectPath;
+    const std::string scanPath = requested && !m_RequestedRefreshPath.empty() ? m_RequestedRefreshPath : projectPath;
     m_RequestedRefreshPath.clear();
     try
     {
@@ -1069,7 +1067,8 @@ bool CAssetLibrary::PollResources(const std::string& projectPath, CScene& scene,
     }
     catch (const std::exception& exception)
     {
-        TraceLog(LogLevel::Error, "ASSETS", TextFormat("Failed to start background resource scan: %s", exception.what()));
+        TraceLog(LogLevel::Error, "ASSETS",
+                 TextFormat("Failed to start background resource scan: %s", exception.what()));
     }
     return resourcesChanged;
 }
@@ -1087,7 +1086,8 @@ void CAssetLibrary::Unload()
         }
         catch (const std::exception& exception)
         {
-            TraceLog(LogLevel::Error, "ASSETS", TextFormat("Background resource scan failed during unload: %s", exception.what()));
+            TraceLog(LogLevel::Error, "ASSETS",
+                     TextFormat("Background resource scan failed during unload: %s", exception.what()));
         }
     }
     m_ResourceScanPath.clear();

@@ -12,39 +12,39 @@ namespace
 
 void CCommandLineParser::PrintVersion()
 {
-    std::cout << "Quark Engine " << QUARK_ENGINE_VERSION
-              << " (Build " << QUARK_ENGINE_BUILD_NUMBER
-              << " | " << QUARK_ENGINE_BUILD_DATE_STRING << ")\n";
+    std::cout << "Quark Engine " << QUARK_ENGINE_VERSION << " (Build " << QUARK_ENGINE_BUILD_NUMBER << " | "
+              << QUARK_ENGINE_BUILD_DATE_STRING << ")\n";
 }
 
 void CCommandLineParser::PrintUsage(const char* pProgramName)
 {
-    std::cout << "Usage: " << pProgramName << " [options] [project_path]\n"
-                                              "\n"
-                                              "General:\n"
-                                              "  project_path              Path to the project to open (positional)\n"
-                                              "  --project <path>          Same as above, explicit form\n"
-                                              "  --headless                Run without a window / editor UI\n"
-                                              "  --test                    Run a minimal startup check and exit (implies --headless)\n"
-                                              "  --new-project             Force-recreate the project even if a valid one exists\n"
-                                              "  --build-game              Build the project's game and exit (implies --headless)\n"
-                                              "  -h, --help                Show this help text and exit\n"
-                                              "  --version                 Show the engine version and exit\n"
-                                              "\n"
-                                              "Rendering:\n"
-                                              "  --renderer <opengl|vulkan|d3d11> Override the renderer backend from preferences\n"
-                                              "  --vsync <on|off>           Override vsync from preferences\n"
-                                              "  --fps <n>                  Override target FPS (0 = unlimited)\n"
-                                              "\n"
-                                              "Plugins:\n"
-                                              "  --no-plugins               Don't load any plugins on startup\n"
-                                              "  --plugins-dir <path>       Directory to load plugins from (default: \"plugins\")\n"
-                                              "\n"
-                                              "Misc:\n"
-                                              "  --lang <code>               Override the editor language\n"
-                                              "  --log-level <level>         Set log verbosity (trace|info|warn|error|none)\n"
-                                              "  --no-autosave                Disable autosave for this session\n"
-                                              "  --dump-frame [n]             Print full render state for the first n frames, then exit (debug)\n";
+    std::cout << "Usage: " << pProgramName
+              << " [options] [project_path]\n"
+                 "\n"
+                 "General:\n"
+                 "  project_path              Path to the project to open (positional)\n"
+                 "  --project <path>          Same as above, explicit form\n"
+                 "  --headless                Run without a window / editor UI\n"
+                 "  --test                    Run a minimal startup check and exit (implies --headless)\n"
+                 "  --new-project             Force-recreate the project even if a valid one exists\n"
+                 "  --build-game              Build the project's game and exit (implies --headless)\n"
+                 "  -h, --help                Show this help text and exit\n"
+                 "  --version                 Show the engine version and exit\n"
+                 "\n"
+                 "Rendering:\n"
+                 "  --renderer <opengl|vulkan|d3d11> Override the renderer backend from preferences\n"
+                 "  --vsync <on|off>           Override vsync from preferences\n"
+                 "  --fps <n>                  Override target FPS (0 = unlimited)\n"
+                 "\n"
+                 "Plugins:\n"
+                 "  --no-plugins               Don't load any plugins on startup\n"
+                 "  --plugins-dir <path>       Directory to load plugins from (default: \"plugins\")\n"
+                 "\n"
+                 "Misc:\n"
+                 "  --lang <code>               Override the editor language\n"
+                 "  --log-level <level>         Set log verbosity (trace|info|warn|error|none)\n"
+                 "  --no-autosave                Disable autosave for this session\n"
+                 "  --dump-frame [n]             Print full render state for the first n frames, then exit (debug)\n";
 }
 
 SCommandLineOptions CCommandLineParser::Parse(int argc, char** ppArgv)

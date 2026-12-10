@@ -34,8 +34,8 @@ namespace quark
         fs::path WindowsTarExecutable()
         {
             std::wstring systemDirectory(MAX_PATH, L'\0');
-            const UINT pathLength = GetSystemDirectoryW(systemDirectory.data(),
-                                                        static_cast<UINT>(systemDirectory.size()));
+            const UINT pathLength =
+                GetSystemDirectoryW(systemDirectory.data(), static_cast<UINT>(systemDirectory.size()));
             if (pathLength == 0 || pathLength >= systemDirectory.size())
             {
                 return {};
@@ -50,8 +50,8 @@ namespace quark
             STARTUPINFOW startupInfo{};
             startupInfo.cb = sizeof(startupInfo);
             PROCESS_INFORMATION processInfo{};
-            if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-                                nullptr, nullptr, &startupInfo, &processInfo))
+            if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
+                                nullptr, &startupInfo, &processInfo))
             {
                 errorMessage = "Failed to start " + executable.filename().string();
                 return false;
@@ -136,8 +136,8 @@ namespace quark
             return false;
         }
 
-        const std::wstring arguments = L"-xf \"" + archivePath.wstring() + L"\" -C \"" +
-            devkitDirectory.parent_path().wstring() + L"\"";
+        const std::wstring arguments =
+            L"-xf \"" + archivePath.wstring() + L"\" -C \"" + devkitDirectory.parent_path().wstring() + L"\"";
         if (!RunHidden(tarExecutable, arguments, errorMessage))
         {
             errorMessage = "Failed to extract the bundled toolchain: " + errorMessage;

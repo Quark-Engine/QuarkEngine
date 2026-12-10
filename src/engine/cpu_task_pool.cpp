@@ -29,10 +29,11 @@ CTaskPool::CTaskPool(size_t workerCount)
     {
         for (size_t workerIndex = 0; workerIndex < workerCount; ++workerIndex)
         {
-            m_vWorkers.emplace_back([this, workerIndex]()
-                                    {
-                                        WorkerLoop(workerIndex);
-                                    });
+            m_vWorkers.emplace_back(
+                [this, workerIndex]()
+                {
+                    WorkerLoop(workerIndex);
+                });
         }
     }
     catch (...)
@@ -106,8 +107,7 @@ std::chrono::nanoseconds CTaskPool::CurrentThreadCpuTime()
     {
         throw std::runtime_error("Failed to read current thread CPU time");
     }
-    return std::chrono::seconds(threadTime.tv_sec) +
-        std::chrono::nanoseconds(threadTime.tv_nsec);
+    return std::chrono::seconds(threadTime.tv_sec) + std::chrono::nanoseconds(threadTime.tv_nsec);
 #endif
 }
 
@@ -140,11 +140,10 @@ void CTaskPool::SampleUsage(std::chrono::nanoseconds interval)
     const float alpha = 1.0f - std::exp(-elapsedSeconds / SMOOTHING_TIME_SECONDS);
     for (SThreadUsage& thread : m_vThreadUsage)
     {
-        const double ratio = static_cast<double>(thread.m_AccumulatedBusy.count()) /
-            static_cast<double>(interval.count());
+        const double ratio =
+            static_cast<double>(thread.m_AccumulatedBusy.count()) / static_cast<double>(interval.count());
         const float measuredPercent = static_cast<float>(std::clamp(ratio * 100.0, 0.0, 100.0));
-        thread.m_SmoothedUtilizationPercent +=
-            alpha * (measuredPercent - thread.m_SmoothedUtilizationPercent);
+        thread.m_SmoothedUtilizationPercent += alpha * (measuredPercent - thread.m_SmoothedUtilizationPercent);
         thread.m_History.push_back(thread.m_SmoothedUtilizationPercent);
         if (thread.m_History.size() > 120)
         {
@@ -178,7 +177,8 @@ void CTaskPool::WorkerLoop(size_t workerIndex)
         SQueuedTask task;
         {
             std::unique_lock<std::mutex> lock(m_Mutex);
-            m_Condition.wait(lock, [this]()
+            m_Condition.wait(lock,
+                             [this]()
                              {
                                  return m_Stopping || !m_Tasks.empty();
                              });

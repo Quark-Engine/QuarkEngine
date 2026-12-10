@@ -76,10 +76,8 @@ namespace quark::script
         static CScriptEngine& Get();
 
         bool HasScriptSources(const std::string& projectPath) const;
-        bool BuildScriptDll(const std::string& projectPath, const std::string& gameName,
-                            std::string& errorMessage,
-                            const FProgressCallback& progressCallback = nullptr,
-                            bool releaseBuild = false);
+        bool BuildScriptDll(const std::string& projectPath, const std::string& gameName, std::string& errorMessage,
+                            const FProgressCallback& progressCallback = nullptr, bool releaseBuild = false);
 
         bool LoadScriptDll(const std::string& dllPath);
         void UnloadScriptDll();
@@ -104,10 +102,8 @@ namespace quark::script
         bool IsEntityPendingDestroy(int entityId) const;
         void FlushPendingDestroys(CScene& scene);
 
-        void StartPlay(CScene& scene, const std::string& projectPath,
-                       CDynamicLibrary* pExternalDll = nullptr,
-                       const std::string& activeScenePath = "",
-                       FSceneLoadedCallback onSceneLoaded = nullptr);
+        void StartPlay(CScene& scene, const std::string& projectPath, CDynamicLibrary* pExternalDll = nullptr,
+                       const std::string& activeScenePath = "", FSceneLoadedCallback onSceneLoaded = nullptr);
         void UpdatePlay(CScene& scene, float deltaTime);
         void StopPlay(CScene& scene);
 
@@ -208,16 +204,14 @@ namespace quark::script
             return m_DebugDraw.GetCount();
         }
 
-        std::uint64_t AddTimer(IScript* pOwner, float delay, float repeatInterval,
-                               void (*pfnInvoke)(void*), void (*pfnDestroy)(void*), void* pUserData);
+        std::uint64_t AddTimer(IScript* pOwner, float delay, float repeatInterval, void (*pfnInvoke)(void*),
+                               void (*pfnDestroy)(void*), void* pUserData);
         void CancelTimer(std::uint64_t timerId);
         void CancelOwnerTimers(IScript* pOwner);
         void ClearAllTimers();
 
-        std::uint64_t SubscribeEvent(const char* pEventName,
-                                     void (*pfnInvoke)(const char*, void*),
-                                     void (*pfnDestroy)(void*),
-                                     void* pUserData);
+        std::uint64_t SubscribeEvent(const char* pEventName, void (*pfnInvoke)(const char*, void*),
+                                     void (*pfnDestroy)(void*), void* pUserData);
         void UnsubscribeEvent(std::uint64_t subscriptionId);
         void UnsubscribeOwnerEvents(IScript* pOwner);
         void EmitEvent(const char* pEventName, const char* pPayload);
@@ -310,8 +304,7 @@ namespace quark::script
     class CScriptCallScope
     {
     public:
-        explicit CScriptCallScope(IScript* pScript)
-            : m_pPrevious(CScriptEngine::Get().SetCurrentScript(pScript))
+        explicit CScriptCallScope(IScript* pScript) : m_pPrevious(CScriptEngine::Get().SetCurrentScript(pScript))
         {
         }
 

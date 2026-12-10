@@ -69,9 +69,7 @@ namespace
 {
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
-        return std::chrono::duration<float, std::milli>(
-                   std::chrono::steady_clock::now() - start)
-            .count();
+        return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     }
 } // anonymous
 
@@ -92,7 +90,8 @@ void CViewportState::Unload()
 int CEditor::GetOrCreateCanvasForUi(int contextParentIndex)
 {
     int candidateIndex = contextParentIndex;
-    if (candidateIndex < 0 && m_Scene.m_Selected >= 0 && m_Scene.m_Selected < static_cast<int>(m_Scene.m_vEntities.size()))
+    if (candidateIndex < 0 && m_Scene.m_Selected >= 0 &&
+        m_Scene.m_Selected < static_cast<int>(m_Scene.m_vEntities.size()))
     {
         candidateIndex = m_Scene.m_Selected;
     }
@@ -159,16 +158,12 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
         {
             return;
         }
-        ImGui::SetNextWindowPos(
-            ImVec2(pViewport->GetCenter().x, pViewport->GetCenter().y),
-            ImGuiCond_Always,
-            ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowPos(ImVec2(pViewport->GetCenter().x, pViewport->GetCenter().y), ImGuiCond_Always,
+                                ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowBgAlpha(0.9f);
         if (ImGui::Begin(lang.Word("restoring_scene"), nullptr,
-                         ImGuiWindowFlags_AlwaysAutoResize |
-                             ImGuiWindowFlags_NoCollapse |
-                             ImGuiWindowFlags_NoSavedSettings |
-                             ImGuiWindowFlags_NoInputs))
+                         ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse |
+                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs))
         {
             ImGui::TextUnformatted(m_StatusMessage.c_str());
         }
@@ -176,11 +171,8 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     };
 
     ImVec4& selectionStyle = ImGui::GetStyle().Colors[ImGuiCol_HeaderActive];
-    selectionStyle = ImVec4(
-        m_Preferences.m_SelectionRed / 255.0f,
-        m_Preferences.m_SelectionGreen / 255.0f,
-        m_Preferences.m_SelectionBlue / 255.0f,
-        1.0f);
+    selectionStyle = ImVec4(m_Preferences.m_SelectionRed / 255.0f, m_Preferences.m_SelectionGreen / 255.0f,
+                            m_Preferences.m_SelectionBlue / 255.0f, 1.0f);
 
     ImGuizmo::BeginFrame();
 
@@ -261,8 +253,7 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     }
 }
 
-void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId,
-                              CFlyCamera& camera)
+void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, CFlyCamera& camera)
 {
     SModalState& modal = m_Ui.m_Modal;
 
@@ -294,8 +285,10 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId,
                 {
                     const std::filesystem::path fullScenePath = std::filesystem::path(m_ProjectPath) / sceneRelPath;
                     std::error_code candEc;
-                    const std::filesystem::path normalizedCandidate = std::filesystem::weakly_canonical(fullScenePath, candEc);
-                    const bool isCurrent = !normalizedActive.empty() && !candEc && normalizedCandidate == normalizedActive;
+                    const std::filesystem::path normalizedCandidate =
+                        std::filesystem::weakly_canonical(fullScenePath, candEc);
+                    const bool isCurrent =
+                        !normalizedActive.empty() && !candEc && normalizedCandidate == normalizedActive;
                     if (ImGui::MenuItem(sceneRelPath.c_str(), nullptr, isCurrent))
                     {
                         OpenScene(fullScenePath);
@@ -311,8 +304,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId,
                 {
                     camera.ReleaseCapture();
                     const std::string selectedFile = CDesktopIntegration::OpenFileDialog(
-                        "Scene JSON",
-                        "Scene JSON (*.json)\0*.json\0All Files (*.*)\0*.*\0");
+                        "Scene JSON", "Scene JSON (*.json)\0*.json\0All Files (*.*)\0*.*\0");
                     if (!selectedFile.empty())
                     {
                         OpenScene(std::filesystem::path(selectedFile));
@@ -641,15 +633,9 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
     }
 
     constexpr float TOOLBAR_HEIGHT = 34.0f;
-    const ImGuiWindowFlags flags =
-        ImGuiWindowFlags_NoDocking |
-        ImGuiWindowFlags_NoTitleBar |
-        ImGuiWindowFlags_NoResize |
-        ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoScrollbar |
-        ImGuiWindowFlags_NoScrollWithMouse |
-        ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoBringToFrontOnFocus;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
+        ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f, 5.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(3.0f, 0.0f));
@@ -718,8 +704,7 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
                 pDraw->PathStroke(iconCol, 1.5f);
                 const float a1 = -PI_F * 0.12f;
                 const ImVec2 tip1(center.x + std::cos(a1) * r, center.y + std::sin(a1) * r);
-                addCwTriangle(ImVec2(tip1.x + 1.0f, tip1.y + 1.2f),
-                              ImVec2(tip1.x - 3.2f, tip1.y - 0.4f),
+                addCwTriangle(ImVec2(tip1.x + 1.0f, tip1.y + 1.2f), ImVec2(tip1.x - 3.2f, tip1.y - 0.4f),
                               ImVec2(tip1.x + 0.4f, tip1.y - 3.2f));
 
                 pDraw->PathClear();
@@ -727,17 +712,14 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
                 pDraw->PathStroke(iconCol, 1.5f);
                 const float a2 = PI_F * 0.88f;
                 const ImVec2 tip2(center.x + std::cos(a2) * r, center.y + std::sin(a2) * r);
-                addCwTriangle(ImVec2(tip2.x - 1.0f, tip2.y - 1.2f),
-                              ImVec2(tip2.x + 3.2f, tip2.y + 0.4f),
+                addCwTriangle(ImVec2(tip2.x - 1.0f, tip2.y - 1.2f), ImVec2(tip2.x + 3.2f, tip2.y + 0.4f),
                               ImVec2(tip2.x - 0.4f, tip2.y + 3.2f));
             }
             else
             {
                 pDraw->AddRectFilled(ImVec2(cx - 6.0f, cy + 2.0f), ImVec2(cx - 2.0f, cy + 6.0f), iconCol);
                 pDraw->AddLine(ImVec2(cx - 3.0f, cy + 3.0f), ImVec2(cx + 3.5f, cy - 3.5f), iconCol, 1.6f);
-                addCwTriangle(ImVec2(cx + 6.0f, cy - 6.0f),
-                              ImVec2(cx + 1.0f, cy - 5.5f),
-                              ImVec2(cx + 5.5f, cy - 1.0f));
+                addCwTriangle(ImVec2(cx + 6.0f, cy - 6.0f), ImVec2(cx + 1.0f, cy - 5.5f), ImVec2(cx + 5.5f, cy - 1.0f));
             }
 
             if (ImGui::IsItemHovered())
@@ -784,10 +766,8 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
             const ImVec2 pMax = ImGui::GetItemRectMax();
             const float cx = std::floor((pMin.x + pMax.x) * 0.5f);
             const float cy = std::floor((pMin.y + pMax.y) * 0.5f);
-            ImGui::GetWindowDrawList()->AddRectFilled(
-                ImVec2(cx - 5.0f, cy - 5.0f),
-                ImVec2(cx + 5.0f, cy + 5.0f),
-                ImGui::GetColorU32(ImGuiCol_Text));
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(cx - 5.0f, cy - 5.0f), ImVec2(cx + 5.0f, cy + 5.0f),
+                                                      ImGui::GetColorU32(ImGuiCol_Text));
             if (ImGui::IsItemHovered())
             {
                 ImGui::SetTooltip("%s", lang.Word("stop"));
@@ -809,11 +789,9 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
             const ImVec2 pMax = ImGui::GetItemRectMax();
             const float cx = std::floor((pMin.x + pMax.x) * 0.5f);
             const float cy = std::floor((pMin.y + pMax.y) * 0.5f);
-            ImGui::GetWindowDrawList()->AddTriangleFilled(
-                ImVec2(cx - 4.0f, cy - 5.5f),
-                ImVec2(cx + 6.0f, cy),
-                ImVec2(cx - 4.0f, cy + 5.5f),
-                ImGui::GetColorU32(ImGuiCol_Text));
+            ImGui::GetWindowDrawList()->AddTriangleFilled(ImVec2(cx - 4.0f, cy - 5.5f), ImVec2(cx + 6.0f, cy),
+                                                          ImVec2(cx - 4.0f, cy + 5.5f),
+                                                          ImGui::GetColorU32(ImGuiCol_Text));
             if (ImGui::IsItemHovered())
             {
                 ImGui::SetTooltip("%s", lang.Word("play"));
@@ -870,11 +848,8 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
             const float cy = std::floor((pMin.y + pMax.y) * 0.5f);
             const ImU32 iconCol = ImGui::GetColorU32(m_IsPlaying ? ImGuiCol_Text : ImGuiCol_TextDisabled);
             ImDrawList* pDraw = ImGui::GetWindowDrawList();
-            pDraw->AddTriangleFilled(
-                ImVec2(cx - 5.0f, cy - 5.0f),
-                ImVec2(cx + 2.0f, cy),
-                ImVec2(cx - 5.0f, cy + 5.0f),
-                iconCol);
+            pDraw->AddTriangleFilled(ImVec2(cx - 5.0f, cy - 5.0f), ImVec2(cx + 2.0f, cy), ImVec2(cx - 5.0f, cy + 5.0f),
+                                     iconCol);
             pDraw->AddRectFilled(ImVec2(cx + 3.0f, cy - 5.0f), ImVec2(cx + 5.0f, cy + 5.0f), iconCol);
         }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -911,10 +886,12 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
     }
 
     const bool hasSearch = hierarchy.m_aSearchBuffer[0] != '\0';
-    const float clearBtnWidth = hasSearch ? (ImGui::CalcTextSize("X").x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x) : 0.0f;
+    const float clearBtnWidth = hasSearch
+        ? (ImGui::CalcTextSize("X").x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x)
+        : 0.0f;
     ImGui::SetNextItemWidth(std::max(60.0f, ImGui::GetContentRegionAvail().x - clearBtnWidth));
-    ImGui::InputTextWithHint("##HierarchySearch", lang.Word("hierarchy_search_hint"),
-                             hierarchy.m_aSearchBuffer, IM_ARRAYSIZE(hierarchy.m_aSearchBuffer));
+    ImGui::InputTextWithHint("##HierarchySearch", lang.Word("hierarchy_search_hint"), hierarchy.m_aSearchBuffer,
+                             IM_ARRAYSIZE(hierarchy.m_aSearchBuffer));
     if (hasSearch)
     {
         ImGui::SameLine();
@@ -952,12 +929,8 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
 
             if (ImGui::IsDragDropPayloadBeingAccepted())
             {
-                ImGui::GetWindowDrawList()->AddRect(
-                    dropZone.Min,
-                    dropZone.Max,
-                    IM_COL32(80, 180, 255, 255),
-                    2.0f,
-                    2.0f);
+                ImGui::GetWindowDrawList()->AddRect(dropZone.Min, dropZone.Max, IM_COL32(80, 180, 255, 255), 2.0f,
+                                                    2.0f);
             }
             ImGui::EndDragDropTarget();
         }
@@ -966,21 +939,12 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
             std::filesystem::path(m_Ui.m_Layout.m_DraggedSceneAssetName).extension() == ".prefab" &&
             ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
         {
-            ImGui::GetWindowDrawList()->AddRect(
-                dropZone.Min,
-                dropZone.Max,
-                IM_COL32(80, 180, 255, 255),
-                2.0f,
-                2.0f);
+            ImGui::GetWindowDrawList()->AddRect(dropZone.Min, dropZone.Max, IM_COL32(80, 180, 255, 255), 2.0f, 2.0f);
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             {
                 SaveState();
                 const std::vector<int> vCreatedIndices = CEntityFactory::InstantiatePrefab(
-                    m_Scene,
-                    m_Assets,
-                    m_Ui.m_Layout.m_DraggedSceneAssetName,
-                    m_ComponentFactories,
-                    -1);
+                    m_Scene, m_Assets, m_Ui.m_Layout.m_DraggedSceneAssetName, m_ComponentFactories, -1);
                 if (!vCreatedIndices.empty())
                 {
                     for (int createdIdx : vCreatedIndices)
@@ -1047,21 +1011,13 @@ void CEditor::HierarchyAcceptEntityDrop(int targetIndex)
         std::filesystem::path(m_Ui.m_Layout.m_DraggedSceneAssetName).extension() == ".prefab" &&
         ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
     {
-        ImGui::GetWindowDrawList()->AddRect(
-            ImGui::GetItemRectMin(),
-            ImGui::GetItemRectMax(),
-            IM_COL32(80, 180, 255, 255),
-            2.0f,
-            2.0f);
+        ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                            IM_COL32(80, 180, 255, 255), 2.0f, 2.0f);
         if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
         {
             SaveState();
             const std::vector<int> vCreatedIndices = CEntityFactory::InstantiatePrefab(
-                m_Scene,
-                m_Assets,
-                m_Ui.m_Layout.m_DraggedSceneAssetName,
-                m_ComponentFactories,
-                targetIndex);
+                m_Scene, m_Assets, m_Ui.m_Layout.m_DraggedSceneAssetName, m_ComponentFactories, targetIndex);
             if (!vCreatedIndices.empty())
             {
                 for (int createdIdx : vCreatedIndices)
@@ -1091,12 +1047,8 @@ void CEditor::HierarchyAcceptEntityDrop(int targetIndex)
 
     if (ImGui::IsDragDropPayloadBeingAccepted())
     {
-        ImGui::GetWindowDrawList()->AddRect(
-            ImGui::GetItemRectMin(),
-            ImGui::GetItemRectMax(),
-            IM_COL32(80, 180, 255, 255),
-            2.0f,
-            2.0f);
+        ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                            IM_COL32(80, 180, 255, 255), 2.0f, 2.0f);
     }
 
     ImGui::EndDragDropTarget();
@@ -1333,7 +1285,10 @@ bool CEditor::HierarchyEntityMatchesFilter(int entityIndex) const
     {
         std::string out = input;
         std::transform(out.begin(), out.end(), out.begin(),
-                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                       [](unsigned char c)
+                       {
+                           return static_cast<char>(std::tolower(c));
+                       });
         return out;
     };
 
@@ -1539,8 +1494,7 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
         ImGui::SetDragDropPayload("ENTITY_INDEX", &entityIndex, sizeof(int));
         if (selected && m_Scene.m_vSelectedEntities.size() > 1)
         {
-            ImGui::Text("%s (+%d)", entity.m_Name.c_str(),
-                        static_cast<int>(m_Scene.m_vSelectedEntities.size()) - 1);
+            ImGui::Text("%s (+%d)", entity.m_Name.c_str(), static_cast<int>(m_Scene.m_vSelectedEntities.size()) - 1);
         }
         else
         {
@@ -1571,7 +1525,8 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
         {
             SaveState();
             m_Ui.m_MeshEdit.m_RenamingIndex = entityIndex;
-            const size_t copied = entity.m_Name.copy(m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
+            const size_t copied =
+                entity.m_Name.copy(m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
             m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
         }
 
@@ -1598,9 +1553,8 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
 
         if (!multiSelected && ImGui::MenuItem(lang.Word("save_prefab")))
         {
-            const std::filesystem::path targetDir = !m_CurrentAssetPath.empty()
-                ? m_CurrentAssetPath
-                : (std::filesystem::path(m_ProjectPath) / "resources");
+            const std::filesystem::path targetDir =
+                !m_CurrentAssetPath.empty() ? m_CurrentAssetPath : (std::filesystem::path(m_ProjectPath) / "resources");
             std::filesystem::path savedPath;
             if (CEntityFactory::SavePrefab(m_Scene, entityIndex, targetDir, &savedPath))
             {
@@ -1641,7 +1595,8 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
 
         if (child.m_IsGroup)
         {
-            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_OpenOnArrow;
+            ImGuiTreeNodeFlags flags =
+                ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_OpenOnArrow;
             if (m_Scene.IsSelected(childIndex))
             {
                 flags |= ImGuiTreeNodeFlags_Selected;
@@ -1713,7 +1668,8 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
                 {
                     SaveState();
                     m_Ui.m_MeshEdit.m_RenamingIndex = childIndex;
-                    const size_t copied = child.m_Name.copy(m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
+                    const size_t copied =
+                        child.m_Name.copy(m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
                     m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
                 }
 
@@ -1777,9 +1733,9 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
             const float rowHeight = ImGui::GetTextLineHeight();
             const ImGuiPayload* pDragPayload = ImGui::GetDragDropPayload();
             const bool isDragSource = pDragPayload != nullptr && pDragPayload->IsDataType("ENTITY_INDEX") &&
-                pDragPayload->DataSize == sizeof(int) &&
-                *static_cast<const int*>(pDragPayload->Data) == childIndex;
-            if (isDragSource || ImGui::IsRectVisible(ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x), rowHeight)))
+                pDragPayload->DataSize == sizeof(int) && *static_cast<const int*>(pDragPayload->Data) == childIndex;
+            if (isDragSource ||
+                ImGui::IsRectVisible(ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x), rowHeight)))
             {
                 HierarchyDrawEntityItem(childIndex, !directMatch);
             }
@@ -1903,8 +1859,8 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
                 if (CEntityFactory::SavePrefabToFile(m_Scene, prefabRootIndex, prefabFilePath))
                 {
                     SaveState();
-                    const int synced = CEntityFactory::SyncPrefabInstances(
-                        m_Scene, m_Assets, prefabFilePath, m_ComponentFactories, prefabRootIndex);
+                    const int synced = CEntityFactory::SyncPrefabInstances(m_Scene, m_Assets, prefabFilePath,
+                                                                           m_ComponentFactories, prefabRootIndex);
                     m_SceneDirty = true;
                     RequestSceneRedraw();
                     SetStatusMessage(TextFormat("Applied to prefab %s (synced %d instance(s))",
@@ -1920,8 +1876,8 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
                     pEntity = m_Scene.GetSelected();
                     m_SceneDirty = true;
                     RequestSceneRedraw();
-                    SetStatusMessage(TextFormat("Reverted prefab instance: %s",
-                                                prefabFilePath.filename().string().c_str()));
+                    SetStatusMessage(
+                        TextFormat("Reverted prefab instance: %s", prefabFilePath.filename().string().c_str()));
                 }
             }
             ImGui::SameLine();
@@ -2039,31 +1995,24 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
             const std::filesystem::path draggedPath = !m_Ui.m_Layout.m_DraggedSceneAssetPath.empty()
                 ? std::filesystem::path(m_Ui.m_Layout.m_DraggedSceneAssetPath)
                 : std::filesystem::path(m_Ui.m_Layout.m_DraggedSceneAssetName);
-            const bool canApply =
-                CSceneAssetDrop::IsMaterialExtension(draggedPath) ||
-                CSceneAssetDrop::IsTextureExtension(draggedPath) ||
-                CSceneAssetDrop::IsScriptExtension(draggedPath) ||
+            const bool canApply = CSceneAssetDrop::IsMaterialExtension(draggedPath) ||
+                CSceneAssetDrop::IsTextureExtension(draggedPath) || CSceneAssetDrop::IsScriptExtension(draggedPath) ||
                 CSceneAssetDrop::IsModelPath(*this, m_Ui.m_Layout.m_DraggedSceneAssetName, draggedPath);
 
             if (canApply && ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
             {
                 const ImVec2 winMin = ImGui::GetWindowPos();
                 const ImVec2 winSize = ImGui::GetWindowSize();
-                ImGui::GetWindowDrawList()->AddRect(
-                    winMin,
-                    ImVec2(winMin.x + winSize.x, winMin.y + winSize.y),
-                    IM_COL32(80, 180, 255, 220),
-                    4.0f,
-                    2.5f);
+                ImGui::GetWindowDrawList()->AddRect(winMin, ImVec2(winMin.x + winSize.x, winMin.y + winSize.y),
+                                                    IM_COL32(80, 180, 255, 220), 4.0f, 2.5f);
 
                 if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
                 {
-                    if (CSceneAssetDrop::ApplyAssetToEntity(
-                            *this, *pEntity,
-                            m_Ui.m_Layout.m_DraggedSceneAssetName,
-                            m_Ui.m_Layout.m_DraggedSceneAssetPath))
+                    if (CSceneAssetDrop::ApplyAssetToEntity(*this, *pEntity, m_Ui.m_Layout.m_DraggedSceneAssetName,
+                                                            m_Ui.m_Layout.m_DraggedSceneAssetPath))
                     {
-                        const std::string msg = std::string(lang.Word("applied_asset")) + ": " + draggedPath.filename().string();
+                        const std::string msg =
+                            std::string(lang.Word("applied_asset")) + ": " + draggedPath.filename().string();
                         SetStatusMessage(msg.c_str());
                     }
                     m_Ui.m_Layout.m_SceneAssetDragging = false;
@@ -2172,8 +2121,7 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
     if (isOpen)
     {
         m_Ui.m_GameViewport.m_Visible = true;
-        m_GameViewActive = m_IsPlaying ||
-            ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+        m_GameViewActive = m_IsPlaying || ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
         if (!m_IsPlaying && m_GameViewActive)
         {
             camera.ReleaseCapture();
@@ -2188,8 +2136,7 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
     ImGui::PopStyleVar();
 }
 
-void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera,
-                                bool sceneView)
+void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bool sceneView)
 {
     viewport.m_WindowPos = ImGui::GetCursorScreenPos();
     viewport.m_WindowSize = ImGui::GetContentRegionAvail();
@@ -2201,24 +2148,19 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera,
             viewport.m_RenderTexture.texture.height != static_cast<int>(viewport.m_WindowSize.y))
         {
             viewport.Release();
-            viewport.m_RenderTexture = LoadRenderTexture(
-                static_cast<int>(viewport.m_WindowSize.x),
-                static_cast<int>(viewport.m_WindowSize.y));
+            viewport.m_RenderTexture =
+                LoadRenderTexture(static_cast<int>(viewport.m_WindowSize.x), static_cast<int>(viewport.m_WindowSize.y));
         }
 
         if (viewport.m_RenderTexture.id > 0)
         {
             const RendererType backend = GetCurrentBackend();
-            const bool topLeftTextureBackend =
-                backend == RendererType::D3D11 || backend == RendererType::Vulkan;
-            QcImGuiAddImage(
-                ImGui::GetWindowDrawList(),
-                &viewport.m_RenderTexture.texture,
-                viewport.m_WindowPos,
-                ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
-                       viewport.m_WindowPos.y + viewport.m_WindowSize.y),
-                topLeftTextureBackend ? ImVec2(0, 0) : ImVec2(0, 1),
-                topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
+            const bool topLeftTextureBackend = backend == RendererType::D3D11 || backend == RendererType::Vulkan;
+            QcImGuiAddImage(ImGui::GetWindowDrawList(), &viewport.m_RenderTexture.texture, viewport.m_WindowPos,
+                            ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
+                                   viewport.m_WindowPos.y + viewport.m_WindowSize.y),
+                            topLeftTextureBackend ? ImVec2(0, 0) : ImVec2(0, 1),
+                            topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
         }
 
         if (!sceneView && !m_GameCameraAvailable && !quark::gui::SceneHasActiveUiWidgets(m_Scene))
@@ -2226,44 +2168,35 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera,
             const float textFontSize = ImGui::GetFontSize() * 2.5f;
             const char* pCameraMessage = "No cameras found";
             const char* pFaceMessage = ":(";
-            const ImVec2 cameraMessageSize = ImGui::GetFont()->CalcTextSizeA(
-                textFontSize, FLT_MAX, 0.0f, pCameraMessage);
-            const ImVec2 faceMessageSize = ImGui::GetFont()->CalcTextSizeA(
-                textFontSize, FLT_MAX, 0.0f, pFaceMessage);
+            const ImVec2 cameraMessageSize =
+                ImGui::GetFont()->CalcTextSizeA(textFontSize, FLT_MAX, 0.0f, pCameraMessage);
+            const ImVec2 faceMessageSize = ImGui::GetFont()->CalcTextSizeA(textFontSize, FLT_MAX, 0.0f, pFaceMessage);
             const float textHeight = cameraMessageSize.y + faceMessageSize.y;
-            const ImVec2 cameraMessagePosition(
-                viewport.m_WindowPos.x + (viewport.m_WindowSize.x - cameraMessageSize.x) * 0.5f,
-                viewport.m_WindowPos.y + (viewport.m_WindowSize.y - textHeight) * 0.5f);
-            const ImVec2 faceMessagePosition(
-                viewport.m_WindowPos.x + (viewport.m_WindowSize.x - faceMessageSize.x) * 0.5f,
-                cameraMessagePosition.y + cameraMessageSize.y);
+            const ImVec2 cameraMessagePosition(viewport.m_WindowPos.x +
+                                                   (viewport.m_WindowSize.x - cameraMessageSize.x) * 0.5f,
+                                               viewport.m_WindowPos.y + (viewport.m_WindowSize.y - textHeight) * 0.5f);
+            const ImVec2 faceMessagePosition(viewport.m_WindowPos.x +
+                                                 (viewport.m_WindowSize.x - faceMessageSize.x) * 0.5f,
+                                             cameraMessagePosition.y + cameraMessageSize.y);
             ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-            pDrawList->AddRectFilled(
-                viewport.m_WindowPos,
-                ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
-                       viewport.m_WindowPos.y + viewport.m_WindowSize.y),
-                IM_COL32(0, 0, 0, 255));
-            pDrawList->AddText(
-                ImGui::GetFont(), textFontSize, cameraMessagePosition,
-                IM_COL32(230, 230, 230, 255), pCameraMessage);
-            pDrawList->AddText(
-                ImGui::GetFont(), textFontSize, faceMessagePosition,
-                IM_COL32(230, 230, 230, 255), pFaceMessage);
+            pDrawList->AddRectFilled(viewport.m_WindowPos,
+                                     ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
+                                            viewport.m_WindowPos.y + viewport.m_WindowSize.y),
+                                     IM_COL32(0, 0, 0, 255));
+            pDrawList->AddText(ImGui::GetFont(), textFontSize, cameraMessagePosition, IM_COL32(230, 230, 230, 255),
+                               pCameraMessage);
+            pDrawList->AddText(ImGui::GetFont(), textFontSize, faceMessagePosition, IM_COL32(230, 230, 230, 255),
+                               pFaceMessage);
         }
 
         const ImVec2 mousePos = ImGui::GetIO().MousePos;
-        const bool mouseInsideViewportRect =
-            mousePos.x >= viewport.m_WindowPos.x &&
-            mousePos.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x &&
-            mousePos.y >= viewport.m_WindowPos.y &&
+        const bool mouseInsideViewportRect = mousePos.x >= viewport.m_WindowPos.x &&
+            mousePos.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x && mousePos.y >= viewport.m_WindowPos.y &&
             mousePos.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
-        const bool anyPopupOpen = ImGui::IsPopupOpen(
-            nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+        const bool anyPopupOpen =
+            ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
         viewport.m_Hovered =
-            mouseInsideViewportRect &&
-            ImGui::IsWindowHovered() &&
-            !ImGui::IsAnyItemHovered() &&
-            !anyPopupOpen;
+            mouseInsideViewportRect && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !anyPopupOpen;
         viewport.m_Focused = ImGui::IsWindowFocused();
 
         if (sceneView)
@@ -2285,16 +2218,14 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera,
                                 : (pBody->m_IsSleeping ? IM_COL32(140, 180, 240, 255) : IM_COL32(85, 240, 130, 255));
                             const float speed = pBody->m_Velocity.length();
                             char aBadge[160] = {};
-                            std::snprintf(aBadge, sizeof(aBadge),
-                                          "Rigidbody: %s | v=%.2f (%.1f, %.1f, %.1f)%s",
-                                          pStateText, speed,
-                                          pBody->m_Velocity.x, pBody->m_Velocity.y, pBody->m_Velocity.z,
-                                          pBody->m_IsGrounded ? " | Grounded" : "");
+                            std::snprintf(aBadge, sizeof(aBadge), "Rigidbody: %s | v=%.2f (%.1f, %.1f, %.1f)%s",
+                                          pStateText, speed, pBody->m_Velocity.x, pBody->m_Velocity.y,
+                                          pBody->m_Velocity.z, pBody->m_IsGrounded ? " | Grounded" : "");
                             const ImVec2 textSize = ImGui::CalcTextSize(aBadge);
                             const ImVec2 badgeMin(viewport.m_WindowPos.x + 10.0f,
-                                                  viewport.m_WindowPos.y + viewport.m_WindowSize.y - textSize.y - 18.0f);
-                            const ImVec2 badgeMax(badgeMin.x + textSize.x + 14.0f,
-                                                  badgeMin.y + textSize.y + 8.0f);
+                                                  viewport.m_WindowPos.y + viewport.m_WindowSize.y - textSize.y -
+                                                      18.0f);
+                            const ImVec2 badgeMax(badgeMin.x + textSize.x + 14.0f, badgeMin.y + textSize.y + 8.0f);
                             ImDrawList* pDraw = ImGui::GetWindowDrawList();
                             pDraw->AddRectFilled(badgeMin, badgeMax, IM_COL32(18, 20, 26, 205), 4.0f);
                             pDraw->AddRect(badgeMin, badgeMax, stateCol, 4.0f, 1.25f);
@@ -2324,10 +2255,12 @@ void CEditor::DrawRenameModal()
         ImGui::InputText("##rename", m_Ui.m_MeshEdit.m_aRenameBuffer, IM_ARRAYSIZE(m_Ui.m_MeshEdit.m_aRenameBuffer));
         if (ImGui::Button(lang.Word("ok")))
         {
-            if (m_Ui.m_MeshEdit.m_RenamingIndex >= 0 && m_Ui.m_MeshEdit.m_RenamingIndex < static_cast<int>(m_Scene.m_vEntities.size()))
+            if (m_Ui.m_MeshEdit.m_RenamingIndex >= 0 &&
+                m_Ui.m_MeshEdit.m_RenamingIndex < static_cast<int>(m_Scene.m_vEntities.size()))
             {
                 SaveState();
-                CEntityFactory::AssignName(m_Scene.m_vEntities[m_Ui.m_MeshEdit.m_RenamingIndex], m_Ui.m_MeshEdit.m_aRenameBuffer);
+                CEntityFactory::AssignName(m_Scene.m_vEntities[m_Ui.m_MeshEdit.m_RenamingIndex],
+                                           m_Ui.m_MeshEdit.m_aRenameBuffer);
             }
             m_Ui.m_MeshEdit.m_RenamingIndex = -1;
             ImGui::CloseCurrentPopup();
@@ -2369,14 +2302,13 @@ void CEditor::DrawAboutModal()
 
         const auto backend = GetCurrentBackend();
 
-        ImGui::Text("Quark Engine %s (Build %s | %s) using %s",
-                    QUARK_ENGINE_VERSION,
-                    QUARK_ENGINE_BUILD_NUMBER,
+        ImGui::Text("Quark Engine %s (Build %s | %s) using %s", QUARK_ENGINE_VERSION, QUARK_ENGINE_BUILD_NUMBER,
                     QUARK_ENGINE_BUILD_DATE_STRING,
-                    backend == RendererType::OpenGL ? "OpenGL" : backend == RendererType::Vulkan ? "Vulkan"
-                        : backend == RendererType::D3D11                                         ? "Direct3D 11"
-                        : backend == RendererType::Auto                                          ? "Auto"
-                                                                                                 : "Unknown");
+                    backend == RendererType::OpenGL       ? "OpenGL"
+                        : backend == RendererType::Vulkan ? "Vulkan"
+                        : backend == RendererType::D3D11  ? "Direct3D 11"
+                        : backend == RendererType::Auto   ? "Auto"
+                                                          : "Unknown");
         ImGui::Separator();
         ImGui::Text(lang.Word("quarkcore_version"), QC_VERSION_STRING, "stable");
         ImGui::Text(lang.Word("imgui_version"), IMGUI_VERSION);
@@ -2430,8 +2362,7 @@ void CEditor::DrawPreferencesUi(CFlyCamera& camera, SPluginContext* pPluginCtx)
 
     ImGui::Begin(lang.Word("preferences"), &m_Ui.m_Modal.m_ShowPreferences);
     if (camera.m_Active &&
-        (ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows |
-                                ImGuiHoveredFlags_AllowWhenBlockedByPopup |
+        (ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByPopup |
                                 ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) ||
          ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)))
     {
@@ -2490,7 +2421,8 @@ bool CEditor::DrawPreferencesGeneralTab()
     bool changed = false;
 
     ImGui::Text("%s", lang.Word("language"));
-    if (ImGui::Combo("##language_combo", &prefs.m_LanguageIndex, CLanguageCatalog::GetLabel, nullptr, CLanguageCatalog::Count()))
+    if (ImGui::Combo("##language_combo", &prefs.m_LanguageIndex, CLanguageCatalog::GetLabel, nullptr,
+                     CLanguageCatalog::Count()))
     {
         ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
         lang.SetLang(CLanguageCatalog::Code(prefs.m_LanguageIndex));
@@ -2530,24 +2462,21 @@ bool CEditor::DrawPreferencesPluginsTab(SPluginContext* pPluginCtx)
     const auto findDisabledPlugin = [&normalizePluginPath, this](const std::string& pluginPath)
     {
         const std::string normalizedPath = normalizePluginPath(pluginPath);
-        return std::find_if(
-            m_Preferences.m_vDisabledPlugins.begin(),
-            m_Preferences.m_vDisabledPlugins.end(),
-            [&normalizePluginPath, &normalizedPath](const std::string& disabledPath)
-            {
-                return normalizePluginPath(disabledPath) == normalizedPath;
-            });
+        return std::find_if(m_Preferences.m_vDisabledPlugins.begin(), m_Preferences.m_vDisabledPlugins.end(),
+                            [&normalizePluginPath, &normalizedPath](const std::string& disabledPath)
+                            {
+                                return normalizePluginPath(disabledPath) == normalizedPath;
+                            });
     };
 
     const auto findLoadedPlugin = [&vPlugins, &normalizePluginPath](const std::string& pluginPath)
     {
-        const auto iterator = std::find_if(
-            vPlugins.begin(),
-            vPlugins.end(),
-            [&normalizePluginPath, &pluginPath](const SLoadedPlugin& plugin)
-            {
-                return normalizePluginPath(plugin.m_FilePath) == normalizePluginPath(pluginPath);
-            });
+        const auto iterator =
+            std::find_if(vPlugins.begin(), vPlugins.end(),
+                         [&normalizePluginPath, &pluginPath](const SLoadedPlugin& plugin)
+                         {
+                             return normalizePluginPath(plugin.m_FilePath) == normalizePluginPath(pluginPath);
+                         });
 
         if (iterator == vPlugins.end())
         {
@@ -2561,13 +2490,12 @@ bool CEditor::DrawPreferencesPluginsTab(SPluginContext* pPluginCtx)
     const auto addPluginRow = [&vRows, &normalizePluginPath](const std::string& pluginPath, bool enabled)
     {
         const std::string normalizedPath = normalizePluginPath(pluginPath);
-        const auto iterator = std::find_if(
-            vRows.begin(),
-            vRows.end(),
-            [&normalizePluginPath, &normalizedPath](const std::pair<std::string, bool>& row)
-            {
-                return normalizePluginPath(row.first) == normalizedPath;
-            });
+        const auto iterator =
+            std::find_if(vRows.begin(), vRows.end(),
+                         [&normalizePluginPath, &normalizedPath](const std::pair<std::string, bool>& row)
+                         {
+                             return normalizePluginPath(row.first) == normalizedPath;
+                         });
 
         if (iterator != vRows.end())
         {
@@ -2593,13 +2521,11 @@ bool CEditor::DrawPreferencesPluginsTab(SPluginContext* pPluginCtx)
         }
     }
 
-    std::sort(
-        vRows.begin(),
-        vRows.end(),
-        [](const std::pair<std::string, bool>& lhs, const std::pair<std::string, bool>& rhs)
-        {
-            return lhs.first < rhs.first;
-        });
+    std::sort(vRows.begin(), vRows.end(),
+              [](const std::pair<std::string, bool>& lhs, const std::pair<std::string, bool>& rhs)
+              {
+                  return lhs.first < rhs.first;
+              });
 
     std::vector<std::pair<std::string, bool>> vPendingToggles;
 
@@ -2666,13 +2592,12 @@ bool CEditor::DrawPreferencesPluginsTab(SPluginContext* pPluginCtx)
     {
         const std::string& pluginPath = pendingToggle.first;
         const bool enabled = pendingToggle.second;
-        const auto loadedPluginIterator = std::find_if(
-            vPlugins.begin(),
-            vPlugins.end(),
-            [&normalizePluginPath, &pluginPath](const SLoadedPlugin& plugin)
-            {
-                return normalizePluginPath(plugin.m_FilePath) == normalizePluginPath(pluginPath);
-            });
+        const auto loadedPluginIterator =
+            std::find_if(vPlugins.begin(), vPlugins.end(),
+                         [&normalizePluginPath, &pluginPath](const SLoadedPlugin& plugin)
+                         {
+                             return normalizePluginPath(plugin.m_FilePath) == normalizePluginPath(pluginPath);
+                         });
         const bool isLoaded = loadedPluginIterator != vPlugins.end();
 
         if (enabled)
@@ -2729,14 +2654,18 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
     ImGui::EndDisabled();
     ImGui::EndDisabled();
     changed |= ImGui::SliderFloat(lang.Word("camera_speed"), &m_Preferences.m_CameraSpeed, 0.1f, 20.0f, "%.1f");
-    changed |= ImGui::SliderFloat(lang.Word("camera_sensitivity"), &m_Preferences.m_CameraSensitivity, 0.0005f, 0.02f, "%.4f");
-    changed |= ImGui::SliderFloat(lang.Word("zoom_sensitivity"), &m_Preferences.m_CameraZoomSensitivity, 0.1f, 5.0f, "%.1f");
+    changed |=
+        ImGui::SliderFloat(lang.Word("camera_sensitivity"), &m_Preferences.m_CameraSensitivity, 0.0005f, 0.02f, "%.4f");
+    changed |=
+        ImGui::SliderFloat(lang.Word("zoom_sensitivity"), &m_Preferences.m_CameraZoomSensitivity, 0.1f, 5.0f, "%.1f");
     changed |= ImGui::Checkbox(lang.Word("orbit_camera_controls"), &m_Preferences.m_OrbitCamera);
     changed |= ImGui::SliderFloat(lang.Word("camera_fov"), &m_Preferences.m_CameraFov, 20.0f, 120.0f, "%.0f deg");
     changed |= ImGui::SliderFloat(lang.Word("shadow_bias"), &m_Preferences.m_ShadowBias, 0.0001f, 0.05f, "%.4f");
 
-    const char* apShadowFilterNames[] = { lang.Word("bilinear_2x2"), lang.Word("poisson_8tap"), lang.Word("poisson_16tap") };
-    changed |= ImGui::Combo(lang.Word("shadow_filtering"), &m_Preferences.m_ShadowFilterQuality, apShadowFilterNames, 3);
+    const char* apShadowFilterNames[] = { lang.Word("bilinear_2x2"), lang.Word("poisson_8tap"),
+                                          lang.Word("poisson_16tap") };
+    changed |=
+        ImGui::Combo(lang.Word("shadow_filtering"), &m_Preferences.m_ShadowFilterQuality, apShadowFilterNames, 3);
     changed |= ImGui::Checkbox(lang.Word("procedural_skybox"), &m_Preferences.m_SkyboxEnabled);
     changed |= ImGui::Checkbox(lang.Word("aces_tone_mapping"), &m_Preferences.m_ToneMappingEnabled);
     changed |= ImGui::SliderFloat(lang.Word("exposure"), &m_Preferences.m_Exposure, 0.2f, 3.0f, "%.2f");
@@ -2744,9 +2673,7 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
     changed |= ImGui::SliderInt(lang.Word("undo_history_limit"), &m_Preferences.m_UndoHistoryLimit, 10, 500);
     camera.m_Cam.fovy = m_Preferences.m_CameraFov;
 
-    const char* apBackendNames[] = {
-        lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11"
-    };
+    const char* apBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11" };
     const int aBackendValues[] = { 0, 1, 2, 3 };
     int backendIndex = 1;
     for (int i = 0; i < 4; ++i)
@@ -2765,20 +2692,18 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
     }
 
     const char* apMsaaNames[] = { lang.Word("off"), "2x", "4x", "8x" };
-    int msaaIndex = m_Preferences.m_MsaaSamples == 2 ? 1 : m_Preferences.m_MsaaSamples == 4 ? 2
-        : m_Preferences.m_MsaaSamples == 8                                                  ? 3
-                                                                                            : 0;
+    int msaaIndex = m_Preferences.m_MsaaSamples == 2 ? 1
+        : m_Preferences.m_MsaaSamples == 4           ? 2
+        : m_Preferences.m_MsaaSamples == 8           ? 3
+                                                     : 0;
     ImGui::TextUnformatted(lang.Word("msaa_restart"));
     if (ImGui::Combo("##msaa", &msaaIndex, apMsaaNames, 4))
     {
-        m_Preferences.m_MsaaSamples = msaaIndex == 1 ? 2 : msaaIndex == 2 ? 4
-            : msaaIndex == 3                                              ? 8
-                                                                          : 1;
+        m_Preferences.m_MsaaSamples = msaaIndex == 1 ? 2 : msaaIndex == 2 ? 4 : msaaIndex == 3 ? 8 : 1;
         changed = true;
     }
 
-    const char* apGpuNames[] = { lang.Word("gpu_preference_display"),
-                                 lang.Word("gpu_preference_high_performance"),
+    const char* apGpuNames[] = { lang.Word("gpu_preference_display"), lang.Word("gpu_preference_high_performance"),
                                  lang.Word("gpu_preference_low_power") };
     ImGui::TextUnformatted(lang.Word("gpu_preference_restart"));
     changed |= ImGui::Combo("##gpu_preference", &m_Preferences.m_GpuPreference, apGpuNames, 3);
@@ -2791,11 +2716,8 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
     ImGui::TextUnformatted(lang.Word("texture_filtering_restart"));
     changed |= ImGui::Combo("##texture_filter", &m_Preferences.m_TextureFilter, apFilterNames, 2);
 
-    float aBackgroundColor[3] = {
-        m_Preferences.m_BackgroundRed / 255.0f,
-        m_Preferences.m_BackgroundGreen / 255.0f,
-        m_Preferences.m_BackgroundBlue / 255.0f
-    };
+    float aBackgroundColor[3] = { m_Preferences.m_BackgroundRed / 255.0f, m_Preferences.m_BackgroundGreen / 255.0f,
+                                  m_Preferences.m_BackgroundBlue / 255.0f };
     if (ImGui::ColorEdit3(lang.Word("scene_background"), aBackgroundColor))
     {
         m_Preferences.m_BackgroundRed = static_cast<int>(std::round(aBackgroundColor[0] * 255.0f));
@@ -2813,19 +2735,19 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
 
     changed |= ImGui::Checkbox(lang.Word("enable_gizmo_snapping"), &m_Preferences.m_GizmoSnapEnabled);
     ImGui::BeginDisabled(!m_Preferences.m_GizmoSnapEnabled);
-    changed |= ImGui::SliderFloat(lang.Word("translation_snap"), &m_Preferences.m_GizmoTranslationSnap, 0.01f, 10.0f, "%.2f");
-    changed |= ImGui::SliderFloat(lang.Word("rotation_snap"), &m_Preferences.m_GizmoRotationSnap, 1.0f, 90.0f, "%.1f deg");
+    changed |=
+        ImGui::SliderFloat(lang.Word("translation_snap"), &m_Preferences.m_GizmoTranslationSnap, 0.01f, 10.0f, "%.2f");
+    changed |=
+        ImGui::SliderFloat(lang.Word("rotation_snap"), &m_Preferences.m_GizmoRotationSnap, 1.0f, 90.0f, "%.1f deg");
     changed |= ImGui::SliderFloat(lang.Word("scale_snap"), &m_Preferences.m_GizmoScaleSnap, 0.01f, 1.0f, "%.2f");
     ImGui::EndDisabled();
 
     changed |= ImGui::Checkbox(lang.Word("enable_shadows"), &m_Preferences.m_ShadowsEnabled);
     const char* apShadowSizes[] = { "512", "1024", "2048" };
-    int shadowSizeIndex = m_Preferences.m_ShadowMapSize == 512 ? 0 : m_Preferences.m_ShadowMapSize == 2048 ? 2
-                                                                                                           : 1;
+    int shadowSizeIndex = m_Preferences.m_ShadowMapSize == 512 ? 0 : m_Preferences.m_ShadowMapSize == 2048 ? 2 : 1;
     if (ImGui::Combo(lang.Word("shadow_map_size_restart"), &shadowSizeIndex, apShadowSizes, 3))
     {
-        m_Preferences.m_ShadowMapSize = shadowSizeIndex == 0 ? 512 : shadowSizeIndex == 2 ? 2048
-                                                                                          : 1024;
+        m_Preferences.m_ShadowMapSize = shadowSizeIndex == 0 ? 512 : shadowSizeIndex == 2 ? 2048 : 1024;
         changed = true;
     }
 
@@ -2868,14 +2790,12 @@ bool CEditor::DrawPreferencesInterfaceTab()
         {
             const bool isSelected = theme.m_Id == m_Preferences.m_ThemeName;
             ImGui::PushID(theme.m_Id.c_str());
-            if (ImGui::Selectable(theme.m_Name.c_str(), isSelected) &&
-                CThemeManager::Apply(theme.m_Id))
+            if (ImGui::Selectable(theme.m_Name.c_str(), isSelected) && CThemeManager::Apply(theme.m_Id))
             {
                 m_Preferences.m_ThemeName = theme.m_Id;
                 m_Preferences.m_LightTheme = theme.m_Id == "quark-light";
                 ImGui::GetStyle().ScaleAllSizes(m_Preferences.m_InterfaceScale);
-                ImGui::GetStyle().FontScaleMain = m_Preferences.m_InterfaceScale *
-                    CThemeManager::GetAppliedFontScale();
+                ImGui::GetStyle().FontScaleMain = m_Preferences.m_InterfaceScale * CThemeManager::GetAppliedFontScale();
                 iface.m_BaseStyle = ImGui::GetStyle();
                 iface.m_BaseScale = m_Preferences.m_InterfaceScale;
                 changed = true;
@@ -2894,18 +2814,14 @@ bool CEditor::DrawPreferencesInterfaceTab()
     changed |= ImGui::Checkbox(lang.Word("show_selection_visualization"), &m_Preferences.m_ShowSelectionVisualization);
     changed |= ImGui::SliderInt(lang.Word("asset_preview_size"), &m_Preferences.m_AssetPreviewSize, 32, 128);
 
-    const char* apAssetFilterNames[] = {
-        lang.Word("all"), lang.Word("images_models"), lang.Word("materials"),
-        lang.Word("texture_metadata"), lang.Word("prefabs")
-    };
+    const char* apAssetFilterNames[] = { lang.Word("all"), lang.Word("images_models"), lang.Word("materials"),
+                                         lang.Word("texture_metadata"), lang.Word("prefabs") };
     ImGui::TextUnformatted(lang.Word("asset_type_filter"));
-    changed |= ImGui::Combo("##asset_type_filter", &m_Preferences.m_AssetFilter, apAssetFilterNames, IM_ARRAYSIZE(apAssetFilterNames));
+    changed |= ImGui::Combo("##asset_type_filter", &m_Preferences.m_AssetFilter, apAssetFilterNames,
+                            IM_ARRAYSIZE(apAssetFilterNames));
 
-    float aSelectionColor[3] = {
-        m_Preferences.m_SelectionRed / 255.0f,
-        m_Preferences.m_SelectionGreen / 255.0f,
-        m_Preferences.m_SelectionBlue / 255.0f
-    };
+    float aSelectionColor[3] = { m_Preferences.m_SelectionRed / 255.0f, m_Preferences.m_SelectionGreen / 255.0f,
+                                 m_Preferences.m_SelectionBlue / 255.0f };
     if (ImGui::ColorEdit3(lang.Word("selection_color"), aSelectionColor))
     {
         m_Preferences.m_SelectionRed = static_cast<int>(aSelectionColor[0] * 255.0f);
@@ -2914,11 +2830,8 @@ bool CEditor::DrawPreferencesInterfaceTab()
         changed = true;
     }
 
-    float aWireframeColor[3] = {
-        m_Preferences.m_WireframeRed / 255.0f,
-        m_Preferences.m_WireframeGreen / 255.0f,
-        m_Preferences.m_WireframeBlue / 255.0f
-    };
+    float aWireframeColor[3] = { m_Preferences.m_WireframeRed / 255.0f, m_Preferences.m_WireframeGreen / 255.0f,
+                                 m_Preferences.m_WireframeBlue / 255.0f };
     if (ImGui::ColorEdit3(lang.Word("wireframe_color"), aWireframeColor))
     {
         m_Preferences.m_WireframeRed = static_cast<int>(aWireframeColor[0] * 255.0f);
@@ -2927,11 +2840,8 @@ bool CEditor::DrawPreferencesInterfaceTab()
         changed = true;
     }
 
-    float aBoundsColor[3] = {
-        m_Preferences.m_BoundsRed / 255.0f,
-        m_Preferences.m_BoundsGreen / 255.0f,
-        m_Preferences.m_BoundsBlue / 255.0f
-    };
+    float aBoundsColor[3] = { m_Preferences.m_BoundsRed / 255.0f, m_Preferences.m_BoundsGreen / 255.0f,
+                              m_Preferences.m_BoundsBlue / 255.0f };
     if (ImGui::ColorEdit3(lang.Word("bounding_box_color"), aBoundsColor))
     {
         m_Preferences.m_BoundsRed = static_cast<int>(aBoundsColor[0] * 255.0f);
@@ -2960,8 +2870,7 @@ bool CEditor::DrawPreferencesInterfaceTab()
         {
             ImGui::GetStyle().WindowMinSize.y = 1.0f;
         }
-        ImGui::GetStyle().FontScaleMain = m_Preferences.m_InterfaceScale *
-            CThemeManager::GetAppliedFontScale();
+        ImGui::GetStyle().FontScaleMain = m_Preferences.m_InterfaceScale * CThemeManager::GetAppliedFontScale();
         changed = true;
     }
 
@@ -3057,8 +2966,7 @@ void CEditor::DrawBuildSettingsModal()
         m_ShowBuildSettings = false;
     }
 
-    if (!ImGui::BeginPopupModal(modalId.c_str(), nullptr,
-                                ImGuiWindowFlags_AlwaysAutoResize))
+    if (!ImGui::BeginPopupModal(modalId.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
         return;
     }
@@ -3084,9 +2992,7 @@ void CEditor::DrawBuildSettingsModal()
 
     ImGui::Spacing();
     ImGui::TextUnformatted(lang.Word("build_profile"));
-    const char* pProfileName = m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG
-        ? "Debug"
-        : "Release";
+    const char* pProfileName = m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release";
     if (ImGui::BeginCombo("##build_profile", pProfileName))
     {
         if (ImGui::Selectable("Debug", m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG))
@@ -3152,12 +3058,8 @@ void CEditor::DrawProjectSettingsModal()
     ImGui::BeginChild("##project_settings_body", ImVec2(0.0f, -footerHeight), false);
 
     ImGui::BeginChild("##project_settings_categories", ImVec2(145.0f, 0.0f), true);
-    const char* apCategories[] = {
-        lang.Word("player"),
-        lang.Word("graphics"),
-        lang.Word("physics"),
-        lang.Word("input")
-    };
+    const char* apCategories[] = { lang.Word("player"), lang.Word("graphics"), lang.Word("physics"),
+                                   lang.Word("input") };
     for (int i = 0; i < 4; ++i)
     {
         if (ImGui::Selectable(apCategories[i], m_ProjectSettingsTab == i))
@@ -3277,7 +3179,8 @@ void CEditor::DrawProjectSettingsModal()
         ImGui::Spacing();
         ImGui::Checkbox(lang.Word("enable_shadows"), &m_BuildSettings.m_ShadowsEnabled);
         ImGui::SliderFloat(lang.Word("shadow_bias"), &m_BuildSettings.m_ShadowBias, 0.0001f, 0.05f, "%.4f");
-        const char* apFilterNames[] = { lang.Word("bilinear_2x2"), lang.Word("poisson_8tap"), lang.Word("poisson_16tap") };
+        const char* apFilterNames[] = { lang.Word("bilinear_2x2"), lang.Word("poisson_8tap"),
+                                        lang.Word("poisson_16tap") };
         ImGui::Combo(lang.Word("shadow_filtering"), &m_BuildSettings.m_ShadowFilterQuality, apFilterNames, 3);
         ImGui::Checkbox(lang.Word("vsync"), &m_BuildSettings.m_VsyncEnabled);
     }
@@ -3355,16 +3258,13 @@ void CEditor::DrawProjectSettingsModal()
                     if (!captured)
                     {
                         static constexpr int aSpecialKeys[] = {
-                            KEY_SPACE, KEY_ENTER, KEY_TAB, KEY_BACKSPACE,
-                            KEY_DELETE, KEY_INSERT, KEY_HOME, KEY_END,
-                            KEY_PAGE_UP, KEY_PAGE_DOWN,
-                            KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
-                            KEY_LEFT_SHIFT, KEY_RIGHT_SHIFT,
-                            KEY_LEFT_CONTROL, KEY_RIGHT_CONTROL,
-                            KEY_LEFT_ALT, KEY_RIGHT_ALT,
-                            KEY_APOSTROPHE, KEY_COMMA, KEY_MINUS, KEY_PERIOD,
-                            KEY_SLASH, KEY_SEMICOLON, KEY_EQUAL,
-                            KEY_LEFT_BRACKET, KEY_BACKSLASH, KEY_RIGHT_BRACKET, KEY_GRAVE
+                            KEY_SPACE,       KEY_ENTER,        KEY_TAB,           KEY_BACKSPACE, KEY_DELETE,
+                            KEY_INSERT,      KEY_HOME,         KEY_END,           KEY_PAGE_UP,   KEY_PAGE_DOWN,
+                            KEY_UP,          KEY_DOWN,         KEY_LEFT,          KEY_RIGHT,     KEY_LEFT_SHIFT,
+                            KEY_RIGHT_SHIFT, KEY_LEFT_CONTROL, KEY_RIGHT_CONTROL, KEY_LEFT_ALT,  KEY_RIGHT_ALT,
+                            KEY_APOSTROPHE,  KEY_COMMA,        KEY_MINUS,         KEY_PERIOD,    KEY_SLASH,
+                            KEY_SEMICOLON,   KEY_EQUAL,        KEY_LEFT_BRACKET,  KEY_BACKSLASH, KEY_RIGHT_BRACKET,
+                            KEY_GRAVE
                         };
                         for (int specialKey : aSpecialKeys)
                         {
@@ -3380,10 +3280,9 @@ void CEditor::DrawProjectSettingsModal()
 
                     if (!captured)
                     {
-                        static constexpr int aMouseBtns[] = {
-                            MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE,
-                            MOUSE_BUTTON_SIDE, MOUSE_BUTTON_EXTRA
-                        };
+                        static constexpr int aMouseBtns[] = { MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT,
+                                                              MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_SIDE,
+                                                              MOUSE_BUTTON_EXTRA };
                         for (int mb : aMouseBtns)
                         {
                             if (IsMouseButtonPressed(static_cast<MouseButton>(mb)))
@@ -3434,8 +3333,8 @@ void CEditor::DrawProjectSettingsModal()
         }
 
         ImGui::SetNextItemWidth(180.0f);
-        ImGui::InputTextWithHint("##new_action_name", lang.Word("new_action_hint"),
-                                 s_aNewActionName, sizeof(s_aNewActionName));
+        ImGui::InputTextWithHint("##new_action_name", lang.Word("new_action_hint"), s_aNewActionName,
+                                 sizeof(s_aNewActionName));
         ImGui::SameLine();
         if (ImGui::Button(lang.Word("add_action")) && s_aNewActionName[0] != '\0')
         {
@@ -3484,9 +3383,8 @@ void CEditor::DrawProjectSettingsModal()
             {
                 ImGui::PushID(bIdx);
                 const bool isRebinding = (s_RebindActionIndex == actionIdx && s_RebindBindingIndex == bIdx);
-                const std::string btnLabel = isRebinding
-                    ? std::string(lang.Word("press_any_input"))
-                    : CInputMap::GetBindingDisplayName(action.m_vBindings[bIdx]);
+                const std::string btnLabel = isRebinding ? std::string(lang.Word("press_any_input"))
+                                                         : CInputMap::GetBindingDisplayName(action.m_vBindings[bIdx]);
 
                 if (isRebinding)
                 {
@@ -3561,8 +3459,8 @@ void CEditor::DrawProjectSettingsModal()
     {
         if (CProjectService::SaveBuildSettings(m_ProjectPath, m_BuildSettings))
         {
-            quark::script::CScriptEngine::Get().SetPhysicsSettings(
-                m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
+            quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity,
+                                                                   m_BuildSettings.m_FixedTimestep);
             quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
             m_ProjectSettingsError.clear();
             SetStatusMessage(lang.Word("project_settings_saved"));
@@ -3614,25 +3512,23 @@ void CEditor::StartBuild(bool runAfterBuild)
 
     try
     {
-        m_BuildFuture = std::async(std::launch::async,
-                                   [this, runAfterBuild, projectPath, sceneDocument, preferences, buildSettings]()
-                                   {
-                                       SBuildTaskResult result;
-                                       const CRuntimeBuilder::FProgressCallback pfnProgressCallback =
-                                           [this](const std::string& line)
-                                       {
-                                           std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
-                                           m_vBuildConsoleLines.push_back(line);
-                                       };
-                                       result.m_Succeeded = runAfterBuild
-                                           ? CRuntimeBuilder::BuildAndRun(projectPath, sceneDocument,
-                                                                          preferences, buildSettings, result.m_OutputPath,
-                                                                          result.m_ErrorMessage, pfnProgressCallback)
-                                           : CRuntimeBuilder::Build(projectPath, sceneDocument,
-                                                                    preferences, buildSettings, result.m_OutputPath,
-                                                                    result.m_ErrorMessage, pfnProgressCallback);
-                                       return result;
-                                   });
+        m_BuildFuture = std::async(
+            std::launch::async,
+            [this, runAfterBuild, projectPath, sceneDocument, preferences, buildSettings]()
+            {
+                SBuildTaskResult result;
+                const CRuntimeBuilder::FProgressCallback pfnProgressCallback = [this](const std::string& line)
+                {
+                    std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
+                    m_vBuildConsoleLines.push_back(line);
+                };
+                result.m_Succeeded = runAfterBuild
+                    ? CRuntimeBuilder::BuildAndRun(projectPath, sceneDocument, preferences, buildSettings,
+                                                   result.m_OutputPath, result.m_ErrorMessage, pfnProgressCallback)
+                    : CRuntimeBuilder::Build(projectPath, sceneDocument, preferences, buildSettings,
+                                             result.m_OutputPath, result.m_ErrorMessage, pfnProgressCallback);
+                return result;
+            });
     }
     catch (const std::exception& exception)
     {
@@ -3645,8 +3541,7 @@ void CEditor::StartBuild(bool runAfterBuild)
 
 void CEditor::PollBuild()
 {
-    if (!m_BuildFuture.valid() ||
-        m_BuildFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+    if (!m_BuildFuture.valid() || m_BuildFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
     {
         return;
     }
@@ -3717,8 +3612,7 @@ void CEditor::DrawBuildConsole()
             }
         }
         ImGui::Separator();
-        ImGui::BeginChild("##build_console_output", ImVec2(0, 0), false,
-                          ImGuiWindowFlags_HorizontalScrollbar);
+        ImGui::BeginChild("##build_console_output", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
         std::vector<std::string> vConsoleLines;
         {
             std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
@@ -3803,11 +3697,11 @@ void CEditor::DrawConsoleWindow()
         ImGui::Checkbox(lang.Word("auto_scroll"), &m_ConsoleAutoScroll);
         ImGui::SameLine(0.0f, 12.0f);
         ImGui::SetNextItemWidth(200.0f);
-        ImGui::InputTextWithHint("##console_search", lang.Word("filter_logs"), m_aConsoleSearch, sizeof(m_aConsoleSearch));
+        ImGui::InputTextWithHint("##console_search", lang.Word("filter_logs"), m_aConsoleSearch,
+                                 sizeof(m_aConsoleSearch));
 
         ImGui::Separator();
-        ImGui::BeginChild("##console_scroll_region", ImVec2(0.0f, 0.0f), false,
-                          ImGuiWindowFlags_HorizontalScrollbar);
+        ImGui::BeginChild("##console_scroll_region", ImVec2(0.0f, 0.0f), false, ImGuiWindowFlags_HorizontalScrollbar);
 
         std::string filterLower(m_aConsoleSearch);
         std::transform(filterLower.begin(), filterLower.end(), filterLower.begin(),
@@ -3875,11 +3769,15 @@ void CEditor::DrawConsoleWindow()
             auto resolveExistingFile = [&](const std::string& rawPath) -> std::string
             {
                 std::string cleaned = rawPath;
-                while (!cleaned.empty() && (cleaned.front() == ' ' || cleaned.front() == '\t' || cleaned.front() == '"' || cleaned.front() == '\''))
+                while (!cleaned.empty() &&
+                       (cleaned.front() == ' ' || cleaned.front() == '\t' || cleaned.front() == '"' ||
+                        cleaned.front() == '\''))
                 {
                     cleaned.erase(cleaned.begin());
                 }
-                while (!cleaned.empty() && (cleaned.back() == ' ' || cleaned.back() == '\t' || cleaned.back() == '"' || cleaned.back() == '\''))
+                while (!cleaned.empty() &&
+                       (cleaned.back() == ' ' || cleaned.back() == '\t' || cleaned.back() == '"' ||
+                        cleaned.back() == '\''))
                 {
                     cleaned.pop_back();
                 }
@@ -3977,7 +3875,8 @@ void CEditor::DrawConsoleWindow()
             ImGui::PushID(static_cast<int>(i));
             if (hasErrorLoc)
             {
-                const std::string jumpLabel = std::filesystem::path(errorFile).filename().string() + ":" + std::to_string(errorLine);
+                const std::string jumpLabel =
+                    std::filesystem::path(errorFile).filename().string() + ":" + std::to_string(errorLine);
                 if (ImGui::SmallButton(jumpLabel.c_str()))
                 {
                     CDesktopIntegration::OpenFileInCodeEditor(errorFile, errorLine);
@@ -4023,97 +3922,68 @@ void CEditor::DrawProfilerWindow()
 
     if (ImGui::Begin(lang.Word("profiler"), &m_ShowProfiler))
     {
-        ImGui::Text("FPS: %.1f   |   %s: %.2f ms",
-                    m_LastProfilerStats.m_Fps, lang.Word("frame_time_ms"), m_LastProfilerStats.m_FrameTimeMs);
-        ImGui::Text("%s: %d   |   %s: %d   |   %s: %d (%s: %d, %s: %d)",
-                    lang.Word("draw_calls"),
-                    m_LastProfilerStats.m_DrawCalls,
-                    lang.Word("triangles"),
-                    m_LastProfilerStats.m_TriangleCount,
-                    lang.Word("entities"),
-                    m_LastProfilerStats.m_EntityCount,
-                    lang.Word("meshes"),
-                    m_LastProfilerStats.m_VisibleMeshCount,
-                    lang.Word("lights"),
+        ImGui::Text("FPS: %.1f   |   %s: %.2f ms", m_LastProfilerStats.m_Fps, lang.Word("frame_time_ms"),
+                    m_LastProfilerStats.m_FrameTimeMs);
+        ImGui::Text("%s: %d   |   %s: %d   |   %s: %d (%s: %d, %s: %d)", lang.Word("draw_calls"),
+                    m_LastProfilerStats.m_DrawCalls, lang.Word("triangles"), m_LastProfilerStats.m_TriangleCount,
+                    lang.Word("entities"), m_LastProfilerStats.m_EntityCount, lang.Word("meshes"),
+                    m_LastProfilerStats.m_VisibleMeshCount, lang.Word("lights"),
                     m_LastProfilerStats.m_ActiveLightCount);
 
         const int totalCandidateMeshes = m_LastProfilerStats.m_VisibleMeshCount + m_LastProfilerStats.m_CulledMeshCount;
         const float culledPct = totalCandidateMeshes > 0
-            ? (100.0f * static_cast<float>(m_LastProfilerStats.m_CulledMeshCount) / static_cast<float>(totalCandidateMeshes))
+            ? (100.0f * static_cast<float>(m_LastProfilerStats.m_CulledMeshCount) /
+               static_cast<float>(totalCandidateMeshes))
             : 0.0f;
         if (ImGui::Checkbox(lang.Word("frustum_culling"), &m_Preferences.m_FrustumCullingEnabled))
         {
             RequestSceneRedraw();
         }
         ImGui::SameLine();
-        ImGui::TextDisabled("|  %s: %d / %d (%.0f%%)  |  %s: %d",
-                            lang.Word("culled_meshes"),
-                            m_LastProfilerStats.m_CulledMeshCount,
-                            totalCandidateMeshes,
-                            culledPct,
-                            lang.Word("culled_triangles"),
-                            m_LastProfilerStats.m_CulledTriangleCount);
+        ImGui::TextDisabled("|  %s: %d / %d (%.0f%%)  |  %s: %d", lang.Word("culled_meshes"),
+                            m_LastProfilerStats.m_CulledMeshCount, totalCandidateMeshes, culledPct,
+                            lang.Word("culled_triangles"), m_LastProfilerStats.m_CulledTriangleCount);
 
         ImGui::Spacing();
-        ImGui::PlotLines(lang.Word("fps_history"),
-                         m_aProfilerFpsHistory.data(),
-                         static_cast<int>(m_aProfilerFpsHistory.size()),
-                         m_ProfilerHistoryCursor,
-                         TextFormat("%.1f FPS", m_LastProfilerStats.m_Fps),
-                         0.0f, 240.0f, ImVec2(0.0f, 60.0f));
-        ImGui::PlotLines(lang.Word("frame_time_ms"),
-                         m_aProfilerFrameTimeHistory.data(),
-                         static_cast<int>(m_aProfilerFrameTimeHistory.size()),
-                         m_ProfilerHistoryCursor,
-                         TextFormat("%.2f ms", m_LastProfilerStats.m_FrameTimeMs),
-                         0.0f, 50.0f, ImVec2(0.0f, 60.0f));
-        ImGui::PlotLines(lang.Word("draw_calls"),
-                         m_aProfilerDrawCallHistory.data(),
-                         static_cast<int>(m_aProfilerDrawCallHistory.size()),
-                         m_ProfilerHistoryCursor,
-                         TextFormat("%d", m_LastProfilerStats.m_DrawCalls),
-                         0.0f, 500.0f, ImVec2(0.0f, 50.0f));
+        ImGui::PlotLines(lang.Word("fps_history"), m_aProfilerFpsHistory.data(),
+                         static_cast<int>(m_aProfilerFpsHistory.size()), m_ProfilerHistoryCursor,
+                         TextFormat("%.1f FPS", m_LastProfilerStats.m_Fps), 0.0f, 240.0f, ImVec2(0.0f, 60.0f));
+        ImGui::PlotLines(lang.Word("frame_time_ms"), m_aProfilerFrameTimeHistory.data(),
+                         static_cast<int>(m_aProfilerFrameTimeHistory.size()), m_ProfilerHistoryCursor,
+                         TextFormat("%.2f ms", m_LastProfilerStats.m_FrameTimeMs), 0.0f, 50.0f, ImVec2(0.0f, 60.0f));
+        ImGui::PlotLines(lang.Word("draw_calls"), m_aProfilerDrawCallHistory.data(),
+                         static_cast<int>(m_aProfilerDrawCallHistory.size()), m_ProfilerHistoryCursor,
+                         TextFormat("%d", m_LastProfilerStats.m_DrawCalls), 0.0f, 500.0f, ImVec2(0.0f, 50.0f));
 
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::TextUnformatted(lang.Word("memory_and_gpu"));
-        ImGui::Text("%s: %s   |   %s: %s",
-                    lang.Word("renderer_backend"),
+        ImGui::Text("%s: %s   |   %s: %s", lang.Word("renderer_backend"),
                     m_LastProfilerStats.m_BackendName.empty() ? "-" : m_LastProfilerStats.m_BackendName.c_str(),
                     lang.Word("gpu_adapter"),
                     m_LastProfilerStats.m_GpuName.empty() ? "-" : m_LastProfilerStats.m_GpuName.c_str());
-        ImGui::Text("%s: %.1f MB   |   %s: %.1f MB   |   %s: %.1f MB",
-                    lang.Word("process_ram"),
-                    m_LastProfilerStats.m_RamUsedMb,
-                    lang.Word("peak_ram"),
-                    m_LastProfilerStats.m_RamPeakMb,
-                    lang.Word("private_memory"),
-                    m_LastProfilerStats.m_RamPrivateMb);
+        ImGui::Text("%s: %.1f MB   |   %s: %.1f MB   |   %s: %.1f MB", lang.Word("process_ram"),
+                    m_LastProfilerStats.m_RamUsedMb, lang.Word("peak_ram"), m_LastProfilerStats.m_RamPeakMb,
+                    lang.Word("private_memory"), m_LastProfilerStats.m_RamPrivateMb);
         if (m_LastProfilerStats.m_VramBudgetMb > 0.0f)
         {
-            ImGui::Text("%s: %.1f / %.0f MB (%.1f%%)",
-                        lang.Word("gpu_vram"),
-                        m_LastProfilerStats.m_VramUsedMb,
+            ImGui::Text("%s: %.1f / %.0f MB (%.1f%%)", lang.Word("gpu_vram"), m_LastProfilerStats.m_VramUsedMb,
                         m_LastProfilerStats.m_VramBudgetMb,
                         (m_LastProfilerStats.m_VramUsedMb / m_LastProfilerStats.m_VramBudgetMb) * 100.0f);
         }
 
         const float ramScaleMax = std::max(256.0f, m_LastProfilerStats.m_RamPeakMb * 1.25f);
-        ImGui::PlotLines(lang.Word("ram_history_mb"),
-                         m_aProfilerRamHistory.data(),
-                         static_cast<int>(m_aProfilerRamHistory.size()),
-                         m_ProfilerHistoryCursor,
-                         TextFormat("%.1f MB", m_LastProfilerStats.m_RamUsedMb),
-                         0.0f, ramScaleMax, ImVec2(0.0f, 50.0f));
+        ImGui::PlotLines(lang.Word("ram_history_mb"), m_aProfilerRamHistory.data(),
+                         static_cast<int>(m_aProfilerRamHistory.size()), m_ProfilerHistoryCursor,
+                         TextFormat("%.1f MB", m_LastProfilerStats.m_RamUsedMb), 0.0f, ramScaleMax,
+                         ImVec2(0.0f, 50.0f));
         if (m_LastProfilerStats.m_VramBudgetMb > 0.0f)
         {
             const float vramScaleMax = std::max(256.0f, m_LastProfilerStats.m_VramUsedMb * 1.5f);
-            ImGui::PlotLines(lang.Word("vram_history_mb"),
-                             m_aProfilerVramHistory.data(),
-                             static_cast<int>(m_aProfilerVramHistory.size()),
-                             m_ProfilerHistoryCursor,
-                             TextFormat("%.1f MB", m_LastProfilerStats.m_VramUsedMb),
-                             0.0f, vramScaleMax, ImVec2(0.0f, 50.0f));
+            ImGui::PlotLines(lang.Word("vram_history_mb"), m_aProfilerVramHistory.data(),
+                             static_cast<int>(m_aProfilerVramHistory.size()), m_ProfilerHistoryCursor,
+                             TextFormat("%.1f MB", m_LastProfilerStats.m_VramUsedMb), 0.0f, vramScaleMax,
+                             ImVec2(0.0f, 50.0f));
         }
 
         ImGui::Spacing();
@@ -4154,9 +4024,7 @@ void CEditor::DrawProfilerWindow()
         for (const SThreadUsageSnapshot& info : vThreadUsage)
         {
             const float fraction = std::clamp(info.m_UtilizationPercent / 100.0f, 0.0f, 1.0f);
-            const std::string overlay = TextFormat("%s: %.1f%% (%s)",
-                                                   info.m_Name.c_str(),
-                                                   info.m_UtilizationPercent,
+            const std::string overlay = TextFormat("%s: %.1f%% (%s)", info.m_Name.c_str(), info.m_UtilizationPercent,
                                                    info.m_CurrentTask.c_str());
             ImGui::ProgressBar(fraction, ImVec2(-1.0f, 18.0f), overlay.c_str());
         }

@@ -91,7 +91,8 @@ namespace quark
                 std::vector<std::string> vCandidatePaths;
                 if (!s_RuntimeFontDirectory.empty())
                 {
-                    vCandidatePaths.push_back((std::filesystem::path(s_RuntimeFontDirectory) / "Rubik-Regular.ttf").string());
+                    vCandidatePaths.push_back(
+                        (std::filesystem::path(s_RuntimeFontDirectory) / "Rubik-Regular.ttf").string());
                 }
                 vCandidatePaths.push_back("assets/font/Rubik-Regular.ttf");
                 vCandidatePaths.push_back("resources/Rubik-Regular.ttf");
@@ -130,7 +131,8 @@ namespace quark
             {
                 EnsureGuiFontLoaded();
                 const std::string lowerReq = ToLowerCopy(requestedFont);
-                if (requestedFont.empty() || lowerReq == "default" || lowerReq == "default (rubik)" || lowerReq == "rubik-regular")
+                if (requestedFont.empty() || lowerReq == "default" || lowerReq == "default (rubik)" ||
+                    lowerReq == "rubik-regular")
                 {
                     return s_DefaultFontPath;
                 }
@@ -143,26 +145,22 @@ namespace quark
 
                 if (!s_RuntimeFontDirectory.empty())
                 {
-                    const std::filesystem::path runtimeCandidate = std::filesystem::path(s_RuntimeFontDirectory) / requestedFont;
+                    const std::filesystem::path runtimeCandidate =
+                        std::filesystem::path(s_RuntimeFontDirectory) / requestedFont;
                     if (std::filesystem::exists(runtimeCandidate, ec) && !ec)
                     {
                         return runtimeCandidate.string();
                     }
-                    const std::filesystem::path runtimeTtfCandidate = std::filesystem::path(s_RuntimeFontDirectory) / (requestedFont + ".ttf");
+                    const std::filesystem::path runtimeTtfCandidate =
+                        std::filesystem::path(s_RuntimeFontDirectory) / (requestedFont + ".ttf");
                     if (std::filesystem::exists(runtimeTtfCandidate, ec) && !ec)
                     {
                         return runtimeTtfCandidate.string();
                     }
                 }
 
-                const char* aSearchPrefixes[] = {
-                    "assets/font/",
-                    "assets/fonts/",
-                    "resources/",
-                    "font/",
-                    "../assets/font/",
-                    "../../assets/font/"
-                };
+                const char* aSearchPrefixes[] = { "assets/font/", "assets/fonts/",   "resources/",
+                                                  "font/",        "../assets/font/", "../../assets/font/" };
                 for (const char* pPrefix : aSearchPrefixes)
                 {
                     const std::string candidate = std::string(pPrefix) + requestedFont;
@@ -184,9 +182,8 @@ namespace quark
 
 #ifdef _WIN32
                 const char* pWinDir = std::getenv("WINDIR");
-                const std::string winFontsDir = (pWinDir && pWinDir[0] != '\0')
-                    ? (std::string(pWinDir) + "\\Fonts\\")
-                    : "C:\\Windows\\Fonts\\";
+                const std::string winFontsDir =
+                    (pWinDir && pWinDir[0] != '\0') ? (std::string(pWinDir) + "\\Fonts\\") : "C:\\Windows\\Fonts\\";
                 const std::string winCandidate = winFontsDir + requestedFont;
                 if (std::filesystem::exists(winCandidate, ec) && !ec)
                 {
@@ -205,7 +202,8 @@ namespace quark
                 return s_DefaultFontPath;
             }
 
-            std::string FindStyledSiblingFontPath(const std::string& basePath, int fontStyle, bool& outFoundBold, bool& outFoundItalic)
+            std::string FindStyledSiblingFontPath(const std::string& basePath, int fontStyle, bool& outFoundBold,
+                                                  bool& outFoundItalic)
             {
                 outFoundBold = false;
                 outFoundItalic = false;
@@ -300,14 +298,16 @@ namespace quark
 
                 const std::vector<int>& vCodepoints = GetGuiCodepoints();
                 SCachedFontEntry entry;
-                entry.m_Font = LoadFontEx(cacheKey.c_str(), 48, vCodepoints.data(), static_cast<int>(vCodepoints.size()));
+                entry.m_Font =
+                    LoadFontEx(cacheKey.c_str(), 48, vCodepoints.data(), static_cast<int>(vCodepoints.size()));
                 if (entry.m_Font.texture.id != 0 && entry.m_Font.glyphCount > 0)
                 {
                     SetTextureFilter(entry.m_Font.texture, TEXTURE_FILTER_BILINEAR);
                     entry.m_Valid = true;
                 }
                 auto inserted = s_FontCache.emplace(cacheKey, entry);
-                return inserted.first->second.m_Valid ? &inserted.first->second.m_Font : (s_GuiFontLoaded ? &s_GuiFont : nullptr);
+                return inserted.first->second.m_Valid ? &inserted.first->second.m_Font
+                                                      : (s_GuiFontLoaded ? &s_GuiFont : nullptr);
             }
 
             Color ResolveMaterialTint(const std::string& materialPath)
@@ -350,10 +350,14 @@ namespace quark
                             iss >> alpha;
                         }
                     }
-                    tint.r = static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(kdR * 255.0f)), 0, 255));
-                    tint.g = static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(kdG * 255.0f)), 0, 255));
-                    tint.b = static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(kdB * 255.0f)), 0, 255));
-                    tint.a = static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(alpha * 255.0f)), 0, 255));
+                    tint.r =
+                        static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(kdR * 255.0f)), 0, 255));
+                    tint.g =
+                        static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(kdG * 255.0f)), 0, 255));
+                    tint.b =
+                        static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(kdB * 255.0f)), 0, 255));
+                    tint.a =
+                        static_cast<unsigned char>(std::clamp(static_cast<int>(std::lround(alpha * 255.0f)), 0, 255));
                 }
 
                 s_MaterialTintCache.emplace(materialPath, tint);
@@ -371,7 +375,9 @@ namespace quark
                     bool foundBold = false;
                     bool foundItalic = false;
                     std::string styledPath = FindStyledSiblingFontPath(basePath, fontStyle, foundBold, foundItalic);
-                    resIt = s_FontResolutionCache.emplace(fontKey, SResolvedFontInfo{ std::move(styledPath), foundBold, foundItalic }).first;
+                    resIt = s_FontResolutionCache
+                                .emplace(fontKey, SResolvedFontInfo{ std::move(styledPath), foundBold, foundItalic })
+                                .first;
                 }
 
                 const std::string& styledPath = resIt->second.m_StyledPath;
@@ -411,10 +417,14 @@ namespace quark
                 }
                 EnsureGuiFontLoaded();
                 const Color finalColor = {
-                    static_cast<unsigned char>((static_cast<int>(color.r) * static_cast<int>(s_ActiveMaterialTint.r)) / 255),
-                    static_cast<unsigned char>((static_cast<int>(color.g) * static_cast<int>(s_ActiveMaterialTint.g)) / 255),
-                    static_cast<unsigned char>((static_cast<int>(color.b) * static_cast<int>(s_ActiveMaterialTint.b)) / 255),
-                    static_cast<unsigned char>((static_cast<int>(color.a) * static_cast<int>(s_ActiveMaterialTint.a)) / 255)
+                    static_cast<unsigned char>((static_cast<int>(color.r) * static_cast<int>(s_ActiveMaterialTint.r)) /
+                                               255),
+                    static_cast<unsigned char>((static_cast<int>(color.g) * static_cast<int>(s_ActiveMaterialTint.g)) /
+                                               255),
+                    static_cast<unsigned char>((static_cast<int>(color.b) * static_cast<int>(s_ActiveMaterialTint.b)) /
+                                               255),
+                    static_cast<unsigned char>((static_cast<int>(color.a) * static_cast<int>(s_ActiveMaterialTint.a)) /
+                                               255)
                 };
 
                 const Font* pFontToUse = (s_pActiveFont && s_pActiveFont->texture.id != 0)
@@ -432,16 +442,18 @@ namespace quark
                 }
                 else
                 {
-                    DrawText(text, static_cast<int>(std::round(x)), static_cast<int>(std::round(y)), static_cast<int>(std::round(fontSize)), finalColor);
+                    DrawText(text, static_cast<int>(std::round(x)), static_cast<int>(std::round(y)),
+                             static_cast<int>(std::round(fontSize)), finalColor);
                     if (s_ActiveSyntheticBold)
                     {
-                        DrawText(text, static_cast<int>(std::round(x)) + 1, static_cast<int>(std::round(y)), static_cast<int>(std::round(fontSize)), finalColor);
+                        DrawText(text, static_cast<int>(std::round(x)) + 1, static_cast<int>(std::round(y)),
+                                 static_cast<int>(std::round(fontSize)), finalColor);
                     }
                 }
             }
 
-            void BridgeDrawTextTransformed(const char* text, float x, float y, float fontSize,
-                                           float rotation, float spacing, Color color)
+            void BridgeDrawTextTransformed(const char* text, float x, float y, float fontSize, float rotation,
+                                           float spacing, Color color)
             {
                 if (!text || !text[0])
                 {
@@ -449,25 +461,26 @@ namespace quark
                 }
                 EnsureGuiFontLoaded();
                 const Color finalColor = {
-                    static_cast<unsigned char>((static_cast<int>(color.r) * static_cast<int>(s_ActiveMaterialTint.r)) / 255),
-                    static_cast<unsigned char>((static_cast<int>(color.g) * static_cast<int>(s_ActiveMaterialTint.g)) / 255),
-                    static_cast<unsigned char>((static_cast<int>(color.b) * static_cast<int>(s_ActiveMaterialTint.b)) / 255),
-                    static_cast<unsigned char>((static_cast<int>(color.a) * static_cast<int>(s_ActiveMaterialTint.a)) / 255)
+                    static_cast<unsigned char>((static_cast<int>(color.r) * static_cast<int>(s_ActiveMaterialTint.r)) /
+                                               255),
+                    static_cast<unsigned char>((static_cast<int>(color.g) * static_cast<int>(s_ActiveMaterialTint.g)) /
+                                               255),
+                    static_cast<unsigned char>((static_cast<int>(color.b) * static_cast<int>(s_ActiveMaterialTint.b)) /
+                                               255),
+                    static_cast<unsigned char>((static_cast<int>(color.a) * static_cast<int>(s_ActiveMaterialTint.a)) /
+                                               255)
                 };
                 const Font* pFontToUse = (s_pActiveFont && s_pActiveFont->texture.id != 0)
                     ? s_pActiveFont
                     : ((s_GuiFontLoaded && s_GuiFont.texture.id != 0) ? &s_GuiFont : nullptr);
                 const Font defaultFont = pFontToUse ? *pFontToUse : GetFontDefault();
 
-                DrawTextPro(
-                    defaultFont, text, { x, y }, { 0.0f, 0.0f },
-                    rotation, fontSize, spacing, finalColor);
+                DrawTextPro(defaultFont, text, { x, y }, { 0.0f, 0.0f }, rotation, fontSize, spacing, finalColor);
                 if (s_ActiveSyntheticBold)
                 {
                     const float boldOffset = std::max(1.0f, std::round(fontSize * 0.045f));
-                    DrawTextPro(
-                        defaultFont, text, { x + boldOffset, y }, { 0.0f, 0.0f },
-                        rotation, fontSize, spacing, finalColor);
+                    DrawTextPro(defaultFont, text, { x + boldOffset, y }, { 0.0f, 0.0f }, rotation, fontSize, spacing,
+                                finalColor);
                 }
             }
 
@@ -497,7 +510,8 @@ namespace quark
 
             void BridgeDrawRectangle(int posX, int posY, int width, int height, Color color)
             {
-                DrawRectangle(static_cast<float>(posX), static_cast<float>(posY), static_cast<float>(width), static_cast<float>(height), color);
+                DrawRectangle(static_cast<float>(posX), static_cast<float>(posY), static_cast<float>(width),
+                              static_cast<float>(height), color);
             }
 
             void BridgeDrawRectangleRounded(Rectangle rec, float roundness, int segments, Color color)
@@ -519,12 +533,10 @@ namespace quark
             {
                 if (s_pGuiScissorCamera2D != nullptr)
                 {
-                    const Vec2 topLeft = GetWorldToScreen2D(
-                        { static_cast<float>(x), static_cast<float>(y) },
-                        *s_pGuiScissorCamera2D);
+                    const Vec2 topLeft =
+                        GetWorldToScreen2D({ static_cast<float>(x), static_cast<float>(y) }, *s_pGuiScissorCamera2D);
                     const Vec2 bottomRight = GetWorldToScreen2D(
-                        { static_cast<float>(x + width), static_cast<float>(y + height) },
-                        *s_pGuiScissorCamera2D);
+                        { static_cast<float>(x + width), static_cast<float>(y + height) }, *s_pGuiScissorCamera2D);
                     x = static_cast<int>(std::floor(topLeft.x));
                     y = static_cast<int>(std::floor(topLeft.y));
                     width = static_cast<int>(std::ceil(bottomRight.x) - std::floor(topLeft.x));
@@ -735,9 +747,8 @@ namespace quark
                     continue;
                 }
                 CComponentManager* pComponents = entity.GetComponents();
-                pUi->SyncToRuntimeDesc(
-                    pComponents->GetComponentOfType<CUiRectTransformComponent>().get(),
-                    pComponents->GetComponentOfType<CTextComponent>().get());
+                pUi->SyncToRuntimeDesc(pComponents->GetComponentOfType<CUiRectTransformComponent>().get(),
+                                       pComponents->GetComponentOfType<CTextComponent>().get());
                 vWidgetDescs.push_back(&pUi->m_RuntimeDesc);
             }
             if (vWidgetDescs.empty())
@@ -747,16 +758,15 @@ namespace quark
             return CGuiSystem::Get().IsPointOverAnyWidget(vWidgetDescs, mousePosInViewport);
         }
 
-        void DrawUiText(const char* text, float x, float y, float fontSize,
-                        const char* pFontPath, int fontStyle, Color color)
+        void DrawUiText(const char* text, float x, float y, float fontSize, const char* pFontPath, int fontStyle,
+                        Color color)
         {
             BridgeSetTextContext(pFontPath, fontStyle, nullptr);
             BridgeDrawText(text, x, y, fontSize, 1.0f, color);
         }
 
-        void DrawUiTextTransformed(const char* text, float x, float y, float fontSize,
-                                   const char* pFontPath, int fontStyle, Color color,
-                                   float rotation, float spacing)
+        void DrawUiTextTransformed(const char* text, float x, float y, float fontSize, const char* pFontPath,
+                                   int fontStyle, Color color, float rotation, float spacing)
         {
             BridgeSetTextContext(pFontPath, fontStyle, nullptr);
             if (!text || !text[0])
@@ -768,22 +778,24 @@ namespace quark
                 ? s_pActiveFont
                 : ((s_GuiFontLoaded && s_GuiFont.texture.id != 0) ? &s_GuiFont : nullptr);
             const Color finalColor = {
-                static_cast<unsigned char>((static_cast<int>(color.r) * static_cast<int>(s_ActiveMaterialTint.r)) / 255),
-                static_cast<unsigned char>((static_cast<int>(color.g) * static_cast<int>(s_ActiveMaterialTint.g)) / 255),
-                static_cast<unsigned char>((static_cast<int>(color.b) * static_cast<int>(s_ActiveMaterialTint.b)) / 255),
+                static_cast<unsigned char>((static_cast<int>(color.r) * static_cast<int>(s_ActiveMaterialTint.r)) /
+                                           255),
+                static_cast<unsigned char>((static_cast<int>(color.g) * static_cast<int>(s_ActiveMaterialTint.g)) /
+                                           255),
+                static_cast<unsigned char>((static_cast<int>(color.b) * static_cast<int>(s_ActiveMaterialTint.b)) /
+                                           255),
                 static_cast<unsigned char>((static_cast<int>(color.a) * static_cast<int>(s_ActiveMaterialTint.a)) / 255)
             };
 
             if (pFontToUse)
             {
-                DrawTextPro(*pFontToUse, text, { x, y }, { 0.0f, 0.0f },
-                            rotation, fontSize, spacing, finalColor);
+                DrawTextPro(*pFontToUse, text, { x, y }, { 0.0f, 0.0f }, rotation, fontSize, spacing, finalColor);
                 if (s_ActiveSyntheticBold)
                 {
                     const float boldOffset = std::max(1.0f, std::round(fontSize * 0.045f));
                     const Vec2 offset = Vec2{ boldOffset, 0.0f }.rotate(rotation * DEG2RAD);
-                    DrawTextPro(*pFontToUse, text, { x + offset.x, y + offset.y },
-                                { 0.0f, 0.0f }, rotation, fontSize, spacing, finalColor);
+                    DrawTextPro(*pFontToUse, text, { x + offset.x, y + offset.y }, { 0.0f, 0.0f }, rotation, fontSize,
+                                spacing, finalColor);
                 }
                 return;
             }
@@ -791,8 +803,7 @@ namespace quark
             BridgeDrawText(text, x, y, fontSize, 1.0f, finalColor);
         }
 
-        Vec2 MeasureUiText(const char* text, float fontSize,
-                           const char* pFontPath, int fontStyle)
+        Vec2 MeasureUiText(const char* text, float fontSize, const char* pFontPath, int fontStyle)
         {
             BridgeSetTextContext(pFontPath, fontStyle, nullptr);
             return BridgeMeasureText(text, fontSize);

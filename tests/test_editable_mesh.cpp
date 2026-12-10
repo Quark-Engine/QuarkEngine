@@ -12,9 +12,8 @@ namespace
         for (int corner = 0; corner < 8; ++corner)
         {
             SEditableVertex vertex;
-            vertex.m_Position = Vec3((corner & 1) ? 0.5f : -0.5f,
-                                     (corner & 2) ? 0.5f : -0.5f,
-                                     (corner & 4) ? 0.5f : -0.5f);
+            vertex.m_Position =
+                Vec3((corner & 1) ? 0.5f : -0.5f, (corner & 2) ? 0.5f : -0.5f, (corner & 4) ? 0.5f : -0.5f);
             mesh.m_vVertices.push_back(vertex);
         }
         return mesh;

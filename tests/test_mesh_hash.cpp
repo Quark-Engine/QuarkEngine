@@ -25,8 +25,8 @@ TEST(MeshHash, ChainedHashEqualsHashOfConcatenation)
     std::memcpy(vJoined.data(), aVertices, sizeof(aVertices));
     std::memcpy(vJoined.data() + sizeof(aVertices), aIndices, sizeof(aIndices));
 
-    const uint64_t chained = qci::HashMeshBytes(
-        qci::HashMeshBytes(qci::MESH_HASH_SEED, aVertices, sizeof(aVertices)), aIndices, sizeof(aIndices));
+    const uint64_t chained = qci::HashMeshBytes(qci::HashMeshBytes(qci::MESH_HASH_SEED, aVertices, sizeof(aVertices)),
+                                                aIndices, sizeof(aIndices));
     CHECK(chained == qci::HashMeshBytes(qci::MESH_HASH_SEED, vJoined.data(), vJoined.size()));
 }
 

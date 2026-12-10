@@ -129,9 +129,9 @@ namespace quark
         pMesh->m_ShaderAssigned = false;
     }
 
-    void CSceneRuntime::RestoreSceneEntityModels(CScene& scene, CAssetLibrary& assets,
-                                                 CScene* pPreviousScene,
-                                                 const std::vector<std::optional<SEditableMeshBuildData>>* pvEditableMeshBuildData)
+    void CSceneRuntime::RestoreSceneEntityModels(
+        CScene& scene, CAssetLibrary& assets, CScene* pPreviousScene,
+        const std::vector<std::optional<SEditableMeshBuildData>>* pvEditableMeshBuildData)
     {
         for (size_t entityIndex = 0; entityIndex < scene.m_vEntities.size(); ++entityIndex)
         {
@@ -147,8 +147,8 @@ namespace quark
 
             pMesh->m_pAsset = pMesh->m_AssetName.empty() ? nullptr : assets.FindModelByName(pMesh->m_AssetName);
             bool reusedModel = false;
-            if (pPreviousScene && pMesh->m_pAsset && !pMesh->m_pAsset->m_IsProcedural &&
-                !pMesh->m_IsEditableMesh && !pMesh->m_VertexGizmo)
+            if (pPreviousScene && pMesh->m_pAsset && !pMesh->m_pAsset->m_IsProcedural && !pMesh->m_IsEditableMesh &&
+                !pMesh->m_VertexGizmo)
             {
                 for (auto& previousEntity : pPreviousScene->m_vEntities)
                 {

@@ -31,19 +31,16 @@ SEditableMeshBuildData BuildEditableMeshData(const CEditableMesh& editableMesh)
     for (const SEditableTriangle& triangle : editableMesh.m_vTriangles)
     {
         if (triangle.m_A < 0 || triangle.m_B < 0 || triangle.m_C < 0 ||
-            static_cast<size_t>(triangle.m_A) >= vertexCount ||
-            static_cast<size_t>(triangle.m_B) >= vertexCount ||
+            static_cast<size_t>(triangle.m_A) >= vertexCount || static_cast<size_t>(triangle.m_B) >= vertexCount ||
             static_cast<size_t>(triangle.m_C) >= vertexCount)
         {
             buildData.m_IsValid = false;
             return buildData;
         }
 
-        const unsigned short aIndices[] = {
-            static_cast<unsigned short>(triangle.m_A),
-            static_cast<unsigned short>(triangle.m_B),
-            static_cast<unsigned short>(triangle.m_C)
-        };
+        const unsigned short aIndices[] = { static_cast<unsigned short>(triangle.m_A),
+                                            static_cast<unsigned short>(triangle.m_B),
+                                            static_cast<unsigned short>(triangle.m_C) };
         buildData.m_vIndices.insert(buildData.m_vIndices.end(), std::begin(aIndices), std::end(aIndices));
 
         const Vec3 a = editableMesh.m_vVertices[triangle.m_A].m_Position;
@@ -61,11 +58,9 @@ SEditableMeshBuildData BuildEditableMeshData(const CEditableMesh& editableMesh)
     for (size_t vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex)
     {
         const size_t offset = vertexIndex * 3;
-        const Vec3 normal = Vec3(
-                                buildData.m_vNormals[offset],
-                                buildData.m_vNormals[offset + 1],
-                                buildData.m_vNormals[offset + 2])
-                                .normalized();
+        const Vec3 normal =
+            Vec3(buildData.m_vNormals[offset], buildData.m_vNormals[offset + 1], buildData.m_vNormals[offset + 2])
+                .normalized();
         buildData.m_vNormals[offset] = normal.x;
         buildData.m_vNormals[offset + 1] = normal.y;
         buildData.m_vNormals[offset + 2] = normal.z;

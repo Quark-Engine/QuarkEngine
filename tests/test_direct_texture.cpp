@@ -61,8 +61,7 @@ namespace
         return pMaterial.get();
     }
 
-    void AssignDirectTexture(CScene& scene, int index, const std::string& textureName,
-                             unsigned int textureId = 11)
+    void AssignDirectTexture(CScene& scene, int index, const std::string& textureName, unsigned int textureId = 11)
     {
         CMaterialComponent* pMaterial = EnsureMaterial(scene, index);
         if (!pMaterial)
@@ -198,8 +197,7 @@ TEST(DirectTexture, direct_texture_survives_undoing_two_created_objects)
     {
         return;
     }
-    CHECK_MSG(pMaterial->m_AlbedoTextureName == "grass.jpg",
-              "undo of an unrelated action dropped the direct texture");
+    CHECK_MSG(pMaterial->m_AlbedoTextureName == "grass.jpg", "undo of an unrelated action dropped the direct texture");
     CHECK(pMaterial->m_TextureName.empty());
     CHECK(pMaterial->m_TextureSource == TEXTURE_EXTERNAL);
 }
@@ -263,8 +261,7 @@ TEST(DirectTexture, undo_restores_the_name_so_the_runtime_can_rebind_the_handle)
     CHECK_MSG(pMaterial->m_Texture.id == 0, "a gpu handle leaked into the serialized snapshot");
 
     const std::vector<STextureOption> vLibrary = MakeTextureLibrary();
-    const quark::SMaterialTextureRestore restore =
-        quark::PlanMaterialTextureRestore(*pMaterial, vLibrary);
+    const quark::SMaterialTextureRestore restore = quark::PlanMaterialTextureRestore(*pMaterial, vLibrary);
     CHECK(restore.m_Action == quark::EMaterialTextureRestore::DIRECT_TEXTURE);
     CHECK(restore.m_DirectTexture.id == 11);
 }
@@ -286,8 +283,7 @@ TEST(DirectTexture, plan_rebinds_the_direct_texture_from_the_asset_library)
     }
 
     const std::vector<STextureOption> vLibrary = MakeTextureLibrary();
-    const quark::SMaterialTextureRestore restore =
-        quark::PlanMaterialTextureRestore(*pMaterial, vLibrary);
+    const quark::SMaterialTextureRestore restore = quark::PlanMaterialTextureRestore(*pMaterial, vLibrary);
     CHECK(restore.m_Action == quark::EMaterialTextureRestore::DIRECT_TEXTURE);
     CHECK(restore.m_DirectTexture.id == 22);
 }

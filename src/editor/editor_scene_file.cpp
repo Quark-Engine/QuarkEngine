@@ -14,8 +14,8 @@ namespace
 
 std::string CSceneFileService::BrowseSceneSavePath(const std::string& defaultName)
 {
-    return CDesktopIntegration::SaveFileDialog("Scene JSON",
-                                               "Scene JSON (*.json)\0*.json\0All Files (*.*)\0*.*\0", "json", defaultName);
+    return CDesktopIntegration::SaveFileDialog("Scene JSON", "Scene JSON (*.json)\0*.json\0All Files (*.*)\0*.*\0",
+                                               "json", defaultName);
 }
 
 void CSceneFileService::SaveAs(CEditor& editor)

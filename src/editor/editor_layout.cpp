@@ -15,7 +15,8 @@
 void CEditorLayout::Reset(ImGuiID dockspaceId, CPreferences& preferences)
 {
     ImGui::DockBuilderRemoveNode(dockspaceId);
-    ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags(ImGuiDockNodeFlags_PassthruCentralNode) | ImGuiDockNodeFlags_DockSpace);
+    ImGui::DockBuilderAddNode(
+        dockspaceId, ImGuiDockNodeFlags(ImGuiDockNodeFlags_PassthruCentralNode) | ImGuiDockNodeFlags_DockSpace);
     ImGui::DockBuilderSetNodeSize(dockspaceId, ImGui::GetMainViewport()->Size);
 
     ImGuiID dockMainId = dockspaceId;

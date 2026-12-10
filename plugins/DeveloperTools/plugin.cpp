@@ -137,10 +137,8 @@ namespace
             data.m_ColliderOffsetZ = colliderCenterX * sinRotation + colliderCenterZ * cosRotation;
             data.m_ColliderX = std::abs(pCollider->m_Size.x * data.m_ScaleX) * 0.5f;
             data.m_ColliderZ = std::abs(pCollider->m_Size.z * data.m_ScaleZ) * 0.5f;
-            data.m_ColliderRadius = std::abs(pCollider->m_Radius) *
-                std::max(data.m_ScaleX, data.m_ScaleZ);
-            if (pCollider->m_ColliderType == COLLIDER_SPHERE ||
-                pCollider->m_ColliderType == COLLIDER_CAPSULE)
+            data.m_ColliderRadius = std::abs(pCollider->m_Radius) * std::max(data.m_ScaleX, data.m_ScaleZ);
+            if (pCollider->m_ColliderType == COLLIDER_SPHERE || pCollider->m_ColliderType == COLLIDER_CAPSULE)
             {
                 data.m_ColliderX = data.m_ColliderRadius;
                 data.m_ColliderZ = data.m_ColliderRadius;
@@ -158,8 +156,7 @@ namespace
 
         const std::shared_ptr<CMeshComponent> pMesh =
             GetComponentOfType<CMeshComponent>(*entity.m_pComponents, COMPONENT_MESH);
-        data.m_HasMesh = pMesh && pMesh->m_Enabled && pMesh->m_Model.meshes &&
-            pMesh->m_Model.meshCount > 0;
+        data.m_HasMesh = pMesh && pMesh->m_Enabled && pMesh->m_Model.meshes && pMesh->m_Model.meshCount > 0;
         if (data.m_HasMesh)
         {
             float minX = 0.0f;
@@ -201,10 +198,10 @@ namespace
                 const float localHalfZ = (maxZ - minZ) * 0.5f * data.m_ScaleZ;
                 const float cosRotation = std::abs(std::cos(data.m_RotationY));
                 const float sinRotation = std::abs(std::sin(data.m_RotationY));
-                data.m_MeshOffsetX = localCenterX * std::cos(data.m_RotationY) -
-                    localCenterZ * std::sin(data.m_RotationY);
-                data.m_MeshOffsetZ = localCenterX * std::sin(data.m_RotationY) +
-                    localCenterZ * std::cos(data.m_RotationY);
+                data.m_MeshOffsetX =
+                    localCenterX * std::cos(data.m_RotationY) - localCenterZ * std::sin(data.m_RotationY);
+                data.m_MeshOffsetZ =
+                    localCenterX * std::sin(data.m_RotationY) + localCenterZ * std::cos(data.m_RotationY);
                 data.m_MeshHalfX = cosRotation * localHalfX + sinRotation * localHalfZ;
                 data.m_MeshHalfZ = sinRotation * localHalfX + cosRotation * localHalfZ;
             }
@@ -214,10 +211,9 @@ namespace
 
     void DrawSceneMap(SPluginContext* pCtx)
     {
-        if (!pCtx->m_pScene || !pCtx->pfnUiBeginChild || !pCtx->pfnUiEndChild ||
-            !pCtx->pfnUiGetContentRegionAvail || !pCtx->pfnUiGetCursorScreenPos ||
-            !pCtx->pfnUiDrawRect || !pCtx->pfnUiDrawLine ||
-            !pCtx->pfnUiDrawCircle || !pCtx->pfnUiDrawCircleFilled || !pCtx->pfnUiDrawText)
+        if (!pCtx->m_pScene || !pCtx->pfnUiBeginChild || !pCtx->pfnUiEndChild || !pCtx->pfnUiGetContentRegionAvail ||
+            !pCtx->pfnUiGetCursorScreenPos || !pCtx->pfnUiDrawRect || !pCtx->pfnUiDrawLine || !pCtx->pfnUiDrawCircle ||
+            !pCtx->pfnUiDrawCircleFilled || !pCtx->pfnUiDrawText)
         {
             pCtx->pfnUiText("Scene visualization callbacks are unavailable.");
             return;
@@ -266,7 +262,9 @@ namespace
 
             const float worldWidth = std::max(1.0f, worldMaxX - worldMinX);
             const float worldHeight = std::max(1.0f, worldMaxZ - worldMinZ);
-            const float scale = std::max(0.01f, std::min((mapWidth - MAP_MARGIN * 2.0f) / worldWidth, (mapHeight - MAP_MARGIN * 2.0f) / worldHeight));
+            const float scale = std::max(
+                0.01f,
+                std::min((mapWidth - MAP_MARGIN * 2.0f) / worldWidth, (mapHeight - MAP_MARGIN * 2.0f) / worldHeight));
             const float worldCenterX = (worldMinX + worldMaxX) * 0.5f;
             const float worldCenterZ = (worldMinZ + worldMaxZ) * 0.5f;
             const auto mapX = [centerX, scale, worldCenterX](float value)
@@ -278,17 +276,15 @@ namespace
                 return centerY - (value - worldCenterZ) * scale;
             };
 
-            pCtx->pfnUiDrawRect(originX, originY, originX + mapWidth, originY + mapHeight,
-                                0.45f, 0.48f, 0.54f, 0.8f, 1.0f);
-            pCtx->pfnUiDrawLine(centerX, originY + MAP_MARGIN, centerX,
-                                originY + mapHeight - MAP_MARGIN, 0.45f, 0.48f, 0.54f, 0.35f, 1.0f);
-            pCtx->pfnUiDrawLine(originX + MAP_MARGIN, centerY, originX + mapWidth - MAP_MARGIN,
-                                centerY, 0.45f, 0.48f, 0.54f, 0.35f, 1.0f);
-            pCtx->pfnUiDrawText(originX + 5.0f, originY + 4.0f, "Top view XZ",
-                                0.72f, 0.74f, 0.78f, 1.0f);
+            pCtx->pfnUiDrawRect(originX, originY, originX + mapWidth, originY + mapHeight, 0.45f, 0.48f, 0.54f, 0.8f,
+                                1.0f);
+            pCtx->pfnUiDrawLine(centerX, originY + MAP_MARGIN, centerX, originY + mapHeight - MAP_MARGIN, 0.45f, 0.48f,
+                                0.54f, 0.35f, 1.0f);
+            pCtx->pfnUiDrawLine(originX + MAP_MARGIN, centerY, originX + mapWidth - MAP_MARGIN, centerY, 0.45f, 0.48f,
+                                0.54f, 0.35f, 1.0f);
+            pCtx->pfnUiDrawText(originX + 5.0f, originY + 4.0f, "Top view XZ", 0.72f, 0.74f, 0.78f, 1.0f);
 
-            for (int entityIndex = 0; entityIndex < static_cast<int>(pCtx->m_pScene->m_vEntities.size());
-                 ++entityIndex)
+            for (int entityIndex = 0; entityIndex < static_cast<int>(pCtx->m_pScene->m_vEntities.size()); ++entityIndex)
             {
                 const CEntity& entity = pCtx->m_pScene->m_vEntities[entityIndex];
                 const SEntityDebugData data = ReadEntityDebugData(entity);
@@ -304,40 +300,35 @@ namespace
                 {
                     const float halfX = std::max(2.0f, data.m_MeshHalfX * scale);
                     const float halfZ = std::max(2.0f, data.m_MeshHalfZ * scale);
-                    pCtx->pfnUiDrawRect(meshX - halfX, meshY - halfZ, meshX + halfX,
-                                        meshY + halfZ, 0.25f, 0.7f, 1.0f, 0.75f, 1.0f);
+                    pCtx->pfnUiDrawRect(meshX - halfX, meshY - halfZ, meshX + halfX, meshY + halfZ, 0.25f, 0.7f, 1.0f,
+                                        0.75f, 1.0f);
                 }
 
                 if (s_State.m_ShowColliders && data.m_HasCollider)
                 {
                     if (data.m_ColliderRound)
                     {
-                        pCtx->pfnUiDrawCircle(colliderX, colliderY,
-                                              std::max(2.0f, data.m_ColliderRadius * scale),
-                                              1.0f, 0.65f, 0.2f, 0.95f, 1.5f);
+                        pCtx->pfnUiDrawCircle(colliderX, colliderY, std::max(2.0f, data.m_ColliderRadius * scale), 1.0f,
+                                              0.65f, 0.2f, 0.95f, 1.5f);
                     }
                     else
                     {
                         const float halfX = std::max(2.0f, data.m_ColliderX * scale);
                         const float halfZ = std::max(2.0f, data.m_ColliderZ * scale);
-                        pCtx->pfnUiDrawRect(colliderX - halfX, colliderY - halfZ, colliderX + halfX,
-                                            colliderY + halfZ, 1.0f, 0.65f, 0.2f, 0.95f, 1.5f);
+                        pCtx->pfnUiDrawRect(colliderX - halfX, colliderY - halfZ, colliderX + halfX, colliderY + halfZ,
+                                            1.0f, 0.65f, 0.2f, 0.95f, 1.5f);
                     }
                 }
 
                 if (s_State.m_ShowLights && data.m_HasLight)
                 {
-                    pCtx->pfnUiDrawCircle(pointX, pointY,
-                                          std::clamp(data.m_LightRange * scale, 3.0f, mapWidth * 0.45f),
+                    pCtx->pfnUiDrawCircle(pointX, pointY, std::clamp(data.m_LightRange * scale, 3.0f, mapWidth * 0.45f),
                                           1.0f, 0.9f, 0.2f, 0.25f, 1.0f);
-                    pCtx->pfnUiDrawCircleFilled(pointX, pointY, 3.0f,
-                                                1.0f, 0.9f, 0.2f, 1.0f);
+                    pCtx->pfnUiDrawCircleFilled(pointX, pointY, 3.0f, 1.0f, 0.9f, 0.2f, 1.0f);
                 }
 
-                pCtx->pfnUiDrawCircleFilled(pointX, pointY, isSelected ? 4.0f : 2.5f,
-                                            isSelected ? 1.0f : 0.85f,
-                                            isSelected ? 0.35f : 0.85f,
-                                            isSelected ? 0.35f : 0.85f, 1.0f);
+                pCtx->pfnUiDrawCircleFilled(pointX, pointY, isSelected ? 4.0f : 2.5f, isSelected ? 1.0f : 0.85f,
+                                            isSelected ? 0.35f : 0.85f, isSelected ? 0.35f : 0.85f, 1.0f);
             }
         }
         pCtx->pfnUiEndChild();
@@ -354,8 +345,8 @@ namespace
         float frameTotal = 0.0f;
         float framePeak = 0.0f;
         float pluginTotal = 0.0f;
-        for (int sampleIndex = FRAME_SAMPLE_COUNT - s_State.m_FrameSampleCount;
-             sampleIndex < FRAME_SAMPLE_COUNT; ++sampleIndex)
+        for (int sampleIndex = FRAME_SAMPLE_COUNT - s_State.m_FrameSampleCount; sampleIndex < FRAME_SAMPLE_COUNT;
+             ++sampleIndex)
         {
             frameTotal += s_State.m_aFrameTimes[sampleIndex];
             framePeak = std::max(framePeak, s_State.m_aFrameTimes[sampleIndex]);
@@ -367,21 +358,20 @@ namespace
         const float fps = averageFrameTime > 0.0f ? 1000.0f / averageFrameTime : 0.0f;
         char aSummary[192];
         std::snprintf(aSummary, sizeof(aSummary),
-                      "Frame: %.2f ms avg, %.2f ms peak (%.1f FPS) | Plugin update: %.3f ms avg",
-                      averageFrameTime, framePeak, fps, averagePluginTime);
+                      "Frame: %.2f ms avg, %.2f ms peak (%.1f FPS) | Plugin update: %.3f ms avg", averageFrameTime,
+                      framePeak, fps, averagePluginTime);
         pCtx->pfnUiText(aSummary);
 
         if (pCtx->pfnUiPlotLinesEx)
         {
-            pCtx->pfnUiPlotLinesEx("Frame time (ms)", s_State.m_aFrameTimes.data(),
-                                   FRAME_SAMPLE_COUNT, 0, nullptr, 0.0f, 50.0f, 0.0f, 70.0f);
-            pCtx->pfnUiPlotLinesEx("Plugin update (ms)", s_State.m_aPluginTimes.data(),
-                                   FRAME_SAMPLE_COUNT, 0, nullptr, 0.0f, 2.0f, 0.0f, 55.0f);
+            pCtx->pfnUiPlotLinesEx("Frame time (ms)", s_State.m_aFrameTimes.data(), FRAME_SAMPLE_COUNT, 0, nullptr,
+                                   0.0f, 50.0f, 0.0f, 70.0f);
+            pCtx->pfnUiPlotLinesEx("Plugin update (ms)", s_State.m_aPluginTimes.data(), FRAME_SAMPLE_COUNT, 0, nullptr,
+                                   0.0f, 2.0f, 0.0f, 55.0f);
         }
         else if (pCtx->pfnUiPlotLines)
         {
-            pCtx->pfnUiPlotLines("Frame time (ms)", s_State.m_aFrameTimes.data(),
-                                 FRAME_SAMPLE_COUNT, 0.0f, 50.0f);
+            pCtx->pfnUiPlotLines("Frame time (ms)", s_State.m_aFrameTimes.data(), FRAME_SAMPLE_COUNT, 0.0f, 50.0f);
         }
 
         pCtx->pfnUiText("GPU timings are not exposed to plugins.");
@@ -397,8 +387,7 @@ namespace
                 const SPluginThreadUsage& thread = pCtx->m_pThreadUsages[threadIndex];
                 char aLabel[160];
                 std::snprintf(aLabel, sizeof(aLabel), "%s: %.1f%% | %s",
-                              thread.m_pName ? thread.m_pName : "Unnamed thread",
-                              thread.m_UtilizationPercent,
+                              thread.m_pName ? thread.m_pName : "Unnamed thread", thread.m_UtilizationPercent,
                               thread.m_pCurrentTask ? thread.m_pCurrentTask : "Idle");
                 pCtx->pfnUiText(aLabel);
             }
@@ -407,8 +396,8 @@ namespace
 
     void OnDrawUI(SPluginContext* pCtx)
     {
-        if (!pCtx || !pCtx->pfnUiBegin || !pCtx->pfnUiEnd ||
-            !pCtx->pfnUiText || !pCtx->pfnUiCheckbox || !pCtx->pfnUiButton)
+        if (!pCtx || !pCtx->pfnUiBegin || !pCtx->pfnUiEnd || !pCtx->pfnUiText || !pCtx->pfnUiCheckbox ||
+            !pCtx->pfnUiButton)
         {
             return;
         }
@@ -416,14 +405,12 @@ namespace
         const bool isOpen = pCtx->pfnUiBegin("Developer Tools");
         if (isOpen)
         {
-            if (pCtx->pfnUiCollapsingHeader &&
-                pCtx->pfnUiCollapsingHeader("CPU and thread profiler"))
+            if (pCtx->pfnUiCollapsingHeader && pCtx->pfnUiCollapsingHeader("CPU and thread profiler"))
             {
                 DrawProfiler(pCtx);
             }
 
-            if (pCtx->pfnUiCollapsingHeader &&
-                pCtx->pfnUiCollapsingHeader("Scene debug map"))
+            if (pCtx->pfnUiCollapsingHeader && pCtx->pfnUiCollapsingHeader("Scene debug map"))
             {
                 pCtx->pfnUiCheckbox("Colliders", &s_State.m_ShowColliders);
                 pCtx->pfnUiCheckbox("Lights", &s_State.m_ShowLights);
@@ -432,8 +419,7 @@ namespace
                 DrawSceneMap(pCtx);
             }
 
-            if (pCtx->pfnUiCollapsingHeader &&
-                pCtx->pfnUiCollapsingHeader("Logs and diagnostics"))
+            if (pCtx->pfnUiCollapsingHeader && pCtx->pfnUiCollapsingHeader("Logs and diagnostics"))
             {
                 if (pCtx->pfnUiButton("Open debug log"))
                 {
@@ -458,10 +444,7 @@ namespace
         }
     }
 
-    SPlugin s_Plugin{
-        "DeveloperTools", "1.0.0",
-        OnLoad, OnUnload, OnUpdate, OnDrawUI
-    };
+    SPlugin s_Plugin{ "DeveloperTools", "1.0.0", OnLoad, OnUnload, OnUpdate, OnDrawUI };
 } // anonymous
 
 PLUGIN_EXPORT SPlugin* GetPlugin()

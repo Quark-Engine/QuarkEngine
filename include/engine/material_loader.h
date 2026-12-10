@@ -5,7 +5,6 @@
 
 class CEntity;
 
-void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& materialPath,
-                          int materialSlot = -1);
+void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& materialPath, int materialSlot = -1);
 
 #endif // __ENGINE_MATERIAL_LOADER_H__

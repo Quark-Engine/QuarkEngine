@@ -152,11 +152,8 @@ namespace quark
                 return false;
             }
 
-            std::vector<STextSpan> ParseTextSpans(const std::string& text,
-                                                  bool richText,
-                                                  Color baseColor,
-                                                  int baseFontStyle,
-                                                  float baseFontSize)
+            std::vector<STextSpan> ParseTextSpans(const std::string& text, bool richText, Color baseColor,
+                                                  int baseFontStyle, float baseFontSize)
             {
                 std::vector<STextSpan> vSpans;
                 if (!richText)
@@ -194,12 +191,7 @@ namespace quark
                 {
                     if (!currentBuffer.empty())
                     {
-                        vSpans.push_back({
-                            currentBuffer,
-                            vColorStack.back(),
-                            makeStyle(),
-                            vSizeRatioStack.back()
-                        });
+                        vSpans.push_back({ currentBuffer, vColorStack.back(), makeStyle(), vSizeRatioStack.back() });
                         currentBuffer.clear();
                     }
                 };
@@ -265,7 +257,8 @@ namespace quark
                                 if (parsedSize > 0.0f)
                                 {
                                     flushBuffer();
-                                    const float ratio = std::clamp(parsedSize / std::max(1.0f, baseFontSize), 0.25f, 8.0f);
+                                    const float ratio =
+                                        std::clamp(parsedSize / std::max(1.0f, baseFontSize), 0.25f, 8.0f);
                                     vSizeRatioStack.push_back(ratio);
                                     handled = true;
                                 }
@@ -296,8 +289,7 @@ namespace quark
 
             bool PointInRect(Vec2 p, Rectangle r)
             {
-                return p.x >= r.x && p.x <= (r.x + r.width) &&
-                    p.y >= r.y && p.y <= (r.y + r.height);
+                return p.x >= r.x && p.x <= (r.x + r.width) && p.y >= r.y && p.y <= (r.y + r.height);
             }
 
             Rectangle ShrinkRect(Rectangle r, float amount)
@@ -346,15 +338,10 @@ namespace quark
             {
                 const auto scaleChannel = [multiplier](unsigned char channel)
                 {
-                    return static_cast<unsigned char>(std::clamp(
-                        static_cast<int>(std::lround(channel * multiplier)), 0, 255));
+                    return static_cast<unsigned char>(
+                        std::clamp(static_cast<int>(std::lround(channel * multiplier)), 0, 255));
                 };
-                return {
-                    scaleChannel(color.r),
-                    scaleChannel(color.g),
-                    scaleChannel(color.b),
-                    scaleChannel(color.a)
-                };
+                return { scaleChannel(color.r), scaleChannel(color.g), scaleChannel(color.b), scaleChannel(color.a) };
             }
 
             bool IsUtf8ContinuationByte(unsigned char c)
@@ -454,7 +441,8 @@ namespace quark
             return m_Backend;
         }
 
-        void CGuiSystem::DrawStyledFrame(Rectangle rect, Color bgColor, Color innerBorderColor, const SGuiTheme& theme) const
+        void CGuiSystem::DrawStyledFrame(Rectangle rect, Color bgColor, Color innerBorderColor,
+                                         const SGuiTheme& theme) const
         {
             if (rect.width <= 0.0f || rect.height <= 0.0f)
             {
@@ -466,20 +454,15 @@ namespace quark
 
             if (m_Backend.pfnDrawRectangle)
             {
-                m_Backend.pfnDrawRectangle(
-                    static_cast<int>(std::round(rect.x)),
-                    static_cast<int>(std::round(rect.y)),
-                    static_cast<int>(std::round(rect.width)),
-                    static_cast<int>(std::round(rect.height)),
-                    theme.m_OuterBorderColor);
+                m_Backend.pfnDrawRectangle(static_cast<int>(std::round(rect.x)), static_cast<int>(std::round(rect.y)),
+                                           static_cast<int>(std::round(rect.width)),
+                                           static_cast<int>(std::round(rect.height)), theme.m_OuterBorderColor);
                 if (innerBorderRect.width > 0.0f && innerBorderRect.height > 0.0f)
                 {
-                    m_Backend.pfnDrawRectangle(
-                        static_cast<int>(std::round(innerBorderRect.x)),
-                        static_cast<int>(std::round(innerBorderRect.y)),
-                        static_cast<int>(std::round(innerBorderRect.width)),
-                        static_cast<int>(std::round(innerBorderRect.height)),
-                        innerBorderColor);
+                    m_Backend.pfnDrawRectangle(static_cast<int>(std::round(innerBorderRect.x)),
+                                               static_cast<int>(std::round(innerBorderRect.y)),
+                                               static_cast<int>(std::round(innerBorderRect.width)),
+                                               static_cast<int>(std::round(innerBorderRect.height)), innerBorderColor);
                 }
                 if (fillRect.width > 0.0f && fillRect.height > 0.0f)
                 {
@@ -488,18 +471,10 @@ namespace quark
                     {
                         return static_cast<unsigned char>(std::clamp(static_cast<int>(channel) + offset, 0, 255));
                     };
-                    const Color topColor = {
-                        adjustColor(bgColor.r, 8),
-                        adjustColor(bgColor.g, 8),
-                        adjustColor(bgColor.b, 8),
-                        bgColor.a
-                    };
-                    const Color bottomColor = {
-                        adjustColor(bgColor.r, -8),
-                        adjustColor(bgColor.g, -8),
-                        adjustColor(bgColor.b, -8),
-                        bgColor.a
-                    };
+                    const Color topColor = { adjustColor(bgColor.r, 8), adjustColor(bgColor.g, 8),
+                                             adjustColor(bgColor.b, 8), bgColor.a };
+                    const Color bottomColor = { adjustColor(bgColor.r, -8), adjustColor(bgColor.g, -8),
+                                                adjustColor(bgColor.b, -8), bgColor.a };
 
                     for (int step = 0; step < gradientSteps; ++step)
                     {
@@ -513,11 +488,9 @@ namespace quark
                         const float stripTop = fillRect.y + fillRect.height * step / gradientSteps;
                         const float stripBottom = fillRect.y + fillRect.height * (step + 1) / gradientSteps;
                         m_Backend.pfnDrawRectangle(
-                            static_cast<int>(std::round(fillRect.x)),
-                            static_cast<int>(std::floor(stripTop)),
+                            static_cast<int>(std::round(fillRect.x)), static_cast<int>(std::floor(stripTop)),
                             static_cast<int>(std::round(fillRect.width)),
-                            std::max(1, static_cast<int>(std::ceil(stripBottom) - std::floor(stripTop))),
-                            color);
+                            std::max(1, static_cast<int>(std::ceil(stripBottom) - std::floor(stripTop))), color);
                     }
                 }
             }
@@ -554,12 +527,8 @@ namespace quark
             const int itemCount = std::max(1, static_cast<int>(widget.m_vItems.size()));
             const float itemH = std::max(20.0f, theme.m_ComboItemHeight);
             const float popupHeight = static_cast<float>(itemCount) * itemH + 4.0f;
-            return Rectangle{
-                widget.m_Position.x,
-                widget.m_Position.y + widget.m_Size.y + 2.0f,
-                widget.m_Size.x,
-                popupHeight
-            };
+            return Rectangle{ widget.m_Position.x, widget.m_Position.y + widget.m_Size.y + 2.0f, widget.m_Size.x,
+                              popupHeight };
         }
 
         void CGuiSystem::HandleTextInput(SGuiWidgetDesc& widget)
@@ -589,7 +558,8 @@ namespace quark
             if (m_Input.m_KeyDeletePressed && widget.m_CaretPos < static_cast<int>(widget.m_Text.size()))
             {
                 const int nextPos = NextUtf8CharPos(widget.m_Text, widget.m_CaretPos);
-                widget.m_Text.erase(static_cast<size_t>(widget.m_CaretPos), static_cast<size_t>(nextPos - widget.m_CaretPos));
+                widget.m_Text.erase(static_cast<size_t>(widget.m_CaretPos),
+                                    static_cast<size_t>(nextPos - widget.m_CaretPos));
                 widget.m_ValueChanged = true;
             }
 
@@ -641,20 +611,15 @@ namespace quark
             m_vFrameWidgets.push_back(&widget);
 
             const SGuiTheme& theme = DefaultTheme();
-            const Rectangle rect = {
-                widget.m_Position.x,
-                widget.m_Position.y,
-                std::max(16.0f, widget.m_Size.x),
-                std::max(16.0f, widget.m_Size.y)
-            };
+            const Rectangle rect = { widget.m_Position.x, widget.m_Position.y, std::max(16.0f, widget.m_Size.x),
+                                     std::max(16.0f, widget.m_Size.y) };
 
             widget.m_Clicked = false;
             widget.m_ValueChanged = false;
 
             const bool mouseOverRect = m_Interactive &&
                 (widget.m_WidgetType != EGuiWidgetType::BUTTON || widget.m_ButtonInteractable) &&
-                !m_PopupConsumedClick &&
-                PointInRect(m_Input.m_MousePosition, rect);
+                !m_PopupConsumedClick && PointInRect(m_Input.m_MousePosition, rect);
             widget.m_Hovered = mouseOverRect;
             if (mouseOverRect)
             {
@@ -676,10 +641,8 @@ namespace quark
             {
                 if (m_Backend.pfnSetTextContext)
                 {
-                    m_Backend.pfnSetTextContext(
-                        widget.m_TextFont.c_str(),
-                        styleOverride,
-                        widget.m_TextMaterial.c_str());
+                    m_Backend.pfnSetTextContext(widget.m_TextFont.c_str(), styleOverride,
+                                                widget.m_TextMaterial.c_str());
                 }
             };
             setTextContext(widget.m_TextFontStyle);
@@ -693,19 +656,14 @@ namespace quark
                     const int codepointCount = CountUtf8Codepoints(s);
                     if (codepointCount > 1)
                     {
-                        measured.x +=
-                            static_cast<float>(codepointCount - 1) * widget.m_TextCharacterSpacing;
+                        measured.x += static_cast<float>(codepointCount - 1) * widget.m_TextCharacterSpacing;
                     }
                     return measured;
                 }
                 const int codepointCount = CountUtf8Codepoints(s);
-                const float characterSpacing = codepointCount > 1
-                    ? static_cast<float>(codepointCount - 1) * widget.m_TextCharacterSpacing
-                    : 0.0f;
-                return {
-                    static_cast<float>(codepointCount) * (sizePx * 0.52f) + characterSpacing,
-                    sizePx
-                };
+                const float characterSpacing =
+                    codepointCount > 1 ? static_cast<float>(codepointCount - 1) * widget.m_TextCharacterSpacing : 0.0f;
+                return { static_cast<float>(codepointCount) * (sizePx * 0.52f) + characterSpacing, sizePx };
             };
 
             auto measureText = [&](const std::string& s) -> Vec2
@@ -713,20 +671,12 @@ namespace quark
                 return measureSpanAtSize(s, baseFontSize, widget.m_TextFontStyle);
             };
 
-            auto buildLayoutLines = [&](const std::string& rawText,
-                                        Color defaultColor,
-                                        float candidateBaseSize,
-                                        float maxLineWidth,
-                                        bool wrapHorizontally,
-                                        float& outMaxWidth,
+            auto buildLayoutLines = [&](const std::string& rawText, Color defaultColor, float candidateBaseSize,
+                                        float maxLineWidth, bool wrapHorizontally, float& outMaxWidth,
                                         float& outTotalHeight) -> std::vector<STextLayoutLine>
             {
-                const std::vector<STextSpan> vInputSpans = ParseTextSpans(
-                    rawText,
-                    widget.m_TextRichText,
-                    defaultColor,
-                    widget.m_TextFontStyle,
-                    baseFontSize);
+                const std::vector<STextSpan> vInputSpans =
+                    ParseTextSpans(rawText, widget.m_TextRichText, defaultColor, widget.m_TextFontStyle, baseFontSize);
 
                 std::vector<STextLayoutLine> vLines;
                 STextLayoutLine currentLine;
@@ -751,9 +701,7 @@ namespace quark
                     }
                     const float spanFontSize = std::clamp(candidateBaseSize * protoSpan.m_SizeRatio, 1.0f, 256.0f);
                     const Vec2 tokenSize = measureSpanAtSize(tokenText, spanFontSize, protoSpan.m_FontStyle);
-                    if (wrapHorizontally &&
-                        maxLineWidth > 4.0f &&
-                        !currentLine.m_vSpans.empty() &&
+                    if (wrapHorizontally && maxLineWidth > 4.0f && !currentLine.m_vSpans.empty() &&
                         currentLine.m_Width + tokenSize.x > maxLineWidth)
                     {
                         finishCurrentLine();
@@ -825,8 +773,7 @@ namespace quark
                         {
                             size_t tokenEnd = idx;
                             const bool isSpace = (span.m_Text[idx] == ' ' || span.m_Text[idx] == '\t');
-                            while (tokenEnd < span.m_Text.size() &&
-                                   span.m_Text[tokenEnd] != '\n' &&
+                            while (tokenEnd < span.m_Text.size() && span.m_Text[tokenEnd] != '\n' &&
                                    ((span.m_Text[tokenEnd] == ' ' || span.m_Text[tokenEnd] == '\t') == isSpace))
                             {
                                 ++tokenEnd;
@@ -858,11 +805,8 @@ namespace quark
                 return vLines;
             };
 
-            auto drawFormattedWidgetText = [&](const std::string& rawText,
-                                               Color defaultColor,
-                                               Rectangle boxRect,
-                                               float horizontalPadding,
-                                               Rectangle baseClipRect)
+            auto drawFormattedWidgetText = [&](const std::string& rawText, Color defaultColor, Rectangle boxRect,
+                                               float horizontalPadding, Rectangle baseClipRect)
             {
                 if (rawText.empty() || !m_Backend.pfnDrawText)
                 {
@@ -882,20 +826,15 @@ namespace quark
                 if (widget.m_TextBestFit)
                 {
                     const int minFitSize = 6;
-                    const int maxFitSize = std::clamp(static_cast<int>(std::floor(boxRect.height - 4.0f)), minFitSize, 128);
+                    const int maxFitSize =
+                        std::clamp(static_cast<int>(std::floor(boxRect.height - 4.0f)), minFitSize, 128);
                     int bestSize = minFitSize;
                     for (int testSize = maxFitSize; testSize >= minFitSize; --testSize)
                     {
                         float testW = 0.0f;
                         float testH = 0.0f;
                         std::vector<STextLayoutLine> vCandidate = buildLayoutLines(
-                            rawText,
-                            defaultColor,
-                            static_cast<float>(testSize),
-                            availWidth,
-                            wrapH,
-                            testW,
-                            testH);
+                            rawText, defaultColor, static_cast<float>(testSize), availWidth, wrapH, testW, testH);
                         if (testW <= availWidth + 1.5f && testH <= availHeight + 1.5f)
                         {
                             bestSize = testSize;
@@ -915,7 +854,8 @@ namespace quark
                 }
                 else
                 {
-                    vLines = buildLayoutLines(rawText, defaultColor, chosenBaseSize, availWidth, wrapH, layoutWidth, layoutHeight);
+                    vLines = buildLayoutLines(rawText, defaultColor, chosenBaseSize, availWidth, wrapH, layoutWidth,
+                                              layoutHeight);
                 }
 
                 Rectangle effectiveClip = baseClipRect;
@@ -926,44 +866,31 @@ namespace quark
                 }
                 if (widget.m_WidgetType == EGuiWidgetType::TEXT && widget.m_UseTextClip)
                 {
-                    const float minX = std::max(
-                        effectiveClip.x, widget.m_TextClipRect.x);
-                    const float minY = std::max(
-                        effectiveClip.y, widget.m_TextClipRect.y);
-                    const float maxX = std::min(
-                        effectiveClip.x + effectiveClip.width,
-                        widget.m_TextClipRect.x + widget.m_TextClipRect.width);
-                    const float maxY = std::min(
-                        effectiveClip.y + effectiveClip.height,
-                        widget.m_TextClipRect.y + widget.m_TextClipRect.height);
-                    effectiveClip = {
-                        minX, minY, std::max(0.0f, maxX - minX),
-                        std::max(0.0f, maxY - minY)
-                    };
+                    const float minX = std::max(effectiveClip.x, widget.m_TextClipRect.x);
+                    const float minY = std::max(effectiveClip.y, widget.m_TextClipRect.y);
+                    const float maxX = std::min(effectiveClip.x + effectiveClip.width,
+                                                widget.m_TextClipRect.x + widget.m_TextClipRect.width);
+                    const float maxY = std::min(effectiveClip.y + effectiveClip.height,
+                                                widget.m_TextClipRect.y + widget.m_TextClipRect.height);
+                    effectiveClip = { minX, minY, std::max(0.0f, maxX - minX), std::max(0.0f, maxY - minY) };
                 }
 
-                const bool useScissor = m_Backend.pfnBeginScissorMode &&
-                    m_Backend.pfnEndScissorMode &&
-                    effectiveClip.width > 1.0f &&
-                    effectiveClip.height > 1.0f;
+                const bool useScissor = m_Backend.pfnBeginScissorMode && m_Backend.pfnEndScissorMode &&
+                    effectiveClip.width > 1.0f && effectiveClip.height > 1.0f;
                 if (useScissor)
                 {
-                    m_Backend.pfnBeginScissorMode(
-                        static_cast<int>(std::floor(effectiveClip.x)),
-                        static_cast<int>(std::floor(effectiveClip.y)),
-                        static_cast<int>(std::ceil(effectiveClip.width)),
-                        static_cast<int>(std::ceil(effectiveClip.height)));
+                    m_Backend.pfnBeginScissorMode(static_cast<int>(std::floor(effectiveClip.x)),
+                                                  static_cast<int>(std::floor(effectiveClip.y)),
+                                                  static_cast<int>(std::ceil(effectiveClip.width)),
+                                                  static_cast<int>(std::ceil(effectiveClip.height)));
                 }
 
                 float curY = AlignTextY(boxRect, { layoutWidth, layoutHeight }, widget.m_TextVerticalAlignment);
                 for (size_t lineIdx = 0; lineIdx < vLines.size(); ++lineIdx)
                 {
                     const STextLayoutLine& line = vLines[lineIdx];
-                    float curX = AlignTextX(
-                        boxRect,
-                        { line.m_Width, line.m_Height },
-                        widget.m_TextHorizontalAlignment,
-                        horizontalPadding);
+                    float curX = AlignTextX(boxRect, { line.m_Width, line.m_Height }, widget.m_TextHorizontalAlignment,
+                                            horizontalPadding);
                     for (const STextSpan& span : line.m_vSpans)
                     {
                         if (span.m_Text.empty())
@@ -978,24 +905,14 @@ namespace quark
                             (std::fabs(widget.m_TextRotation) > 0.001f ||
                              std::fabs(widget.m_TextCharacterSpacing) > 0.001f))
                         {
-                            m_Backend.pfnDrawTextTransformed(
-                                span.m_Text.c_str(),
-                                std::round(curX),
-                                std::round(spanY),
-                                spanFontSize,
-                                widget.m_TextRotation,
-                                widget.m_TextCharacterSpacing,
-                                span.m_Color);
+                            m_Backend.pfnDrawTextTransformed(span.m_Text.c_str(), std::round(curX), std::round(spanY),
+                                                             spanFontSize, widget.m_TextRotation,
+                                                             widget.m_TextCharacterSpacing, span.m_Color);
                         }
                         else
                         {
-                            m_Backend.pfnDrawText(
-                                span.m_Text.c_str(),
-                                std::round(curX),
-                                std::round(spanY),
-                                spanFontSize,
-                                lineSpacing,
-                                span.m_Color);
+                            m_Backend.pfnDrawText(span.m_Text.c_str(), std::round(curX), std::round(spanY),
+                                                  spanFontSize, lineSpacing, span.m_Color);
                         }
                         curX += spanSize.x;
                     }
@@ -1016,13 +933,12 @@ namespace quark
                     return;
                 }
                 setTextContext(widget.m_TextFontStyle);
-                if (m_Backend.pfnBeginScissorMode && m_Backend.pfnEndScissorMode && clipRect.width > 1.0f && clipRect.height > 1.0f)
+                if (m_Backend.pfnBeginScissorMode && m_Backend.pfnEndScissorMode && clipRect.width > 1.0f &&
+                    clipRect.height > 1.0f)
                 {
                     m_Backend.pfnBeginScissorMode(
-                        static_cast<int>(std::floor(clipRect.x)),
-                        static_cast<int>(std::floor(clipRect.y)),
-                        static_cast<int>(std::ceil(clipRect.width)),
-                        static_cast<int>(std::ceil(clipRect.height)));
+                        static_cast<int>(std::floor(clipRect.x)), static_cast<int>(std::floor(clipRect.y)),
+                        static_cast<int>(std::ceil(clipRect.width)), static_cast<int>(std::ceil(clipRect.height)));
                     m_Backend.pfnDrawText(s.c_str(), std::round(x), std::round(y), baseFontSize, lineSpacing, color);
                     m_Backend.pfnEndScissorMode();
                 }
@@ -1046,8 +962,7 @@ namespace quark
                         {
                             break;
                         }
-                        drawFormattedWidgetText(
-                            widget.m_Text, widget.m_TextColor, rect, 0.0f, rect);
+                        drawFormattedWidgetText(widget.m_Text, widget.m_TextColor, rect, 0.0f, rect);
                     }
                     break;
                 }
@@ -1062,7 +977,8 @@ namespace quark
                             m_FocusedWidgetId = 0;
                             m_OpenComboWidgetId = 0;
                         }
-                        widget.m_Pressed = (m_ActiveWidgetId == widget.m_WidgetId) && m_Input.m_MouseDown && mouseOverRect;
+                        widget.m_Pressed =
+                            (m_ActiveWidgetId == widget.m_WidgetId) && m_Input.m_MouseDown && mouseOverRect;
                         if (m_ActiveWidgetId == widget.m_WidgetId && m_Input.m_MouseReleased)
                         {
                             if (mouseOverRect)
@@ -1130,12 +1046,8 @@ namespace quark
 
                     if (widget.m_TextEnabled)
                     {
-                        drawFormattedWidgetText(
-                            widget.m_Text,
-                            widget.m_TextColor,
-                            rect,
-                            theme.m_PaddingX,
-                            ShrinkRect(rect, 3.0f));
+                        drawFormattedWidgetText(widget.m_Text, widget.m_TextColor, rect, theme.m_PaddingX,
+                                                ShrinkRect(rect, 3.0f));
                     }
                     break;
                 }
@@ -1186,12 +1098,9 @@ namespace quark
 
                     if (widget.m_TextEnabled)
                     {
-                        const Rectangle contentRect = {
-                            rect.x + theme.m_PaddingX,
-                            rect.y + 3.0f,
-                            std::max(1.0f, rect.width - theme.m_PaddingX * 2.0f),
-                            std::max(1.0f, rect.height - 6.0f)
-                        };
+                        const Rectangle contentRect = { rect.x + theme.m_PaddingX, rect.y + 3.0f,
+                                                        std::max(1.0f, rect.width - theme.m_PaddingX * 2.0f),
+                                                        std::max(1.0f, rect.height - 6.0f) };
 
                         const bool showPlaceholder = widget.m_Text.empty() && !widget.m_Focused;
                         const std::string& displayStr = showPlaceholder
@@ -1209,7 +1118,8 @@ namespace quark
                             const float textY = AlignTextY(rect, fullSize, widget.m_TextVerticalAlignment);
 
                             float scrollOffsetX = 0.0f;
-                            const int safeCaret = std::clamp(widget.m_CaretPos, 0, static_cast<int>(widget.m_Text.size()));
+                            const int safeCaret =
+                                std::clamp(widget.m_CaretPos, 0, static_cast<int>(widget.m_Text.size()));
                             const std::string textBeforeCaret = widget.m_Text.substr(0, static_cast<size_t>(safeCaret));
                             const float caretOffsetPx = widget.m_Text.empty() ? 0.0f : measureText(textBeforeCaret).x;
                             if (caretOffsetPx > contentRect.width - 6.0f)
@@ -1217,11 +1127,8 @@ namespace quark
                                 scrollOffsetX = caretOffsetPx - (contentRect.width - 6.0f);
                             }
 
-                            const float alignedTextX = AlignTextX(
-                                contentRect,
-                                fullSize,
-                                widget.m_TextHorizontalAlignment,
-                                0.0f);
+                            const float alignedTextX =
+                                AlignTextX(contentRect, fullSize, widget.m_TextHorizontalAlignment, 0.0f);
                             const float textX = alignedTextX - scrollOffsetX;
                             drawClippedText(displayStr, textX, textY, textColor, contentRect);
 
@@ -1231,10 +1138,12 @@ namespace quark
                                 const bool caretVisible = (std::fmod(now, 1.0) < 0.55);
                                 if (caretVisible)
                                 {
-                                    const float caretX = std::clamp(textX + caretOffsetPx + 1.0f, contentRect.x, contentRect.x + contentRect.width);
+                                    const float caretX = std::clamp(textX + caretOffsetPx + 1.0f, contentRect.x,
+                                                                    contentRect.x + contentRect.width);
                                     const float caretTop = rect.y + 6.0f;
                                     const float caretBottom = rect.y + rect.height - 6.0f;
-                                    m_Backend.pfnDrawLineEx({ caretX, caretTop }, { caretX, caretBottom }, 1.5f, widget.m_TextColor);
+                                    m_Backend.pfnDrawLineEx({ caretX, caretTop }, { caretX, caretBottom }, 1.5f,
+                                                            widget.m_TextColor);
                                 }
                             }
                         }
@@ -1289,24 +1198,20 @@ namespace quark
                         std::string selectedText = widget.m_Text.empty() ? "Combo" : widget.m_Text;
                         if (!widget.m_vItems.empty())
                         {
-                            const int clampedIdx = std::clamp(widget.m_SelectedIndex, 0, static_cast<int>(widget.m_vItems.size()) - 1);
+                            const int clampedIdx =
+                                std::clamp(widget.m_SelectedIndex, 0, static_cast<int>(widget.m_vItems.size()) - 1);
                             selectedText = widget.m_vItems[static_cast<size_t>(clampedIdx)];
                         }
 
-                        const Rectangle labelClip = {
-                            rect.x + theme.m_PaddingX,
-                            rect.y + 2.0f,
-                            std::max(1.0f, rect.width - theme.m_PaddingX - arrowZoneWidth),
-                            std::max(1.0f, rect.height - 4.0f)
-                        };
+                        const Rectangle labelClip = { rect.x + theme.m_PaddingX, rect.y + 2.0f,
+                                                      std::max(1.0f, rect.width - theme.m_PaddingX - arrowZoneWidth),
+                                                      std::max(1.0f, rect.height - 4.0f) };
 
                         drawFormattedWidgetText(selectedText, widget.m_TextColor, labelClip, 0.0f, labelClip);
                     }
 
-                    const Vec2 arrowCenter = {
-                        rect.x + rect.width - arrowZoneWidth * 0.5f,
-                        rect.y + rect.height * 0.5f
-                    };
+                    const Vec2 arrowCenter = { rect.x + rect.width - arrowZoneWidth * 0.5f,
+                                               rect.y + rect.height * 0.5f };
                     if (widget.m_ComboOpen)
                     {
                         DrawUpArrow(arrowCenter, 4.5f, theme.m_ArrowColor);
@@ -1337,12 +1242,8 @@ namespace quark
 
                 const SGuiTheme& theme = DefaultTheme();
                 const Rectangle popupRect = GetComboPopupRect(*pWidget, theme);
-                const Rectangle mainRect = {
-                    pWidget->m_Position.x,
-                    pWidget->m_Position.y,
-                    std::max(16.0f, pWidget->m_Size.x),
-                    std::max(16.0f, pWidget->m_Size.y)
-                };
+                const Rectangle mainRect = { pWidget->m_Position.x, pWidget->m_Position.y,
+                                             std::max(16.0f, pWidget->m_Size.x), std::max(16.0f, pWidget->m_Size.y) };
 
                 DrawStyledFrame(popupRect, theme.m_ComboPopupBgColor, theme.m_BorderFocusedColor, theme);
 
@@ -1353,22 +1254,16 @@ namespace quark
 
                 if (m_Backend.pfnSetTextContext)
                 {
-                    m_Backend.pfnSetTextContext(
-                        pWidget->m_TextFont.c_str(),
-                        pWidget->m_TextFontStyle,
-                        pWidget->m_TextMaterial.c_str());
+                    m_Backend.pfnSetTextContext(pWidget->m_TextFont.c_str(), pWidget->m_TextFontStyle,
+                                                pWidget->m_TextMaterial.c_str());
                 }
 
                 pWidget->m_HoveredItemIndex = -1;
 
                 for (int i = 0; i < itemCount; ++i)
                 {
-                    const Rectangle itemRect = {
-                        popupRect.x + 2.0f,
-                        popupRect.y + 2.0f + static_cast<float>(i) * itemH,
-                        std::max(1.0f, popupRect.width - 4.0f),
-                        itemH
-                    };
+                    const Rectangle itemRect = { popupRect.x + 2.0f, popupRect.y + 2.0f + static_cast<float>(i) * itemH,
+                                                 std::max(1.0f, popupRect.width - 4.0f), itemH };
 
                     const bool itemHovered = m_Interactive && PointInRect(m_Input.m_MousePosition, itemRect);
                     if (itemHovered)
@@ -1379,15 +1274,14 @@ namespace quark
 
                     if (itemHovered || i == pWidget->m_SelectedIndex)
                     {
-                        const Color rowColor = itemHovered ? theme.m_ComboItemHoverColor : theme.m_ComboItemSelectedColor;
+                        const Color rowColor =
+                            itemHovered ? theme.m_ComboItemHoverColor : theme.m_ComboItemSelectedColor;
                         if (m_Backend.pfnDrawRectangle)
                         {
-                            m_Backend.pfnDrawRectangle(
-                                static_cast<int>(std::round(itemRect.x)),
-                                static_cast<int>(std::round(itemRect.y)),
-                                static_cast<int>(std::round(itemRect.width)),
-                                static_cast<int>(std::round(itemRect.height)),
-                                rowColor);
+                            m_Backend.pfnDrawRectangle(static_cast<int>(std::round(itemRect.x)),
+                                                       static_cast<int>(std::round(itemRect.y)),
+                                                       static_cast<int>(std::round(itemRect.width)),
+                                                       static_cast<int>(std::round(itemRect.height)), rowColor);
                         }
                     }
 
@@ -1404,17 +1298,18 @@ namespace quark
                     {
                         if (m_Backend.pfnBeginScissorMode && m_Backend.pfnEndScissorMode)
                         {
-                            m_Backend.pfnBeginScissorMode(
-                                static_cast<int>(std::floor(itemRect.x)),
-                                static_cast<int>(std::floor(itemRect.y)),
-                                static_cast<int>(std::ceil(itemRect.width)),
-                                static_cast<int>(std::ceil(itemRect.height)));
-                            m_Backend.pfnDrawText(itemText.c_str(), std::round(textX), std::round(textY), fontSize, lineSpacing, pWidget->m_TextColor);
+                            m_Backend.pfnBeginScissorMode(static_cast<int>(std::floor(itemRect.x)),
+                                                          static_cast<int>(std::floor(itemRect.y)),
+                                                          static_cast<int>(std::ceil(itemRect.width)),
+                                                          static_cast<int>(std::ceil(itemRect.height)));
+                            m_Backend.pfnDrawText(itemText.c_str(), std::round(textX), std::round(textY), fontSize,
+                                                  lineSpacing, pWidget->m_TextColor);
                             m_Backend.pfnEndScissorMode();
                         }
                         else
                         {
-                            m_Backend.pfnDrawText(itemText.c_str(), std::round(textX), std::round(textY), fontSize, lineSpacing, pWidget->m_TextColor);
+                            m_Backend.pfnDrawText(itemText.c_str(), std::round(textX), std::round(textY), fontSize,
+                                                  lineSpacing, pWidget->m_TextColor);
                         }
                     }
 
@@ -1446,7 +1341,8 @@ namespace quark
             }
         }
 
-        void CGuiSystem::UpdateAndRender(std::vector<SGuiWidgetDesc*>& vWidgets, const SGuiInputState& input, bool interactive)
+        void CGuiSystem::UpdateAndRender(std::vector<SGuiWidgetDesc*>& vWidgets, const SGuiInputState& input,
+                                         bool interactive)
         {
             BeginFrame(input, interactive);
 
@@ -1454,7 +1350,8 @@ namespace quark
             {
                 for (const SGuiWidgetDesc* pWidget : vWidgets)
                 {
-                    if (pWidget && pWidget->m_WidgetId == m_OpenComboWidgetId && pWidget->m_WidgetType == EGuiWidgetType::COMBO)
+                    if (pWidget && pWidget->m_WidgetId == m_OpenComboWidgetId &&
+                        pWidget->m_WidgetType == EGuiWidgetType::COMBO)
                     {
                         const SGuiTheme& theme = DefaultTheme();
                         const Rectangle popupRect = GetComboPopupRect(*pWidget, theme);
@@ -1512,12 +1409,8 @@ namespace quark
                 {
                     continue;
                 }
-                const Rectangle rect = {
-                    pWidget->m_Position.x,
-                    pWidget->m_Position.y,
-                    std::max(16.0f, pWidget->m_Size.x),
-                    std::max(16.0f, pWidget->m_Size.y)
-                };
+                const Rectangle rect = { pWidget->m_Position.x, pWidget->m_Position.y,
+                                         std::max(16.0f, pWidget->m_Size.x), std::max(16.0f, pWidget->m_Size.y) };
                 if (PointInRect(point, rect))
                 {
                     return true;

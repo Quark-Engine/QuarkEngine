@@ -62,8 +62,7 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
 
 #ifdef _WIN32
     char aCodePath[MAX_PATH] = {};
-    const bool hasVsCode =
-        SearchPathA(nullptr, "code.cmd", nullptr, MAX_PATH, aCodePath, nullptr) != 0 ||
+    const bool hasVsCode = SearchPathA(nullptr, "code.cmd", nullptr, MAX_PATH, aCodePath, nullptr) != 0 ||
         SearchPathA(nullptr, "code.exe", nullptr, MAX_PATH, aCodePath, nullptr) != 0;
     if (hasVsCode)
     {
@@ -88,7 +87,8 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     {
         targetArg += ":" + std::to_string(line);
     }
-    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg + "\" & else open \"" + targetPath + "\" & fi";
+    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg +
+        "\" & else open \"" + targetPath + "\" & fi";
     return std::system(cmd.c_str()) == 0;
 #elif defined(__linux__)
     std::string targetArg = targetPath;
@@ -96,15 +96,15 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     {
         targetArg += ":" + std::to_string(line);
     }
-    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg + "\" & else xdg-open \"" + targetPath + "\" & fi";
+    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg +
+        "\" & else xdg-open \"" + targetPath + "\" & fi";
     return std::system(cmd.c_str()) == 0;
 #else
     return false;
 #endif
 }
 
-std::string CDesktopIntegration::OpenFileDialog(const char* pFilterLabel,
-                                                const char* pFilter)
+std::string CDesktopIntegration::OpenFileDialog(const char* pFilterLabel, const char* pFilter)
 {
 #ifdef _WIN32
     static_cast<void>(pFilterLabel);
@@ -114,8 +114,7 @@ std::string CDesktopIntegration::OpenFileDialog(const char* pFilterLabel,
     ofn.lpstrFilter = pFilter;
     ofn.lpstrFile = aPath;
     ofn.nMaxFile = MAX_PATH;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR |
-        OFN_ENABLESIZING;
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_ENABLESIZING;
     if (GetOpenFileNameA(&ofn))
     {
         return aPath;
@@ -178,8 +177,8 @@ std::string CDesktopIntegration::OpenFileDialog(const char* pFilterLabel,
 #endif
 }
 
-std::string CDesktopIntegration::SaveFileDialog(const char* pFilterLabel, const char* pFilter,
-                                                const char* pDefExt, const std::string& defaultName)
+std::string CDesktopIntegration::SaveFileDialog(const char* pFilterLabel, const char* pFilter, const char* pDefExt,
+                                                const std::string& defaultName)
 {
 #ifdef _WIN32
     char aPath[MAX_PATH] = {};

@@ -86,52 +86,40 @@ namespace
 
         const SPluginFrameTimings& timings = pCtx->m_FrameTimings;
         char aLabel[192];
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "UpdateFrame: %.3f ms (avg %.3f)", timings.m_UpdateFrameMs,
+        std::snprintf(aLabel, sizeof(aLabel), "UpdateFrame: %.3f ms (avg %.3f)", timings.m_UpdateFrameMs,
                       AverageTiming(s_TimingHistory.m_aUpdateFrame));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "CSceneRenderer::Update: %.3f ms (avg %.3f)", timings.m_SceneRendererUpdateMs,
-                      AverageTiming(s_TimingHistory.m_aRendererUpdate));
+        std::snprintf(aLabel, sizeof(aLabel), "CSceneRenderer::Update: %.3f ms (avg %.3f)",
+                      timings.m_SceneRendererUpdateMs, AverageTiming(s_TimingHistory.m_aRendererUpdate));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "Shadow pass: %.3f ms (avg %.3f)", timings.m_ShadowPassMs,
+        std::snprintf(aLabel, sizeof(aLabel), "Shadow pass: %.3f ms (avg %.3f)", timings.m_ShadowPassMs,
                       AverageTiming(s_TimingHistory.m_aShadowPass));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "Main 3D pass: %.3f ms (avg %.3f)", timings.m_Main3dPassMs,
+        std::snprintf(aLabel, sizeof(aLabel), "Main 3D pass: %.3f ms (avg %.3f)", timings.m_Main3dPassMs,
                       AverageTiming(s_TimingHistory.m_aMain3dPass));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "ImGui/editor UI: %.3f ms (avg %.3f)", timings.m_ImguiEditorMs,
+        std::snprintf(aLabel, sizeof(aLabel), "ImGui/editor UI: %.3f ms (avg %.3f)", timings.m_ImguiEditorMs,
                       AverageTiming(s_TimingHistory.m_aImguiEditor));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "EndDrawing: %.3f ms (avg %.3f)", timings.m_EndDrawingMs,
+        std::snprintf(aLabel, sizeof(aLabel), "EndDrawing: %.3f ms (avg %.3f)", timings.m_EndDrawingMs,
                       AverageTiming(s_TimingHistory.m_aEndDrawing));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "  Hierarchy: %.3f ms (avg %.3f)", timings.m_HierarchyMs,
+        std::snprintf(aLabel, sizeof(aLabel), "  Hierarchy: %.3f ms (avg %.3f)", timings.m_HierarchyMs,
                       AverageTiming(s_TimingHistory.m_aHierarchy));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "  Inspector: %.3f ms (avg %.3f)", timings.m_InspectorMs,
+        std::snprintf(aLabel, sizeof(aLabel), "  Inspector: %.3f ms (avg %.3f)", timings.m_InspectorMs,
                       AverageTiming(s_TimingHistory.m_aInspector));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "  Scene panel: %.3f ms (avg %.3f)", timings.m_ScenePanelMs,
+        std::snprintf(aLabel, sizeof(aLabel), "  Scene panel: %.3f ms (avg %.3f)", timings.m_ScenePanelMs,
                       AverageTiming(s_TimingHistory.m_aScenePanel));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "  Assets: %.3f ms (avg %.3f)", timings.m_AssetsMs,
+        std::snprintf(aLabel, sizeof(aLabel), "  Assets: %.3f ms (avg %.3f)", timings.m_AssetsMs,
                       AverageTiming(s_TimingHistory.m_aAssets));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "  Model/material viewer: %.3f ms (avg %.3f)", timings.m_ModelViewerMs,
+        std::snprintf(aLabel, sizeof(aLabel), "  Model/material viewer: %.3f ms (avg %.3f)", timings.m_ModelViewerMs,
                       AverageTiming(s_TimingHistory.m_aModelViewer));
         pCtx->pfnUiText(aLabel);
-        std::snprintf(aLabel, sizeof(aLabel),
-                      "Plugin update + UI: %.3f ms (avg %.3f)", timings.m_PluginUpdateMs,
+        std::snprintf(aLabel, sizeof(aLabel), "Plugin update + UI: %.3f ms (avg %.3f)", timings.m_PluginUpdateMs,
                       AverageTiming(s_TimingHistory.m_aPluginUpdate));
         pCtx->pfnUiText(aLabel);
 
@@ -177,8 +165,7 @@ namespace
         const bool isOpen = pCtx->pfnUiBegin("Thread Monitor");
         if (isOpen)
         {
-            if (pCtx->pfnUiCollapsingHeader &&
-                pCtx->pfnUiCollapsingHeader("Frame timings"))
+            if (pCtx->pfnUiCollapsingHeader && pCtx->pfnUiCollapsingHeader("Frame timings"))
             {
                 DrawFrameTimings(pCtx);
                 if (pCtx->pfnUiSeparator)
@@ -198,8 +185,7 @@ namespace
                 {
                     const SPluginThreadUsage& thread = pCtx->m_pThreadUsages[threadIndex];
                     std::snprintf(aLabel, sizeof(aLabel), "%s  %.1f%%",
-                                  thread.m_pName ? thread.m_pName : "Unnamed thread",
-                                  thread.m_UtilizationPercent);
+                                  thread.m_pName ? thread.m_pName : "Unnamed thread", thread.m_UtilizationPercent);
                     pCtx->pfnUiText(aLabel);
                     std::snprintf(aLabel, sizeof(aLabel), "Task: %s",
                                   thread.m_pCurrentTask ? thread.m_pCurrentTask : "Idle");
@@ -208,8 +194,7 @@ namespace
                     if (pCtx->pfnUiPlotLines && thread.m_pHistory && thread.m_HistoryCount > 0)
                     {
                         std::snprintf(aLabel, sizeof(aLabel), "##thread_usage_%d", threadIndex);
-                        pCtx->pfnUiPlotLines(aLabel, thread.m_pHistory,
-                                             thread.m_HistoryCount, 0.0f, 100.0f);
+                        pCtx->pfnUiPlotLines(aLabel, thread.m_pHistory, thread.m_HistoryCount, 0.0f, 100.0f);
                     }
                     if (pCtx->pfnUiSeparator && threadIndex + 1 < pCtx->m_ThreadUsageCount)
                     {
@@ -221,10 +206,7 @@ namespace
         pCtx->pfnUiEnd();
     }
 
-    SPlugin s_Plugin{
-        "ThreadMonitor", "1.0.0",
-        OnLoad, OnUnload, OnUpdate, OnDrawUI
-    };
+    SPlugin s_Plugin{ "ThreadMonitor", "1.0.0", OnLoad, OnUnload, OnUpdate, OnDrawUI };
 } // anonymous
 
 PLUGIN_EXPORT SPlugin* GetPlugin()

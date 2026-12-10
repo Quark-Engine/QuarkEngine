@@ -28,10 +28,8 @@ namespace
     {
         (void)pCtx;
         (void)entityIndex;
-        if (event == PLUGIN_EVENT_ENTITY_CREATED ||
-            event == PLUGIN_EVENT_ENTITY_DELETED ||
-            event == PLUGIN_EVENT_TRANSFORM_CHANGED ||
-            event == PLUGIN_EVENT_SCENE_LOADED)
+        if (event == PLUGIN_EVENT_ENTITY_CREATED || event == PLUGIN_EVENT_ENTITY_DELETED ||
+            event == PLUGIN_EVENT_TRANSFORM_CHANGED || event == PLUGIN_EVENT_SCENE_LOADED)
         {
             s_State.m_Dirty = true;
         }
@@ -85,8 +83,7 @@ namespace
             if (pCtx->pfnEntityGetAssetName && pCtx->pfnAssetExists)
             {
                 const char* pAssetName = pCtx->pfnEntityGetAssetName(pCtx->m_pScene, index);
-                if (pAssetName && pAssetName[0] != '\0' &&
-                    !pCtx->pfnAssetExists(pCtx->m_pAssets, pAssetName))
+                if (pAssetName && pAssetName[0] != '\0' && !pCtx->pfnAssetExists(pCtx->m_pAssets, pAssetName))
                 {
                     s_State.m_vBrokenAssets.push_back(index);
                 }
@@ -108,8 +105,7 @@ namespace
         {
             if (vEntities.size() > 1)
             {
-                s_State.m_vDuplicateNames.insert(s_State.m_vDuplicateNames.end(),
-                                                 vEntities.begin(), vEntities.end());
+                s_State.m_vDuplicateNames.insert(s_State.m_vDuplicateNames.end(), vEntities.begin(), vEntities.end());
             }
         }
 
@@ -123,8 +119,7 @@ namespace
         return std::string(pName ? pName : "<unnamed>") + " [" + std::to_string(index) + "]";
     }
 
-    void DrawEntityList(SPluginContext* pCtx, const char* pTitle, const std::vector<int>& vIndices,
-                        const char* pId)
+    void DrawEntityList(SPluginContext* pCtx, const char* pTitle, const std::vector<int>& vIndices, const char* pId)
     {
         if (vIndices.empty())
         {
@@ -134,8 +129,7 @@ namespace
         pCtx->pfnUiText(pTitle);
         for (int index : vIndices)
         {
-            const std::string label = "Focus " + EntityLabel(pCtx, index) + "##" + pId +
-                std::to_string(index);
+            const std::string label = "Focus " + EntityLabel(pCtx, index) + "##" + pId + std::to_string(index);
             if (pCtx->pfnUiButton(label.c_str()))
             {
                 pCtx->pfnEditorFocusEntity(index);
@@ -304,10 +298,7 @@ namespace
         pCtx->pfnUiEnd();
     }
 
-    SPlugin s_Plugin{
-        "SceneDiagnostics", "1.0.0",
-        OnLoad, OnUnload, OnUpdate, OnDrawUI
-    };
+    SPlugin s_Plugin{ "SceneDiagnostics", "1.0.0", OnLoad, OnUnload, OnUpdate, OnDrawUI };
 } // anonymous
 
 PLUGIN_EXPORT SPlugin* GetPlugin()

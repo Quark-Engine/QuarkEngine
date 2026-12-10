@@ -51,10 +51,7 @@ TEST(MipChain, KeepsSolidColorExact)
 
 TEST(MipChain, AveragesTwoByTwoBlocksWithRounding)
 {
-    const std::vector<uint8_t> vPixels = {
-        0, 0, 0, 0,     1, 10, 255, 255,
-        2, 20, 255, 0,  3, 31, 0, 255
-    };
+    const std::vector<uint8_t> vPixels = { 0, 0, 0, 0, 1, 10, 255, 255, 2, 20, 255, 0, 3, 31, 0, 255 };
     const std::vector<qci::SMipLevel> vLevels = qci::BuildMipChain(vPixels.data(), 2, 2);
 
     CHECK(vLevels.size() == 1);

@@ -11,8 +11,8 @@ namespace quark
 {
     namespace
     {
-        void CollectPrefabBranchIndices(const CScene& scene, int entityIndex,
-                                        std::unordered_set<int>& visited, std::vector<int>& vOutIndices)
+        void CollectPrefabBranchIndices(const CScene& scene, int entityIndex, std::unordered_set<int>& visited,
+                                        std::vector<int>& vOutIndices)
         {
             if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
             {
@@ -110,8 +110,7 @@ namespace quark
             for (size_t entityIndex = 0; entityIndex < entities.size(); ++entityIndex)
             {
                 const auto& entity = entities[entityIndex];
-                if (!entity.is_object() ||
-                    (entity.contains("name") && !entity["name"].is_string()) ||
+                if (!entity.is_object() || (entity.contains("name") && !entity["name"].is_string()) ||
                     (entity.contains("tags") && !entity["tags"].is_array()) ||
                     (entity.contains("is_group") && !entity["is_group"].is_boolean()) ||
                     (entity.contains("parent_id") && !entity["parent_id"].is_number_integer()))
@@ -142,8 +141,7 @@ namespace quark
                 }
                 for (const auto& component : components)
                 {
-                    if (!component.is_object() || !component.contains("type") ||
-                        !component["type"].is_string() ||
+                    if (!component.is_object() || !component.contains("type") || !component["type"].is_string() ||
                         (component.contains("data") && !component["data"].is_object()))
                     {
                         parsed.m_IsValid = false;
@@ -169,20 +167,15 @@ namespace quark
                     for (const auto& vertexJson : data["editable_vertices"])
                     {
                         if (!vertexJson.is_array() || vertexJson.size() < 3 || vertexJson.size() > 5 ||
-                            !vertexJson[0].is_number() || !vertexJson[1].is_number() ||
-                            !vertexJson[2].is_number() ||
-                            (vertexJson.size() >= 5 &&
-                             (!vertexJson[3].is_number() || !vertexJson[4].is_number())))
+                            !vertexJson[0].is_number() || !vertexJson[1].is_number() || !vertexJson[2].is_number() ||
+                            (vertexJson.size() >= 5 && (!vertexJson[3].is_number() || !vertexJson[4].is_number())))
                         {
                             parsed.m_IsValid = false;
                             break;
                         }
                         SEditableVertex vertex;
-                        vertex.m_Position = {
-                            vertexJson[0].get<float>(),
-                            vertexJson[1].get<float>(),
-                            vertexJson[2].get<float>()
-                        };
+                        vertex.m_Position = { vertexJson[0].get<float>(), vertexJson[1].get<float>(),
+                                              vertexJson[2].get<float>() };
                         if (vertexJson.size() >= 5)
                         {
                             vertex.m_U = vertexJson[3].get<float>();
@@ -198,16 +191,14 @@ namespace quark
                     for (const auto& triangleJson : data["editable_triangles"])
                     {
                         if (!triangleJson.is_array() || triangleJson.size() < 3 ||
-                            !triangleJson[0].is_number_integer() ||
-                            !triangleJson[1].is_number_integer() ||
+                            !triangleJson[0].is_number_integer() || !triangleJson[1].is_number_integer() ||
                             !triangleJson[2].is_number_integer())
                         {
                             parsed.m_IsValid = false;
                             break;
                         }
-                        editableMesh.m_vTriangles.push_back({ triangleJson[0].get<int>(),
-                                                              triangleJson[1].get<int>(),
-                                                              triangleJson[2].get<int>() });
+                        editableMesh.m_vTriangles.push_back(
+                            { triangleJson[0].get<int>(), triangleJson[1].get<int>(), triangleJson[2].get<int>() });
                     }
                     if (!parsed.m_IsValid)
                     {
@@ -216,8 +207,7 @@ namespace quark
 
                     if (!editableMesh.m_vVertices.empty() || !editableMesh.m_vTriangles.empty())
                     {
-                        parsed.m_vEditableMeshes.push_back({ entityIndex,
-                                                             std::move(editableMesh) });
+                        parsed.m_vEditableMeshes.push_back({ entityIndex, std::move(editableMesh) });
                     }
                 }
                 if (!parsed.m_IsValid)
@@ -345,8 +335,7 @@ namespace quark
                 entity.m_pComponents->Serialize(ej);
             }
 
-            if (i == 0 && entity.m_ParentId >= 0 &&
-                entity.m_ParentId < static_cast<int>(scene.m_vEntities.size()) &&
+            if (i == 0 && entity.m_ParentId >= 0 && entity.m_ParentId < static_cast<int>(scene.m_vEntities.size()) &&
                 ej.contains("components") && ej["components"].is_array())
             {
                 CTransformComponent worldTransform;
@@ -382,8 +371,7 @@ namespace quark
         {
             parsed = Parse(document);
         }
-        else if (raw.contains("name") || raw.contains("components") ||
-                 raw.contains("is_group") || raw.contains("tags"))
+        else if (raw.contains("name") || raw.contains("components") || raw.contains("is_group") || raw.contains("tags"))
         {
             nlohmann::json singleEntity = raw;
             singleEntity["parent_id"] = -1;
@@ -459,8 +447,7 @@ namespace quark
         }
 
         if (!parsedPrefab.m_IsValid || !parsedPrefab.m_Document.contains("entities") ||
-            !parsedPrefab.m_Document["entities"].is_array() ||
-            parsedPrefab.m_Document["entities"].empty())
+            !parsedPrefab.m_Document["entities"].is_array() || parsedPrefab.m_Document["entities"].empty())
         {
             return false;
         }
@@ -505,9 +492,7 @@ namespace quark
             }
 
             const int prefabParentId = (i == 0) ? -1 : ej.value("parent_id", -1);
-            entity.m_ParentId = (prefabParentId < 0)
-                ? parentEntityIndex
-                : (baseIndex + prefabParentId);
+            entity.m_ParentId = (prefabParentId < 0) ? parentEntityIndex : (baseIndex + prefabParentId);
 
             if (ej.contains("components"))
             {
@@ -566,8 +551,7 @@ namespace quark
                                            const CComponentFactoryRegistry& factories, int parentEntityIndex,
                                            std::vector<int>* pvOutCreatedIndices)
     {
-        return InstantiatePrefab(
-            ParsePrefab(document), scene, factories, parentEntityIndex, pvOutCreatedIndices);
+        return InstantiatePrefab(ParsePrefab(document), scene, factories, parentEntityIndex, pvOutCreatedIndices);
     }
 
     SSceneSnapshot CSceneDocument::CaptureSnapshot(const CScene& scene)

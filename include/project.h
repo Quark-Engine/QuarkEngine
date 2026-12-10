@@ -50,20 +50,18 @@ public:
     static bool IsValid(const std::string& path);
     static std::string GetActiveScenePath(const std::string& projectPath);
     static std::vector<std::string> GetSceneFiles(const std::string& projectPath);
-    static bool LoadBuildSettings(const std::string& projectPath,
-                                  SProjectBuildSettings& settings);
-    static bool SaveBuildSettings(const std::string& projectPath,
-                                  const SProjectBuildSettings& settings);
+    static bool LoadBuildSettings(const std::string& projectPath, SProjectBuildSettings& settings);
+    static bool SaveBuildSettings(const std::string& projectPath, const SProjectBuildSettings& settings);
     static void CreateNew(const std::string& folderPath, CScene& scene);
     static bool CreateEmptySceneFile(const std::string& sceneFilePath);
     static void Save(const std::string& folderPath, const CScene& scene);
     static bool SaveSceneDocument(const std::string& sceneFilePath, const CScene& scene);
     static void SaveScene(const std::string& sceneFilePath, const CScene& scene);
-    static bool LoadSceneFile(const std::string& projectPath, const std::string& sceneFilePath,
-                              CScene& scene, CAssetLibrary& assets,
-                              CLightRegistry& lights, const CComponentFactoryRegistry& factories);
-    static bool Load(const std::string& folderPath, CScene& scene, CAssetLibrary& assets,
-                     CLightRegistry& lights, const CComponentFactoryRegistry& factories);
+    static bool LoadSceneFile(const std::string& projectPath, const std::string& sceneFilePath, CScene& scene,
+                              CAssetLibrary& assets, CLightRegistry& lights,
+                              const CComponentFactoryRegistry& factories);
+    static bool Load(const std::string& folderPath, CScene& scene, CAssetLibrary& assets, CLightRegistry& lights,
+                     const CComponentFactoryRegistry& factories);
 };
 
 #endif // __PROJECT_H__

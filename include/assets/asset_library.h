@@ -100,8 +100,7 @@ public:
 
     CModelAsset* FindModelByName(const std::string& assetName);
     const CModelAsset* FindModelByName(const std::string& assetName) const;
-    CModelAsset* FindModelByPath(const std::filesystem::path& fullPath,
-                                 const std::filesystem::path& projectPath);
+    CModelAsset* FindModelByPath(const std::filesystem::path& fullPath, const std::filesystem::path& projectPath);
     const CModelAsset* FindModelByPath(const std::filesystem::path& fullPath,
                                        const std::filesystem::path& projectPath) const;
 
@@ -116,8 +115,7 @@ private:
     bool RefreshModels(const std::string& projectPath, CScene& scene,
                        const std::vector<std::filesystem::path>& vModelPaths);
     void StartResourceScan(const std::string& projectPath);
-    bool ApplyResourceScan(SResourceScanResult& scan, const std::string& projectPath,
-                           CScene& scene);
+    bool ApplyResourceScan(SResourceScanResult& scan, const std::string& projectPath, CScene& scene);
 
     std::vector<CModelAsset> m_vModels;
     std::vector<STextureOption> m_vTextures;

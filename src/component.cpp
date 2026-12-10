@@ -23,20 +23,14 @@ void CMeshComponent::Serialize(nlohmann::json& json) const
 
     for (auto& v : m_EditableMesh.m_vVertices)
     {
-        json["editable_vertices"].push_back({ v.m_Position.x,
-                                              v.m_Position.y,
-                                              v.m_Position.z,
-                                              v.m_U,
-                                              v.m_V });
+        json["editable_vertices"].push_back({ v.m_Position.x, v.m_Position.y, v.m_Position.z, v.m_U, v.m_V });
     }
 
     json["editable_triangles"] = nlohmann::json::array();
 
     for (auto& t : m_EditableMesh.m_vTriangles)
     {
-        json["editable_triangles"].push_back({ t.m_A,
-                                               t.m_B,
-                                               t.m_C });
+        json["editable_triangles"].push_back({ t.m_A, t.m_B, t.m_C });
     }
 }
 
@@ -67,9 +61,7 @@ void CMeshComponent::Deserialize(const nlohmann::json& json)
         for (auto& v : json["editable_vertices"])
         {
             SEditableVertex vert;
-            vert.m_Position = Vec3(v[0],
-                                   v[1],
-                                   v[2]);
+            vert.m_Position = Vec3(v[0], v[1], v[2]);
             if (v.size() >= 5)
             {
                 vert.m_U = v[3];
@@ -104,7 +96,8 @@ void CLightComponent::Serialize(nlohmann::json& json) const
     json["light_rotation"] = { m_Light.m_Rotation.x, m_Light.m_Rotation.y, m_Light.m_Rotation.z };
 
     char aColorBuf[16];
-    snprintf(aColorBuf, sizeof(aColorBuf), "%02X%02X%02X%02X", m_Light.m_Color.r, m_Light.m_Color.g, m_Light.m_Color.b, m_Light.m_Color.a);
+    snprintf(aColorBuf, sizeof(aColorBuf), "%02X%02X%02X%02X", m_Light.m_Color.r, m_Light.m_Color.g, m_Light.m_Color.b,
+             m_Light.m_Color.a);
     json["light_color"] = std::string(aColorBuf);
 
     json["light_intensity"] = m_Light.m_Intensity;
@@ -143,12 +136,9 @@ void CLightComponent::Deserialize(const nlohmann::json& json)
     {
         std::string hex = json["light_color"];
         unsigned int rgba = std::stoul(hex, nullptr, 16);
-        m_Light.m_Color = {
-            static_cast<unsigned char>((rgba >> 24) & 0xFF),
-            static_cast<unsigned char>((rgba >> 16) & 0xFF),
-            static_cast<unsigned char>((rgba >> 8) & 0xFF),
-            static_cast<unsigned char>(rgba & 0xFF)
-        };
+        m_Light.m_Color = { static_cast<unsigned char>((rgba >> 24) & 0xFF),
+                            static_cast<unsigned char>((rgba >> 16) & 0xFF),
+                            static_cast<unsigned char>((rgba >> 8) & 0xFF), static_cast<unsigned char>(rgba & 0xFF) };
     }
     if (json.contains("light_intensity"))
     {
@@ -210,7 +200,8 @@ void CCollisionComponent::Deserialize(const nlohmann::json& json)
     }
     if (json.contains("material_preset"))
     {
-        const int presetVal = std::clamp(json["material_preset"].get<int>(), 0, static_cast<int>(EPhysicMaterialPreset::METAL));
+        const int presetVal =
+            std::clamp(json["material_preset"].get<int>(), 0, static_cast<int>(EPhysicMaterialPreset::METAL));
         m_MaterialPreset = static_cast<EPhysicMaterialPreset>(presetVal);
     }
 
@@ -558,20 +549,12 @@ void CTextComponent::Deserialize(const nlohmann::json& json)
 }
 
 CCanvasComponent::CCanvasComponent(const CCanvasComponent& other)
-    : IComponent(other),
-      m_RenderMode(other.m_RenderMode),
-      m_RenderCameraEntityId(other.m_RenderCameraEntityId),
-      m_PixelPerfect(other.m_PixelPerfect),
-      m_SortingOrder(other.m_SortingOrder),
-      m_TargetDisplay(other.m_TargetDisplay),
-      m_ReferenceResolution(other.m_ReferenceResolution),
-      m_MatchWidthOrHeight(other.m_MatchWidthOrHeight),
-      m_Width(other.m_Width),
-      m_Height(other.m_Height),
-      m_ScaleFactor(other.m_ScaleFactor),
-      m_PlaneDistance(other.m_PlaneDistance),
-      m_EventCameraEntityId(other.m_EventCameraEntityId),
-      m_OverrideSorting(other.m_OverrideSorting)
+    : IComponent(other), m_RenderMode(other.m_RenderMode), m_RenderCameraEntityId(other.m_RenderCameraEntityId),
+      m_PixelPerfect(other.m_PixelPerfect), m_SortingOrder(other.m_SortingOrder),
+      m_TargetDisplay(other.m_TargetDisplay), m_ReferenceResolution(other.m_ReferenceResolution),
+      m_MatchWidthOrHeight(other.m_MatchWidthOrHeight), m_Width(other.m_Width), m_Height(other.m_Height),
+      m_ScaleFactor(other.m_ScaleFactor), m_PlaneDistance(other.m_PlaneDistance),
+      m_EventCameraEntityId(other.m_EventCameraEntityId), m_OverrideSorting(other.m_OverrideSorting)
 {
 }
 
@@ -679,15 +662,12 @@ void CCanvasComponent::Deserialize(const nlohmann::json& json)
     if (json.contains("reference_resolution") && json["reference_resolution"].is_array() &&
         json["reference_resolution"].size() >= 2)
     {
-        m_ReferenceResolution = {
-            json["reference_resolution"][0].get<float>(),
-            json["reference_resolution"][1].get<float>()
-        };
+        m_ReferenceResolution = { json["reference_resolution"][0].get<float>(),
+                                  json["reference_resolution"][1].get<float>() };
     }
     if (json.contains("match_width_or_height") && json["match_width_or_height"].is_number())
     {
-        m_MatchWidthOrHeight = std::clamp(
-            json["match_width_or_height"].get<float>(), 0.0f, 1.0f);
+        m_MatchWidthOrHeight = std::clamp(json["match_width_or_height"].get<float>(), 0.0f, 1.0f);
     }
     if (json.contains("width") && json["width"].is_number())
     {
@@ -780,10 +760,7 @@ void CUiRectTransformComponent::Deserialize(const nlohmann::json& json)
     if (json.contains("anchored_position") && json["anchored_position"].is_array() &&
         json["anchored_position"].size() >= 2)
     {
-        m_AnchoredPosition = {
-            json["anchored_position"][0].get<float>(),
-            json["anchored_position"][1].get<float>()
-        };
+        m_AnchoredPosition = { json["anchored_position"][0].get<float>(), json["anchored_position"][1].get<float>() };
         m_Position = m_AnchoredPosition;
     }
     else if (json.contains("position") && json["position"].is_array() && json["position"].size() >= 2)
@@ -831,16 +808,9 @@ void CUiRectTransformComponent::Deserialize(const nlohmann::json& json)
 }
 
 CImageComponent::CImageComponent(const CImageComponent& other)
-    : IComponent(other),
-      m_SourceTexture(other.m_SourceTexture),
-      m_Color(other.m_Color),
-      m_Material(other.m_Material),
-      m_RaycastTarget(other.m_RaycastTarget),
-      m_ImageType(other.m_ImageType),
-      m_PreserveAspect(other.m_PreserveAspect),
-      m_FillCenter(other.m_FillCenter),
-      m_FillAmount(other.m_FillAmount),
-      m_aBorder(other.m_aBorder)
+    : IComponent(other), m_SourceTexture(other.m_SourceTexture), m_Color(other.m_Color), m_Material(other.m_Material),
+      m_RaycastTarget(other.m_RaycastTarget), m_ImageType(other.m_ImageType), m_PreserveAspect(other.m_PreserveAspect),
+      m_FillCenter(other.m_FillCenter), m_FillAmount(other.m_FillAmount), m_aBorder(other.m_aBorder)
 {
 }
 
@@ -912,8 +882,7 @@ void CImageComponent::Deserialize(const nlohmann::json& json)
     if (json.contains("image_type") && json["image_type"].is_number_integer())
     {
         const int type = json["image_type"].get<int>();
-        if (type >= static_cast<int>(EUiImageType::SIMPLE) &&
-            type <= static_cast<int>(EUiImageType::FILLED))
+        if (type >= static_cast<int>(EUiImageType::SIMPLE) && type <= static_cast<int>(EUiImageType::FILLED))
         {
             m_ImageType = static_cast<EUiImageType>(type);
         }
@@ -936,17 +905,14 @@ void CImageComponent::Deserialize(const nlohmann::json& json)
         {
             if (json["border"][borderIndex].is_number())
             {
-                m_aBorder[borderIndex] =
-                    std::max(0.0f, json["border"][borderIndex].get<float>());
+                m_aBorder[borderIndex] = std::max(0.0f, json["border"][borderIndex].get<float>());
             }
         }
     }
 }
 
 CPanelComponent::CPanelComponent(const CPanelComponent& other)
-    : IComponent(other),
-      m_BackgroundImage(other.m_BackgroundImage),
-      m_BackgroundColor(other.m_BackgroundColor),
+    : IComponent(other), m_BackgroundImage(other.m_BackgroundImage), m_BackgroundColor(other.m_BackgroundColor),
       m_RaycastTarget(other.m_RaycastTarget)
 {
 }
@@ -1023,12 +989,9 @@ Color CButtonComponent::GetCurrentColor() const
     }
 
     const float mult = std::clamp(m_ColorMultiplier, 0.0f, 5.0f);
-    return {
-        static_cast<unsigned char>(std::clamp(static_cast<int>(baseColor.r * mult), 0, 255)),
-        static_cast<unsigned char>(std::clamp(static_cast<int>(baseColor.g * mult), 0, 255)),
-        static_cast<unsigned char>(std::clamp(static_cast<int>(baseColor.b * mult), 0, 255)),
-        baseColor.a
-    };
+    return { static_cast<unsigned char>(std::clamp(static_cast<int>(baseColor.r * mult), 0, 255)),
+             static_cast<unsigned char>(std::clamp(static_cast<int>(baseColor.g * mult), 0, 255)),
+             static_cast<unsigned char>(std::clamp(static_cast<int>(baseColor.b * mult), 0, 255)), baseColor.a };
 }
 
 void CButtonComponent::Serialize(nlohmann::json& json) const
@@ -1052,10 +1015,8 @@ void CButtonComponent::Serialize(nlohmann::json& json) const
     json["event_callbacks"] = nlohmann::json::array();
     for (const SUiEventCallback& callback : m_vEventCallbacks)
     {
-        json["event_callbacks"].push_back({
-            { "event", static_cast<int>(callback.m_Event) },
-            { "action", callback.m_Action }
-        });
+        json["event_callbacks"].push_back(
+            { { "event", static_cast<int>(callback.m_Event) }, { "action", callback.m_Action } });
     }
     json["raycast_target"] = m_RaycastTarget;
 }
@@ -1069,8 +1030,7 @@ void CButtonComponent::Deserialize(const nlohmann::json& json)
     if (json.contains("transition") && json["transition"].is_number_integer())
     {
         const int trans = json["transition"].get<int>();
-        if (trans >= static_cast<int>(EUiTransition::NONE) &&
-            trans <= static_cast<int>(EUiTransition::ANIMATION))
+        if (trans >= static_cast<int>(EUiTransition::NONE) && trans <= static_cast<int>(EUiTransition::ANIMATION))
         {
             m_Transition = static_cast<EUiTransition>(trans);
         }
@@ -1078,8 +1038,7 @@ void CButtonComponent::Deserialize(const nlohmann::json& json)
     if (json.contains("navigation") && json["navigation"].is_number_integer())
     {
         const int nav = json["navigation"].get<int>();
-        if (nav >= static_cast<int>(EUiNavigation::NONE) &&
-            nav <= static_cast<int>(EUiNavigation::EXPLICIT))
+        if (nav >= static_cast<int>(EUiNavigation::NONE) && nav <= static_cast<int>(EUiNavigation::EXPLICIT))
         {
             m_Navigation = static_cast<EUiNavigation>(nav);
         }
@@ -1089,16 +1048,14 @@ void CButtonComponent::Deserialize(const nlohmann::json& json)
     DeserializeGuiColor(json, "pressed_color", m_PressedColor);
     DeserializeGuiColor(json, "selected_color", m_SelectedColor);
     DeserializeGuiColor(json, "disabled_color", m_DisabledColor);
-    if (json.contains("navigation_target_ids") &&
-        json["navigation_target_ids"].is_array() &&
+    if (json.contains("navigation_target_ids") && json["navigation_target_ids"].is_array() &&
         json["navigation_target_ids"].size() == m_aNavigationTargetIds.size())
     {
         for (size_t targetIndex = 0; targetIndex < m_aNavigationTargetIds.size(); ++targetIndex)
         {
             if (json["navigation_target_ids"][targetIndex].is_number_integer())
             {
-                m_aNavigationTargetIds[targetIndex] =
-                    json["navigation_target_ids"][targetIndex].get<int>();
+                m_aNavigationTargetIds[targetIndex] = json["navigation_target_ids"][targetIndex].get<int>();
             }
         }
     }
@@ -1135,24 +1092,21 @@ void CButtonComponent::Deserialize(const nlohmann::json& json)
         m_vEventCallbacks.clear();
         for (const nlohmann::json& callbackJson : json["event_callbacks"])
         {
-            if (!callbackJson.is_object() ||
-                !callbackJson.contains("event") || !callbackJson["event"].is_number_integer() ||
-                !callbackJson.contains("action") || !callbackJson["action"].is_string())
+            if (!callbackJson.is_object() || !callbackJson.contains("event") ||
+                !callbackJson["event"].is_number_integer() || !callbackJson.contains("action") ||
+                !callbackJson["action"].is_string())
             {
                 continue;
             }
 
             const int event = callbackJson["event"].get<int>();
-            if (event < static_cast<int>(EUiEventType::POINTER_ENTER) ||
-                event > static_cast<int>(EUiEventType::SUBMIT))
+            if (event < static_cast<int>(EUiEventType::POINTER_ENTER) || event > static_cast<int>(EUiEventType::SUBMIT))
             {
                 continue;
             }
 
-            m_vEventCallbacks.push_back({
-                static_cast<EUiEventType>(event),
-                callbackJson["action"].get<std::string>()
-            });
+            m_vEventCallbacks.push_back(
+                { static_cast<EUiEventType>(event), callbackJson["action"].get<std::string>() });
         }
     }
     if (json.contains("raycast_target") && json["raycast_target"].is_boolean())
@@ -1165,12 +1119,10 @@ namespace
 {
     nlohmann::json SerializeLayoutPadding(const SUiLayoutPadding& padding)
     {
-        return {
-            { "left", padding.m_Left },
-            { "right", padding.m_Right },
-            { "top", padding.m_Top },
-            { "bottom", padding.m_Bottom }
-        };
+        return { { "left", padding.m_Left },
+                 { "right", padding.m_Right },
+                 { "top", padding.m_Top },
+                 { "bottom", padding.m_Bottom } };
     }
 
     void DeserializeLayoutPadding(const nlohmann::json& json, const char* pKey, SUiLayoutPadding& outPadding)
@@ -1352,12 +1304,11 @@ void CScrollViewComponent::Deserialize(const nlohmann::json& json)
     {
         m_ContentSize = { json["content_size"][0].get<float>(), json["content_size"][1].get<float>() };
     }
-    if (json.contains("normalized_position") && json["normalized_position"].is_array() && json["normalized_position"].size() >= 2)
+    if (json.contains("normalized_position") && json["normalized_position"].is_array() &&
+        json["normalized_position"].size() >= 2)
     {
-        m_NormalizedPosition = {
-            std::clamp(json["normalized_position"][0].get<float>(), 0.0f, 1.0f),
-            std::clamp(json["normalized_position"][1].get<float>(), 0.0f, 1.0f)
-        };
+        m_NormalizedPosition = { std::clamp(json["normalized_position"][0].get<float>(), 0.0f, 1.0f),
+                                 std::clamp(json["normalized_position"][1].get<float>(), 0.0f, 1.0f) };
     }
     if (json.contains("scroll_offset") && json["scroll_offset"].is_array() && json["scroll_offset"].size() >= 2)
     {
@@ -1459,10 +1410,8 @@ void CGridLayoutComponent::Deserialize(const nlohmann::json& json)
     DeserializeLayoutPadding(json, "padding", m_Padding);
     if (json.contains("cell_size") && json["cell_size"].is_array() && json["cell_size"].size() >= 2)
     {
-        m_CellSize = {
-            std::max(1.0f, json["cell_size"][0].get<float>()),
-            std::max(1.0f, json["cell_size"][1].get<float>())
-        };
+        m_CellSize = { std::max(1.0f, json["cell_size"][0].get<float>()),
+                       std::max(1.0f, json["cell_size"][1].get<float>()) };
     }
     if (json.contains("spacing") && json["spacing"].is_array() && json["spacing"].size() >= 2)
     {
@@ -1523,16 +1472,15 @@ void CComponentManager::Deserialize(const nlohmann::json& json, const CComponent
         const bool compEnabled = compJson.value("enabled", true);
 
         std::shared_ptr<IComponent> pComp = factories.Create(typeName);
-        if (typeName == "Text" && compJson.contains("data") &&
-            compJson["data"].contains("thickness"))
+        if (typeName == "Text" && compJson.contains("data") && compJson["data"].contains("thickness"))
         {
             pComp = std::make_shared<CText3DComponent>();
         }
         if (!pComp)
         {
-            TraceLog(LogLevel::Warn, "COMPONENT",
-                     TextFormat("Dropping component '%s': no factory is registered for this type name.",
-                                typeName.c_str()));
+            TraceLog(
+                LogLevel::Warn, "COMPONENT",
+                TextFormat("Dropping component '%s': no factory is registered for this type name.", typeName.c_str()));
             continue;
         }
 
@@ -1559,18 +1507,13 @@ void CComponentManager::Deserialize(const nlohmann::json& json, const CComponent
             if (legacyUiData.contains("position") && legacyUiData["position"].is_array() &&
                 legacyUiData["position"].size() >= 2)
             {
-                pNewRectTransform->m_Position = {
-                    legacyUiData["position"][0].get<float>(),
-                    legacyUiData["position"][1].get<float>()
-                };
+                pNewRectTransform->m_Position = { legacyUiData["position"][0].get<float>(),
+                                                  legacyUiData["position"][1].get<float>() };
             }
-            if (legacyUiData.contains("size") && legacyUiData["size"].is_array() &&
-                legacyUiData["size"].size() >= 2)
+            if (legacyUiData.contains("size") && legacyUiData["size"].is_array() && legacyUiData["size"].size() >= 2)
             {
-                pNewRectTransform->m_Size = {
-                    legacyUiData["size"][0].get<float>(),
-                    legacyUiData["size"][1].get<float>()
-                };
+                pNewRectTransform->m_Size = { legacyUiData["size"][0].get<float>(),
+                                              legacyUiData["size"][1].get<float>() };
             }
             m_vComponents.insert(m_vComponents.begin(), pNewRectTransform);
         }
@@ -1595,9 +1538,8 @@ void CComponentManager::Deserialize(const nlohmann::json& json, const CComponent
             {
                 pNewText->m_Text = "Combo";
             }
-            pNewText->m_HorizontalAlignment = pUi->m_WidgetType == EGuiWidgetType::BUTTON
-                ? EUiTextAlignment::CENTER
-                : EUiTextAlignment::LEFT;
+            pNewText->m_HorizontalAlignment =
+                pUi->m_WidgetType == EGuiWidgetType::BUTTON ? EUiTextAlignment::CENTER : EUiTextAlignment::LEFT;
             m_vComponents.push_back(pNewText);
         }
 
@@ -1627,53 +1569,47 @@ void CComponentManager::CloneInto(const CComponentManager& source)
         switch (pComponent->GetType())
         {
             case COMPONENT_TRANSFORM:
-                pCloned = std::make_shared<CTransformComponent>(
-                    *static_cast<const CTransformComponent*>(pComponent.get()));
+                pCloned =
+                    std::make_shared<CTransformComponent>(*static_cast<const CTransformComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_MESH:
-                pCloned = std::make_shared<CMeshComponent>(
-                    *static_cast<const CMeshComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CMeshComponent>(*static_cast<const CMeshComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_LIGHT:
-                pCloned = std::make_shared<CLightComponent>(
-                    *static_cast<const CLightComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CLightComponent>(*static_cast<const CLightComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_MATERIAL:
-                pCloned = std::make_shared<CMaterialComponent>(
-                    *static_cast<const CMaterialComponent*>(pComponent.get()));
+                pCloned =
+                    std::make_shared<CMaterialComponent>(*static_cast<const CMaterialComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_COLLISION:
-                pCloned = std::make_shared<CCollisionComponent>(
-                    *static_cast<const CCollisionComponent*>(pComponent.get()));
+                pCloned =
+                    std::make_shared<CCollisionComponent>(*static_cast<const CCollisionComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_RIGIDBODY:
-                pCloned = std::make_shared<CRigidbodyComponent>(
-                    *static_cast<const CRigidbodyComponent*>(pComponent.get()));
+                pCloned =
+                    std::make_shared<CRigidbodyComponent>(*static_cast<const CRigidbodyComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_CAMERA:
-                pCloned = std::make_shared<CCameraComponent>(
-                    *static_cast<const CCameraComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CCameraComponent>(*static_cast<const CCameraComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_SCRIPT:
-                pCloned = std::make_shared<CScriptComponent>(
-                    *static_cast<const CScriptComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CScriptComponent>(*static_cast<const CScriptComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_UI:
-                pCloned = std::make_shared<CUiComponent>(
-                    *static_cast<const CUiComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CUiComponent>(*static_cast<const CUiComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_TEXT:
-                pCloned = std::make_shared<CTextComponent>(
-                    *static_cast<const CTextComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CTextComponent>(*static_cast<const CTextComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_UI_RECT_TRANSFORM:
@@ -1682,33 +1618,27 @@ void CComponentManager::CloneInto(const CComponentManager& source)
                 break;
 
             case COMPONENT_CANVAS:
-                pCloned = std::make_shared<CCanvasComponent>(
-                    *static_cast<const CCanvasComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CCanvasComponent>(*static_cast<const CCanvasComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_IMAGE:
-                pCloned = std::make_shared<CImageComponent>(
-                    *static_cast<const CImageComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CImageComponent>(*static_cast<const CImageComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_PANEL:
-                pCloned = std::make_shared<CPanelComponent>(
-                    *static_cast<const CPanelComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CPanelComponent>(*static_cast<const CPanelComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_BUTTON:
-                pCloned = std::make_shared<CButtonComponent>(
-                    *static_cast<const CButtonComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CButtonComponent>(*static_cast<const CButtonComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_SLIDER:
-                pCloned = std::make_shared<CSliderComponent>(
-                    *static_cast<const CSliderComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CSliderComponent>(*static_cast<const CSliderComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_TOGGLE:
-                pCloned = std::make_shared<CToggleComponent>(
-                    *static_cast<const CToggleComponent*>(pComponent.get()));
+                pCloned = std::make_shared<CToggleComponent>(*static_cast<const CToggleComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_PROGRESS_BAR:
@@ -1717,8 +1647,8 @@ void CComponentManager::CloneInto(const CComponentManager& source)
                 break;
 
             case COMPONENT_SCROLL_VIEW:
-                pCloned = std::make_shared<CScrollViewComponent>(
-                    *static_cast<const CScrollViewComponent*>(pComponent.get()));
+                pCloned =
+                    std::make_shared<CScrollViewComponent>(*static_cast<const CScrollViewComponent*>(pComponent.get()));
                 break;
 
             case COMPONENT_HORIZONTAL_LAYOUT:
@@ -1732,8 +1662,8 @@ void CComponentManager::CloneInto(const CComponentManager& source)
                 break;
 
             case COMPONENT_GRID_LAYOUT:
-                pCloned = std::make_shared<CGridLayoutComponent>(
-                    *static_cast<const CGridLayoutComponent*>(pComponent.get()));
+                pCloned =
+                    std::make_shared<CGridLayoutComponent>(*static_cast<const CGridLayoutComponent*>(pComponent.get()));
                 break;
 
             default:

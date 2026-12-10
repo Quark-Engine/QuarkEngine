@@ -98,11 +98,8 @@ bool OpenModelViewerForAsset(CModelViewerState& state, const CModelAsset& asset)
     state.m_Orbit.m_ModelRotation = { 0, 0, 0 };
 
     const BoundingBox box = GetModelBoundingBox(state.m_PreviewModel);
-    state.m_ModelCenter = {
-        (box.min.x + box.max.x) * 0.5f,
-        (box.min.y + box.max.y) * 0.5f,
-        (box.min.z + box.max.z) * 0.5f
-    };
+    state.m_ModelCenter = { (box.min.x + box.max.x) * 0.5f, (box.min.y + box.max.y) * 0.5f,
+                            (box.min.z + box.max.z) * 0.5f };
 
     return true;
 }
@@ -156,12 +153,9 @@ bool OpenMaterialViewerForPath(CEditor& editor, CMaterialViewerState& state, con
             float b = 1.0f;
             if (stream >> r >> g >> b)
             {
-                material.maps[MATERIAL_MAP_DIFFUSE].color = {
-                    static_cast<unsigned char>(r * 255),
-                    static_cast<unsigned char>(g * 255),
-                    static_cast<unsigned char>(b * 255),
-                    255
-                };
+                material.maps[MATERIAL_MAP_DIFFUSE].color = { static_cast<unsigned char>(r * 255),
+                                                              static_cast<unsigned char>(g * 255),
+                                                              static_cast<unsigned char>(b * 255), 255 };
                 state.m_Albedo = material.maps[MATERIAL_MAP_DIFFUSE].color;
                 state.m_aAlbedo[0] = r;
                 state.m_aAlbedo[1] = g;
@@ -271,12 +265,9 @@ static void ApplyMaterialSettings(CMaterialViewerState& state)
 
     Material& mat = state.m_PreviewSphere.materials[0];
 
-    Color finalColor = {
-        (unsigned char)(state.m_Albedo.r * state.m_Brightness),
-        (unsigned char)(state.m_Albedo.g * state.m_Brightness),
-        (unsigned char)(state.m_Albedo.b * state.m_Brightness),
-        state.m_Albedo.a
-    };
+    Color finalColor = { (unsigned char)(state.m_Albedo.r * state.m_Brightness),
+                         (unsigned char)(state.m_Albedo.g * state.m_Brightness),
+                         (unsigned char)(state.m_Albedo.b * state.m_Brightness), state.m_Albedo.a };
 
     mat.maps[MATERIAL_MAP_DIFFUSE].color = finalColor;
 
@@ -350,7 +341,8 @@ void SaveMaterialToFile(CEditor& editor, CMaterialViewerState& state)
             continue;
         }
 
-        if (!pMat->m_TextureName.empty() && std::filesystem::absolute(pMat->m_TextureName) == std::filesystem::absolute(state.m_CurrentPath))
+        if (!pMat->m_TextureName.empty() &&
+            std::filesystem::absolute(pMat->m_TextureName) == std::filesystem::absolute(state.m_CurrentPath))
         {
             LoadMaterialToEntity(&entity, state.m_CurrentPath);
         }
@@ -441,7 +433,8 @@ void DrawModelViewerWindow(CModelViewerState& state)
             size.y = 1;
         }
 
-        if (state.m_RenderTexture.id == 0 || state.m_RenderTexture.texture.width != (int)size.x || state.m_RenderTexture.texture.height != (int)size.y)
+        if (state.m_RenderTexture.id == 0 || state.m_RenderTexture.texture.width != (int)size.x ||
+            state.m_RenderTexture.texture.height != (int)size.y)
         {
             if (state.m_RenderTexture.id != 0)
             {
@@ -451,7 +444,8 @@ void DrawModelViewerWindow(CModelViewerState& state)
         }
 
         ImVec2 viewportPos = ImGui::GetCursorScreenPos();
-        ImGui::InvisibleButton("ModelViewport", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+        ImGui::InvisibleButton("ModelViewport", size,
+                               ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
         bool isHovered = ImGui::IsItemHovered();
         bool isActive = ImGui::IsItemActive();
 
@@ -495,22 +489,20 @@ void DrawModelViewerWindow(CModelViewerState& state)
         cam.projection = CAMERA_PERSPECTIVE;
         cam.target = state.m_Orbit.m_Target;
         cam.up = { 0, 1, 0 };
-        cam.position.x = state.m_Orbit.m_Target.x + state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * sinf(state.m_Orbit.m_Theta * DEG2RAD);
+        cam.position.x = state.m_Orbit.m_Target.x +
+            state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * sinf(state.m_Orbit.m_Theta * DEG2RAD);
         cam.position.y = state.m_Orbit.m_Target.y + state.m_Orbit.m_Radius * sinf(state.m_Orbit.m_Phi * DEG2RAD);
-        cam.position.z = state.m_Orbit.m_Target.z + state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * cosf(state.m_Orbit.m_Theta * DEG2RAD);
+        cam.position.z = state.m_Orbit.m_Target.z +
+            state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * cosf(state.m_Orbit.m_Theta * DEG2RAD);
 
         BeginTextureMode(state.m_RenderTexture);
         ClearBackground({ 40, 40, 45, 255 });
         BeginMode3D(cam);
         if (state.m_PreviewModel.meshCount > 0)
         {
-            Mat4 matCenter = Mat4::translation(
-                -state.m_ModelCenter.x,
-                -state.m_ModelCenter.y,
-                -state.m_ModelCenter.z);
+            Mat4 matCenter = Mat4::translation(-state.m_ModelCenter.x, -state.m_ModelCenter.y, -state.m_ModelCenter.z);
 
-            Mat4 matRotation =
-                Mat4::rotationX(state.m_Orbit.m_ModelRotation.x * DEG2RAD) *
+            Mat4 matRotation = Mat4::rotationX(state.m_Orbit.m_ModelRotation.x * DEG2RAD) *
                 Mat4::rotationY(state.m_Orbit.m_ModelRotation.y * DEG2RAD);
 
             state.m_PreviewModel.transform = matCenter * matRotation;
@@ -518,24 +510,21 @@ void DrawModelViewerWindow(CModelViewerState& state)
             DrawModel(state.m_PreviewModel, { 0, 0, 0 }, 1.0f, WHITE);
             DrawModelWires(state.m_PreviewModel, { 0, 0, 0 }, 1.0f, DARKGRAY);
         }
-        CInfiniteGrid::Draw(
-            cam,
-            state.m_RenderTexture.texture.width,
-            state.m_RenderTexture.texture.height,
-            1.0f,
-            DARKGRAY);
+        CInfiniteGrid::Draw(cam, state.m_RenderTexture.texture.width, state.m_RenderTexture.texture.height, 1.0f,
+                            DARKGRAY);
         EndMode3D();
         EndTextureMode();
 
         ImGui::SetCursorScreenPos(viewportPos);
-        Rectangle src = { 0, 0, (float)state.m_RenderTexture.texture.width, -(float)state.m_RenderTexture.texture.height };
+        Rectangle src = { 0, 0, (float)state.m_RenderTexture.texture.width,
+                          -(float)state.m_RenderTexture.texture.height };
         QcImGuiImageRect(&state.m_RenderTexture.texture, (int)size.x, (int)size.y, src);
     }
     ImGui::End();
 }
 
-void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
-                              CEntity* pSelectedEntity, Shader lightingShader)
+void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state, CEntity* pSelectedEntity,
+                              Shader lightingShader)
 {
     if (!state.m_Visible)
     {
@@ -557,12 +546,8 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
 
         if (ImGui::ColorEdit4(lang.Word("albedo"), state.m_aAlbedo))
         {
-            state.m_Albedo = {
-                (unsigned char)(state.m_aAlbedo[0] * 255),
-                (unsigned char)(state.m_aAlbedo[1] * 255),
-                (unsigned char)(state.m_aAlbedo[2] * 255),
-                (unsigned char)(state.m_aAlbedo[3] * 255)
-            };
+            state.m_Albedo = { (unsigned char)(state.m_aAlbedo[0] * 255), (unsigned char)(state.m_aAlbedo[1] * 255),
+                               (unsigned char)(state.m_aAlbedo[2] * 255), (unsigned char)(state.m_aAlbedo[3] * 255) };
 
             ApplyMaterialSettings(state);
         }
@@ -587,7 +572,8 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
         ImGui::Separator();
 
         ImGui::Text("%s", lang.Word("texture"));
-        ImGui::Text("%s: %s", lang.Word("current"), state.m_DiffuseTextureName.empty() ? lang.Word("none") : state.m_DiffuseTextureName.c_str());
+        ImGui::Text("%s: %s", lang.Word("current"),
+                    state.m_DiffuseTextureName.empty() ? lang.Word("none") : state.m_DiffuseTextureName.c_str());
 
         if (ImGui::Button(lang.Word("select_texture")))
         {
@@ -626,12 +612,10 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
 
         if (ImGui::ColorEdit4(lang.Word("outline_color"), state.m_aOutlineColor))
         {
-            state.m_OutlineColor = {
-                (unsigned char)(state.m_aOutlineColor[0] * 255),
-                (unsigned char)(state.m_aOutlineColor[1] * 255),
-                (unsigned char)(state.m_aOutlineColor[2] * 255),
-                (unsigned char)(state.m_aOutlineColor[3] * 255)
-            };
+            state.m_OutlineColor = { (unsigned char)(state.m_aOutlineColor[0] * 255),
+                                     (unsigned char)(state.m_aOutlineColor[1] * 255),
+                                     (unsigned char)(state.m_aOutlineColor[2] * 255),
+                                     (unsigned char)(state.m_aOutlineColor[3] * 255) };
         }
 
         ImGui::Separator();
@@ -665,8 +649,7 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
             size.y = 1;
         }
 
-        if (state.m_RenderTexture.id == 0 ||
-            state.m_RenderTexture.texture.width != (int)size.x ||
+        if (state.m_RenderTexture.id == 0 || state.m_RenderTexture.texture.width != (int)size.x ||
             state.m_RenderTexture.texture.height != (int)size.y)
         {
             if (state.m_RenderTexture.id != 0)
@@ -678,8 +661,7 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
 
         ImVec2 viewportPos = ImGui::GetCursorScreenPos();
 
-        ImGui::InvisibleButton("Viewport", size,
-                               ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+        ImGui::InvisibleButton("Viewport", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
 
         if (ImGui::IsItemHovered())
         {
@@ -715,9 +697,11 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
         cam.target = state.m_Orbit.m_Target;
         cam.up = { 0, 1, 0 };
 
-        cam.position.x = state.m_Orbit.m_Target.x + state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * sinf(state.m_Orbit.m_Theta * DEG2RAD);
+        cam.position.x = state.m_Orbit.m_Target.x +
+            state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * sinf(state.m_Orbit.m_Theta * DEG2RAD);
         cam.position.y = state.m_Orbit.m_Target.y + state.m_Orbit.m_Radius * sinf(state.m_Orbit.m_Phi * DEG2RAD);
-        cam.position.z = state.m_Orbit.m_Target.z + state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * cosf(state.m_Orbit.m_Theta * DEG2RAD);
+        cam.position.z = state.m_Orbit.m_Target.z +
+            state.m_Orbit.m_Radius * cosf(state.m_Orbit.m_Phi * DEG2RAD) * cosf(state.m_Orbit.m_Theta * DEG2RAD);
 
         BeginTextureMode(state.m_RenderTexture);
         ClearBackground({ 40, 40, 45, 255 });
@@ -726,8 +710,7 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
 
         if (state.m_PreviewSphere.meshCount > 0)
         {
-            Mat4 rot =
-                Mat4::rotationX(state.m_Orbit.m_ModelRotation.x * DEG2RAD) *
+            Mat4 rot = Mat4::rotationX(state.m_Orbit.m_ModelRotation.x * DEG2RAD) *
                 Mat4::rotationY(state.m_Orbit.m_ModelRotation.y * DEG2RAD);
 
             state.m_PreviewSphere.transform = rot;
@@ -771,8 +754,7 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
                 }
                 if (pbrLoc >= 0)
                 {
-                    SetShaderValue(lightingShader, pbrLoc,
-                                   Vec4{ state.m_Metallic, state.m_Roughness, 0.0f, 0.0f });
+                    SetShaderValue(lightingShader, pbrLoc, Vec4{ state.m_Metallic, state.m_Roughness, 0.0f, 0.0f });
                 }
             }
 
@@ -789,11 +771,8 @@ void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state,
 
         ImGui::SetCursorScreenPos(viewportPos);
 
-        Rectangle src = {
-            0, 0,
-            (float)state.m_RenderTexture.texture.width,
-            -(float)state.m_RenderTexture.texture.height
-        };
+        Rectangle src = { 0, 0, (float)state.m_RenderTexture.texture.width,
+                          -(float)state.m_RenderTexture.texture.height };
 
         QcImGuiImageRect(&state.m_RenderTexture.texture, (int)size.x, (int)size.y, src);
 

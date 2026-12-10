@@ -51,31 +51,21 @@ namespace
         float m_MaxZ = 0.0f;
         float m_Step = 1.0f;
 
-        bool Matches(const Camera3D& camera, int viewportWidth, int viewportHeight,
-                     float spacing, float maxExtent) const
+        bool Matches(const Camera3D& camera, int viewportWidth, int viewportHeight, float spacing,
+                     float maxExtent) const
         {
-            return m_Valid &&
-                m_ViewportWidth == viewportWidth &&
-                m_ViewportHeight == viewportHeight &&
-                m_Fovy == camera.fovy &&
-                m_Spacing == spacing &&
-                m_MaxExtent == maxExtent &&
-                m_CameraPosition.x == camera.position.x &&
-                m_CameraPosition.y == camera.position.y &&
-                m_CameraPosition.z == camera.position.z &&
-                m_CameraTarget.x == camera.target.x &&
-                m_CameraTarget.y == camera.target.y &&
-                m_CameraTarget.z == camera.target.z &&
-                m_CameraUp.x == camera.up.x &&
-                m_CameraUp.y == camera.up.y &&
-                m_CameraUp.z == camera.up.z;
+            return m_Valid && m_ViewportWidth == viewportWidth && m_ViewportHeight == viewportHeight &&
+                m_Fovy == camera.fovy && m_Spacing == spacing && m_MaxExtent == maxExtent &&
+                m_CameraPosition.x == camera.position.x && m_CameraPosition.y == camera.position.y &&
+                m_CameraPosition.z == camera.position.z && m_CameraTarget.x == camera.target.x &&
+                m_CameraTarget.y == camera.target.y && m_CameraTarget.z == camera.target.z &&
+                m_CameraUp.x == camera.up.x && m_CameraUp.y == camera.up.y && m_CameraUp.z == camera.up.z;
         }
     };
 
     float EvaluateAtGround(const SPlane& plane, float x, float z)
     {
-        return plane.m_Normal.x * (x - plane.m_Point.x) +
-            plane.m_Normal.z * (z - plane.m_Point.z) -
+        return plane.m_Normal.x * (x - plane.m_Point.x) + plane.m_Normal.z * (z - plane.m_Point.z) -
             plane.m_Normal.y * plane.m_Point.y + plane.m_Offset;
     }
 
@@ -103,8 +93,7 @@ namespace
                 if (std::fabs(denominator) > PLANE_EPSILON)
                 {
                     const float t = previousDistance / denominator;
-                    clipped.Push({ last.x + (current.x - last.x) * t,
-                                   last.y + (current.y - last.y) * t });
+                    clipped.Push({ last.x + (current.x - last.x) * t, last.y + (current.y - last.y) * t });
                 }
             }
 
@@ -135,8 +124,8 @@ namespace
     }
 } // anonymous
 
-void CInfiniteGrid::Draw(const Camera3D& camera, int viewportWidth, int viewportHeight,
-                         float spacing, Color color, float maxExtent)
+void CInfiniteGrid::Draw(const Camera3D& camera, int viewportWidth, int viewportHeight, float spacing, Color color,
+                         float maxExtent)
 {
     if (spacing <= 0.0f || viewportWidth <= 0 || viewportHeight <= 0 || maxExtent <= 0.0f)
     {
@@ -189,13 +178,11 @@ void CInfiniteGrid::Draw(const Camera3D& camera, int viewportWidth, int viewport
         const Vec3 rayTopRight = rayDirection(1.0f, 1.0f);
         const Vec3 rayTopLeft = rayDirection(-1.0f, 1.0f);
 
-        std::array<SPlane, 5> aPlanes = {
-            MakeSidePlane(camera.position, rayBottomLeft, rayTopLeft),
-            MakeSidePlane(camera.position, rayBottomRight, rayTopRight),
-            MakeSidePlane(camera.position, rayBottomLeft, rayBottomRight),
-            MakeSidePlane(camera.position, rayTopLeft, rayTopRight),
-            SPlane{ forward * -1.0f, camera.position, GRID_FAR_DISTANCE }
-        };
+        std::array<SPlane, 5> aPlanes = { MakeSidePlane(camera.position, rayBottomLeft, rayTopLeft),
+                                          MakeSidePlane(camera.position, rayBottomRight, rayTopRight),
+                                          MakeSidePlane(camera.position, rayBottomLeft, rayBottomRight),
+                                          MakeSidePlane(camera.position, rayTopLeft, rayTopRight),
+                                          SPlane{ forward * -1.0f, camera.position, GRID_FAR_DISTANCE } };
 
         const Vec3 viewCentre = camera.position + forward;
         for (SPlane& plane : aPlanes)
@@ -291,11 +278,9 @@ void CInfiniteGrid::Draw(const Camera3D& camera, int viewportWidth, int viewport
         DrawLine3D({ minX, 0.0f, z }, { maxX, 0.0f, z }, color);
     }
 
-    const Color axisColor(
-        static_cast<unsigned char>(std::min(255, static_cast<int>(color.r) + 55)),
-        static_cast<unsigned char>(std::min(255, static_cast<int>(color.g) + 55)),
-        static_cast<unsigned char>(std::min(255, static_cast<int>(color.b) + 55)),
-        color.a);
+    const Color axisColor(static_cast<unsigned char>(std::min(255, static_cast<int>(color.r) + 55)),
+                          static_cast<unsigned char>(std::min(255, static_cast<int>(color.g) + 55)),
+                          static_cast<unsigned char>(std::min(255, static_cast<int>(color.b) + 55)), color.a);
 
     if (0.0f >= minX && 0.0f <= maxX)
     {

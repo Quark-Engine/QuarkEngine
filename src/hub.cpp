@@ -45,8 +45,7 @@ namespace
     const char* const HUB_PROJECTS_ROOT = "projects";
     const char* const HUB_REGISTRY_FILE = "config.json";
 
-    bool ThemedButton(const char* pLabel, const ImVec2& size, const std::string& variant,
-                      bool disabled = false)
+    bool ThemedButton(const char* pLabel, const ImVec2& size, const std::string& variant, bool disabled = false)
     {
         if (!CThemeManager::PushVariant("button", variant, disabled))
         {
@@ -92,12 +91,10 @@ namespace
 
     Color ToQuarkColor(const ImVec4& color)
     {
-        return Color{
-            static_cast<unsigned char>(std::clamp(color.x, 0.0f, 1.0f) * 255.0f),
-            static_cast<unsigned char>(std::clamp(color.y, 0.0f, 1.0f) * 255.0f),
-            static_cast<unsigned char>(std::clamp(color.z, 0.0f, 1.0f) * 255.0f),
-            static_cast<unsigned char>(std::clamp(color.w, 0.0f, 1.0f) * 255.0f)
-        };
+        return Color{ static_cast<unsigned char>(std::clamp(color.x, 0.0f, 1.0f) * 255.0f),
+                      static_cast<unsigned char>(std::clamp(color.y, 0.0f, 1.0f) * 255.0f),
+                      static_cast<unsigned char>(std::clamp(color.z, 0.0f, 1.0f) * 255.0f),
+                      static_cast<unsigned char>(std::clamp(color.w, 0.0f, 1.0f) * 255.0f) };
     }
 } // anonymous
 
@@ -125,12 +122,8 @@ const char* CHubApp::RegistryFile()
 ImVec4 CHubApp::PluginBadgeColor(const std::string& name)
 {
     static const ImVec4 s_aPalette[] = {
-        { 0.20f, 0.55f, 0.95f, 1.0f },
-        { 0.18f, 0.72f, 0.56f, 1.0f },
-        { 0.85f, 0.45f, 0.20f, 1.0f },
-        { 0.65f, 0.35f, 0.90f, 1.0f },
-        { 0.90f, 0.70f, 0.10f, 1.0f },
-        { 0.85f, 0.25f, 0.35f, 1.0f },
+        { 0.20f, 0.55f, 0.95f, 1.0f }, { 0.18f, 0.72f, 0.56f, 1.0f }, { 0.85f, 0.45f, 0.20f, 1.0f },
+        { 0.65f, 0.35f, 0.90f, 1.0f }, { 0.90f, 0.70f, 0.10f, 1.0f }, { 0.85f, 0.25f, 0.35f, 1.0f },
     };
 
     size_t hash = 0;
@@ -427,13 +420,12 @@ void CHubApp::CreateProject(const std::string& name, const std::string& base)
 void CHubApp::DeleteProject(const std::string& path)
 {
     fs::remove_all(path);
-    m_State.m_vProjects.erase(
-        std::remove_if(m_State.m_vProjects.begin(), m_State.m_vProjects.end(),
-                       [&](const SHubProject& project)
-                       {
-                           return project.m_Path == path;
-                       }),
-        m_State.m_vProjects.end());
+    m_State.m_vProjects.erase(std::remove_if(m_State.m_vProjects.begin(), m_State.m_vProjects.end(),
+                                             [&](const SHubProject& project)
+                                             {
+                                                 return project.m_Path == path;
+                                             }),
+                              m_State.m_vProjects.end());
     SaveRegistry();
 }
 
@@ -465,9 +457,7 @@ void CHubApp::ImportProject(const std::string& manifestOrPath)
 
     const std::string rootPath = CProjectService::ResolveRoot(manifestOrPath);
     const fs::path root(rootPath);
-    const std::string name = root.filename().string().empty()
-        ? root.stem().string()
-        : root.filename().string();
+    const std::string name = root.filename().string().empty() ? root.stem().string() : root.filename().string();
 
     for (auto& existing : m_State.m_vProjects)
     {
@@ -501,13 +491,11 @@ void CHubApp::DrawProjectCard(int index)
     const ImVec4& fill = isSelected ? style.HubCardSelected : (isHovered ? style.HubCardHovered : style.HubCard);
     const ImVec4& border = isSelected ? style.HubCardSelectedBorder : style.HubCardBorder;
 
-    pDrawList->AddRectFilled(
-        cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(fill), style.HubCardRounding);
+    pDrawList->AddRectFilled(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(fill), style.HubCardRounding);
     if (style.HubCardBorderSize > 0.0f)
     {
-        pDrawList->AddRect(
-            cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border),
-            style.HubCardRounding, style.HubCardBorderSize);
+        pDrawList->AddRect(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border), style.HubCardRounding,
+                           style.HubCardBorderSize);
     }
 
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
@@ -577,9 +565,7 @@ void CHubApp::DrawProjectList()
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const char* pMessage = lang.Word("no_projects");
         const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
-        ImGui::SetCursorPos(ImVec2(
-            (available.x - textSize.x) * 0.5f,
-            (available.y - textSize.y) * 0.5f));
+        ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
         ImGui::TextDisabled("%s", pMessage);
     }
 
@@ -590,8 +576,7 @@ void CHubApp::DrawProjectList()
 
     ImGui::EndChild();
 
-    if (m_State.m_SelectedProject < 0 ||
-        m_State.m_SelectedProject >= static_cast<int>(m_State.m_vProjects.size()))
+    if (m_State.m_SelectedProject < 0 || m_State.m_SelectedProject >= static_cast<int>(m_State.m_vProjects.size()))
     {
         return;
     }
@@ -651,9 +636,8 @@ void CHubApp::DrawCreatePopup()
     }
 
     ImGui::SetNextWindowSize(ImVec2(460, 182), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(
-        ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f),
-        ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
+                            ImVec2(0.5f, 0.5f));
 
     if (!ImGui::BeginPopupModal(lang.Word("create_project"), nullptr, ImGuiWindowFlags_NoResize))
     {
@@ -720,9 +704,8 @@ void CHubApp::DrawRenamePopup()
     }
 
     ImGui::SetNextWindowSize(ImVec2(380, 130), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(
-        ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f),
-        ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
+                            ImVec2(0.5f, 0.5f));
 
     if (!ImGui::BeginPopupModal(lang.Word("rename_project"), nullptr, ImGuiWindowFlags_NoResize))
     {
@@ -741,9 +724,7 @@ void CHubApp::DrawRenamePopup()
     {
         if (m_State.m_RenameProjectIndex >= 0 && m_State.m_aRenameBuffer[0] != '\0')
         {
-            RenameProject(
-                m_State.m_vProjects[m_State.m_RenameProjectIndex].m_Path,
-                m_State.m_aRenameBuffer);
+            RenameProject(m_State.m_vProjects[m_State.m_RenameProjectIndex].m_Path, m_State.m_aRenameBuffer);
             Refresh();
             m_State.m_SelectedProject = -1;
         }
@@ -768,9 +749,8 @@ void CHubApp::DrawDeletePopup()
     }
 
     ImGui::SetNextWindowSize(ImVec2(380, 105), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(
-        ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f),
-        ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
+                            ImVec2(0.5f, 0.5f));
 
     if (!ImGui::BeginPopupModal(lang.Word("delete_project"), nullptr, ImGuiWindowFlags_NoResize))
     {
@@ -778,11 +758,9 @@ void CHubApp::DrawDeletePopup()
     }
 
     ImGui::Spacing();
-    if (m_State.m_SelectedProject >= 0 &&
-        m_State.m_SelectedProject < static_cast<int>(m_State.m_vProjects.size()))
+    if (m_State.m_SelectedProject >= 0 && m_State.m_SelectedProject < static_cast<int>(m_State.m_vProjects.size()))
     {
-        ImGui::Text(lang.Word("delete_project_ask"),
-                    m_State.m_vProjects[m_State.m_SelectedProject].m_Name.c_str());
+        ImGui::Text(lang.Word("delete_project_ask"), m_State.m_vProjects[m_State.m_SelectedProject].m_Name.c_str());
     }
 
     ImGui::Spacing();
@@ -818,9 +796,8 @@ void CHubApp::DrawVersionWarningPopup()
     }
 
     ImGui::SetNextWindowSize(ImVec2(480, 155), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(
-        ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f),
-        ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
+                            ImVec2(0.5f, 0.5f));
 
     if (!ImGui::BeginPopupModal(lang.Word("version_mismatch"), nullptr, ImGuiWindowFlags_NoResize))
     {
@@ -828,8 +805,7 @@ void CHubApp::DrawVersionWarningPopup()
     }
 
     ImGui::Spacing();
-    ImGui::TextWrapped(lang.Word("version_mismatch_msg"),
-                       m_State.m_SavedVersion.c_str(), QUARK_ENGINE_VERSION);
+    ImGui::TextWrapped(lang.Word("version_mismatch_msg"), m_State.m_SavedVersion.c_str(), QUARK_ENGINE_VERSION);
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
@@ -863,9 +839,7 @@ void CHubApp::DrawPluginManager()
     const float screenHeight = io.DisplaySize.y;
 
     ImGui::SetNextWindowSize(ImVec2(720.0f, 480.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(
-        ImVec2(screenWidth * 0.5f, screenHeight * 0.5f),
-        ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(ImVec2(screenWidth * 0.5f, screenHeight * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
     bool open = true;
     ImGui::Begin("Plugin Manager##pmgr", &open);
@@ -889,9 +863,7 @@ void CHubApp::DrawPluginManager()
                 const ImVec2 available = ImGui::GetContentRegionAvail();
                 const char* pMessage = "No plugins installed.";
                 const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
-                ImGui::SetCursorPos(ImVec2(
-                    (available.x - textSize.x) * 0.5f,
-                    (available.y - textSize.y) * 0.5f));
+                ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
                 ImGui::TextDisabled("%s", pMessage);
             }
 
@@ -912,15 +884,14 @@ void CHubApp::DrawPluginManager()
                 const bool isClicked = ImGui::IsItemClicked();
                 const ImGuiStyle& style = ImGui::GetStyle();
                 ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-                const ImVec4& fill = isSelected ? style.HubCardSelected : (isHovered ? style.HubCardHovered : style.HubCard);
+                const ImVec4& fill =
+                    isSelected ? style.HubCardSelected : (isHovered ? style.HubCardHovered : style.HubCard);
                 const ImVec4& border = isSelected ? style.HubCardSelectedBorder : style.HubCardBorder;
-                pDrawList->AddRectFilled(
-                    cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(fill), style.HubCardRounding);
+                pDrawList->AddRectFilled(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(fill), style.HubCardRounding);
                 if (style.HubCardBorderSize > 0.0f)
                 {
-                    pDrawList->AddRect(
-                        cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border),
-                        style.HubCardRounding, style.HubCardBorderSize);
+                    pDrawList->AddRect(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border), style.HubCardRounding,
+                                       style.HubCardBorderSize);
                 }
 
                 const ImVec4 badge = PluginBadgeColor(plugin.m_Name);
@@ -936,19 +907,17 @@ void CHubApp::DrawPluginManager()
                 }
                 else
                 {
-                    ImGui::GetWindowDrawList()->AddRectFilled(
-                        badgeMin, badgeMax, ImGui::ColorConvertFloat4ToU32(badge), 4.0f);
+                    ImGui::GetWindowDrawList()->AddRectFilled(badgeMin, badgeMax, ImGui::ColorConvertFloat4ToU32(badge),
+                                                              4.0f);
                     ImGui::GetWindowDrawList()->AddText(
-                        ImVec2(
-                            badgeMin.x + (26 - letterSize.x) * 0.5f,
-                            badgeMin.y + (26 - letterSize.y) * 0.5f),
+                        ImVec2(badgeMin.x + (26 - letterSize.x) * 0.5f, badgeMin.y + (26 - letterSize.y) * 0.5f),
                         IM_COL32(255, 255, 255, 230), aLetter);
                 }
 
                 if (!plugin.m_Enabled)
                 {
-                    ImGui::GetWindowDrawList()->AddCircleFilled(
-                        ImVec2(badgeMax.x - 2, badgeMin.y + 2), 5.0f, IM_COL32(200, 60, 60, 255));
+                    ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(badgeMax.x - 2, badgeMin.y + 2), 5.0f,
+                                                                IM_COL32(200, 60, 60, 255));
                 }
 
                 ImGui::SetCursorScreenPos(ImVec2(cardPos.x + 44, cardPos.y + 14));
@@ -975,15 +944,12 @@ void CHubApp::DrawPluginManager()
             ImGui::SameLine();
             ImGui::BeginChild("##pmgr_detail", ImVec2(-1, -1), false);
 
-            if (m_State.m_SelectedPlugin < 0 ||
-                m_State.m_SelectedPlugin >= static_cast<int>(m_State.m_vPlugins.size()))
+            if (m_State.m_SelectedPlugin < 0 || m_State.m_SelectedPlugin >= static_cast<int>(m_State.m_vPlugins.size()))
             {
                 const ImVec2 available = ImGui::GetContentRegionAvail();
                 const char* pMessage = "Select a plugin to view details.";
                 const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
-                ImGui::SetCursorPos(ImVec2(
-                    (available.x - textSize.x) * 0.5f,
-                    (available.y - textSize.y) * 0.5f));
+                ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
                 ImGui::TextDisabled("%s", pMessage);
             }
             else
@@ -1006,14 +972,10 @@ void CHubApp::DrawPluginManager()
                 }
                 else
                 {
-                    pDrawList->AddRectFilled(
-                        iconPos, iconMax, ImGui::ColorConvertFloat4ToU32(badge), 8.0f);
-                    pDrawList->AddText(
-                        nullptr, 28.0f,
-                        ImVec2(
-                            iconPos.x + (64 - 16) * 0.5f,
-                            iconPos.y + (64 - 28) * 0.5f),
-                        IM_COL32(255, 255, 255, 230), aLetter);
+                    pDrawList->AddRectFilled(iconPos, iconMax, ImGui::ColorConvertFloat4ToU32(badge), 8.0f);
+                    pDrawList->AddText(nullptr, 28.0f,
+                                       ImVec2(iconPos.x + (64 - 16) * 0.5f, iconPos.y + (64 - 28) * 0.5f),
+                                       IM_COL32(255, 255, 255, 230), aLetter);
                 }
 
                 ImGui::SetCursorScreenPos(ImVec2(iconMax.x + 14, iconPos.y + 4));
@@ -1042,13 +1004,15 @@ void CHubApp::DrawPluginManager()
                 ImGui::Spacing();
 
                 const char* pToggleLabel = plugin.m_Enabled ? "Disable" : "Enable";
-                const ImVec4 toggleColor = plugin.m_Enabled
-                    ? ImVec4(0.70f, 0.30f, 0.30f, 1.0f)
-                    : ImVec4(0.20f, 0.60f, 0.30f, 1.0f);
+                const ImVec4 toggleColor =
+                    plugin.m_Enabled ? ImVec4(0.70f, 0.30f, 0.30f, 1.0f) : ImVec4(0.20f, 0.60f, 0.30f, 1.0f);
 
                 ImGui::PushStyleColor(ImGuiCol_Button, toggleColor);
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(toggleColor.x + 0.1f, toggleColor.y + 0.1f, toggleColor.z + 0.1f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(toggleColor.x - 0.05f, toggleColor.y - 0.05f, toggleColor.z - 0.05f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
+                                      ImVec4(toggleColor.x + 0.1f, toggleColor.y + 0.1f, toggleColor.z + 0.1f, 1.0f));
+                ImGui::PushStyleColor(
+                    ImGuiCol_ButtonActive,
+                    ImVec4(toggleColor.x - 0.05f, toggleColor.y - 0.05f, toggleColor.z - 0.05f, 1.0f));
 
                 if (ImGui::Button(pToggleLabel, ImVec2(110, 28)))
                 {
@@ -1064,9 +1028,8 @@ void CHubApp::DrawPluginManager()
                 }
 
                 ImGui::SetNextWindowSize(ImVec2(320, 100), ImGuiCond_Always);
-                ImGui::SetNextWindowPos(
-                    ImVec2(screenWidth * 0.5f, screenHeight * 0.5f),
-                    ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+                ImGui::SetNextWindowPos(ImVec2(screenWidth * 0.5f, screenHeight * 0.5f), ImGuiCond_Always,
+                                        ImVec2(0.5f, 0.5f));
 
                 if (ImGui::BeginPopupModal("Confirm Delete", nullptr,
                                            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
@@ -1133,9 +1096,7 @@ void CHubApp::DrawPluginManager()
             const ImVec2 subtitleSize = ImGui::CalcTextSize(pSubtitle);
             const float totalHeight = titleSize.y + 6 + subtitleSize.y;
 
-            ImGui::SetCursorPos(ImVec2(
-                (available.x - titleSize.x) * 0.5f,
-                (available.y - totalHeight) * 0.5f));
+            ImGui::SetCursorPos(ImVec2((available.x - titleSize.x) * 0.5f, (available.y - totalHeight) * 0.5f));
             ImGui::Text("%s", pTitle);
             ImGui::SetCursorPosX((available.x - subtitleSize.x) * 0.5f);
             ImGui::TextDisabled("%s", pSubtitle);
@@ -1191,14 +1152,10 @@ std::string CHubApp::Run(CPreferences& preferences)
         }
 
         ImGui::SetNextWindowPos(ImVec2(0, 0));
-        ImGui::SetNextWindowSize(ImVec2(
-            static_cast<float>(GetScreenWidth()),
-            static_cast<float>(GetScreenHeight())));
-        ImGui::Begin(
-            "##hub", nullptr,
-            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-                ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar |
-                ImGuiWindowFlags_NoBringToFrontOnFocus);
+        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight())));
+        ImGui::Begin("##hub", nullptr,
+                     ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar |
+                         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus);
 
         DrawHeader();
         DrawProjectList();

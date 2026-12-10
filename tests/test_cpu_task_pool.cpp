@@ -12,14 +12,16 @@
 TEST(CpuTaskPool, ReturnsResultsAndPropagatesExceptions)
 {
     CTaskPool taskPool(2);
-    auto first = taskPool.Submit([]()
-                                 {
-                                     return 21 * 2;
-                                 });
-    auto second = taskPool.Submit([]() -> int
-                                  {
-                                      throw std::runtime_error("task failure");
-                                  });
+    auto first = taskPool.Submit(
+        []()
+        {
+            return 21 * 2;
+        });
+    auto second = taskPool.Submit(
+        []() -> int
+        {
+            throw std::runtime_error("task failure");
+        });
 
     CHECK(first.get() == 42);
     bool exceptionPropagated = false;
@@ -38,17 +40,16 @@ TEST(CpuTaskPool, BuildsEditableGeometryFromOwnedCopy)
 {
     CTaskPool taskPool(2);
     CEditableMesh editableMesh;
-    editableMesh.m_vVertices = {
-        { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f },
-        { { 1.0f, 0.0f, 0.0f }, 1.0f, 0.0f },
-        { { 0.0f, 1.0f, 0.0f }, 0.0f, 1.0f }
-    };
+    editableMesh.m_vVertices = { { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f },
+                                 { { 1.0f, 0.0f, 0.0f }, 1.0f, 0.0f },
+                                 { { 0.0f, 1.0f, 0.0f }, 0.0f, 1.0f } };
     editableMesh.m_vTriangles = { { 0, 1, 2 } };
 
-    auto geometry = taskPool.Submit([mesh = std::move(editableMesh)]()
-                                    {
-                                        return BuildEditableMeshData(mesh);
-                                    });
+    auto geometry = taskPool.Submit(
+        [mesh = std::move(editableMesh)]()
+        {
+            return BuildEditableMeshData(mesh);
+        });
     const SEditableMeshBuildData buildData = geometry.get();
 
     CHECK(buildData.m_IsValid);
@@ -68,10 +69,12 @@ TEST(CpuTaskPool, CapturesNamedThreadUsageHistory)
     taskPool.RecordMainThreadBusy(std::chrono::milliseconds(5));
     std::promise<void> started;
     std::future<void> startedFuture = started.get_future();
-    auto task = taskPool.Submit("Decode test image", [&started]()
+    auto task = taskPool.Submit("Decode test image",
+                                [&started]()
                                 {
                                     started.set_value();
-                                    const auto workEnd = std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
+                                    const auto workEnd =
+                                        std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
                                     std::atomic<unsigned int> operations{ 0 };
                                     while (std::chrono::steady_clock::now() < workEnd)
                                     {
@@ -93,7 +96,8 @@ TEST(CpuTaskPool, CapturesNamedThreadUsageHistory)
             break;
         }
         std::this_thread::yield();
-    } while (std::chrono::steady_clock::now() < idleDeadline);
+    }
+    while (std::chrono::steady_clock::now() < idleDeadline);
 
     taskPool.SampleUsage(std::chrono::milliseconds(50));
     vUsage = taskPool.GetThreadUsageSnapshot();
@@ -107,8 +111,7 @@ TEST(CpuTaskPool, CapturesNamedThreadUsageHistory)
     CHECK(vUsage[1].m_CurrentTask.empty());
 
     taskPool.SampleUsage(std::chrono::milliseconds(50));
-    const std::vector<SThreadUsageSnapshot> vSmoothedUsage =
-        taskPool.GetThreadUsageSnapshot();
+    const std::vector<SThreadUsageSnapshot> vSmoothedUsage = taskPool.GetThreadUsageSnapshot();
     CHECK(vSmoothedUsage[0].m_vHistory.size() == 2);
     CHECK(vSmoothedUsage[0].m_vHistory[1] < vSmoothedUsage[0].m_vHistory[0]);
     CHECK(vSmoothedUsage[0].m_vHistory[1] > 0.0f);

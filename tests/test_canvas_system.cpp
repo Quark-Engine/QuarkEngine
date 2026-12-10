@@ -23,8 +23,7 @@ namespace
     float s_UiTextRotation = 0.0f;
     float s_UiTextCharacterSpacing = 0.0f;
 
-    void CaptureUiText(const char* pText, float x, float y, float fontSize,
-                       float lineSpacing, Color color)
+    void CaptureUiText(const char* pText, float x, float y, float fontSize, float lineSpacing, Color color)
     {
         (void)x;
         (void)y;
@@ -34,8 +33,8 @@ namespace
         s_vDrawnUiFontSizes.push_back(fontSize);
     }
 
-    void CaptureTransformedUiText(const char* pText, float x, float y, float fontSize,
-                                  float rotation, float spacing, Color color)
+    void CaptureTransformedUiText(const char* pText, float x, float y, float fontSize, float rotation, float spacing,
+                                  Color color)
     {
         (void)x;
         (void)y;
@@ -48,10 +47,7 @@ namespace
 
     Vec2 MeasureUiTestText(const char* pText, float fontSize)
     {
-        return {
-            static_cast<float>(std::char_traits<char>::length(pText)) * fontSize * 0.5f,
-            fontSize
-        };
+        return { static_cast<float>(std::char_traits<char>::length(pText)) * fontSize * 0.5f, fontSize };
     }
 
     void SetUiTestTextContext(const char* pFontPath, int fontStyle, const char* pMaterialPath)
@@ -228,10 +224,8 @@ TEST(CanvasSystem, screen_space_scaler_and_raycast)
     pMaskRect->m_ClipChildren = true;
     scene.m_vEntities[maskIndex].GetComponents()->AddComponent(pMaskRect);
 
-    const int clippedButtonIndex =
-        AddEntity(scene, "Clipped Button", scene.m_vEntities[maskIndex].m_Id);
-    scene.m_vEntities[clippedButtonIndex].GetComponents()->AddComponent(
-        std::make_shared<CButtonComponent>());
+    const int clippedButtonIndex = AddEntity(scene, "Clipped Button", scene.m_vEntities[maskIndex].m_Id);
+    scene.m_vEntities[clippedButtonIndex].GetComponents()->AddComponent(std::make_shared<CButtonComponent>());
     auto pClippedRect = std::make_shared<CUiRectTransformComponent>();
     pClippedRect->m_AnchorMin = { 0.5f, 0.5f };
     pClippedRect->m_AnchorMax = { 0.5f, 0.5f };
@@ -246,43 +240,36 @@ TEST(CanvasSystem, screen_space_scaler_and_raycast)
     pCanvas->m_MatchWidthOrHeight = 1.0f;
     CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(*pCanvas, { 800.0f, 300.0f }), 1.0f, 0.001);
     pCanvas->m_MatchWidthOrHeight = 0.5f;
-    CHECK_NEAR(
-        system.ComputeScreenSpaceCanvasScale(*pCanvas, { 800.0f, 300.0f }),
-        std::sqrt(2.0f), 0.001);
+    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(*pCanvas, { 800.0f, 300.0f }), std::sqrt(2.0f), 0.001);
 
     const quark::ui::SUiViewport viewport({ 20.0f, 30.0f }, { 800.0f, 600.0f });
-    const Rectangle buttonRect = system.ComputeElementCanvasRect(
-        scene, buttonIndex, { 400.0f, 300.0f });
-    const Mat4 buttonTransform = system.ComputeElementCanvasTransform(
-        scene, buttonIndex, { 400.0f, 300.0f });
+    const Rectangle buttonRect = system.ComputeElementCanvasRect(scene, buttonIndex, { 400.0f, 300.0f });
+    const Mat4 buttonTransform = system.ComputeElementCanvasTransform(scene, buttonIndex, { 400.0f, 300.0f });
     const Vec3 buttonCenter = buttonTransform * Vec3{ 50.0f, 20.0f, 0.0f };
     CHECK_NEAR(buttonRect.x, 150.0f, 0.001);
     CHECK_NEAR(buttonRect.y, 130.0f, 0.001);
     CHECK_NEAR(buttonCenter.x, 200.0f, 0.001);
     CHECK_NEAR(buttonCenter.y, 150.0f, 0.001);
 
-    const quark::ui::SCanvasHitResult hit = system.PickScreenSpaceUiElement(
-        scene, viewport, { 420.0f, 330.0f });
+    const quark::ui::SCanvasHitResult hit = system.PickScreenSpaceUiElement(scene, viewport, { 420.0f, 330.0f });
     CHECK(hit.m_Hit == true);
     CHECK(hit.m_CanvasEntityIndex == canvasIndex);
     CHECK(hit.m_HitEntityIndex == buttonIndex);
 
-    const quark::ui::SCanvasHitResult clippedHit = system.PickScreenSpaceUiElement(
-        scene, viewport, { 500.0f, 330.0f });
+    const quark::ui::SCanvasHitResult clippedHit = system.PickScreenSpaceUiElement(scene, viewport, { 500.0f, 330.0f });
     CHECK(clippedHit.m_Hit == true);
     CHECK(clippedHit.m_HitEntityIndex == clippedButtonIndex);
 
-    const quark::ui::SCanvasHitResult clippedMiss = system.PickScreenSpaceUiElement(
-        scene, viewport, { 524.0f, 330.0f });
+    const quark::ui::SCanvasHitResult clippedMiss =
+        system.PickScreenSpaceUiElement(scene, viewport, { 524.0f, 330.0f });
     CHECK(clippedMiss.m_Hit == false);
 
-    const quark::ui::SCanvasHitResult miss = system.PickScreenSpaceUiElement(
-        scene, viewport, { 120.0f, 130.0f });
+    const quark::ui::SCanvasHitResult miss = system.PickScreenSpaceUiElement(scene, viewport, { 120.0f, 130.0f });
     CHECK(miss.m_Hit == false);
 
     pCanvas->m_RenderMode = ECanvasRenderMode::SCREEN_SPACE_CAMERA;
-    const quark::ui::SCanvasHitResult cameraCanvasHit = system.PickScreenSpaceUiElement(
-        scene, viewport, { 420.0f, 330.0f });
+    const quark::ui::SCanvasHitResult cameraCanvasHit =
+        system.PickScreenSpaceUiElement(scene, viewport, { 420.0f, 330.0f });
     CHECK(cameraCanvasHit.m_Hit == true);
     CHECK(cameraCanvasHit.m_HitEntityIndex == buttonIndex);
 }
@@ -319,7 +306,10 @@ TEST(ButtonComponent, state_transitions_and_color_multiplier)
     CHECK(c.r == 255 && c.g == 255 && c.b == 255);
 
     bool clicked = false;
-    button.m_fnOnClick = [&clicked]() { clicked = true; };
+    button.m_fnOnClick = [&clicked]()
+    {
+        clicked = true;
+    };
     button.m_fnOnClick();
     CHECK(clicked == true);
 }
@@ -327,10 +317,7 @@ TEST(ButtonComponent, state_transitions_and_color_multiplier)
 TEST(ButtonComponent, event_callbacks_serialize)
 {
     CButtonComponent button;
-    button.m_vEventCallbacks = {
-        { EUiEventType::POINTER_ENTER, "OnHover" },
-        { EUiEventType::DROP, "OnDrop" }
-    };
+    button.m_vEventCallbacks = { { EUiEventType::POINTER_ENTER, "OnHover" }, { EUiEventType::DROP, "OnDrop" } };
     button.m_aNavigationTargetIds = { 10, 11, 12, 13 };
 
     nlohmann::json json;
@@ -733,10 +720,10 @@ TEST(CanvasSystem, new_ui_widgets_and_layout_groups)
 
     quark::ui::CCanvasSystem::Get().ApplyCanvasLayoutGroups(scene, canvasIdx, { 800.0f, 600.0f });
 
-    const Rectangle sliderRect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-        scene, sliderIdx, { 800.0f, 600.0f });
-    const Rectangle toggleRect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-        scene, toggleIdx, { 800.0f, 600.0f });
+    const Rectangle sliderRect =
+        quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(scene, sliderIdx, { 800.0f, 600.0f });
+    const Rectangle toggleRect =
+        quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(scene, toggleIdx, { 800.0f, 600.0f });
     CHECK_NEAR(sliderRect.x, 10.0f, 0.01f);
     CHECK_NEAR(sliderRect.width, 180.0f, 0.01f);
     CHECK_NEAR(sliderRect.height, 90.0f, 0.01f);
@@ -768,12 +755,12 @@ TEST(CanvasSystem, new_ui_widgets_and_layout_groups)
     }
 
     quark::ui::CCanvasSystem::Get().ApplyCanvasLayoutGroups(scene, canvasIdx, { 800.0f, 600.0f });
-    const Rectangle cell0Rect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-        scene, gridIdx + 1, { 800.0f, 600.0f });
-    const Rectangle cell1Rect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-        scene, gridIdx + 2, { 800.0f, 600.0f });
-    const Rectangle cell2Rect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-        scene, gridIdx + 3, { 800.0f, 600.0f });
+    const Rectangle cell0Rect =
+        quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(scene, gridIdx + 1, { 800.0f, 600.0f });
+    const Rectangle cell1Rect =
+        quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(scene, gridIdx + 2, { 800.0f, 600.0f });
+    const Rectangle cell2Rect =
+        quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(scene, gridIdx + 3, { 800.0f, 600.0f });
     CHECK_NEAR(cell1Rect.x - cell0Rect.x, 90.0f, 0.01f);
     CHECK_NEAR(cell0Rect.y - cell2Rect.y, 50.0f, 0.01f);
 

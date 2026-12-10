@@ -123,7 +123,10 @@ void CRuntimeConsole::TraceLogCallback(LogLevel logLevel, const char* pMessage)
     }
 }
 
-bool CRuntimeConsole::IsOpen() const { return m_Open; }
+bool CRuntimeConsole::IsOpen() const
+{
+    return m_Open;
+}
 
 void CRuntimeConsole::AddLine(const std::string& line)
 {
@@ -220,8 +223,7 @@ void CRuntimeConsole::Update()
     const Vec2 mouse = GetMousePosition();
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
-        if (mouse.x >= m_X + m_Width - 18 && mouse.x <= m_X + m_Width && mouse.y >= m_Y &&
-            mouse.y <= m_Y + 21)
+        if (mouse.x >= m_X + m_Width - 18 && mouse.x <= m_X + m_Width && mouse.y >= m_Y && mouse.y <= m_Y + 21)
         {
             Toggle();
             return;
@@ -230,15 +232,15 @@ void CRuntimeConsole::Update()
         {
             m_Resizing = true;
         }
-        else if (mouse.x >= m_X + m_Width - 14 && mouse.x <= m_X + m_Width &&
-                 mouse.y >= m_Y + 21 && mouse.y <= m_Y + m_Height - 32)
+        else if (mouse.x >= m_X + m_Width - 14 && mouse.x <= m_X + m_Width && mouse.y >= m_Y + 21 &&
+                 mouse.y <= m_Y + m_Height - 32)
         {
             m_Scrolling = true;
         }
         else if (mouse.y >= m_Y && mouse.y <= m_Y + 21)
         {
             m_Dragging = true;
-            m_DragOffset = {mouse.x - m_X, mouse.y - m_Y};
+            m_DragOffset = { mouse.x - m_X, mouse.y - m_Y };
         }
     }
 
@@ -294,10 +296,9 @@ void CRuntimeConsole::Update()
     {
         const float trackTop = static_cast<float>(m_Y + 21);
         const float trackHeight = static_cast<float>(std::max(1, m_Height - 53));
-        const float thumbHeight = std::clamp(
-            trackHeight * static_cast<float>(visibleLines) /
-                static_cast<float>(visibleLines + maximumScroll),
-            std::min(28.0f, trackHeight), trackHeight);
+        const float thumbHeight = std::clamp(trackHeight * static_cast<float>(visibleLines) /
+                                                 static_cast<float>(visibleLines + maximumScroll),
+                                             std::min(28.0f, trackHeight), trackHeight);
         const float travel = std::max(1.0f, trackHeight - thumbHeight);
         const float ratio = std::clamp((mouse.y - trackTop - thumbHeight * 0.5f) / travel, 0.0f, 1.0f);
         m_ScrollLines = static_cast<int>((1.0f - ratio) * maximumScroll);
@@ -332,8 +333,8 @@ void CRuntimeConsole::Update()
     }
 }
 
-void CRuntimeConsole::DrawConsoleText(const std::string& text, float x, float y, float size,
-                                      Color color, float maxWidth) const
+void CRuntimeConsole::DrawConsoleText(const std::string& text, float x, float y, float size, Color color,
+                                      float maxWidth) const
 {
     std::string cleanedText;
     cleanedText.reserve(text.size());
@@ -362,12 +363,10 @@ void CRuntimeConsole::DrawConsoleText(const std::string& text, float x, float y,
     if (maxWidth > 0.0f && MeasureText(cleanedText.c_str(), static_cast<int>(size)) > maxWidth)
     {
         constexpr char ellipsis[] = "...";
-        while (!cleanedText.empty() &&
-               MeasureText((cleanedText + ellipsis).c_str(), static_cast<int>(size)) > maxWidth)
+        while (!cleanedText.empty() && MeasureText((cleanedText + ellipsis).c_str(), static_cast<int>(size)) > maxWidth)
         {
             size_t lastCharacter = cleanedText.size() - 1;
-            while (lastCharacter > 0 &&
-                   (static_cast<unsigned char>(cleanedText[lastCharacter]) & 0xC0) == 0x80)
+            while (lastCharacter > 0 && (static_cast<unsigned char>(cleanedText[lastCharacter]) & 0xC0) == 0x80)
             {
                 --lastCharacter;
             }
@@ -389,16 +388,16 @@ void CRuntimeConsole::Draw() const
         return;
     }
 
-    DrawRectangle(m_X, m_Y, m_Width, m_Height, Color{30, 30, 30, 250});
-    DrawRectangle(m_X, m_Y, m_Width, 21, Color{54, 54, 54, 255});
+    DrawRectangle(m_X, m_Y, m_Width, m_Height, Color{ 30, 30, 30, 250 });
+    DrawRectangle(m_X, m_Y, m_Width, 21, Color{ 54, 54, 54, 255 });
     DrawConsoleText("CONSOLE", static_cast<float>(m_X + 8), static_cast<float>(m_Y + 3), 14.0f,
-                    Color{245, 245, 245, 255}, static_cast<float>(m_Width - 32));
+                    Color{ 245, 245, 245, 255 }, static_cast<float>(m_Width - 32));
     DrawConsoleText("X", static_cast<float>(m_X + m_Width - 17), static_cast<float>(m_Y + 3), 14.0f,
-                    Color{200, 200, 200, 255}, 10.0f);
-    DrawRectangle(m_X, m_Y + m_Height - 31, m_Width, 1, Color{100, 100, 100, 255});
-    DrawRectangle(m_X + 4, m_Y + m_Height - 27, m_Width - 8, 22, Color{15, 15, 15, 255});
+                    Color{ 200, 200, 200, 255 }, 10.0f);
+    DrawRectangle(m_X, m_Y + m_Height - 31, m_Width, 1, Color{ 100, 100, 100, 255 });
+    DrawRectangle(m_X + 4, m_Y + m_Height - 27, m_Width - 8, 22, Color{ 15, 15, 15, 255 });
     DrawConsoleText(std::string("> ") + m_Input + "_", static_cast<float>(m_X + 8),
-                    static_cast<float>(m_Y + m_Height - 25), 15.0f, Color{220, 220, 220, 255},
+                    static_cast<float>(m_Y + m_Height - 25), 15.0f, Color{ 220, 220, 220, 255 },
                     static_cast<float>(m_Width - 24));
 
     std::lock_guard<std::mutex> lock(m_Mutex);
@@ -411,22 +410,22 @@ void CRuntimeConsole::Draw() const
     for (int lineIndex = begin; lineIndex < end; ++lineIndex, lineY += lineHeight)
     {
         const std::string& line = m_Lines[static_cast<size_t>(lineIndex)];
-        Color color{220, 220, 220, 255};
+        Color color{ 220, 220, 220, 255 };
         if (line.find("ERROR") != std::string::npos || line.find("failed") != std::string::npos)
         {
-            color = Color{255, 45, 45, 255};
+            color = Color{ 255, 45, 45, 255 };
         }
         else if (line.find("[Server]") != std::string::npos)
         {
-            color = Color{100, 170, 255, 255};
+            color = Color{ 100, 170, 255, 255 };
         }
         else if (line.find("[Client]") != std::string::npos)
         {
-            color = Color{120, 220, 80, 255};
+            color = Color{ 120, 220, 80, 255 };
         }
         else if (line.find("[Networking]") != std::string::npos)
         {
-            color = Color{45, 220, 240, 255};
+            color = Color{ 45, 220, 240, 255 };
         }
         DrawConsoleText(line, static_cast<float>(m_X + 8), static_cast<float>(lineY), 14.0f, color,
                         static_cast<float>(m_Width - 24));
@@ -437,22 +436,20 @@ void CRuntimeConsole::Draw() const
     const float trackHeight = static_cast<float>(std::max(1, m_Height - 53));
     const int lineCount = static_cast<int>(m_Lines.size());
     const int maximumScroll = std::max(0, lineCount - visibleLines);
-    const float thumbHeight = std::clamp(
-        lineCount > 0 && visibleLines < lineCount
-            ? trackHeight * static_cast<float>(visibleLines) / static_cast<float>(lineCount)
-            : trackHeight,
-        std::min(28.0f, trackHeight), trackHeight);
+    const float thumbHeight = std::clamp(lineCount > 0 && visibleLines < lineCount ? trackHeight *
+                                                 static_cast<float>(visibleLines) / static_cast<float>(lineCount)
+                                                                                   : trackHeight,
+                                         std::min(28.0f, trackHeight), trackHeight);
     const float scrollRatio = maximumScroll > 0
-        ? static_cast<float>(std::clamp(m_ScrollLines, 0, maximumScroll)) /
-            static_cast<float>(maximumScroll)
+        ? static_cast<float>(std::clamp(m_ScrollLines, 0, maximumScroll)) / static_cast<float>(maximumScroll)
         : 0.0f;
     const float thumbY = trackTop + (trackHeight - thumbHeight) * (1.0f - scrollRatio);
 
-    DrawRectangle(m_X + m_Width - 9, m_Y + 21, 5, m_Height - 53, Color{65, 65, 65, 255});
+    DrawRectangle(m_X + m_Width - 9, m_Y + 21, 5, m_Height - 53, Color{ 65, 65, 65, 255 });
     DrawRectangle(m_X + m_Width - 10, static_cast<int>(thumbY), 7, static_cast<int>(thumbHeight),
-                  Color{115, 130, 130, 255});
-    DrawTriangle(Vec2{static_cast<float>(m_X + m_Width - 3), static_cast<float>(m_Y + m_Height - 15)},
-                 Vec2{static_cast<float>(m_X + m_Width - 15), static_cast<float>(m_Y + m_Height - 3)},
-                 Vec2{static_cast<float>(m_X + m_Width - 3), static_cast<float>(m_Y + m_Height - 3)},
-                 Color{180, 180, 180, 255});
+                  Color{ 115, 130, 130, 255 });
+    DrawTriangle(Vec2{ static_cast<float>(m_X + m_Width - 3), static_cast<float>(m_Y + m_Height - 15) },
+                 Vec2{ static_cast<float>(m_X + m_Width - 15), static_cast<float>(m_Y + m_Height - 3) },
+                 Vec2{ static_cast<float>(m_X + m_Width - 3), static_cast<float>(m_Y + m_Height - 3) },
+                 Color{ 180, 180, 180, 255 });
 }

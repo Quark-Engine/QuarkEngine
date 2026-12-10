@@ -33,10 +33,8 @@ namespace quark
         }
     } // anonymous
 
-    bool CScenePackage::Write(const std::filesystem::path& packagePath,
-                              const std::string& activeScene,
-                              const std::filesystem::path& projectRoot,
-                              const std::filesystem::path& activeScenePath,
+    bool CScenePackage::Write(const std::filesystem::path& packagePath, const std::string& activeScene,
+                              const std::filesystem::path& projectRoot, const std::filesystem::path& activeScenePath,
                               std::string& errorMessage)
     {
         if (activeScene.size() > MAX_ENTRY_SIZE || !IsSafeRelativePath(activeScenePath))
@@ -52,30 +50,26 @@ namespace quark
         while (!error && iterator != end)
         {
             const std::filesystem::directory_entry entry = *iterator;
-            const std::filesystem::path relativePath =
-                std::filesystem::relative(entry.path(), projectRoot, error);
+            const std::filesystem::path relativePath = std::filesystem::relative(entry.path(), projectRoot, error);
             if (error)
             {
                 break;
             }
             const std::string directoryName = entry.path().filename().string();
             if (entry.is_directory() &&
-                (directoryName == "Build" || directoryName == "build" ||
-                 directoryName == ".script_build" || directoryName == ".git" ||
-                 directoryName == "cmake-build" || directoryName == "resources"))
+                (directoryName == "Build" || directoryName == "build" || directoryName == ".script_build" ||
+                 directoryName == ".git" || directoryName == "cmake-build" || directoryName == "resources"))
             {
                 iterator.disable_recursion_pending();
             }
-            if (relativePath.empty() || *relativePath.begin() == "Build" ||
-                *relativePath.begin() == "build" || *relativePath.begin() == ".script_build" ||
-                *relativePath.begin() == ".git" || *relativePath.begin() == "cmake-build" ||
-                *relativePath.begin() == "resources")
+            if (relativePath.empty() || *relativePath.begin() == "Build" || *relativePath.begin() == "build" ||
+                *relativePath.begin() == ".script_build" || *relativePath.begin() == ".git" ||
+                *relativePath.begin() == "cmake-build" || *relativePath.begin() == "resources")
             {
                 iterator.increment(error);
                 continue;
             }
-            if (!entry.is_regular_file() || entry.path().extension() != ".json" ||
-                relativePath == activeScenePath)
+            if (!entry.is_regular_file() || entry.path().extension() != ".json" || relativePath == activeScenePath)
             {
                 iterator.increment(error);
                 continue;
@@ -123,8 +117,7 @@ namespace quark
 
         for (const auto& [entryName, entryData] : vEntries)
         {
-            if (!IsSafeRelativePath(entryName) || entryName.size() > 4096 ||
-                entryData.size() > MAX_ENTRY_SIZE)
+            if (!IsSafeRelativePath(entryName) || entryName.size() > 4096 || entryData.size() > MAX_ENTRY_SIZE)
             {
                 errorMessage = "Package contains an invalid or oversized entry: " + entryName;
                 return false;
@@ -158,8 +151,7 @@ namespace quark
         return true;
     }
 
-    bool CScenePackage::Extract(const std::filesystem::path& packagePath,
-                                const std::filesystem::path& projectRoot)
+    bool CScenePackage::Extract(const std::filesystem::path& packagePath, const std::filesystem::path& projectRoot)
     {
         std::ifstream packageFile(packagePath, std::ios::binary);
         if (!packageFile)
@@ -171,8 +163,8 @@ namespace quark
         std::uint32_t entryCount = 0;
         packageFile.read(aMagic, sizeof(aMagic));
         packageFile.read(reinterpret_cast<char*>(&entryCount), sizeof(entryCount));
-        if (!packageFile || std::memcmp(aMagic, PACKAGE_MAGIC, sizeof(aMagic)) != 0 ||
-            entryCount == 0 || entryCount > MAX_SCENE_COUNT)
+        if (!packageFile || std::memcmp(aMagic, PACKAGE_MAGIC, sizeof(aMagic)) != 0 || entryCount == 0 ||
+            entryCount > MAX_SCENE_COUNT)
         {
             return false;
         }
@@ -200,8 +192,7 @@ namespace quark
                 return false;
             }
             const std::filesystem::path relativePath(name);
-            if (!IsSafeRelativePath(relativePath) ||
-                relativePath.generic_string().find(':') != std::string::npos)
+            if (!IsSafeRelativePath(relativePath) || relativePath.generic_string().find(':') != std::string::npos)
             {
                 return false;
             }

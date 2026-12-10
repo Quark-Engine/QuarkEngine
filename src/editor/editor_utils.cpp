@@ -22,19 +22,11 @@ Vec3 GetSceneDropPosition(Camera3D camera)
         const float t = -ray.position.y / ray.direction.y;
         if (t >= 0.0f)
         {
-            return {
-                ray.position.x + ray.direction.x * t,
-                0.0f,
-                ray.position.z + ray.direction.z * t
-            };
+            return { ray.position.x + ray.direction.x * t, 0.0f, ray.position.z + ray.direction.z * t };
         }
     }
 
-    return {
-        camera.position.x + camera.target.x,
-        0.0f,
-        camera.position.z + camera.target.z
-    };
+    return { camera.position.x + camera.target.x, 0.0f, camera.position.z + camera.target.z };
 }
 
 void ApplyNegativeScaleWinding(CEntity* pEntity)

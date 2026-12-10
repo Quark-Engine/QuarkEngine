@@ -37,8 +37,8 @@ const Texture2D* CTextureCache::Load(const std::string& imagePath)
         return nullptr;
     }
 
-    const std::string fingerprint = std::to_string(fileSize) + "|" +
-        std::to_string(static_cast<long long>(writeTime.time_since_epoch().count()));
+    const std::string fingerprint =
+        std::to_string(fileSize) + "|" + std::to_string(static_cast<long long>(writeTime.time_since_epoch().count()));
     auto existing = m_Textures.find(imagePath);
     if (existing != m_Textures.end())
     {
@@ -52,8 +52,7 @@ const Texture2D* CTextureCache::Load(const std::string& imagePath)
     const Texture2D texture = LoadTexture(imagePath.c_str());
     if (texture.id == 0)
     {
-        TraceLog(LogLevel::Error, "ASSETS",
-                 TextFormat("Failed to load texture file: %s", imagePath.c_str()));
+        TraceLog(LogLevel::Error, "ASSETS", TextFormat("Failed to load texture file: %s", imagePath.c_str()));
         return existing != m_Textures.end() ? &existing->second : nullptr;
     }
 

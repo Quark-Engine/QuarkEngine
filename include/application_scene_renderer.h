@@ -75,12 +75,11 @@ struct SSceneEntityFrameData
 class CSceneRenderer
 {
 public:
-    void Initialize(int shadowMapSize, bool shadowsEnabled,
-                    float shadowBias, int shadowFilterQuality,
+    void Initialize(int shadowMapSize, bool shadowsEnabled, float shadowBias, int shadowFilterQuality,
                     const std::filesystem::path& shaderDirectory = {});
 
-    void Update(CScene& scene, CLightRegistry& lights, const Vec3& cameraPosition,
-                bool shadowsEnabled, float shadowBias, int shadowFilterQuality);
+    void Update(CScene& scene, CLightRegistry& lights, const Vec3& cameraPosition, bool shadowsEnabled,
+                float shadowBias, int shadowFilterQuality);
 
     void PrepareFrameCache(CScene& scene);
     void SetTaskPool(CTaskPool& taskPool)
@@ -90,13 +89,13 @@ public:
 
     void EnsureLightingShader(CMeshComponent* pMesh);
 
-    void RenderSceneMeshes(CScene& scene, const Camera3D& camera, float aspectRatio,
-                           const CPreferences* pPreferences, bool drawEditorOverlays);
+    void RenderSceneMeshes(CScene& scene, const Camera3D& camera, float aspectRatio, const CPreferences* pPreferences,
+                           bool drawEditorOverlays);
 
     void ApplyBloom(RenderTexture2D& target, const CPreferences* pPreferences);
 
-    bool IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTransform,
-                       const Camera3D& camera, float aspectRatio) const;
+    bool IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTransform, const Camera3D& camera,
+                       float aspectRatio) const;
     bool IsMeshVisible(int entityIndex, const Camera3D& camera, float aspectRatio) const;
     bool IsMeshVisible(int entityIndex, const quark::SFrustum& frustum) const;
 

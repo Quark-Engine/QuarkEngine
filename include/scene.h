@@ -17,8 +17,7 @@ struct SSceneRevisionCounter
     std::atomic<std::uint64_t> m_Value{ 1 };
 
     SSceneRevisionCounter() = default;
-    SSceneRevisionCounter(const SSceneRevisionCounter& other)
-        : m_Value(other.m_Value.load(std::memory_order_relaxed))
+    SSceneRevisionCounter(const SSceneRevisionCounter& other) : m_Value(other.m_Value.load(std::memory_order_relaxed))
     {
     }
     SSceneRevisionCounter& operator=(const SSceneRevisionCounter& other)
@@ -81,17 +80,14 @@ public:
     void EnsureHierarchyCache() const
     {
         const size_t entityCount = m_vEntities.size();
-        bool needsRebuild = m_HierarchyCacheDirty ||
-            m_vChildrenIndices.size() != entityCount ||
-            m_vCachedEntityIds.size() != entityCount ||
-            m_vCachedParentIds.size() != entityCount;
+        bool needsRebuild = m_HierarchyCacheDirty || m_vChildrenIndices.size() != entityCount ||
+            m_vCachedEntityIds.size() != entityCount || m_vCachedParentIds.size() != entityCount;
 
         if (!needsRebuild)
         {
             for (size_t i = 0; i < entityCount; ++i)
             {
-                if (m_vCachedEntityIds[i] != m_vEntities[i].m_Id ||
-                    m_vCachedParentIds[i] != m_vEntities[i].m_ParentId)
+                if (m_vCachedEntityIds[i] != m_vEntities[i].m_Id || m_vCachedParentIds[i] != m_vEntities[i].m_ParentId)
                 {
                     needsRebuild = true;
                     break;
@@ -137,8 +133,7 @@ public:
                     parentIndex = it->second;
                 }
             }
-            if (parentIndex >= 0 && parentIndex < static_cast<int>(entityCount) &&
-                parentIndex != static_cast<int>(i))
+            if (parentIndex >= 0 && parentIndex < static_cast<int>(entityCount) && parentIndex != static_cast<int>(i))
             {
                 m_vChildrenIndices[static_cast<size_t>(parentIndex)].push_back(static_cast<int>(i));
             }

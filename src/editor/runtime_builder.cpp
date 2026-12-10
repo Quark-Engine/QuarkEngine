@@ -69,10 +69,9 @@ namespace
         std::string safeName = name;
         for (char& character : safeName)
         {
-            if (character == '<' || character == '>' || character == ':' || character == '"' ||
-                character == '/' || character == '\\' || character == '|' || character == '?' ||
-                character == '*' || character == ';' || character == '$' || character == '\n' ||
-                character == '\r')
+            if (character == '<' || character == '>' || character == ':' || character == '"' || character == '/' ||
+                character == '\\' || character == '|' || character == '?' || character == '*' || character == ';' ||
+                character == '$' || character == '\n' || character == '\r')
             {
                 character = '_';
             }
@@ -132,8 +131,7 @@ namespace
         {
             return true;
         }
-        errorMessage = "Runtime project build command failed with exit code " +
-            std::to_string(result);
+        errorMessage = "Runtime project build command failed with exit code " + std::to_string(result);
         return false;
     }
 
@@ -146,13 +144,12 @@ namespace
     {
 #ifdef _WIN32
         std::wstring executablePath(MAX_PATH, L'\0');
-        DWORD pathLength = GetModuleFileNameW(nullptr, executablePath.data(),
-                                              static_cast<DWORD>(executablePath.size()));
+        DWORD pathLength =
+            GetModuleFileNameW(nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
         while (pathLength == executablePath.size())
         {
             executablePath.resize(executablePath.size() * 2);
-            pathLength = GetModuleFileNameW(nullptr, executablePath.data(),
-                                            static_cast<DWORD>(executablePath.size()));
+            pathLength = GetModuleFileNameW(nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
         }
         executablePath.resize(pathLength);
         return fs::path(executablePath).parent_path();
@@ -170,11 +167,8 @@ namespace
 #endif
     }
 
-    bool CopyRuntimeFile(const fs::path& executableDirectory,
-                         const fs::path& outputDirectory,
-                         const std::string& fileName,
-                         std::string& errorMessage,
-                         bool required = true)
+    bool CopyRuntimeFile(const fs::path& executableDirectory, const fs::path& outputDirectory,
+                         const std::string& fileName, std::string& errorMessage, bool required = true)
     {
         const fs::path sourcePath = executableDirectory / fileName;
         std::error_code error;
@@ -187,8 +181,7 @@ namespace
             errorMessage = "The engine release is missing runtime dependency: " + fileName;
             return false;
         }
-        fs::copy_file(sourcePath, outputDirectory / fileName,
-                      fs::copy_options::overwrite_existing, error);
+        fs::copy_file(sourcePath, outputDirectory / fileName, fs::copy_options::overwrite_existing, error);
         if (error)
         {
             errorMessage = "Failed to copy runtime dependency " + fileName + ": " + error.message();
@@ -197,22 +190,32 @@ namespace
         return true;
     }
 
-    bool PackageRuntimeShaders(const fs::path& dataPath,
-                               const fs::path& executableDirectory,
-                               std::string& errorMessage)
+    bool PackageRuntimeShaders(const fs::path& dataPath, const fs::path& executableDirectory, std::string& errorMessage)
     {
-        const std::vector<std::string> vShaderNames = {
-            "lighting.vs", "lighting.fs", "shadow_depth.vs", "shadow_depth.fs",
-            "skybox.vs", "skybox.fs", "bloom.vs", "bloom.fs",
-            "lighting_vulkan.vs", "lighting_vulkan.fs",
-            "shadow_depth_vulkan.vs", "shadow_depth_vulkan.fs",
-            "skybox_vulkan.vs", "skybox_vulkan.fs",
-            "bloom_vulkan.vs", "bloom_vulkan.fs",
-            "lighting_d3d11.vs", "lighting_d3d11.fs",
-            "shadow_depth_d3d11.vs", "shadow_depth_d3d11.fs",
-            "skybox_d3d11.vs", "skybox_d3d11.fs",
-            "bloom_d3d11.vs", "bloom_d3d11.fs"
-        };
+        const std::vector<std::string> vShaderNames = { "lighting.vs",
+                                                        "lighting.fs",
+                                                        "shadow_depth.vs",
+                                                        "shadow_depth.fs",
+                                                        "skybox.vs",
+                                                        "skybox.fs",
+                                                        "bloom.vs",
+                                                        "bloom.fs",
+                                                        "lighting_vulkan.vs",
+                                                        "lighting_vulkan.fs",
+                                                        "shadow_depth_vulkan.vs",
+                                                        "shadow_depth_vulkan.fs",
+                                                        "skybox_vulkan.vs",
+                                                        "skybox_vulkan.fs",
+                                                        "bloom_vulkan.vs",
+                                                        "bloom_vulkan.fs",
+                                                        "lighting_d3d11.vs",
+                                                        "lighting_d3d11.fs",
+                                                        "shadow_depth_d3d11.vs",
+                                                        "shadow_depth_d3d11.fs",
+                                                        "skybox_d3d11.vs",
+                                                        "skybox_d3d11.fs",
+                                                        "bloom_d3d11.vs",
+                                                        "bloom_d3d11.fs" };
         std::vector<std::pair<std::string, std::string>> vShaderEntries;
         const fs::path shaderDirectory = executableDirectory / "assets" / "shader";
         const fs::path fallbackShaderDirectory = fs::current_path() / "assets" / "shader";
@@ -239,13 +242,10 @@ namespace
             }
             vShaderEntries.emplace_back(shaderName, shaderSource);
         }
-        return quark::CScenePackage::WriteFiles(dataPath / "shaders.pak",
-                                                vShaderEntries, errorMessage);
+        return quark::CScenePackage::WriteFiles(dataPath / "shaders.pak", vShaderEntries, errorMessage);
     }
 
-    bool PackageRuntimeFonts(const fs::path& dataPath,
-                             const fs::path& executableDirectory,
-                             std::string& errorMessage)
+    bool PackageRuntimeFonts(const fs::path& dataPath, const fs::path& executableDirectory, std::string& errorMessage)
     {
         const fs::path fontDirectory = executableDirectory / "assets" / "font";
         std::error_code ec;
@@ -278,33 +278,30 @@ namespace
                 vFontEntries.emplace_back(entry.path().filename().string(), fontData);
             }
         }
-        return quark::CScenePackage::WriteFiles(dataPath / "fonts.pak",
-                                                vFontEntries, errorMessage);
+        return quark::CScenePackage::WriteFiles(dataPath / "fonts.pak", vFontEntries, errorMessage);
     }
 
-    bool BuildRuntimeProject(const fs::path& buildRoot,
-                             const std::string& gameName,
-                             const fs::path& projectRoot,
-                             const SProjectBuildSettings& buildSettings,
-                             std::string& errorMessage,
+    bool BuildRuntimeProject(const fs::path& buildRoot, const std::string& gameName, const fs::path& projectRoot,
+                             const SProjectBuildSettings& buildSettings, std::string& errorMessage,
                              const CRuntimeBuilder::FProgressCallback& progressCallback)
     {
         std::error_code error;
         const auto buildId = std::chrono::steady_clock::now().time_since_epoch().count();
-        const fs::path generatedProject = fs::temp_directory_path() /
-            "QuarkEngineRuntime" / (gameName + "-" + std::to_string(buildId));
+        const fs::path generatedProject =
+            fs::temp_directory_path() / "QuarkEngineRuntime" / (gameName + "-" + std::to_string(buildId));
         fs::create_directories(generatedProject, error);
         if (error)
         {
             errorMessage = "Failed to create temporary runtime project: " + error.message();
             return false;
         }
-        [[maybe_unused]] const auto generatedProjectCleanup = std::shared_ptr<void>(nullptr,
-                                                                                    [generatedProject](void*)
-                                                                                    {
-                                                                                        std::error_code cleanupError;
-                                                                                        fs::remove_all(generatedProject, cleanupError);
-                                                                                    });
+        [[maybe_unused]] const auto generatedProjectCleanup =
+            std::shared_ptr<void>(nullptr,
+                                  [generatedProject](void*)
+                                  {
+                                      std::error_code cleanupError;
+                                      fs::remove_all(generatedProject, cleanupError);
+                                  });
 
         {
             const auto escapeRcString = [](const std::string& input) -> std::string
@@ -350,21 +347,20 @@ namespace
                 }
             }
 
-            const std::string productLabel = escapeRcString(
-                buildSettings.m_ProductName.empty() ? gameName : buildSettings.m_ProductName);
-            const std::string companyLabel = escapeRcString(
-                buildSettings.m_CompanyName.empty() ? "DefaultCompany" : buildSettings.m_CompanyName);
-            const std::string versionLabel = escapeRcString(
-                buildSettings.m_Version.empty() ? "1.0.0" : buildSettings.m_Version);
+            const std::string productLabel =
+                escapeRcString(buildSettings.m_ProductName.empty() ? gameName : buildSettings.m_ProductName);
+            const std::string companyLabel =
+                escapeRcString(buildSettings.m_CompanyName.empty() ? "DefaultCompany" : buildSettings.m_CompanyName);
+            const std::string versionLabel =
+                escapeRcString(buildSettings.m_Version.empty() ? "1.0.0" : buildSettings.m_Version);
             const std::string exeFileName = escapeRcString(gameName + ".exe");
 
-            std::ofstream rcFile(generatedProject / "game_icon.rc",
-                                 std::ios::binary | std::ios::trunc);
+            std::ofstream rcFile(generatedProject / "game_icon.rc", std::ios::binary | std::ios::trunc);
             if (!buildSettings.m_IconPath.empty())
             {
                 std::error_code iconError;
-                fs::copy_file(projectRoot / buildSettings.m_IconPath,
-                              generatedProject / "game.ico", fs::copy_options::overwrite_existing, iconError);
+                fs::copy_file(projectRoot / buildSettings.m_IconPath, generatedProject / "game.ico",
+                              fs::copy_options::overwrite_existing, iconError);
                 if (iconError)
                 {
                     errorMessage = "Failed to prepare the game icon: " + iconError.message();
@@ -374,8 +370,10 @@ namespace
             }
             rcFile << "#include <winver.h>\n"
                    << "VS_VERSION_INFO VERSIONINFO\n"
-                   << " FILEVERSION " << aVerNums[0] << "," << aVerNums[1] << "," << aVerNums[2] << "," << aVerNums[3] << "\n"
-                   << " PRODUCTVERSION " << aVerNums[0] << "," << aVerNums[1] << "," << aVerNums[2] << "," << aVerNums[3] << "\n"
+                   << " FILEVERSION " << aVerNums[0] << "," << aVerNums[1] << "," << aVerNums[2] << "," << aVerNums[3]
+                   << "\n"
+                   << " PRODUCTVERSION " << aVerNums[0] << "," << aVerNums[1] << "," << aVerNums[2] << ","
+                   << aVerNums[3] << "\n"
                    << " FILEFLAGSMASK 0x3fL\n"
                    << " FILEFLAGS 0x0L\n"
                    << " FILEOS VOS_NT_WINDOWS32\n"
@@ -546,11 +544,9 @@ namespace
         const fs::path executableDirectory = GetExecutableDirectory();
         const fs::path cmakeBuild = generatedProject / "cmake-build";
         std::string cmakeCommand = "cmake";
-        std::string configureCommand = cmakeCommand + " -S " + QuotePath(generatedProject) +
-            " -B " + QuotePath(cmakeBuild) +
-            " -DENGINE_SDK_DIR=" + QuotePath(executableDirectory) +
-            " -DGAME_OUTPUT_DIR=" + QuotePath(buildRoot) +
-            " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName);
+        std::string configureCommand = cmakeCommand + " -S " + QuotePath(generatedProject) + " -B " +
+            QuotePath(cmakeBuild) + " -DENGINE_SDK_DIR=" + QuotePath(executableDirectory) +
+            " -DGAME_OUTPUT_DIR=" + QuotePath(buildRoot) + " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName);
 #ifdef _WIN32
         if (progressCallback)
         {
@@ -565,26 +561,19 @@ namespace
         const fs::path toolchainBin = devkitPath / "bin";
         const fs::path toolchainAr = toolchainBin / "ar.exe";
         const fs::path toolchainRanlib = toolchainBin / "ranlib.exe";
-        if (!fs::is_regular_file(toolchainBin / "g++.exe") ||
-            !fs::is_regular_file(toolchainBin / "ninja.exe") ||
-            !fs::is_regular_file(toolchainBin / "windres.exe") ||
-            !fs::is_regular_file(toolchainAr) ||
-            !fs::is_regular_file(toolchainRanlib) ||
-            !fs::is_regular_file(toolchainBin / "cmake.exe"))
+        if (!fs::is_regular_file(toolchainBin / "g++.exe") || !fs::is_regular_file(toolchainBin / "ninja.exe") ||
+            !fs::is_regular_file(toolchainBin / "windres.exe") || !fs::is_regular_file(toolchainAr) ||
+            !fs::is_regular_file(toolchainRanlib) || !fs::is_regular_file(toolchainBin / "cmake.exe"))
         {
             errorMessage = "The bundled Windows runtime toolchain is incomplete: " + devkitPath.string();
             return false;
         }
         cmakeCommand = QuotePath(toolchainBin / "cmake.exe");
-        configureCommand = cmakeCommand + " -G Ninja -S " + QuotePath(generatedProject) +
-            " -B " + QuotePath(cmakeBuild) +
-            " -DENGINE_SDK_DIR=" + QuotePath(executableDirectory) +
-            " -DGAME_OUTPUT_DIR=" + QuotePath(buildRoot) +
-            " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName) +
-            " -DCMAKE_BUILD_TYPE=" +
-                (buildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release") +
-            " -DCMAKE_AR=" + QuotePath(toolchainAr) +
-            " -DCMAKE_RANLIB=" + QuotePath(toolchainRanlib) +
+        configureCommand = cmakeCommand + " -G Ninja -S " + QuotePath(generatedProject) + " -B " +
+            QuotePath(cmakeBuild) + " -DENGINE_SDK_DIR=" + QuotePath(executableDirectory) +
+            " -DGAME_OUTPUT_DIR=" + QuotePath(buildRoot) + " -DGAME_EXECUTABLE_NAME=" + QuotePath(gameName) +
+            " -DCMAKE_BUILD_TYPE=" + (buildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release") +
+            " -DCMAKE_AR=" + QuotePath(toolchainAr) + " -DCMAKE_RANLIB=" + QuotePath(toolchainRanlib) +
             " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainBin / "ninja.exe") +
             " -DCMAKE_CXX_COMPILER=" + QuotePath(toolchainBin / "g++.exe") +
             " -DCMAKE_RC_COMPILER=" + QuotePath(toolchainBin / "windres.exe");
@@ -597,9 +586,8 @@ namespace
         {
             return false;
         }
-        const std::string buildCommand = cmakeCommand + " --build " + QuotePath(cmakeBuild) +
-            " --config " + (buildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release") +
-            " --target QuarkGame";
+        const std::string buildCommand = cmakeCommand + " --build " + QuotePath(cmakeBuild) + " --config " +
+            (buildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release") + " --target QuarkGame";
         if (progressCallback)
         {
             progressCallback("Compiling game executable...");
@@ -622,28 +610,28 @@ namespace
             {
                 continue;
             }
-            fs::copy_file(entry.path(), buildRoot / entry.path().filename(),
-                          fs::copy_options::overwrite_existing, dllError);
+            fs::copy_file(entry.path(), buildRoot / entry.path().filename(), fs::copy_options::overwrite_existing,
+                          dllError);
             if (dllError)
             {
-                errorMessage = "Failed to copy runtime dependency " + entry.path().filename().string() +
-                    ": " + dllError.message();
+                errorMessage =
+                    "Failed to copy runtime dependency " + entry.path().filename().string() + ": " + dllError.message();
                 return false;
             }
         }
 #elif defined(__APPLE__)
-        for (const std::string& fileName : std::vector<std::string>{
-                 "QuarkCore.dylib", "QuarkEngine.dylib", "QuarkEngineGUI.dylib", "libSDL3.dylib",
-                 "libfreetype.dylib", "libassimp.dylib", "libopenal.dylib",
-                 "libcurl.dylib", "libssl.dylib", "libcrypto.dylib", "libnghttp2.dylib" })
+        for (const std::string& fileName :
+             std::vector<std::string>{ "QuarkCore.dylib", "QuarkEngine.dylib", "QuarkEngineGUI.dylib", "libSDL3.dylib",
+                                       "libfreetype.dylib", "libassimp.dylib", "libopenal.dylib", "libcurl.dylib",
+                                       "libssl.dylib", "libcrypto.dylib", "libnghttp2.dylib" })
         {
             CopyRuntimeFile(executableDirectory, buildRoot, fileName, errorMessage, false);
         }
 #else
         for (const std::string& fileName : std::vector<std::string>{
-                 "QuarkCore.so", "QuarkEngine.so", "QuarkEngineGUI.so", "libSDL3.so", "libSDL3.so.0",
-                 "libfreetype.so", "libfreetype.so.6", "libassimp.so", "libassimp.so.6",
-                 "libopenal.so", "libopenal.so.1", "libcurl.so", "libssl.so", "libcrypto.so" })
+                 "QuarkCore.so", "QuarkEngine.so", "QuarkEngineGUI.so", "libSDL3.so", "libSDL3.so.0", "libfreetype.so",
+                 "libfreetype.so.6", "libassimp.so", "libassimp.so.6", "libopenal.so", "libopenal.so.1", "libcurl.so",
+                 "libssl.so", "libcrypto.so" })
         {
             CopyRuntimeFile(executableDirectory, buildRoot, fileName, errorMessage, false);
         }
@@ -654,8 +642,8 @@ namespace
         {
             const bool isReleaseProfile = (buildSettings.m_Profile == EProjectBuildProfile::RELEASE);
             std::string scriptBuildError;
-            if (!scriptEngine.BuildScriptDll(
-                    projectRoot.string(), gameName, scriptBuildError, progressCallback, isReleaseProfile))
+            if (!scriptEngine.BuildScriptDll(projectRoot.string(), gameName, scriptBuildError, progressCallback,
+                                             isReleaseProfile))
             {
                 errorMessage = "Failed to build game scripts: " + scriptBuildError;
                 return false;
@@ -675,12 +663,8 @@ namespace
             ".so";
 #endif
 
-        std::vector<std::string> vScriptNames = {
-            "GameScripts" + libExt,
-            "libGameScripts" + libExt,
-            gameName + libExt,
-            "lib" + gameName + libExt
-        };
+        std::vector<std::string> vScriptNames = { "GameScripts" + libExt, "libGameScripts" + libExt, gameName + libExt,
+                                                  "lib" + gameName + libExt };
 #if !defined(_WIN32)
         if (libExt != ".so")
         {
@@ -711,8 +695,7 @@ namespace
         {
             if (fs::is_regular_file(srcDll))
             {
-                fs::copy_file(srcDll, buildRoot / (gameName + libExt),
-                              fs::copy_options::overwrite_existing, error);
+                fs::copy_file(srcDll, buildRoot / (gameName + libExt), fs::copy_options::overwrite_existing, error);
                 break;
             }
         }
@@ -734,8 +717,7 @@ namespace
         return true;
     }
 
-    bool LaunchGame(const fs::path& executablePath, const fs::path& dataPath,
-                    std::string& errorMessage)
+    bool LaunchGame(const fs::path& executablePath, const fs::path& dataPath, std::string& errorMessage)
     {
 #ifdef _WIN32
         const std::string command = "start \"\" " + QuotePath(executablePath) + " " + QuotePath(dataPath);
@@ -758,9 +740,8 @@ namespace
                        {
                            return static_cast<char>(std::tolower(c));
                        });
-        if (ext == ".cpp" || ext == ".hpp" || ext == ".h" || ext == ".c" ||
-            ext == ".cc" || ext == ".cxx" || ext == ".hxx" || ext == ".inl" ||
-            ext == ".ipp" || ext == ".pdb" || ext == ".lib" || ext == ".exp" ||
+        if (ext == ".cpp" || ext == ".hpp" || ext == ".h" || ext == ".c" || ext == ".cc" || ext == ".cxx" ||
+            ext == ".hxx" || ext == ".inl" || ext == ".ipp" || ext == ".pdb" || ext == ".lib" || ext == ".exp" ||
             ext == ".obj" || ext == ".ilk" || ext == ".idb" || ext == ".cmake")
         {
             return true;
@@ -813,8 +794,7 @@ namespace
 } // anonymous
 
 bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& sceneDocument,
-                            const CPreferences& preferences,
-                            const SProjectBuildSettings& buildSettings,
+                            const CPreferences& preferences, const SProjectBuildSettings& buildSettings,
                             std::string& outputPath, std::string& errorMessage,
                             const FProgressCallback& progressCallback)
 {
@@ -828,20 +808,17 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
     {
         progressCallback("Preparing game build...");
     }
-    const std::string rawProductName = buildSettings.m_ProductName.empty()
-        ? projectRoot.filename().string()
-        : buildSettings.m_ProductName;
+    const std::string rawProductName =
+        buildSettings.m_ProductName.empty() ? projectRoot.filename().string() : buildSettings.m_ProductName;
     const std::string gameName = MakeSafeName(rawProductName);
     const std::vector<std::string> vSceneFiles = CProjectService::GetSceneFiles(projectRoot.string());
-    if (std::find(vSceneFiles.begin(), vSceneFiles.end(), buildSettings.m_StartScene) ==
-        vSceneFiles.end())
+    if (std::find(vSceneFiles.begin(), vSceneFiles.end(), buildSettings.m_StartScene) == vSceneFiles.end())
     {
         errorMessage = "The selected start scene does not exist in the project";
         return false;
     }
     if (!buildSettings.m_IconPath.empty() &&
-        (!IsSafeRelativePath(buildSettings.m_IconPath) ||
-         fs::path(buildSettings.m_IconPath).extension() != ".ico" ||
+        (!IsSafeRelativePath(buildSettings.m_IconPath) || fs::path(buildSettings.m_IconPath).extension() != ".ico" ||
          !fs::is_regular_file(projectRoot / buildSettings.m_IconPath)))
     {
         errorMessage = "The selected game icon is missing or is not an ICO file";
@@ -867,8 +844,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
     }
 
     const fs::path projectResources = projectRoot / "resources";
-    const bool hasProjectResources = fs::exists(projectResources, error) &&
-        fs::is_directory(projectResources, error);
+    const bool hasProjectResources = fs::exists(projectResources, error) && fs::is_directory(projectResources, error);
     if (error)
     {
         errorMessage = "Failed to inspect game resources: " + error.message();
@@ -883,8 +859,8 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
                 break;
             }
             const std::string resourceName = entry.path().filename().string();
-            if (resourceName == "scenes.pak" || resourceName == "settings.pak" ||
-                resourceName == "shaders.pak" || resourceName == "fonts.pak")
+            if (resourceName == "scenes.pak" || resourceName == "settings.pak" || resourceName == "shaders.pak" ||
+                resourceName == "fonts.pak")
             {
                 errorMessage = "Project resources cannot use reserved package name: " + resourceName;
                 return false;
@@ -898,8 +874,8 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
             }
             else if (entry.is_regular_file(error) && !IsExcludedScriptOrBuildFile(entry.path()))
             {
-                fs::copy_file(entry.path(), dataPath / entry.path().filename(),
-                              fs::copy_options::overwrite_existing, error);
+                fs::copy_file(entry.path(), dataPath / entry.path().filename(), fs::copy_options::overwrite_existing,
+                              error);
                 if (error)
                 {
                     break;
@@ -915,34 +891,33 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
 
     const fs::path currentScenePath = CProjectService::GetActiveScenePath(projectRoot.string());
     const fs::path currentSceneRelativePath = currentScenePath.lexically_relative(projectRoot);
-    if (!quark::CScenePackage::Write(dataPath / "scenes.pak", sceneDocument,
-                                     projectRoot, currentSceneRelativePath, errorMessage))
+    if (!quark::CScenePackage::Write(dataPath / "scenes.pak", sceneDocument, projectRoot, currentSceneRelativePath,
+                                     errorMessage))
     {
         return false;
     }
 
     nlohmann::json runtimeConfig;
-    runtimeConfig["editor_preferences"] = {
-        { "renderer_backend", preferences.m_RendererBackend },
-        { "msaa_samples", preferences.m_MsaaSamples },
-        { "gpu_preference", preferences.m_GpuPreference },
-        { "texture_filter", preferences.m_TextureFilter },
-        { "vsync_enabled", buildSettings.m_VsyncEnabled },
-        { "limit_fps", preferences.m_LimitFps },
-        { "target_fps", preferences.m_TargetFps },
-        { "background_red", preferences.m_BackgroundRed },
-        { "background_green", preferences.m_BackgroundGreen },
-        { "background_blue", preferences.m_BackgroundBlue },
-        { "shadows_enabled", buildSettings.m_ShadowsEnabled },
-        { "shadow_map_size", preferences.m_ShadowMapSize },
-        { "shadow_bias", std::clamp(buildSettings.m_ShadowBias, 0.0001f, 0.05f) },
-        { "shadow_filter_quality", std::clamp(buildSettings.m_ShadowFilterQuality, 0, 2) },
-        { "skybox_enabled", buildSettings.m_SkyboxEnabled },
-        { "tone_mapping_enabled", buildSettings.m_ToneMappingEnabled },
-        { "exposure", std::clamp(buildSettings.m_Exposure, 0.2f, 3.0f) },
-        { "bloom_strength", std::clamp(buildSettings.m_BloomStrength, 0.0f, 1.5f) },
-        { "frustum_culling_enabled", preferences.m_FrustumCullingEnabled }
-    };
+    runtimeConfig["editor_preferences"] = { { "renderer_backend", preferences.m_RendererBackend },
+                                            { "msaa_samples", preferences.m_MsaaSamples },
+                                            { "gpu_preference", preferences.m_GpuPreference },
+                                            { "texture_filter", preferences.m_TextureFilter },
+                                            { "vsync_enabled", buildSettings.m_VsyncEnabled },
+                                            { "limit_fps", preferences.m_LimitFps },
+                                            { "target_fps", preferences.m_TargetFps },
+                                            { "background_red", preferences.m_BackgroundRed },
+                                            { "background_green", preferences.m_BackgroundGreen },
+                                            { "background_blue", preferences.m_BackgroundBlue },
+                                            { "shadows_enabled", buildSettings.m_ShadowsEnabled },
+                                            { "shadow_map_size", preferences.m_ShadowMapSize },
+                                            { "shadow_bias", std::clamp(buildSettings.m_ShadowBias, 0.0001f, 0.05f) },
+                                            { "shadow_filter_quality",
+                                              std::clamp(buildSettings.m_ShadowFilterQuality, 0, 2) },
+                                            { "skybox_enabled", buildSettings.m_SkyboxEnabled },
+                                            { "tone_mapping_enabled", buildSettings.m_ToneMappingEnabled },
+                                            { "exposure", std::clamp(buildSettings.m_Exposure, 0.2f, 3.0f) },
+                                            { "bloom_strength", std::clamp(buildSettings.m_BloomStrength, 0.0f, 1.5f) },
+                                            { "frustum_culling_enabled", preferences.m_FrustumCullingEnabled } };
     runtimeConfig["start_scene"] = buildSettings.m_StartScene;
     {
         nlohmann::json actionsJson = nlohmann::json::array();
@@ -956,9 +931,15 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
                 nlohmann::json bObj = nlohmann::json::object();
                 switch (binding.m_Type)
                 {
-                    case EInputBindingType::KEY: bObj["type"] = "key"; break;
-                    case EInputBindingType::MOUSE_BUTTON: bObj["type"] = "mouse"; break;
-                    case EInputBindingType::GAMEPAD_BUTTON: bObj["type"] = "gamepad_button"; break;
+                    case EInputBindingType::KEY:
+                        bObj["type"] = "key";
+                        break;
+                    case EInputBindingType::MOUSE_BUTTON:
+                        bObj["type"] = "mouse";
+                        break;
+                    case EInputBindingType::GAMEPAD_BUTTON:
+                        bObj["type"] = "gamepad_button";
+                        break;
                 }
                 bObj["code"] = binding.m_Code;
                 bObj["gamepad"] = binding.m_GamepadIndex;
@@ -982,9 +963,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
         { "physics_gravity", { buildSettings.m_Gravity.x, buildSettings.m_Gravity.y, buildSettings.m_Gravity.z } },
         { "physics_fixed_timestep", std::clamp(buildSettings.m_FixedTimestep, 0.002f, 0.1f) }
     };
-    std::vector<std::pair<std::string, std::string>> vSettingsEntries = {
-        { "settings.json", runtimeConfig.dump(4) }
-    };
+    std::vector<std::pair<std::string, std::string>> vSettingsEntries = { { "settings.json", runtimeConfig.dump(4) } };
     if (!buildSettings.m_IconPath.empty())
     {
         std::ifstream iconFile(projectRoot / buildSettings.m_IconPath, std::ios::binary);
@@ -993,12 +972,10 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
             errorMessage = "Failed to read the selected game icon";
             return false;
         }
-        const std::string iconData{ std::istreambuf_iterator<char>{ iconFile },
-                                    std::istreambuf_iterator<char>{} };
+        const std::string iconData{ std::istreambuf_iterator<char>{ iconFile }, std::istreambuf_iterator<char>{} };
         vSettingsEntries.emplace_back("game.ico", iconData);
     }
-    if (!quark::CScenePackage::WriteFiles(dataPath / "settings.pak",
-                                          vSettingsEntries, errorMessage))
+    if (!quark::CScenePackage::WriteFiles(dataPath / "settings.pak", vSettingsEntries, errorMessage))
     {
         return false;
     }
@@ -1015,8 +992,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
     {
         progressCallback("Preparing standalone runtime...");
     }
-    if (!BuildRuntimeProject(buildRoot, gameName, projectRoot, buildSettings,
-                             errorMessage, progressCallback))
+    if (!BuildRuntimeProject(buildRoot, gameName, projectRoot, buildSettings, errorMessage, progressCallback))
     {
         return false;
     }
@@ -1024,26 +1000,21 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
     return true;
 }
 
-bool CRuntimeBuilder::BuildAndRun(const std::string& projectPath,
-                                  const std::string& sceneDocument,
-                                  const CPreferences& preferences,
-                                  const SProjectBuildSettings& buildSettings,
+bool CRuntimeBuilder::BuildAndRun(const std::string& projectPath, const std::string& sceneDocument,
+                                  const CPreferences& preferences, const SProjectBuildSettings& buildSettings,
                                   std::string& outputPath, std::string& errorMessage,
                                   const FProgressCallback& progressCallback)
 {
-    if (!Build(projectPath, sceneDocument, preferences, buildSettings, outputPath,
-               errorMessage, progressCallback))
+    if (!Build(projectPath, sceneDocument, preferences, buildSettings, outputPath, errorMessage, progressCallback))
     {
         return false;
     }
-    const std::string rawProductName = buildSettings.m_ProductName.empty()
-        ? fs::path(projectPath).filename().string()
-        : buildSettings.m_ProductName;
+    const std::string rawProductName =
+        buildSettings.m_ProductName.empty() ? fs::path(projectPath).filename().string() : buildSettings.m_ProductName;
 #ifdef _WIN32
     const fs::path executablePath = fs::path(outputPath) / (MakeSafeName(rawProductName) + ".exe");
 #else
-    const fs::path executablePath = fs::path(outputPath) /
-        MakeSafeName(rawProductName);
+    const fs::path executablePath = fs::path(outputPath) / MakeSafeName(rawProductName);
 #endif
     if (progressCallback)
     {

@@ -17,36 +17,44 @@ void CComponentFactoryRegistry::SeedBuiltIns()
         m_Factories[pTypeName] = SEntry{ std::move(pfnCreate), true };
     };
 
-    seed("Transform", []()
+    seed("Transform",
+         []()
          {
              return std::make_shared<CTransformComponent>();
          });
-    seed("Mesh", []()
+    seed("Mesh",
+         []()
          {
              return std::make_shared<CMeshComponent>();
          });
-    seed("Material", []()
+    seed("Material",
+         []()
          {
              return std::make_shared<CMaterialComponent>();
          });
-    seed("Light", []()
+    seed("Light",
+         []()
          {
              return std::make_shared<CLightComponent>();
          });
-    seed("Collision", []()
+    seed("Collision",
+         []()
          {
              return std::make_shared<CCollisionComponent>();
          });
-    seed("Rigidbody", []()
+    seed("Rigidbody",
+         []()
          {
              return std::make_shared<CRigidbodyComponent>();
          });
-    seed("Camera", []()
+    seed("Camera",
+         []()
          {
              return std::make_shared<CCameraComponent>();
          });
 
-    seed("Text", []()
+    seed("Text",
+         []()
          {
              return std::make_shared<CTextComponent>();
          });
@@ -55,75 +63,93 @@ void CComponentFactoryRegistry::SeedBuiltIns()
         return std::make_shared<CText3DComponent>();
     };
     seed("3D Text", pfnText3dFactory);
-    seed("Rect Transform", []()
+    seed("Rect Transform",
+         []()
          {
              return std::make_shared<CUiRectTransformComponent>();
          });
-    seed("Canvas", []()
+    seed("Canvas",
+         []()
          {
              return std::make_shared<CCanvasComponent>();
          });
-    seed("Image", []()
+    seed("Image",
+         []()
          {
              return std::make_shared<CImageComponent>();
          });
-    seed("Panel", []()
+    seed("Panel",
+         []()
          {
              return std::make_shared<CPanelComponent>();
          });
-    seed("Button", []()
+    seed("Button",
+         []()
          {
              return std::make_shared<CButtonComponent>();
          });
-    seed("Selectable", []()
+    seed("Selectable",
+         []()
          {
              return std::make_shared<CButtonComponent>();
          });
-    seed("Slider", []()
+    seed("Slider",
+         []()
          {
              return std::make_shared<CSliderComponent>();
          });
-    seed("Toggle", []()
+    seed("Toggle",
+         []()
          {
              return std::make_shared<CToggleComponent>();
          });
-    seed("Progress Bar", []()
+    seed("Progress Bar",
+         []()
          {
              return std::make_shared<CProgressBarComponent>();
          });
-    seed("Scroll View", []()
+    seed("Scroll View",
+         []()
          {
              return std::make_shared<CScrollViewComponent>();
          });
-    seed("Horizontal Layout Group", []()
+    seed("Horizontal Layout Group",
+         []()
          {
              return std::make_shared<CHorizontalLayoutComponent>();
          });
-    seed("Vertical Layout Group", []()
+    seed("Vertical Layout Group",
+         []()
          {
              return std::make_shared<CVerticalLayoutComponent>();
          });
-    seed("Grid Layout Group", []()
+    seed("Grid Layout Group",
+         []()
          {
              return std::make_shared<CGridLayoutComponent>();
          });
-    seed("Script", []()
+    seed("Script",
+         []()
          {
              return std::make_shared<CScriptComponent>();
          });
-    seed("UI", []()
+    seed("UI",
+         []()
          {
              return std::make_shared<CUiComponent>();
          });
-    seed("Ui Button", []()
+    seed("Ui Button",
+         []()
          {
              return std::make_shared<CUiComponent>();
          });
-    seed("Ui Inputfield", []()
+    seed("Ui Inputfield",
+         []()
          {
              return std::make_shared<CUiComponent>();
          });
-    seed("Ui Combo", []()
+    seed("Ui Combo",
+         []()
          {
              return std::make_shared<CUiComponent>();
          });
