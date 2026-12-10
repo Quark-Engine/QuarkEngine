@@ -35,6 +35,7 @@
     "global":  "Globális",
     "shaded":  "Árnyalt",
     "gizmos":  "Gizmók",
+    "pivot":  "Forgáspont",
     "show_collision_shapes":  "Ütközési alakzatok megjelenítése",
     "confirm_delete":  "Törlés megerősítése",
     "show_bounding_boxes":  "Befoglaló dobozok megjelenítése",

@@ -35,6 +35,7 @@
     "global":  "Globalno",
     "shaded":  "Osenčeno",
     "gizmos":  "Gizmoi",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Prikaži oblike kolizije",
     "confirm_delete":  "Potvrdi brisanje",
     "show_bounding_boxes":  "Prikaži granične okvire",

@@ -35,6 +35,7 @@
     "global":  "Globaal",
     "shaded":  "Gearceerd",
     "gizmos":  "Gizmo's",
+    "pivot":  "Draaipunt",
     "show_collision_shapes":  "Botsingsvormen tonen",
     "confirm_delete":  "Verwijderen bevestigen",
     "show_bounding_boxes":  "Bounding boxes tonen",

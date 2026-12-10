@@ -35,6 +35,7 @@
     "global":  "Genel",
     "shaded":  "Gölgeli",
     "gizmos":  "Gizmolar",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Çarpışma şekillerini göster",
     "confirm_delete":  "Silmeyi onayla",
     "show_bounding_boxes":  "Sınırlayıcı kutuları göster",

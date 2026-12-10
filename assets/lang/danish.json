@@ -35,6 +35,7 @@
     "global":  "Global",
     "shaded":  "Skyggelagt",
     "gizmos":  "Gizmoer",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Vis kollisionsformer",
     "confirm_delete":  "Bekræft sletning",
     "show_bounding_boxes":  "Vis afgrænsningsbokse",

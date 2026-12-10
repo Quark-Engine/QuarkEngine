@@ -24,6 +24,8 @@ namespace
     {
         GLOBAL,
         LOCAL,
+        PIVOT,
+        CENTER,
         SNAP,
         GRID,
         SHADED,
@@ -92,6 +94,14 @@ namespace
                 pDraw->AddLine(c, ImVec2(c.x - 6.0f, c.y - 3.5f), color, 1.2f);
                 pDraw->AddLine(c, ImVec2(c.x + 6.0f, c.y - 3.5f), color, 1.2f);
                 pDraw->AddLine(c, ImVec2(c.x, c.y + 7.0f), color, 1.2f);
+                break;
+            }
+            case EToolbarIcon::PIVOT:
+            case EToolbarIcon::CENTER:
+            {
+                pDraw->AddRect(ImVec2(c.x - 6.0f, c.y - 6.0f), ImVec2(c.x + 6.0f, c.y + 6.0f), color, 1.5f, 1.2f);
+                const ImVec2 dot = icon == EToolbarIcon::CENTER ? c : ImVec2(c.x - 6.0f, c.y + 6.0f);
+                pDraw->AddCircleFilled(dot, 2.8f, color, 12);
                 break;
             }
             case EToolbarIcon::SNAP:
@@ -258,6 +268,15 @@ void CSceneToolbar::Draw(CEditor& editor, CFlyCamera& camera)
     ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 4.0f);
     ImGui::SetCursorScreenPos(ImVec2(origin.x + 6.0f, origin.y + (TOOLBAR_HEIGHT - BUTTON_HEIGHT) * 0.5f));
 
+    const bool pivotCenter = prefs.m_GizmoPivotCenter;
+    if (LabelButton("##scene_pivot", pivotCenter ? lang.Word("center") : lang.Word("pivot"), false, true,
+                    pivotCenter ? EToolbarIcon::CENTER : EToolbarIcon::PIVOT))
+    {
+        prefs.m_GizmoPivotCenter = !prefs.m_GizmoPivotCenter;
+        save = true;
+    }
+
+    ImGui::SameLine();
     const bool localSpace = prefs.m_GizmoLocalSpace;
     if (LabelButton("##scene_space", localSpace ? lang.Word("local") : lang.Word("global"), false, true,
                     localSpace ? EToolbarIcon::LOCAL : EToolbarIcon::GLOBAL))

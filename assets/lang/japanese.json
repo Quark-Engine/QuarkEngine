@@ -35,6 +35,7 @@
     "global":  "グローバル",
     "shaded":  "シェーディング",
     "gizmos":  "ギズモ",
+    "pivot":  "ピボット",
     "show_collision_shapes":  "コリジョン形状を表示",
     "confirm_delete":  "削除前に確認",
     "show_bounding_boxes":  "バウンディングボックスを表示",

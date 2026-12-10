@@ -22,6 +22,9 @@
 #include <string>
 namespace
 {
+    constexpr float WIREFRAME_PERSPECTIVE_SCALE = 0.998f;
+    constexpr float WIREFRAME_ORTHO_OFFSET = 0.01f;
+
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
         return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -79,6 +82,19 @@ namespace
     {
         const quark::SFrustum frustum = quark::BuildCameraFrustum(camera, aspectRatio);
         return quark::IntersectsAabb(frustum, bounds);
+    }
+
+    Mat4 BuildWireframeDepthBias(const Camera3D& camera)
+    {
+        const Vec3 eye = camera.position;
+        if (camera.projection == CAMERA_ORTHOGRAPHIC)
+        {
+            const Vec3 toEye = (eye - camera.target).normalized() * WIREFRAME_ORTHO_OFFSET;
+            return Mat4::translation(toEye.x, toEye.y, toEye.z);
+        }
+        return Mat4::translation(eye.x, eye.y, eye.z) *
+            Mat4::scale(WIREFRAME_PERSPECTIVE_SCALE, WIREFRAME_PERSPECTIVE_SCALE, WIREFRAME_PERSPECTIVE_SCALE) *
+            Mat4::translation(-eye.x, -eye.y, -eye.z);
     }
 
     void ExpandBoundsWithPoint(BoundingBox& bounds, const Vec3& point)
@@ -1587,6 +1603,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
         const Color wireframeColor = { static_cast<unsigned char>(pPreferences->m_WireframeRed),
                                        static_cast<unsigned char>(pPreferences->m_WireframeGreen),
                                        static_cast<unsigned char>(pPreferences->m_WireframeBlue), 255 };
+        const Mat4 wireframeDepthBias = BuildWireframeDepthBias(camera);
         for (int entityIndex = 0; entityIndex < entityCount; ++entityIndex)
         {
             CEntity& entity = scene.m_vEntities[entityIndex];
@@ -1603,7 +1620,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
                 pMatComp->m_OutlineColor.a > 0 && IsMeshVisible(entityIndex, camera, aspectRatio))
             {
                 PushMatrix();
-                MultMatrix(worldTransform);
+                MultMatrix(wireframeDepthBias * worldTransform);
                 DrawModelWires(pMeshComp->m_Model, { 0, 0, 0 }, 1.0f, wireframeColor);
                 PopMatrix();
             }

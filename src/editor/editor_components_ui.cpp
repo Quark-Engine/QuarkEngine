@@ -916,7 +916,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
 
     if (picker.m_NeedsUpdate)
     {
-        picker.m_vMaterialPaths = GetAllMaterialsInProject();
+        picker.m_vMaterialPaths = GetAllMaterialsInProject(editor.m_ProjectPath);
         picker.m_vMaterialPaths.insert(picker.m_vMaterialPaths.begin(), "None");
         picker.m_vDisplayNames.clear();
         picker.m_vMaterialNames.clear();
@@ -3400,7 +3400,7 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CTextComponent* pT
     SMaterialPickerState& matPicker = editor.m_Ui.m_MaterialPicker;
     if (matPicker.m_NeedsUpdate)
     {
-        matPicker.m_vMaterialPaths = GetAllMaterialsInProject();
+        matPicker.m_vMaterialPaths = GetAllMaterialsInProject(editor.m_ProjectPath);
         matPicker.m_vMaterialPaths.insert(matPicker.m_vMaterialPaths.begin(), "None (Material)");
         matPicker.m_vDisplayNames.clear();
         matPicker.m_vMaterialNames.clear();

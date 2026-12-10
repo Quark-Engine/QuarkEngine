@@ -15,6 +15,6 @@ bool OpenMaterialViewerForPath(CEditor& editor, CMaterialViewerState& state, con
 void DrawMaterialViewerWindow(CEditor& editor, CMaterialViewerState& state, CEntity* pSelectedEntity = nullptr,
                               Shader lightingShader = {});
 
-std::vector<std::string> GetAllMaterialsInProject();
+std::vector<std::string> GetAllMaterialsInProject(const std::string& projectPath);
 
 #endif // __EDITOR_VIEWERS_H__

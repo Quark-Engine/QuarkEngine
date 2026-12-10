@@ -35,6 +35,7 @@
     "global":  "Глобалдык",
     "shaded":  "Көлөкөлүү",
     "gizmos":  "Гизмо",
+    "pivot":  "Таяныч чекит",
     "show_collision_shapes":  "Кагылышуу фигураларын көрсөтүү",
     "confirm_delete":  "Өчүрүүнү ырастоо",
     "show_bounding_boxes":  "Чектөөчү кутуларды көрсөтүү",

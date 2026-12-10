@@ -35,6 +35,7 @@
     "global":  "全域",
     "shaded":  "著色",
     "gizmos":  "輔助圖示",
+    "pivot":  "軸心",
     "show_collision_shapes":  "顯示碰撞形狀",
     "confirm_delete":  "刪除前確認",
     "show_bounding_boxes":  "顯示邊界框",

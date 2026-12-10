@@ -35,6 +35,7 @@
     "global":  "Global",
     "shaded":  "Skuggad",
     "gizmos":  "Gizmos",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Visa kollisionsformer",
     "confirm_delete":  "Bekräfta borttagning",
     "show_bounding_boxes":  "Visa avgränsningsrutor",

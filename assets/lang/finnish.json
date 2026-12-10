@@ -35,6 +35,7 @@
     "global":  "Globaali",
     "shaded":  "Varjostettu",
     "gizmos":  "Gizmot",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Näytä törmäysmuodot",
     "confirm_delete":  "Vahvista poisto",
     "show_bounding_boxes":  "Näytä rajauslaatikot",

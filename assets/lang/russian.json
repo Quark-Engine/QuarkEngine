@@ -37,6 +37,7 @@
     "global":  "Глобально",
     "shaded":  "С затенением",
     "gizmos":  "Гизмо",
+    "pivot":  "Опорная точка",
     "show_collision_shapes":  "Показать коллайдеры",
     "confirm_delete":  "Подтверждать удаление",
     "show_bounding_boxes":  "Показать границы (Bounds)",

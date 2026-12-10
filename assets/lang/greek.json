@@ -35,6 +35,7 @@
     "global":  "Καθολικό",
     "shaded":  "Σκιασμένο",
     "gizmos":  "Gizmos",
+    "pivot":  "Σημείο περιστροφής",
     "show_collision_shapes":  "Εμφάνιση σχημάτων σύγκρουσης",
     "confirm_delete":  "Επιβεβαίωση διαγραφής",
     "show_bounding_boxes":  "Εμφάνιση πλαισίων οριοθέτησης",

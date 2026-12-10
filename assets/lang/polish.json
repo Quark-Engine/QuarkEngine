@@ -35,6 +35,7 @@
     "global":  "Globalnie",
     "shaded":  "Cieniowanie",
     "gizmos":  "Gizmo",
+    "pivot":  "Punkt obrotu",
     "show_collision_shapes":  "Pokaż kształty kolizji",
     "confirm_delete":  "Potwierdzaj usuwanie",
     "show_bounding_boxes":  "Pokaż bryły ograniczające",

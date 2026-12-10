@@ -35,6 +35,7 @@
     "global":  "Global",
     "shaded":  "Umbrit",
     "gizmos":  "Gizmo-uri",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Afișează formele de coliziune",
     "confirm_delete":  "Confirmă ștergerea",
     "show_bounding_boxes":  "Afișează casetele de delimitare",

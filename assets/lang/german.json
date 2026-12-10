@@ -35,6 +35,7 @@
     "global":  "Global",
     "shaded":  "Schattiert",
     "gizmos":  "Gizmos",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Kollisionsformen anzeigen",
     "confirm_delete":  "Löschen bestätigen",
     "show_bounding_boxes":  "Bounding-Boxes anzeigen",

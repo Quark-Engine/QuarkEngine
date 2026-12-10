@@ -673,15 +673,18 @@ namespace quark::script
             return vResults;
         }
 
-        for (const auto& entry :
-             fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec))
+        for (fs::recursive_directory_iterator iterator(root, fs::directory_options::skip_permission_denied, ec), end;
+             !ec && iterator != end; iterator.increment(ec))
         {
-            if (ec)
+            const fs::directory_entry& entry = *iterator;
+            if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
             {
-                break;
+                iterator.disable_recursion_pending();
+                continue;
             }
-            if (!entry.is_regular_file())
+            if (ec || !entry.is_regular_file(ec))
             {
+                ec.clear();
                 continue;
             }
 

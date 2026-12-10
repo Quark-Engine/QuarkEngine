@@ -35,6 +35,7 @@
     "global":  "Globaalne",
     "shaded":  "Varjutatud",
     "gizmos":  "Gizmod",
+    "pivot":  "Pöördepunkt",
     "show_collision_shapes":  "Kuva põrkekujundeid",
     "confirm_delete":  "Kinnita kustutamine",
     "show_bounding_boxes":  "Kuva piirdekaste",

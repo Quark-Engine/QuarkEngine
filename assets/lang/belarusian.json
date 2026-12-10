@@ -35,6 +35,7 @@
     "global":  "Глабальна",
     "shaded":  "З зацяненнем",
     "gizmos":  "Гізма",
+    "pivot":  "Пункт апоры",
     "show_collision_shapes":  "Паказваць формы калізій",
     "confirm_delete":  "Пацвярджаць выдаленне",
     "show_bounding_boxes":  "Паказваць габарытныя рамкі",

@@ -35,6 +35,7 @@
     "global":  "سراسری",
     "shaded":  "سایه‌دار",
     "gizmos":  "گیزموها",
+    "pivot":  "محور",
     "show_collision_shapes":  "نمایش شکل‌های برخورد",
     "confirm_delete":  "تأیید پیش از حذف",
     "show_bounding_boxes":  "نمایش جعبه‌های احاطه‌کننده",

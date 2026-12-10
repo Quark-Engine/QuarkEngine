@@ -33,6 +33,7 @@ public:
     int m_AutosaveIntervalMinutes = 5;
     bool m_GizmoSnapEnabled = false;
     bool m_GizmoLocalSpace = false;
+    bool m_GizmoPivotCenter = false;
     float m_GizmoTranslationSnap = 0.5f;
     float m_GizmoRotationSnap = 15.0f;
     float m_GizmoScaleSnap = 0.1f;

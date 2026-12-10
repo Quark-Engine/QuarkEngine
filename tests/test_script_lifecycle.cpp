@@ -6,6 +6,8 @@
 #include "scripting/script_engine.h"
 #include "shared_model_cache.h"
 
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 
@@ -447,4 +449,26 @@ TEST(ScriptLifecycle, DestroyReleasesOwnedMeshModel)
     CHECK(pMesh->m_Model.meshes == nullptr);
     CHECK(!pMesh->m_OwnsModelInstance);
     engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, ProjectScanSkipsBuildDirectories)
+{
+    namespace fs = std::filesystem;
+    const fs::path project = fs::temp_directory_path() / "quark_script_scan_test";
+    std::error_code ec;
+    fs::remove_all(project, ec);
+    auto writeScript = [](const fs::path& path, const std::string& className)
+    {
+        fs::create_directories(path.parent_path());
+        std::ofstream(path) << "class " << className << " : public IScript\n{\npublic:\n    int value = 1;\n};\n";
+    };
+    writeScript(project / "resources" / "Player.hpp", "Player");
+    writeScript(project / ".script_build" / "devkit" / "Leaked.hpp", "Leaked");
+    writeScript(project / "Build" / "Exported.hpp", "Exported");
+
+    const auto vScripts = quark::script::CScriptHeaderParser::ScanProjectScripts(project.string());
+    fs::remove_all(project, ec);
+
+    CHECK(vScripts.size() == 1);
+    CHECK(!vScripts.empty() && vScripts[0].m_ClassName == "Player");
 }

@@ -35,6 +35,7 @@
     "global":  "عام",
     "shaded":  "مظلل",
     "gizmos":  "أدوات العرض",
+    "pivot":  "المحور",
     "show_collision_shapes":  "إظهار أشكال التصادم",
     "confirm_delete":  "تأكيد الحذف",
     "show_bounding_boxes":  "إظهار الصناديق المحيطة",

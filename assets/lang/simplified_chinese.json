@@ -35,6 +35,7 @@
     "global":  "全局",
     "shaded":  "着色",
     "gizmos":  "辅助图标",
+    "pivot":  "轴心",
     "show_collision_shapes":  "显示碰撞体形状",
     "confirm_delete":  "删除前确认",
     "show_bounding_boxes":  "显示包围盒",

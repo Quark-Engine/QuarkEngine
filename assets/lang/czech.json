@@ -35,6 +35,7 @@
     "global":  "Globální",
     "shaded":  "Stínované",
     "gizmos":  "Gizma",
+    "pivot":  "Pivot",
     "show_collision_shapes":  "Zobrazit kolizní tvary",
     "confirm_delete":  "Potvrzovat mazání",
     "show_bounding_boxes":  "Zobrazit ohraničující kvádry",

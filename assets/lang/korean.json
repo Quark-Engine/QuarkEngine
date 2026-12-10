@@ -35,6 +35,7 @@
     "global":  "글로벌",
     "shaded":  "셰이딩",
     "gizmos":  "기즈모",
+    "pivot":  "피벗",
     "show_collision_shapes":  "충돌 형태 표시",
     "confirm_delete":  "삭제 시 확인",
     "show_bounding_boxes":  "바운딩 박스 표시",

@@ -35,6 +35,7 @@
     "global":  "Qlobal",
     "shaded":  "Kölgəli",
     "gizmos":  "Gizmolar",
+    "pivot":  "Dayaq nöqtəsi",
     "show_collision_shapes":  "Toqquşma fiqurlarını göstər",
     "confirm_delete":  "Silinməni təsdiqlə",
     "show_bounding_boxes":  "Məhdudlaşdırıcı qutuları göstər",

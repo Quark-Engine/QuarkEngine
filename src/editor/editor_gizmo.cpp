@@ -953,6 +953,28 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             }
         }
     }
+    if (editor.m_Preferences.m_GizmoPivotCenter && editor.m_Scene.m_vSelectedEntities.size() > 1)
+    {
+        Vec3 centerSum = { 0.0f, 0.0f, 0.0f };
+        int centerCount = 0;
+        for (int selectedIndex : editor.m_Scene.m_vSelectedEntities)
+        {
+            if (selectedIndex < 0 || selectedIndex >= static_cast<int>(editor.m_Scene.m_vEntities.size()))
+            {
+                continue;
+            }
+            const Mat4 selectedWorld = quark::ComposeWorld(editor.m_Scene, editor.m_Scene.m_vEntities[selectedIndex]);
+            centerSum = centerSum + Vec3{ selectedWorld.m[12], selectedWorld.m[13], selectedWorld.m[14] };
+            ++centerCount;
+        }
+        if (centerCount > 0)
+        {
+            const Vec3 center = centerSum * (1.0f / static_cast<float>(centerCount));
+            gizmoTransform.m[12] = center.x;
+            gizmoTransform.m[13] = center.y;
+            gizmoTransform.m[14] = center.z;
+        }
+    }
     memcpy(aTransformMat4, &gizmoTransform, sizeof(aTransformMat4));
 
     ImGuizmo::Manipulate(

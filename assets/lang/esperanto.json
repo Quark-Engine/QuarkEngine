@@ -35,6 +35,7 @@
     "global":  "Tutmonda",
     "shaded":  "Ombrumita",
     "gizmos":  "Gizmoj",
+    "pivot":  "Pivoto",
     "show_collision_shapes":  "Montri koliziajn formojn",
     "confirm_delete":  "Konfirmi forigon",
     "show_bounding_boxes":  "Montri limskatolojn",
