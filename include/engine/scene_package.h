@@ -8,7 +8,6 @@
 
 namespace quark
 {
-
     class CScenePackage
     {
     public:
@@ -23,7 +22,6 @@ namespace quark
         static bool Extract(const std::filesystem::path& packagePath,
                             const std::filesystem::path& projectRoot);
     };
-
 } // quark
 
 #endif // __ENGINE_SCENE_PACKAGE_H__

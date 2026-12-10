@@ -14,7 +14,6 @@
 #endif
 namespace
 {
-
     std::string LowercaseCopy(std::string value)
     {
         std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c)
@@ -150,7 +149,6 @@ namespace
         mesh = detached;
         return true;
     }
-
 } // anonymous
 
 #if defined(__unix__) || defined(__APPLE__)

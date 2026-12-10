@@ -29,7 +29,6 @@ namespace fs = std::filesystem;
 
 namespace
 {
-
     fs::path ResolvePrefabDropPath(const CEditor& editor, const std::string& assetName)
     {
         std::error_code ec;
@@ -107,7 +106,6 @@ namespace
         }
         return pHitEntity;
     }
-
 } // anonymous
 
 bool CSceneAssetDrop::IsTextureExtension(const fs::path& path)

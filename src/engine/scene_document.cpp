@@ -9,10 +9,8 @@
 
 namespace quark
 {
-
     namespace
     {
-
         void CollectPrefabBranchIndices(const CScene& scene, int entityIndex,
                                         std::unordered_set<int>& visited, std::vector<int>& vOutIndices)
         {
@@ -64,7 +62,6 @@ namespace quark
                 }
             }
         }
-
     } // anonymous
 
     std::string CSceneDocument::Serialize(const CScene& scene, int indent)
@@ -581,5 +578,4 @@ namespace quark
         snapshot.m_vSelectedEntities = scene.m_vSelectedEntities;
         return snapshot;
     }
-
 } // quark

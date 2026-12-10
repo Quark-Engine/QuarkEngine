@@ -14,7 +14,6 @@
 
 namespace
 {
-
     constexpr int FRAME_SAMPLE_COUNT = 120;
     constexpr float MAP_HEIGHT = 220.0f;
     constexpr float MAP_MARGIN = 12.0f;
@@ -463,7 +462,6 @@ namespace
         "DeveloperTools", "1.0.0",
         OnLoad, OnUnload, OnUpdate, OnDrawUI
     };
-
 } // anonymous
 
 PLUGIN_EXPORT SPlugin* GetPlugin()

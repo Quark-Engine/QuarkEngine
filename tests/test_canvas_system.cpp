@@ -18,7 +18,6 @@
 
 namespace
 {
-
     std::vector<std::string> s_vDrawnUiText;
     std::vector<float> s_vDrawnUiFontSizes;
     float s_UiTextRotation = 0.0f;
@@ -70,7 +69,6 @@ namespace
         target.m_vEntities.push_back(added);
         return static_cast<int>(target.m_vEntities.size()) - 1;
     }
-
 } // anonymous
 
 TEST(CanvasComponent, default_properties_and_serialization)
@@ -859,4 +857,54 @@ TEST(CanvasSystem, scripting_sdk_scene_management_and_new_field_types)
     quark::script::Scene::Destroy(pCloned);
     CHECK(scene.m_vEntities.size() == 3);
     scriptEngine.StopPlay(scene);
+}
+
+TEST(CanvasSystem, CopiedUiComponentsDoNotShareRuntimeResources)
+{
+    CImageComponent image;
+    image.m_SourceTexture = "ui/heart.png";
+    image.m_FillAmount = 0.25f;
+    image.m_RuntimeTexture.id = 41;
+    image.m_TextureLoaded = true;
+    image.m_LoadedTexturePath = "ui/heart.png";
+
+    CImageComponent imageCopy(image);
+    CHECK(imageCopy.m_SourceTexture == "ui/heart.png");
+    CHECK(imageCopy.m_FillAmount == 0.25f);
+    CHECK(imageCopy.m_RuntimeTexture.id == 0);
+    CHECK(!imageCopy.m_TextureLoaded);
+    CHECK(imageCopy.m_LoadedTexturePath.empty());
+
+    CImageComponent imageAssigned;
+    imageAssigned = image;
+    CHECK(imageAssigned.m_SourceTexture == "ui/heart.png");
+    CHECK(imageAssigned.m_RuntimeTexture.id == 0);
+    CHECK(!imageAssigned.m_TextureLoaded);
+
+    CPanelComponent panel;
+    panel.m_BackgroundImage = "ui/panel.png";
+    panel.m_RuntimeTexture.id = 42;
+    panel.m_TextureLoaded = true;
+    CPanelComponent panelCopy(panel);
+    CHECK(panelCopy.m_BackgroundImage == "ui/panel.png");
+    CHECK(panelCopy.m_RuntimeTexture.id == 0);
+    CHECK(!panelCopy.m_TextureLoaded);
+
+    CCanvasComponent canvas;
+    canvas.m_Width = 640.0f;
+    canvas.m_RuntimeTexture.id = 43;
+    canvas.m_QuadModelInitialized = true;
+    canvas.m_CanvasDirty = false;
+    CCanvasComponent canvasCopy(canvas);
+    CHECK(canvasCopy.m_Width == 640.0f);
+    CHECK(canvasCopy.m_RuntimeTexture.id == 0);
+    CHECK(!canvasCopy.m_QuadModelInitialized);
+    CHECK(canvasCopy.m_CanvasDirty);
+
+    image.m_RuntimeTexture = {};
+    image.m_TextureLoaded = false;
+    panel.m_RuntimeTexture = {};
+    panel.m_TextureLoaded = false;
+    canvas.m_RuntimeTexture = {};
+    canvas.m_QuadModelInitialized = false;
 }

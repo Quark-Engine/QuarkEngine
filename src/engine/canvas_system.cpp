@@ -723,7 +723,6 @@ namespace
 
 namespace quark::ui
 {
-
     SUiViewport::SUiViewport(const CViewportState& viewport)
         : m_WindowPos{ viewport.m_WindowPos.x, viewport.m_WindowPos.y }
         , m_WindowSize{ viewport.m_WindowSize.x, viewport.m_WindowSize.y }
@@ -3184,5 +3183,4 @@ namespace quark::ui
             localPoint.y + canvas.m_Height * pivot.y
         };
     }
-
 } // quark::ui

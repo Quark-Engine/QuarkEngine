@@ -12,10 +12,8 @@ namespace quark
 {
     namespace gui
     {
-
         namespace
         {
-
             struct STextSpan
             {
                 std::string m_Text;
@@ -435,7 +433,6 @@ namespace quark
                 }
                 return out;
             }
-
         } // anonymous
 
         CGuiSystem& CGuiSystem::Get()
@@ -1546,6 +1543,5 @@ namespace quark
         {
             return m_WantsKeyboardCapture;
         }
-
     } // gui
 } // quark

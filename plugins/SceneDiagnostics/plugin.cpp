@@ -308,7 +308,6 @@ namespace
         "SceneDiagnostics", "1.0.0",
         OnLoad, OnUnload, OnUpdate, OnDrawUI
     };
-
 } // anonymous
 
 PLUGIN_EXPORT SPlugin* GetPlugin()

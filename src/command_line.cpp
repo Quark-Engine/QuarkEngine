@@ -4,12 +4,10 @@
 
 namespace
 {
-
     bool HasValue(int argc, char** ppArgv, int index)
     {
         return index + 1 < argc;
     }
-
 } // anonymous
 
 void CCommandLineParser::PrintVersion()

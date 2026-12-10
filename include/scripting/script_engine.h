@@ -16,7 +16,6 @@
 
 namespace quark::script
 {
-
     enum class EScriptLogLevel
     {
         INFO = 0,
@@ -327,7 +326,6 @@ namespace quark::script
     private:
         IScript* m_pPrevious = nullptr;
     };
-
 } // quark::script
 
 #endif // __SCRIPT_ENGINE_H__

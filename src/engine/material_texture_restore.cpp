@@ -3,7 +3,6 @@
 
 namespace quark
 {
-
     SMaterialTextureRestore PlanMaterialTextureRestore(const CMaterialComponent& material,
                                                        const std::vector<STextureOption>& vLibraryTextures)
     {
@@ -59,5 +58,4 @@ namespace quark
             }
         }
     }
-
 } // quark

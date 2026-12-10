@@ -48,7 +48,6 @@ namespace fs = std::filesystem;
 
 namespace
 {
-
     bool IsSafeRelativePath(const fs::path& path)
     {
         if (path.empty() || path.is_absolute() || path.has_root_name())
@@ -811,7 +810,6 @@ namespace
         }
         return true;
     }
-
 } // anonymous
 
 bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& sceneDocument,

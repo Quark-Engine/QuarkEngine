@@ -10,7 +10,6 @@
 
 namespace
 {
-
     void SetTransform(CEntity& target, Vec3 position, Vec3 rotationDegrees, Vec3 scale)
     {
         CTransformComponent* pTransform = target.GetTransformComponent();
@@ -42,7 +41,6 @@ namespace
         target.m_vEntities.push_back(added);
         return static_cast<int>(target.m_vEntities.size()) - 1;
     }
-
 } // anonymous
 
 TEST(ComposeLocal, identity_transform_is_identity)

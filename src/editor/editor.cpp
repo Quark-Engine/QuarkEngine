@@ -25,7 +25,6 @@ namespace fs = std::filesystem;
 
 namespace
 {
-
     void PushHistory(std::stack<quark::SSceneSnapshot>& stack, const quark::SSceneSnapshot& snapshot,
                      int historyLimit)
     {
@@ -65,7 +64,6 @@ namespace
         quark::CSceneRuntime::ResetSceneLightRuntime(scene, lights);
         return true;
     }
-
 } // anonymous
 
 CEditor::CEditor()

@@ -10,7 +10,6 @@
 
 namespace quark
 {
-
     class CSceneRuntime
     {
     public:
@@ -27,7 +26,6 @@ namespace quark
         static void ResetEntityLightRuntime(CEntity& entity);
         static void ResetSceneLightRuntime(CScene& scene, CLightRegistry& lights);
     };
-
 } // quark
 
 #endif // __ENGINE_SCENE_RUNTIME_H__

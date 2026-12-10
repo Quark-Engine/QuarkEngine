@@ -17,7 +17,6 @@ using Json = nlohmann::json;
 
 namespace
 {
-
     const char* QUARK_PROJECT_EXTENSION = ".quarkproj";
 
     fs::path ProjectManifestPathForRoot(const fs::path& rootPath)
@@ -193,7 +192,6 @@ namespace
 
         return rootPath / "scene.json";
     }
-
 } // anonymous
 
 std::string CProjectService::ResolveRoot(const std::string& path)

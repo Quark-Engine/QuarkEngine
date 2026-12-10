@@ -1,5 +1,6 @@
 #include "editor/editor_entity.h"
 #include "editor/editor_viewers.h"
+#include "engine/entity_resources.h"
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "models.h"
@@ -11,7 +12,6 @@
 
 namespace
 {
-
     std::string SanitizePrefabFileName(const std::string& rawName)
     {
         std::string sanitized;
@@ -40,7 +40,6 @@ namespace
         }
         return sanitized;
     }
-
 } // anonymous
 
 void CEntityFactory::AssignName(CEntity& entity, const char* pNewName)
@@ -694,6 +693,7 @@ bool CEntityFactory::RevertPrefabInstance(CScene& scene, CAssetLibrary& assets, 
         hasSavedRectPos = true;
     }
 
+    quark::ReleaseEntityResources(rootTarget);
     rootTarget = tempPrefabScene.m_vEntities[0];
     rootTarget.m_Id = savedId;
     rootTarget.m_Name = savedName;
@@ -734,6 +734,7 @@ bool CEntityFactory::RevertPrefabInstance(CScene& scene, CAssetLibrary& assets, 
             vMappedSceneIndices[prefabEntityIndex] = targetSceneIdx;
             prefabChild.m_Id = scene.m_vEntities[targetSceneIdx].m_Id;
             prefabChild.m_ParentId = mappedParentSceneIdx;
+            quark::ReleaseEntityResources(scene.m_vEntities[targetSceneIdx]);
             scene.m_vEntities[targetSceneIdx] = std::move(prefabChild);
             quark::CSceneRuntime::RestoreEntityModel(scene.m_vEntities[targetSceneIdx], assets);
             quark::CSceneRuntime::ResetEntityLightRuntime(scene.m_vEntities[targetSceneIdx]);

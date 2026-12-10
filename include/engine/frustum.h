@@ -9,7 +9,6 @@
 
 namespace quark
 {
-
     struct SFrustumPlane
     {
         Vec3 m_Normal = { 0.0f, 1.0f, 0.0f };
@@ -127,7 +126,6 @@ namespace quark
         }
         return true;
     }
-
 } // quark
 
 #endif // __ENGINE_FRUSTUM_H__

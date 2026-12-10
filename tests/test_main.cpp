@@ -4,7 +4,6 @@
 
 namespace testing
 {
-
     std::vector<STestCase>& Registry()
     {
         static std::vector<STestCase> s_vInstance;
@@ -50,7 +49,6 @@ namespace testing
                     static_cast<int>(Registry().size()), failedTests);
         return failedTests;
     }
-
 } // testing
 
 int main()

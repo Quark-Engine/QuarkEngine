@@ -4,7 +4,6 @@
 
 namespace
 {
-
     constexpr const char* gs_aLanguageLabels[] = {
         "Arabic",
         "Azerbaijani",
@@ -98,7 +97,6 @@ namespace
                   "language labels and codes must stay index-aligned");
 
     static constexpr int s_LanguageCount = static_cast<int>(sizeof(gs_aLanguageCodes) / sizeof(gs_aLanguageCodes[0]));
-
 } // anonymous
 
 int CLanguageCatalog::Count()

@@ -10,7 +10,6 @@
 
 namespace quark
 {
-
     inline LogLevel DefaultLogLevel()
     {
 #ifdef NDEBUG
@@ -71,7 +70,6 @@ namespace quark
             TraceLog(LogLevel::Warn, "LOG", TextFormat("Unknown log level '%s', expected trace|info|warn|error|none", levelText.c_str()));
         }
     }
-
 } // quark
 
 #endif // __ENGINE_LOG_LEVEL_H__

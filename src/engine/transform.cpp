@@ -5,7 +5,6 @@
 
 namespace quark
 {
-
     Mat4 ComposeLocal(const CTransformComponent& transform)
     {
         if (transform.m_HasLocalMatrixOverride)
@@ -307,5 +306,4 @@ namespace quark
     {
         DecomposeLocal(Mat4::identity(), world, out);
     }
-
 } // quark

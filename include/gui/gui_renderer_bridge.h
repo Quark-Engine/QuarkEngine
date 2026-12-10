@@ -9,7 +9,6 @@ namespace quark
 {
     namespace gui
     {
-
         void EnsureGuiBackendInstalled();
         void ShutdownGuiBackend();
         void SetGuiFontSearchDirectory(const std::string& directory);
@@ -29,7 +28,6 @@ namespace quark
                                    float rotation, float spacing);
         Vec2 MeasureUiText(const char* text, float fontSize,
                            const char* pFontPath, int fontStyle);
-
     } // gui
 } // quark
 

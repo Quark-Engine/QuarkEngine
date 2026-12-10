@@ -28,7 +28,6 @@ namespace quark
         std::future<void> m_Extraction;
         std::atomic<bool> m_Extracting{ false };
     };
-
 } // quark
 
 #endif // __ENGINE_BUNDLED_DEVKIT_H__

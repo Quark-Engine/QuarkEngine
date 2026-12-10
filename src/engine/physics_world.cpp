@@ -1114,6 +1114,30 @@ namespace quark::physics
         m_vWorldColliders.clear();
     }
 
+    void CPhysicsWorld::RemapEntityIds(const std::unordered_map<int, int>& oldIdToNewId)
+    {
+        const auto remapPairs = [&oldIdToNewId](const std::unordered_set<std::uint64_t>& pairs)
+        {
+            std::unordered_set<std::uint64_t> remapped;
+            for (std::uint64_t key : pairs)
+            {
+                int idA = -1;
+                int idB = -1;
+                UnpackPairKey(key, idA, idB);
+                const auto itA = oldIdToNewId.find(idA);
+                const auto itB = oldIdToNewId.find(idB);
+                if (itA != oldIdToNewId.end() && itB != oldIdToNewId.end())
+                {
+                    remapped.insert(MakePairKey(itA->second, itB->second));
+                }
+            }
+            return remapped;
+        };
+        m_PreviousCollisions = remapPairs(m_PreviousCollisions);
+        m_PreviousTriggers = remapPairs(m_PreviousTriggers);
+        m_vWorldColliders.clear();
+    }
+
     CPhysicsWorld::SWorldCollider CPhysicsWorld::BuildWorldCollider(const CScene& scene,
                                                                     int entityIndex,
                                                                     const CCollisionComponent& collider)

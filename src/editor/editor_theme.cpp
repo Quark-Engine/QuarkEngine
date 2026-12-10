@@ -19,7 +19,6 @@
 
 namespace
 {
-
     using Json = nlohmann::json;
     namespace fs = std::filesystem;
 
@@ -933,7 +932,6 @@ namespace
         }
         return true;
     }
-
 } // anonymous
 
 struct SThemeRuntimeState

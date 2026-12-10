@@ -6,7 +6,6 @@
 #include "tex.h"
 namespace quark
 {
-
     void CSceneRuntime::RestoreEntityMaterial(CEntity& entity, const CAssetLibrary& assets)
     {
         CMaterialComponent* pMaterial = entity.GetMaterialComponent();
@@ -252,5 +251,4 @@ namespace quark
         }
         lights.Reset();
     }
-
 } // quark

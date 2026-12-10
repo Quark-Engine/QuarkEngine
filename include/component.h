@@ -377,6 +377,7 @@ public:
             return *this;
         }
 
+        ReleaseOwnedResources();
         IComponent::operator=(other);
         m_Model = {};
         m_OwnsModelInstance = false;
@@ -955,6 +956,8 @@ public:
     {
     }
 
+    CCanvasComponent(const CCanvasComponent& other);
+    CCanvasComponent& operator=(const CCanvasComponent& other);
     ~CCanvasComponent() override;
 
     EComponentType GetType() const override
@@ -1031,6 +1034,8 @@ public:
     {
     }
 
+    CImageComponent(const CImageComponent& other);
+    CImageComponent& operator=(const CImageComponent& other);
     ~CImageComponent() override;
 
     EComponentType GetType() const override
@@ -1064,6 +1069,8 @@ public:
     {
     }
 
+    CPanelComponent(const CPanelComponent& other);
+    CPanelComponent& operator=(const CPanelComponent& other);
     ~CPanelComponent() override;
 
     EComponentType GetType() const override

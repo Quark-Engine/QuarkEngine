@@ -23,7 +23,6 @@ bool CTextureMetadataStore::IsImageFile(const fs::path& path)
 
 namespace
 {
-
     std::string MakeTextureGuid()
     {
         std::random_device device;
@@ -61,7 +60,6 @@ namespace
         }
         return false;
     }
-
 } // anonymous
 
 fs::path CTextureMetadataStore::PathFromMeta(const fs::path& path)

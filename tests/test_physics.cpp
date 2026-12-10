@@ -657,6 +657,76 @@ namespace
 
 REGISTER_SCRIPT(CTestTriggerLoggerScript)
 
+namespace
+{
+    std::vector<std::string> g_vZoneEvents;
+
+    class CTestZoneRecorderScript : public IScript
+    {
+    public:
+        void OnTriggerEnter(CScriptEntity* pOther) override
+        {
+            g_vZoneEvents.push_back("enter:" + pOther->GetName());
+        }
+
+        void OnTriggerExit(CScriptEntity* pOther) override
+        {
+            g_vZoneEvents.push_back("exit:" + pOther->GetName());
+        }
+    };
+
+    class CTestZoneEaterScript : public IScript
+    {
+    public:
+        void OnTriggerEnter(CScriptEntity* pOther) override
+        {
+            g_vZoneEvents.push_back("enter:" + pOther->GetName());
+            Scene::Destroy(pOther);
+        }
+
+        void OnTriggerExit(CScriptEntity* pOther) override
+        {
+            g_vZoneEvents.push_back("exit:" + pOther->GetName());
+        }
+    };
+
+    CEntity& AddResting(CScene& scene, const std::string& name, const Vec3& pos)
+    {
+        CEntity& entity = AddSphereEntity(scene, name, pos, 0.5f);
+        auto pBody = std::make_shared<CRigidbodyComponent>();
+        pBody->m_UseGravity = false;
+        entity.GetComponents()->AddComponent(pBody);
+        return entity;
+    }
+} // anonymous
+
+REGISTER_SCRIPT(CTestZoneRecorderScript)
+REGISTER_SCRIPT(CTestZoneEaterScript)
+
+TEST(Physics, DestroyedEntityDoesNotLeakContactsToRenumberedEntity)
+{
+    g_vZoneEvents.clear();
+    CScene scene;
+    CEntity& zone = AddBoxEntity(scene, "Zone", { 0.0f, 0.0f, 0.0f }, { 2.0f, 2.0f, 2.0f }, true);
+    auto pScriptComp = std::make_shared<quark::script::CScriptComponent>();
+    pScriptComp->m_ScriptName = "CTestZoneRecorderScript";
+    zone.GetComponents()->AddComponent(pScriptComp);
+    AddResting(scene, "Inside", { 0.0f, 0.0f, 0.0f });
+    AddResting(scene, "Outside", { 10.0f, 0.0f, 0.0f });
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    engine.UpdatePlay(scene, 0.05f);
+    CHECK(g_vZoneEvents.size() == 1 && g_vZoneEvents[0] == "enter:Inside");
+
+    Scene::Destroy(Scene::FindEntityByName("Inside"));
+    CHECK(scene.m_vEntities[1].m_Name == "Outside");
+    engine.UpdatePlay(scene, 0.05f);
+    engine.UpdatePlay(scene, 0.05f);
+    CHECK(g_vZoneEvents.size() == 1);
+    engine.StopPlay(scene);
+}
+
 TEST(Physics, ScriptApiTriggerLoggingRaycastOverlapAndSpawn)
 {
     auto& engine = quark::script::CScriptEngine::Get();
@@ -760,7 +830,6 @@ namespace
             ++ms_DestroyCount;
         }
     };
-
 } // anonymous
 
 REGISTER_SCRIPT(CPersistentTrackerScript)
@@ -1198,5 +1267,25 @@ TEST(MaterialPbr, EmissionMetallicRoughnessSerializationRoundTrip)
     CHECK_NEAR(pEnt->GetRoughness(), 0.12f, 0.001f);
     CHECK(pEnt->GetEmissionColor().r == 255 && pEnt->GetEmissionColor().b == 180);
     CHECK_NEAR(pEnt->GetEmissionIntensity(), 4.25f, 0.001f);
+    engine.StopPlay(scene);
+}
+
+TEST(Physics, ContactsWithEntityPendingDestroyAreNotDispatched)
+{
+    g_vZoneEvents.clear();
+    CScene scene;
+    CEntity& zone = AddBoxEntity(scene, "Zone", { 0.0f, 0.0f, 0.0f }, { 2.0f, 2.0f, 2.0f }, true);
+    auto pScriptComp = std::make_shared<quark::script::CScriptComponent>();
+    pScriptComp->m_ScriptName = "CTestZoneEaterScript";
+    zone.GetComponents()->AddComponent(pScriptComp);
+    AddResting(scene, "Inside", { 0.0f, 0.0f, 0.0f });
+    AddResting(scene, "Outside", { 10.0f, 0.0f, 0.0f });
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    engine.UpdatePlay(scene, 0.1f);
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(g_vZoneEvents.size() == 1 && g_vZoneEvents[0] == "enter:Inside");
+    CHECK(scene.m_vEntities.size() == 2);
     engine.StopPlay(scene);
 }

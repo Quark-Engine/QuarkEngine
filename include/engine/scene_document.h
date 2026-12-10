@@ -10,7 +10,6 @@
 
 namespace quark
 {
-
     struct SSceneSnapshot
     {
         std::string m_Document;
@@ -56,7 +55,6 @@ namespace quark
 
         static SSceneSnapshot CaptureSnapshot(const CScene& scene);
     };
-
 } // quark
 
 #endif // __ENGINE_SCENE_DOCUMENT_H__

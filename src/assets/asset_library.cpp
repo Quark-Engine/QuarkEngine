@@ -20,7 +20,6 @@ namespace fs = std::filesystem;
 
 namespace
 {
-
     std::vector<fs::directory_entry> CollectResourceEntries(const fs::path& resourceDir)
     {
         std::vector<fs::directory_entry> vResult;
@@ -336,7 +335,6 @@ namespace
             UnloadScannedImages(m_Scan);
         }
     };
-
 } // anonymous
 
 std::string CAssetLibrary::AssetNameForPath(const fs::path& projectPath, const fs::path& assetPath)

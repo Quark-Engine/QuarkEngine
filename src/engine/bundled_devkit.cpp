@@ -157,5 +157,4 @@ namespace quark
         return true;
 #endif
     }
-
 } // quark

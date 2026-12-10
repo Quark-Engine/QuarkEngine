@@ -4,7 +4,6 @@
 
 namespace
 {
-
     std::vector<int> AllocateAll(CLightRegistry& registry)
     {
         std::vector<int> vIds;
@@ -14,7 +13,6 @@ namespace
         }
         return vIds;
     }
-
 } // anonymous
 
 TEST(LightRegistry, allocates_sequential_ids)

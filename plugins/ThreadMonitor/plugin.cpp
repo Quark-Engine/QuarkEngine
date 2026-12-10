@@ -7,7 +7,6 @@
 
 namespace
 {
-
     constexpr int TIMING_SAMPLE_COUNT = 120;
 
     struct STimingHistory
@@ -226,7 +225,6 @@ namespace
         "ThreadMonitor", "1.0.0",
         OnLoad, OnUnload, OnUpdate, OnDrawUI
     };
-
 } // anonymous
 
 PLUGIN_EXPORT SPlugin* GetPlugin()

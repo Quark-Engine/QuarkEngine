@@ -10,7 +10,6 @@
 
 namespace
 {
-
     constexpr int CAMERA_CURSOR_SIZE = 32;
 
     void SetCameraCapture(bool enabled)
@@ -46,7 +45,6 @@ namespace
             TraceLog(LogLevel::Error, "CAMERA", TextFormat("Failed to set camera cursor: %s", SDL_GetError()));
         }
     }
-
 } // anonymous
 
 CFlyCamera::CFlyCamera()

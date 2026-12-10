@@ -12,7 +12,6 @@
 
 namespace
 {
-
     Texture2D FakeTexture(unsigned int id)
     {
         Texture2D texture = {};
@@ -137,7 +136,6 @@ namespace
     {
         return static_cast<int>(scene.m_vEntities.size());
     }
-
 } // anonymous
 
 TEST(DirectTexture, assignment_survives_a_snapshot_round_trip)

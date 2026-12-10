@@ -7,7 +7,6 @@
 
 namespace quark
 {
-
     enum class EMaterialTextureRestore
     {
         NONE,
@@ -27,7 +26,6 @@ namespace quark
                                                        const std::vector<STextureOption>& vLibraryTextures);
 
     void RestoreOriginalMaterialTextures(CMeshComponent& mesh, const CMaterialComponent& material);
-
 } // quark
 
 #endif // __ENGINE_MATERIAL_TEXTURE_RESTORE_H__

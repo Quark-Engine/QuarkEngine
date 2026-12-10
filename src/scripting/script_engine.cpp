@@ -3,6 +3,7 @@
 #include "editor/editor_hierarchy_utils.h"
 #include "engine/bundled_devkit.h"
 #include "engine/component_factory_registry.h"
+#include "engine/entity_resources.h"
 #include "engine/scene_document.h"
 #include "engine/transform.h"
 #include "entity.h"
@@ -52,10 +53,8 @@ namespace fs = std::filesystem;
 
 namespace quark::script
 {
-
     namespace
     {
-
         const char* GetScriptCompilerAbi()
         {
 #if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
@@ -360,7 +359,6 @@ namespace quark::script
                 : fullOutput;
             return false;
         }
-
     } // anonymous
 
     bool CScriptHeaderParser::ParseHeader(const std::string& filePath, SParsedScriptInfo& outInfo)
@@ -729,7 +727,6 @@ namespace quark::script
 
     namespace
     {
-
         void EnsureRuntimeEntityModel(CEntity& entity)
         {
             CMeshComponent* pMesh = entity.GetMeshComponent();
@@ -1017,7 +1014,6 @@ namespace quark::script
                 }
             }
         }
-
     } // anonymous
 
     CScriptEngine::CScriptEngine()
@@ -4160,7 +4156,8 @@ namespace quark::script
             {
                 const int targetIdx = scene.FindEntityIndexById(targetId);
                 const int otherIdx = scene.FindEntityIndexById(otherId);
-                if (targetIdx < 0 || otherIdx < 0)
+                if (targetIdx < 0 || otherIdx < 0 || IsEntityPendingDestroy(targetId) ||
+                    IsEntityPendingDestroy(otherId))
                 {
                     return;
                 }
@@ -4579,6 +4576,7 @@ namespace quark::script
         {
             if (vErase[index])
             {
+                quark::ReleaseEntityResources(scene.m_vEntities[index]);
                 continue;
             }
             oldIdToNewId[scene.m_vEntities[index].m_Id] = static_cast<int>(vKept.size());
@@ -4619,6 +4617,7 @@ namespace quark::script
         }
         m_vPendingDestroyIds = std::move(vRemappedPending);
 
+        m_PhysicsWorld.RemapEntityIds(oldIdToNewId);
         RemapEntityWrappers(oldIdToNewId);
         RefreshSceneScriptEntityPointers(scene);
         scene.m_Selected = -1;
@@ -4728,22 +4727,7 @@ namespace quark::script
                 vSurvivingEntities.push_back(std::move(scene.m_vEntities[i]));
                 continue;
             }
-            if (CMeshComponent* pMesh = scene.m_vEntities[i].GetMeshComponent())
-            {
-                pMesh->ReleaseOwnedResources();
-            }
-            if (CCanvasComponent* pCanvas = scene.m_vEntities[i].GetCanvasComponent())
-            {
-                pCanvas->ReleaseOwnedResources();
-            }
-            if (CImageComponent* pImage = scene.m_vEntities[i].GetImageComponent())
-            {
-                pImage->ReleaseOwnedResources();
-            }
-            if (CPanelComponent* pPanel = scene.m_vEntities[i].GetPanelComponent())
-            {
-                pPanel->ReleaseOwnedResources();
-            }
+            quark::ReleaseEntityResources(scene.m_vEntities[i]);
         }
 
         const size_t newSceneEntityCount = loadedScene.m_vEntities.size();
@@ -5203,5 +5187,4 @@ namespace quark::script
         }
         return count;
     }
-
 } // quark::script

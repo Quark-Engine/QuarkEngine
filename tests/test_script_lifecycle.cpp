@@ -1,8 +1,10 @@
 #include "test_harness.h"
 
 #include "QuarkEngine/SDK.h"
+#include "entity.h"
 #include "scene.h"
 #include "scripting/script_engine.h"
+#include "shared_model_cache.h"
 
 #include <memory>
 #include <string>
@@ -165,6 +167,21 @@ namespace
         field.m_Type = quark::script::EScriptFieldType::FLOAT;
         field.m_FloatValue = value;
         entity.GetScriptComponent()->m_vFields.push_back(field);
+    }
+
+    Model MakeTriangleModel()
+    {
+        Model model;
+        model.meshCount = 1;
+        model.meshes = new Mesh[1];
+        model.meshes[0].vertexCount = 3;
+        model.meshes[0].triangleCount = 1;
+        model.meshes[0].vertices = new float[9]{ 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+        model.materialCount = 1;
+        model.materials = new Material[1];
+        model.materials[0].maps = new MaterialMap[MATERIAL_MAP_BRDF + 1];
+        model.meshMaterial = new int[1]{ 0 };
+        return model;
     }
 
     size_t CountLogsContaining(const std::string& text)
@@ -365,5 +382,42 @@ TEST(ScriptLifecycle, PendingScriptsGetNoTimersOrEvents)
     CHECK(g_Probe.m_EventHits == 0);
     CHECK(scene.m_vEntities.size() == 1);
     CHECK(engine.GetEventSubscriptionCount() == 0);
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, DestroyReleasesOwnedMeshModel)
+{
+    int generatedCount = 0;
+    CModelAsset asset;
+    asset.m_Name = "script_lifecycle_destroy_mesh";
+    asset.m_IsProcedural = true;
+    asset.pfnGenerator = [&generatedCount](int)
+    {
+        ++generatedCount;
+        return MakeTriangleModel();
+    };
+
+    Model anchor;
+    CHECK(CSharedModelCache::Acquire(asset, 1, anchor));
+
+    auto pMesh = std::make_shared<CMeshComponent>();
+    CHECK(CSharedModelCache::Acquire(asset, 1, pMesh->m_Model));
+    pMesh->m_OwnsModelInstance = true;
+    CHECK(generatedCount == 1);
+    CHECK(pMesh->m_Model.meshes == anchor.meshes);
+
+    CScene scene;
+    CEntity& crate = AddNamedEntity(scene, "Crate");
+    crate.GetComponents()->RemoveComponent(1);
+    crate.GetComponents()->AddComponent(pMesh);
+    CHECK(crate.GetMeshComponent() == pMesh.get());
+    AddNamedEntity(scene, "Floor");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    Scene::Destroy(Scene::FindEntityByName("Crate"));
+    CHECK(scene.m_vEntities.size() == 1);
+    CHECK(pMesh->m_Model.meshes == nullptr);
+    CHECK(!pMesh->m_OwnsModelInstance);
     engine.StopPlay(scene);
 }

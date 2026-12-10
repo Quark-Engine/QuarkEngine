@@ -345,7 +345,6 @@ void CRigidbodyComponent::Deserialize(const nlohmann::json& json)
 
 namespace
 {
-
     nlohmann::json SerializeGuiColor(Color c)
     {
         return nlohmann::json::array({ c.r, c.g, c.b, c.a });
@@ -361,7 +360,6 @@ namespace
             outColor.a = static_cast<unsigned char>(j[key][3].get<int>());
         }
     }
-
 } // anonymous
 
 void CUiComponent::Serialize(nlohmann::json& json) const
@@ -557,6 +555,53 @@ void CTextComponent::Deserialize(const nlohmann::json& json)
     {
         m_RaycastTarget = json["raycast_target"].get<bool>();
     }
+}
+
+CCanvasComponent::CCanvasComponent(const CCanvasComponent& other)
+    : IComponent(other),
+      m_RenderMode(other.m_RenderMode),
+      m_RenderCameraEntityId(other.m_RenderCameraEntityId),
+      m_PixelPerfect(other.m_PixelPerfect),
+      m_SortingOrder(other.m_SortingOrder),
+      m_TargetDisplay(other.m_TargetDisplay),
+      m_ReferenceResolution(other.m_ReferenceResolution),
+      m_MatchWidthOrHeight(other.m_MatchWidthOrHeight),
+      m_Width(other.m_Width),
+      m_Height(other.m_Height),
+      m_ScaleFactor(other.m_ScaleFactor),
+      m_PlaneDistance(other.m_PlaneDistance),
+      m_EventCameraEntityId(other.m_EventCameraEntityId),
+      m_OverrideSorting(other.m_OverrideSorting)
+{
+}
+
+CCanvasComponent& CCanvasComponent::operator=(const CCanvasComponent& other)
+{
+    if (this == &other)
+    {
+        return *this;
+    }
+
+    ReleaseOwnedResources();
+    IComponent::operator=(other);
+    m_RenderMode = other.m_RenderMode;
+    m_RenderCameraEntityId = other.m_RenderCameraEntityId;
+    m_PixelPerfect = other.m_PixelPerfect;
+    m_SortingOrder = other.m_SortingOrder;
+    m_TargetDisplay = other.m_TargetDisplay;
+    m_ReferenceResolution = other.m_ReferenceResolution;
+    m_MatchWidthOrHeight = other.m_MatchWidthOrHeight;
+    m_Width = other.m_Width;
+    m_Height = other.m_Height;
+    m_ScaleFactor = other.m_ScaleFactor;
+    m_PlaneDistance = other.m_PlaneDistance;
+    m_EventCameraEntityId = other.m_EventCameraEntityId;
+    m_OverrideSorting = other.m_OverrideSorting;
+    m_CanvasDirty = true;
+    m_LastRenderHash = 0;
+    m_aScreenSpaceHashes = {};
+    m_QuadBackend = RendererType::Auto;
+    return *this;
 }
 
 CCanvasComponent::~CCanvasComponent()
@@ -785,6 +830,41 @@ void CUiRectTransformComponent::Deserialize(const nlohmann::json& json)
     }
 }
 
+CImageComponent::CImageComponent(const CImageComponent& other)
+    : IComponent(other),
+      m_SourceTexture(other.m_SourceTexture),
+      m_Color(other.m_Color),
+      m_Material(other.m_Material),
+      m_RaycastTarget(other.m_RaycastTarget),
+      m_ImageType(other.m_ImageType),
+      m_PreserveAspect(other.m_PreserveAspect),
+      m_FillCenter(other.m_FillCenter),
+      m_FillAmount(other.m_FillAmount),
+      m_aBorder(other.m_aBorder)
+{
+}
+
+CImageComponent& CImageComponent::operator=(const CImageComponent& other)
+{
+    if (this == &other)
+    {
+        return *this;
+    }
+
+    ReleaseOwnedResources();
+    IComponent::operator=(other);
+    m_SourceTexture = other.m_SourceTexture;
+    m_Color = other.m_Color;
+    m_Material = other.m_Material;
+    m_RaycastTarget = other.m_RaycastTarget;
+    m_ImageType = other.m_ImageType;
+    m_PreserveAspect = other.m_PreserveAspect;
+    m_FillCenter = other.m_FillCenter;
+    m_FillAmount = other.m_FillAmount;
+    m_aBorder = other.m_aBorder;
+    return *this;
+}
+
 CImageComponent::~CImageComponent()
 {
     ReleaseOwnedResources();
@@ -861,6 +941,29 @@ void CImageComponent::Deserialize(const nlohmann::json& json)
             }
         }
     }
+}
+
+CPanelComponent::CPanelComponent(const CPanelComponent& other)
+    : IComponent(other),
+      m_BackgroundImage(other.m_BackgroundImage),
+      m_BackgroundColor(other.m_BackgroundColor),
+      m_RaycastTarget(other.m_RaycastTarget)
+{
+}
+
+CPanelComponent& CPanelComponent::operator=(const CPanelComponent& other)
+{
+    if (this == &other)
+    {
+        return *this;
+    }
+
+    ReleaseOwnedResources();
+    IComponent::operator=(other);
+    m_BackgroundImage = other.m_BackgroundImage;
+    m_BackgroundColor = other.m_BackgroundColor;
+    m_RaycastTarget = other.m_RaycastTarget;
+    return *this;
 }
 
 CPanelComponent::~CPanelComponent()

@@ -10,10 +10,8 @@
 
 namespace quark
 {
-
     namespace
     {
-
         constexpr char PACKAGE_MAGIC[] = { 'Q', 'S', 'C', 'N', 'P', 'A', 'K', '1' };
         constexpr std::uint64_t MAX_ENTRY_SIZE = 256ull * 1024ull * 1024ull;
         constexpr std::uint32_t MAX_SCENE_COUNT = 100000;
@@ -33,7 +31,6 @@ namespace quark
             }
             return true;
         }
-
     } // anonymous
 
     bool CScenePackage::Write(const std::filesystem::path& packagePath,
@@ -230,5 +227,4 @@ namespace quark
         }
         return true;
     }
-
 } // quark

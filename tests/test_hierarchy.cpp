@@ -8,7 +8,6 @@
 #include <vector>
 namespace
 {
-
     void ExpectIndices(const std::vector<int>& vActual, const std::vector<int>& vExpected)
     {
         std::vector<int> vSortedActual = vActual;
@@ -27,7 +26,6 @@ namespace
         target.m_vEntities.push_back(added);
         return static_cast<int>(target.m_vEntities.size()) - 1;
     }
-
 } // anonymous
 
 TEST(GetEntityChildren, finds_direct_children_only)

@@ -11,7 +11,6 @@
 
 namespace
 {
-
     int AddEntity(CScene& target, const std::string& name, int parentId, bool isGroup = false)
     {
         CEntity added(static_cast<int>(target.m_vEntities.size()));
@@ -28,7 +27,6 @@ namespace
         CHECK_NEAR(actual.y, expected.y, eps);
         CHECK_NEAR(actual.z, expected.z, eps);
     }
-
 } // anonymous
 
 TEST(CSceneDocumentSerialize, empty_scene_produces_a_valid_document)
@@ -407,7 +405,6 @@ TEST(CSceneDocumentCaptureSnapshot, document_restores_into_an_identical_scene)
 
 namespace
 {
-
     class CSnapshotHistory
     {
     public:
@@ -474,7 +471,6 @@ namespace
     {
         return scene.m_vEntities[index].m_Name;
     }
-
 } // anonymous
 
 TEST(SnapshotHistory, undo_and_redo_walk_a_multi_edit_session_backwards_and_forwards)
@@ -575,7 +571,6 @@ TEST(SnapshotHistory, undo_and_redo_on_empty_history_are_noops)
 
 namespace
 {
-
     class CTestGaugeComponent : public IComponent
     {
     public:
@@ -613,7 +608,6 @@ namespace
     };
 
     const char* const s_pGaugeTypeName = "Test Gauge";
-
 } // anonymous
 
 TEST(ComponentFactory, registered_custom_component_survives_a_snapshot_round_trip)

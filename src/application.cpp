@@ -415,7 +415,10 @@ void CApplication::Initialize()
 
     m_ProjectPath = CProjectService::ResolveRoot(m_ProjectPath);
     m_Editor.m_Preferences.m_LastProjectPath = m_ProjectPath;
-    m_Editor.m_Preferences.Save();
+    if (!m_Headless)
+    {
+        m_Editor.m_Preferences.Save();
+    }
 
     fs::create_directories(fs::path(m_ProjectPath) / "resources");
 

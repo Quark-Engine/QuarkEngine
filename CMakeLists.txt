@@ -136,6 +136,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/component_factory_registry.cpp
     src/engine/cpu_task_pool.cpp
     src/engine/material_texture_restore.cpp
+    src/engine/entity_resources.cpp
     src/engine/material_loader.cpp
     src/engine/runtime_application.cpp
     src/engine/runtime_console.cpp
@@ -395,6 +396,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/cpu_task_pool.cpp
         src/engine/scene_document.cpp
         src/engine/material_texture_restore.cpp
+        src/engine/entity_resources.cpp
         src/engine/physics_world.cpp
         src/engine/transform.cpp
         src/engine/canvas_system.cpp
@@ -655,6 +657,31 @@ if(BUILD_ENGINE)
     endif()
 
     if(WIN32)
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
+            set(QUARK_D3D_REDIST_ARCH "arm64")
+            set(QUARK_D3D_SYSTEM_DIR "System32")
+        elseif(CMAKE_SIZEOF_VOID_P EQUAL 8)
+            set(QUARK_D3D_REDIST_ARCH "x64")
+            set(QUARK_D3D_SYSTEM_DIR "System32")
+        else()
+            set(QUARK_D3D_REDIST_ARCH "x86")
+            set(QUARK_D3D_SYSTEM_DIR "SysWOW64")
+        endif()
+        find_file(QUARK_D3DCOMPILER_DLL
+            NAMES d3dcompiler_47.dll
+            PATHS
+                "[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows Kits\\Installed Roots;KitsRoot10]/Redist/D3D/${QUARK_D3D_REDIST_ARCH}"
+                "$ENV{ProgramFiles\(x86\)}/Windows Kits/10/Redist/D3D/${QUARK_D3D_REDIST_ARCH}"
+                "$ENV{WINDIR}/${QUARK_D3D_SYSTEM_DIR}"
+            NO_DEFAULT_PATH
+        )
+        if(QUARK_D3DCOMPILER_DLL)
+            message(STATUS "D3DCompiler runtime: ${QUARK_D3DCOMPILER_DLL}")
+        else()
+            set(QUARK_D3DCOMPILER_DLL "")
+            message(WARNING "d3dcompiler_47.dll was not found; the D3D11 backend will rely on the system copy")
+        endif()
+
         set(MINGW_RUNTIME_DLLS)
         if(NOT MSVC)
             set(MINGW_RUNTIME_DIR "${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/mingw64/bin")
@@ -719,6 +746,7 @@ if(BUILD_ENGINE)
                 $<TARGET_FILE:freetype>
                 $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/OpenAL/lib/debug/OpenAL32.dll,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/OpenAL/lib/release/OpenAL32.dll>
                 "${VULKAN_RUNTIME_DLL}"
+                ${QUARK_D3DCOMPILER_DLL}
                 ${MINGW_RUNTIME_DLLS}
                 $<TARGET_FILE_DIR:${PROJECT_NAME}>
         )

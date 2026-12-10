@@ -38,12 +38,10 @@
 
 namespace
 {
-
     std::string BrowseForFileDialog(const char* pFilterLabel, const char* pFilter)
     {
         return CDesktopIntegration::OpenFileDialog(pFilterLabel, pFilter);
     }
-
 } // anonymous
 
 void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, Shader shader)
@@ -2374,7 +2372,6 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
 
 namespace
 {
-
     bool EditGuiColor4(CEditor& editor, const char* pLabel, Color& c)
     {
         static ImGuiID s_ActiveColorEditId = 0;
@@ -2412,7 +2409,6 @@ namespace
         }
         return false;
     }
-
 } // anonymous
 
 void CComponentUIHelper::DrawUiRectTransformComponent(

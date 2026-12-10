@@ -9,9 +9,7 @@
 
 namespace
 {
-
     constexpr const char* SCENE_EXTENSION = ".json";
-
 } // anonymous
 
 std::string CSceneFileService::BrowseSceneSavePath(const std::string& defaultName)

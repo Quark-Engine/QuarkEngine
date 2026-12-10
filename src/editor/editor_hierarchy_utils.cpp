@@ -1,5 +1,6 @@
 #include "editor/editor_hierarchy_utils.h"
 #include "application_plugin_bridge.h"
+#include "engine/entity_resources.h"
 #include "engine/transform.h"
 #include "imgui.h"
 #include <algorithm>
@@ -236,6 +237,7 @@ void DeleteGroup(CScene& scene, int groupId, bool reparentToParent)
     }
 
     DispatchPluginEvent(PLUGIN_EVENT_ENTITY_DELETED, groupId);
+    quark::ReleaseEntityResources(scene.m_vEntities[groupId]);
     scene.m_vEntities.erase(scene.m_vEntities.begin() + groupId);
 
     for (int i = 0; i < static_cast<int>(scene.m_vEntities.size()); i++)

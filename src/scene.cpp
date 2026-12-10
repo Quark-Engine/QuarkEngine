@@ -1,4 +1,5 @@
 #include "scene.h"
+#include "engine/entity_resources.h"
 #include "models.h"
 #include "tex.h"
 #include "application_plugin_bridge.h"
@@ -89,30 +90,7 @@ void CScene::ReleaseResources()
 {
     for (auto& entity : m_vEntities)
     {
-        CMeshComponent* pMesh = entity.GetMeshComponent();
-        CMaterialComponent* pMaterial = entity.GetMaterialComponent();
-        if (pMesh)
-        {
-            CEntityTextureService::RestoreModelTextures(&entity);
-            pMesh->ReleaseOwnedResources();
-            if (pMaterial)
-            {
-                pMaterial->m_Texture = { 0 };
-            }
-        }
-
-        if (auto pCanvas = entity.GetCanvasComponent())
-        {
-            pCanvas->ReleaseOwnedResources();
-        }
-        if (auto pImage = entity.GetImageComponent())
-        {
-            pImage->ReleaseOwnedResources();
-        }
-        if (auto pPanel = entity.GetPanelComponent())
-        {
-            pPanel->ReleaseOwnedResources();
-        }
+        quark::ReleaseEntityResources(entity);
     }
 
     m_vEntities.clear();

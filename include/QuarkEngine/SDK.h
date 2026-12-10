@@ -101,7 +101,6 @@ class CRigidbodyComponent;
  */
 namespace quark::script
 {
-
     class CScriptEntity;
     class IScript;
 
@@ -1115,6 +1114,8 @@ namespace quark::script
         /**
          * @brief Called when a contact ends.
          *
+         * Not called when the contact ends because one of the entities is destroyed.
+         *
          * @param pOther The entity that was touched.
          */
         virtual void OnCollisionExit(CScriptEntity* pOther)
@@ -1144,6 +1145,8 @@ namespace quark::script
 
         /**
          * @brief Called when a collider stops overlapping a trigger.
+         *
+         * Not called when the overlap ends because one of the entities is destroyed.
          *
          * @param pOther The other entity.
          */
@@ -5895,7 +5898,6 @@ namespace quark::script
         std::unordered_map<std::string, FScriptCreator> m_Creators;
         std::unordered_map<std::string, FScriptDestroyer> m_Destroyers;
     };
-
 } // quark::script
 
 using IScript = ::quark::script::IScript; ///< Global alias of quark::script::IScript.

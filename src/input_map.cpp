@@ -12,7 +12,6 @@ using Json = nlohmann::json;
 
 namespace
 {
-
     const char* BindingTypeToString(EInputBindingType type)
     {
         switch (type)
@@ -134,7 +133,6 @@ namespace
         }
         return "Gamepad " + std::to_string(button);
     }
-
 } // anonymous
 
 std::vector<SInputAction> CInputMap::CreateDefaultActions()

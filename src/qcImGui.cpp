@@ -13,7 +13,6 @@
 #include <utility>
 namespace
 {
-
     class CImGuiHost
     {
     public:
@@ -348,7 +347,6 @@ namespace
 
         ImGui_ImplSDL3_ProcessEvent(pEvent);
     }
-
 } // anonymous
 
 bool QcImGuiSetup(bool darkTheme)

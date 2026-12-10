@@ -42,7 +42,6 @@ using Json = nlohmann::json;
 
 namespace
 {
-
     const char* const HUB_PROJECTS_ROOT = "projects";
     const char* const HUB_REGISTRY_FILE = "config.json";
 
@@ -100,7 +99,6 @@ namespace
             static_cast<unsigned char>(std::clamp(color.w, 0.0f, 1.0f) * 255.0f)
         };
     }
-
 } // anonymous
 
 CHubApp::~CHubApp()

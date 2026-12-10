@@ -13,7 +13,6 @@ class CViewportState;
 
 namespace quark::ui
 {
-
     struct SUiViewport
     {
         Vec2 m_WindowPos = { 0.0f, 0.0f };
@@ -114,7 +113,6 @@ namespace quark::ui
         bool m_DragStarted = false;
         bool m_Initialized = false;
     };
-
 } // quark::ui
 
 #endif // __CANVAS_SYSTEM_H__

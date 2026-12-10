@@ -6,7 +6,6 @@
 
 namespace quark
 {
-
     Mat4 ComposeLocal(const CTransformComponent& transform);
     Mat4 ComposeLocal(const CEntity& entity);
 
@@ -26,7 +25,6 @@ namespace quark
     void DecomposeWorld(const Mat4& world, CTransformComponent& out);
 
     Mat4 ComposeWorld(const CScene& scene, int entityIndex, std::vector<int>& vStack);
-
 } // quark
 
 #endif // __ENGINE_TRANSFORM_H__

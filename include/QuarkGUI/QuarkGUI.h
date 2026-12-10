@@ -164,7 +164,6 @@ namespace quark
 {
     namespace gui
     {
-
         class CGuiSystem
         {
         public:
@@ -210,7 +209,6 @@ namespace quark
             uint64_t m_OpenComboWidgetId = 0;
             std::vector<SGuiWidgetDesc*> m_vFrameWidgets;
         };
-
     } // gui
 } // quark
 

@@ -542,7 +542,6 @@ namespace quark
             {
                 return GetTime();
             }
-
         } // anonymous
 
         void EnsureGuiBackendInstalled()

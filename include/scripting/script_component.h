@@ -10,7 +10,6 @@
 
 namespace quark::script
 {
-
     enum class EScriptFieldType
     {
         FLOAT,
@@ -75,7 +74,6 @@ namespace quark::script
         void ApplyFieldsToInstance();
         void ReadFieldsFromInstance();
     };
-
 } // quark::script
 
 using CScriptComponent = ::quark::script::CScriptComponent;

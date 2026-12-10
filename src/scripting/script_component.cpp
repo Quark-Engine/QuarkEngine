@@ -3,7 +3,6 @@
 
 namespace quark::script
 {
-
     SScriptTransform CScriptEntity::GetFallbackTransform()
     {
         CTransformComponent* pTransform = GetTransformComponent();
@@ -764,5 +763,4 @@ namespace quark::script
             }
         }
     }
-
 } // quark::script

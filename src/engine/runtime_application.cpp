@@ -56,7 +56,6 @@ namespace fs = std::filesystem;
 
 namespace
 {
-
     bool FindSceneCamera(const CScene& scene, Camera3D& camera)
     {
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
@@ -87,7 +86,6 @@ namespace
         }
         return false;
     }
-
 } // anonymous
 
 extern "C"

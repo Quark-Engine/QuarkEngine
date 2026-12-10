@@ -7,7 +7,6 @@
 
 namespace testing
 {
-
     struct STestCase
     {
         const char* m_pSuite;
@@ -28,7 +27,6 @@ namespace testing
     };
 
     extern int g_CurrentTestFailures;
-
 } // testing
 
 #define TEST(suite, name)                                    \

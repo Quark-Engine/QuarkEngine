@@ -60,6 +60,7 @@ namespace quark::physics
         static SInertiaTensorInfo ComputeInertiaTensor(const CEntity& entity, float mass);
 
         void Reset();
+        void RemapEntityIds(const std::unordered_map<int, int>& oldIdToNewId);
         void SyncBeforeFixedSteps(CScene& scene);
         void Step(CScene& scene, float fixedDeltaTime, std::vector<SPhysicsEvent>& vOutEvents);
         void ApplyInterpolation(CScene& scene, float alpha, float remainderTime);

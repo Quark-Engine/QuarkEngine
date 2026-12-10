@@ -555,7 +555,6 @@ namespace
         }
 #endif
     }
-
 } // anonymous
 
 static RenderTexture2D CreateModelPreview(const CModelAsset& asset, int previewSize)
