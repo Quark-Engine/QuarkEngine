@@ -213,8 +213,9 @@ public:
     std::array<float, 120> m_aProfilerVramHistory{};
     int m_ProfilerHistoryCursor = 0;
 
-private:
     void SetScene2DMode(CFlyCamera& camera, bool enabled);
+
+private:
     void StartSnapshotRestore(const quark::SSceneSnapshot& snapshot, bool playRestore);
     void StartHistoryRestore(bool undo);
     void DrawMainMenuBar(SPluginContext* pCtx, ImGuiID dockspaceId, CFlyCamera& camera);

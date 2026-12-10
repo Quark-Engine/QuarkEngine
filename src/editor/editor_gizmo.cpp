@@ -956,7 +956,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
     memcpy(aTransformMat4, &gizmoTransform, sizeof(aTransformMat4));
 
     ImGuizmo::Manipulate(
-        aViewMat4, aProjectionMat4, editor.m_Ui.m_MeshEdit.m_GizmoMode, ImGuizmo::WORLD, aTransformMat4, nullptr,
+        aViewMat4, aProjectionMat4, editor.m_Ui.m_MeshEdit.m_GizmoMode,
+        editor.m_Preferences.m_GizmoLocalSpace ? ImGuizmo::LOCAL : ImGuizmo::WORLD, aTransformMat4, nullptr,
         gizmoSnapEnabled ? (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::TRANSLATE    ? aTranslationSnap
                                 : editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::ROTATE ? aRotationSnap
                                                                                          : aScaleSnap)

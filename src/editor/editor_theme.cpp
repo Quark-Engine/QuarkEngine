@@ -1388,6 +1388,36 @@ bool CThemeManager::PushVariant(const std::string& component, const std::string&
     return true;
 }
 
+void CThemeManager::PushAccentButton()
+{
+    if (PushVariant("button", "primary"))
+    {
+        return;
+    }
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    SThemeVariantRestore restore;
+    restore.m_LegacyWidgetStyle = style.QuarkLegacyWidgetStyle;
+    restore.m_HasButtonGradient = true;
+    restore.m_ButtonGradient = style.ButtonGradient;
+    restore.m_aButtonGradientTop = { style.ButtonGradientTop, style.ButtonHoveredGradientTop,
+                                     style.ButtonActiveGradientTop };
+    restore.m_aButtonGradientBottom = { style.ButtonGradientBottom, style.ButtonHoveredGradientBottom,
+                                        style.ButtonActiveGradientBottom };
+
+    style.QuarkLegacyWidgetStyle = false;
+    style.ButtonGradient = true;
+    style.ButtonGradientTop = ImVec4(0.27f, 0.57f, 0.85f, 1.0f);
+    style.ButtonGradientBottom = ImVec4(0.18f, 0.43f, 0.68f, 1.0f);
+    style.ButtonHoveredGradientTop = ImVec4(0.32f, 0.63f, 0.91f, 1.0f);
+    style.ButtonHoveredGradientBottom = ImVec4(0.22f, 0.49f, 0.75f, 1.0f);
+    style.ButtonActiveGradientTop = ImVec4(0.18f, 0.43f, 0.68f, 1.0f);
+    style.ButtonActiveGradientBottom = ImVec4(0.14f, 0.35f, 0.56f, 1.0f);
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+    restore.m_ColorPushCount = 1;
+    GetRuntimeState().m_vVariantRestoreStack.push_back(restore);
+}
+
 void CThemeManager::PopVariant()
 {
     SThemeRuntimeState& runtime = GetRuntimeState();

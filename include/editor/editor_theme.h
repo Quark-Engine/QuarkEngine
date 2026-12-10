@@ -19,6 +19,7 @@ public:
     static bool Apply(const std::string& themeId);
     static bool ReloadFonts(const std::string& themeId);
     static bool PushVariant(const std::string& component, const std::string& variant, bool disabled = false);
+    static void PushAccentButton();
     static void PopVariant();
     static float GetAppliedFontScale();
     static void ProcessPendingFonts();

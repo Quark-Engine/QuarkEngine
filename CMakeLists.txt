@@ -478,6 +478,7 @@ if(BUILD_ENGINE)
         src/editor/editor_mesh_edit.cpp
         src/editor/editor_polygon_edit.cpp
         src/editor/editor_scene_drop.cpp
+        src/editor/editor_scene_toolbar.cpp
         src/editor/editor_scene_file.cpp
         src/editor/editor_scene_picker.cpp
         src/editor/editor_status_bar.cpp

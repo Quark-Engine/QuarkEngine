@@ -35,6 +35,7 @@
 #include "editor/editor_preferences.h"
 #include "editor/editor_scene_drop.h"
 #include "editor/editor_scene_file.h"
+#include "editor/editor_scene_toolbar.h"
 #include "editor/runtime_builder.h"
 #include "editor/editor_state.h"
 #include "editor/editor_status_bar.h"
@@ -642,18 +643,13 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
     if (ImGui::BeginViewportSideBar("##main_toolbar", pViewport, ImGuiDir_Up, TOOLBAR_HEIGHT, flags))
     {
         const ImVec2 toolButtonSize(30.0f, 24.0f);
-        const ImVec4 activeBg(0.20f, 0.47f, 0.72f, 1.0f);
-        const ImVec4 activeHovered(0.25f, 0.54f, 0.80f, 1.0f);
-        const ImVec4 activePressed(0.16f, 0.39f, 0.60f, 1.0f);
 
         auto drawGizmoButton = [&](const char* pId, const char* pTooltip, ImGuizmo::OPERATION op, int iconKind)
         {
             const bool active = (m_Ui.m_MeshEdit.m_GizmoMode == op);
             if (active)
             {
-                ImGui::PushStyleColor(ImGuiCol_Button, activeBg);
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, activeHovered);
-                ImGui::PushStyleColor(ImGuiCol_ButtonActive, activePressed);
+                CThemeManager::PushAccentButton();
             }
             if (ImGui::Button(pId, toolButtonSize))
             {
@@ -661,7 +657,7 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
             }
             if (active)
             {
-                ImGui::PopStyleColor(3);
+                CThemeManager::PopVariant();
             }
 
             const ImVec2 pMin = ImGui::GetItemRectMin();
@@ -751,16 +747,14 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
 
         if (m_IsPlaying)
         {
-            ImGui::PushStyleColor(ImGuiCol_Button, activeBg);
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, activeHovered);
-            ImGui::PushStyleColor(ImGuiCol_ButtonActive, activePressed);
+            CThemeManager::PushAccentButton();
             if (ImGui::Button("##toolbar_stop", ImVec2(transportBtnWidth, 24.0f)))
             {
                 camera.ReleaseCapture();
                 SetScene2DMode(camera, false);
                 StopPlayMode();
             }
-            ImGui::PopStyleColor(3);
+            CThemeManager::PopVariant();
 
             const ImVec2 pMin = ImGui::GetItemRectMin();
             const ImVec2 pMax = ImGui::GetItemRectMax();
@@ -802,9 +796,7 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
         const bool wasPaused = m_IsPaused;
         if (wasPaused)
         {
-            ImGui::PushStyleColor(ImGuiCol_Button, activeBg);
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, activeHovered);
-            ImGui::PushStyleColor(ImGuiCol_ButtonActive, activePressed);
+            CThemeManager::PushAccentButton();
         }
         if (ImGui::Button("##toolbar_pause", ImVec2(transportBtnWidth, 24.0f)))
         {
@@ -816,7 +808,7 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
         }
         if (wasPaused)
         {
-            ImGui::PopStyleColor(3);
+            CThemeManager::PopVariant();
         }
         {
             const ImVec2 pMin = ImGui::GetItemRectMin();
@@ -2041,24 +2033,7 @@ void CEditor::DrawScenePanel(CFlyCamera& camera, SPluginContext* pPluginCtx)
     {
         viewport.m_Visible = true;
         m_pPluginManager->DrawUiRegion(UI_SCENE, *pPluginCtx);
-        if (!m_IsPlaying)
-        {
-            const bool twoDButtonActive = m_Scene2DMode;
-            if (twoDButtonActive)
-            {
-                ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.47f, 0.70f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.54f, 0.78f, 1.0f));
-                ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.16f, 0.39f, 0.60f, 1.0f));
-            }
-            if (ImGui::Button("2D", ImVec2(40.0f, 24.0f)))
-            {
-                SetScene2DMode(camera, !m_Scene2DMode);
-            }
-            if (twoDButtonActive)
-            {
-                ImGui::PopStyleColor(3);
-            }
-        }
+        CSceneToolbar::Draw(*this, camera);
 
         DrawSceneViewport(viewport, camera, true);
     }

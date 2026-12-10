@@ -89,6 +89,10 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_GizmoSnapEnabled = (*pPreferences)["gizmo_snap_enabled"].get<bool>();
     }
+    if (pPreferences->contains("gizmo_local_space"))
+    {
+        preferences.m_GizmoLocalSpace = (*pPreferences)["gizmo_local_space"].get<bool>();
+    }
     if (pPreferences->contains("gizmo_translation_snap"))
     {
         preferences.m_GizmoTranslationSnap = (*pPreferences)["gizmo_translation_snap"].get<float>();
@@ -359,6 +363,7 @@ void CPreferences::Save() const
                              { "autosave_backup_enabled", m_AutosaveBackupEnabled },
                              { "autosave_interval_minutes", m_AutosaveIntervalMinutes },
                              { "gizmo_snap_enabled", m_GizmoSnapEnabled },
+                             { "gizmo_local_space", m_GizmoLocalSpace },
                              { "gizmo_translation_snap", m_GizmoTranslationSnap },
                              { "gizmo_rotation_snap", m_GizmoRotationSnap },
                              { "gizmo_scale_snap", m_GizmoScaleSnap },
