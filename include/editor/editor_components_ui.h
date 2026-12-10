@@ -32,6 +32,7 @@ public:
     static void DrawHorizontalLayoutComponent(CEditor& editor, CHorizontalLayoutComponent* pLayout);
     static void DrawVerticalLayoutComponent(CEditor& editor, CVerticalLayoutComponent* pLayout);
     static void DrawGridLayoutComponent(CEditor& editor, CGridLayoutComponent* pLayout);
+    static void DrawCanvasGroupComponent(CEditor& editor, CCanvasGroupComponent* pGroup);
     static void DrawScriptComponent(CEditor& editor, CEntity& entity, CScriptComponent* pScript);
     static void DrawUiComponent(CEditor& editor, CEntity& entity, CUiComponent* pUi);
 };

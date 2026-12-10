@@ -128,6 +128,11 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CGridLayoutComponent>();
          });
+    seed("Canvas Group",
+         []()
+         {
+             return std::make_shared<CCanvasGroupComponent>();
+         });
     seed("Script",
          []()
          {

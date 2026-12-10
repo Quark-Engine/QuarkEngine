@@ -55,6 +55,23 @@ namespace quark::script
 {
     namespace
     {
+        CCanvasGroupComponent* AcquireCanvasGroup(CScriptEntity* pEntity)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            if (!pRaw || !pRaw->GetComponents())
+            {
+                return nullptr;
+            }
+            if (CCanvasGroupComponent* pGroup = pRaw->GetCanvasGroupComponent())
+            {
+                return pGroup;
+            }
+            auto pGroup = std::make_shared<CCanvasGroupComponent>();
+            CCanvasGroupComponent* pResult = pGroup.get();
+            pRaw->GetComponents()->AddComponent(std::move(pGroup));
+            return pResult;
+        }
+
         const char* GetScriptCompilerAbi()
         {
 #if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
@@ -2974,6 +2991,44 @@ namespace quark::script
             if (CProgressBarComponent* pProg = pRaw->GetProgressBarComponent())
             {
                 pProg->m_FillColor = color;
+            }
+        };
+
+        g_SceneCallbacks.pfnUiSetAlpha = [](CScriptEntity* pEntity, float alpha)
+        {
+            if (CCanvasGroupComponent* pGroup = AcquireCanvasGroup(pEntity))
+            {
+                pGroup->m_Alpha = std::isfinite(alpha) ? std::clamp(alpha, 0.0f, 1.0f) : 1.0f;
+            }
+        };
+
+        g_SceneCallbacks.pfnUiGetAlpha = [](CScriptEntity* pEntity) -> float
+        {
+            const CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CCanvasGroupComponent* pGroup = pRaw ? pRaw->GetCanvasGroupComponent() : nullptr;
+            return pGroup ? pGroup->m_Alpha : 1.0f;
+        };
+
+        g_SceneCallbacks.pfnUiSetInteractable = [](CScriptEntity* pEntity, bool interactable)
+        {
+            if (CCanvasGroupComponent* pGroup = AcquireCanvasGroup(pEntity))
+            {
+                pGroup->m_Interactable = interactable;
+            }
+        };
+
+        g_SceneCallbacks.pfnUiIsInteractable = [](CScriptEntity* pEntity) -> bool
+        {
+            const CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CCanvasGroupComponent* pGroup = pRaw ? pRaw->GetCanvasGroupComponent() : nullptr;
+            return pGroup ? pGroup->m_Interactable : true;
+        };
+
+        g_SceneCallbacks.pfnUiSetBlocksRaycasts = [](CScriptEntity* pEntity, bool blocks)
+        {
+            if (CCanvasGroupComponent* pGroup = AcquireCanvasGroup(pEntity))
+            {
+                pGroup->m_BlocksRaycasts = blocks;
             }
         };
 

@@ -895,3 +895,101 @@ TEST(CanvasSystem, CopiedUiComponentsDoNotShareRuntimeResources)
     canvas.m_RuntimeTexture = {};
     canvas.m_QuadModelInitialized = false;
 }
+
+TEST(CanvasGroup, serialization_and_clone)
+{
+    CCanvasGroupComponent group;
+    CHECK_NEAR(group.m_Alpha, 1.0f, 0.001);
+    CHECK(group.m_Interactable);
+    CHECK(group.m_BlocksRaycasts);
+    CHECK(!group.m_IgnoreParentGroups);
+
+    group.m_Alpha = 0.25f;
+    group.m_Interactable = false;
+    group.m_BlocksRaycasts = false;
+    group.m_IgnoreParentGroups = true;
+    nlohmann::json json;
+    group.Serialize(json);
+
+    CCanvasGroupComponent loaded;
+    loaded.Deserialize(json);
+    CHECK_NEAR(loaded.m_Alpha, 0.25f, 0.001);
+    CHECK(!loaded.m_Interactable);
+    CHECK(!loaded.m_BlocksRaycasts);
+    CHECK(loaded.m_IgnoreParentGroups);
+
+    json["alpha"] = 4.0f;
+    loaded.Deserialize(json);
+    CHECK_NEAR(loaded.m_Alpha, 1.0f, 0.001);
+
+    CScene scene;
+    const int index = AddEntity(scene, "Group");
+    scene.m_vEntities[index].GetComponents()->AddComponent(std::make_shared<CCanvasGroupComponent>(group));
+    CEntity copy = scene.m_vEntities[index];
+    CHECK(copy.GetCanvasGroupComponent() != nullptr);
+    CHECK(copy.GetCanvasGroupComponent() != scene.m_vEntities[index].GetCanvasGroupComponent());
+    CHECK_NEAR(copy.GetCanvasGroupComponent()->m_Alpha, 0.25f, 0.001);
+}
+
+TEST(CanvasGroup, nested_groups_combine_and_control_raycasts)
+{
+    CScene scene;
+    const int canvasIndex = AddEntity(scene, "Canvas");
+    auto pCanvas = std::make_shared<CCanvasComponent>();
+    pCanvas->m_RenderMode = ECanvasRenderMode::SCREEN_SPACE_OVERLAY;
+    pCanvas->m_ReferenceResolution = { 400.0f, 300.0f };
+    scene.m_vEntities[canvasIndex].GetComponents()->AddComponent(pCanvas);
+
+    auto addButton = [&scene](const std::string& name, int parentId)
+    {
+        const int index = AddEntity(scene, name, parentId);
+        scene.m_vEntities[index].GetComponents()->AddComponent(std::make_shared<CButtonComponent>());
+        auto pRect = std::make_shared<CUiRectTransformComponent>();
+        pRect->m_AnchorMin = { 0.5f, 0.5f };
+        pRect->m_AnchorMax = { 0.5f, 0.5f };
+        pRect->m_Pivot = { 0.5f, 0.5f };
+        pRect->m_AnchoredPosition = { 0.0f, 0.0f };
+        pRect->m_Size = { 100.0f, 40.0f };
+        scene.m_vEntities[index].GetComponents()->AddComponent(pRect);
+        return index;
+    };
+
+    const int backIndex = addButton("Back", scene.m_vEntities[canvasIndex].m_Id);
+    const int screenIndex = AddEntity(scene, "Screen", scene.m_vEntities[canvasIndex].m_Id);
+    auto pScreenRect = std::make_shared<CUiRectTransformComponent>();
+    pScreenRect->m_AnchorMin = { 0.0f, 0.0f };
+    pScreenRect->m_AnchorMax = { 1.0f, 1.0f };
+    pScreenRect->m_AnchoredPosition = { 0.0f, 0.0f };
+    pScreenRect->m_Size = { 0.0f, 0.0f };
+    scene.m_vEntities[screenIndex].GetComponents()->AddComponent(pScreenRect);
+    auto pScreenGroup = std::make_shared<CCanvasGroupComponent>();
+    pScreenGroup->m_Alpha = 0.5f;
+    scene.m_vEntities[screenIndex].GetComponents()->AddComponent(pScreenGroup);
+    const int frontIndex = addButton("Front", scene.m_vEntities[screenIndex].m_Id);
+    auto pFrontGroup = std::make_shared<CCanvasGroupComponent>();
+    pFrontGroup->m_Alpha = 0.5f;
+    scene.m_vEntities[frontIndex].GetComponents()->AddComponent(pFrontGroup);
+
+    quark::ui::CCanvasSystem& system = quark::ui::CCanvasSystem::Get();
+    CHECK_NEAR(system.ResolveCanvasGroup(scene, backIndex).m_Alpha, 1.0f, 0.001);
+    CHECK_NEAR(system.ResolveCanvasGroup(scene, frontIndex).m_Alpha, 0.25f, 0.001);
+
+    pFrontGroup->m_IgnoreParentGroups = true;
+    CHECK_NEAR(system.ResolveCanvasGroup(scene, frontIndex).m_Alpha, 0.5f, 0.001);
+    pFrontGroup->m_IgnoreParentGroups = false;
+
+    pScreenGroup->m_Interactable = false;
+    CHECK(!system.ResolveCanvasGroup(scene, frontIndex).m_Interactable);
+    CHECK(system.ResolveCanvasGroup(scene, backIndex).m_Interactable);
+    pScreenGroup->m_Interactable = true;
+
+    const quark::ui::SUiViewport viewport({ 0.0f, 0.0f }, { 400.0f, 300.0f });
+    CHECK(system.PickScreenSpaceUiElement(scene, viewport, { 200.0f, 150.0f }).m_HitEntityIndex == frontIndex);
+
+    pScreenGroup->m_BlocksRaycasts = false;
+    CHECK(system.PickScreenSpaceUiElement(scene, viewport, { 200.0f, 150.0f }).m_HitEntityIndex == backIndex);
+
+    pScreenGroup->m_Enabled = false;
+    CHECK(system.PickScreenSpaceUiElement(scene, viewport, { 200.0f, 150.0f }).m_HitEntityIndex == frontIndex);
+    CHECK_NEAR(system.ResolveCanvasGroup(scene, frontIndex).m_Alpha, 0.5f, 0.001);
+}

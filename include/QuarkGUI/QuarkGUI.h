@@ -157,6 +157,7 @@ struct SGuiWidgetDesc
     float m_TextRotation = 0.0f;
     Rectangle m_TextClipRect = {};
     bool m_UseTextClip = false;
+    float m_Opacity = 1.0f;
 };
 
 namespace quark

@@ -370,6 +370,16 @@ const CGridLayoutComponent* CEntity::GetGridLayoutComponent() const
     return m_pComponents ? m_pComponents->GetGridLayout() : nullptr;
 }
 
+CCanvasGroupComponent* CEntity::GetCanvasGroupComponent()
+{
+    return m_pComponents ? m_pComponents->GetCanvasGroup() : nullptr;
+}
+
+const CCanvasGroupComponent* CEntity::GetCanvasGroupComponent() const
+{
+    return m_pComponents ? m_pComponents->GetCanvasGroup() : nullptr;
+}
+
 bool CEntity::HasUiComponent() const
 {
     return GetUiComponent() != nullptr || GetCanvasComponent() != nullptr || GetRectTransformComponent() != nullptr ||

@@ -901,18 +901,21 @@ namespace quark
                         const Vec2 spanSize = measureSpanAtSize(span.m_Text, spanFontSize, span.m_FontStyle);
                         const float spanY = curY + (line.m_Height - spanSize.y) * 0.5f;
                         setTextContext(span.m_FontStyle);
+                        Color spanColor = span.m_Color;
+                        spanColor.a = static_cast<unsigned char>(
+                            std::lround(static_cast<float>(spanColor.a) * std::clamp(widget.m_Opacity, 0.0f, 1.0f)));
                         if (m_Backend.pfnDrawTextTransformed &&
                             (std::fabs(widget.m_TextRotation) > 0.001f ||
                              std::fabs(widget.m_TextCharacterSpacing) > 0.001f))
                         {
                             m_Backend.pfnDrawTextTransformed(span.m_Text.c_str(), std::round(curX), std::round(spanY),
                                                              spanFontSize, widget.m_TextRotation,
-                                                             widget.m_TextCharacterSpacing, span.m_Color);
+                                                             widget.m_TextCharacterSpacing, spanColor);
                         }
                         else
                         {
                             m_Backend.pfnDrawText(span.m_Text.c_str(), std::round(curX), std::round(spanY),
-                                                  spanFontSize, lineSpacing, span.m_Color);
+                                                  spanFontSize, lineSpacing, spanColor);
                         }
                         curX += spanSize.x;
                     }

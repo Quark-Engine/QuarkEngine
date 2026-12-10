@@ -256,6 +256,14 @@ namespace
                 HashCanvasValue(hash, pVLayout->m_ChildForceExpandWidth);
                 HashCanvasValue(hash, pVLayout->m_ChildForceExpandHeight);
             }
+            if (const CCanvasGroupComponent* pGroup = child.GetCanvasGroupComponent())
+            {
+                HashCanvasValue(hash, pGroup->m_Enabled);
+                HashCanvasValue(hash, pGroup->m_Alpha);
+                HashCanvasValue(hash, pGroup->m_Interactable);
+                HashCanvasValue(hash, pGroup->m_BlocksRaycasts);
+                HashCanvasValue(hash, pGroup->m_IgnoreParentGroups);
+            }
             if (const CGridLayoutComponent* pGLayout = child.GetGridLayoutComponent())
             {
                 HashCanvasValue(hash, pGLayout->m_Enabled);
@@ -286,6 +294,13 @@ namespace
         HashCanvasValue(hash, canvas.m_ScaleFactor);
         HashCanvasValue(hash, canvas.m_PixelPerfect);
         HashCanvasValue(hash, canvas.m_RenderMode);
+        if (const CCanvasGroupComponent* pGroup = scene.m_vEntities[canvasEntityIndex].GetCanvasGroupComponent())
+        {
+            HashCanvasValue(hash, pGroup->m_Enabled);
+            HashCanvasValue(hash, pGroup->m_Alpha);
+            HashCanvasValue(hash, pGroup->m_Interactable);
+            HashCanvasValue(hash, pGroup->m_BlocksRaycasts);
+        }
         HashCanvasSubtree(scene, canvasEntityIndex, hash, hoveredEntityIndex, pressedEntityIndex);
         return hash;
     }
@@ -1377,7 +1392,7 @@ namespace quark::ui
                         (pPrg && pPrg->m_Enabled && pPrg->m_RaycastTarget) ||
                         (pScr && pScr->m_Enabled && pScr->m_RaycastTarget);
 
-                    if (isRaycastTarget)
+                    if (isRaycastTarget && ResolveCanvasGroup(scene, childIndex).m_BlocksRaycasts)
                     {
                         hitElementIndex = childIndex;
                         break;
@@ -1454,7 +1469,7 @@ namespace quark::ui
                     (pToggle && pToggle->m_Enabled && pToggle->m_RaycastTarget) ||
                     (pProgress && pProgress->m_Enabled && pProgress->m_RaycastTarget) ||
                     (pScroll && pScroll->m_Enabled && pScroll->m_RaycastTarget);
-                if (raycastTarget)
+                if (raycastTarget && ResolveCanvasGroup(scene, elementIndex).m_BlocksRaycasts)
                 {
                     hitElementIndex = elementIndex;
                     break;
@@ -1486,7 +1501,8 @@ namespace quark::ui
 
         CEntity& entity = scene.m_vEntities[entityIndex];
         CButtonComponent* pButton = entity.GetButtonComponent();
-        if (!pButton || !pButton->m_Enabled || !pButton->m_Interactable)
+        if (!pButton || !pButton->m_Enabled || !pButton->m_Interactable ||
+            (event != EUiEventType::POINTER_EXIT && !ResolveCanvasGroup(scene, entityIndex).m_Interactable))
         {
             return;
         }
@@ -1618,7 +1634,10 @@ namespace quark::ui
                 return -1;
             }
             const CButtonComponent* pTargetButton = scene.m_vEntities[targetIndex].GetButtonComponent();
-            return pTargetButton && pTargetButton->m_Enabled && pTargetButton->m_Interactable ? targetIndex : -1;
+            return pTargetButton && pTargetButton->m_Enabled && pTargetButton->m_Interactable &&
+                    ResolveCanvasGroup(scene, targetIndex).m_Interactable
+                ? targetIndex
+                : -1;
         }
 
         if (entityIndex < 0)
@@ -1627,7 +1646,8 @@ namespace quark::ui
             {
                 const CButtonComponent* pButton = scene.m_vEntities[candidateIndex].GetButtonComponent();
                 if (pButton && pButton->m_Enabled && pButton->m_Interactable &&
-                    pButton->m_Navigation != EUiNavigation::NONE)
+                    pButton->m_Navigation != EUiNavigation::NONE &&
+                    ResolveCanvasGroup(scene, candidateIndex).m_Interactable)
                 {
                     return candidateIndex;
                 }
@@ -1652,7 +1672,8 @@ namespace quark::ui
 
             const CButtonComponent* pButton = scene.m_vEntities[candidateIndex].GetButtonComponent();
             if (!pButton || !pButton->m_Enabled || !pButton->m_Interactable ||
-                pButton->m_Navigation == EUiNavigation::NONE)
+                pButton->m_Navigation == EUiNavigation::NONE ||
+                !ResolveCanvasGroup(scene, candidateIndex).m_Interactable)
             {
                 continue;
             }
@@ -1678,6 +1699,37 @@ namespace quark::ui
         }
 
         return bestIndex;
+    }
+
+    SCanvasGroupState CCanvasSystem::ResolveCanvasGroup(const CScene& scene, int entityIndex) const
+    {
+        SCanvasGroupState state;
+        int current = entityIndex;
+        int depth = 0;
+        while (current >= 0 && current < static_cast<int>(scene.m_vEntities.size()) && depth++ < 64)
+        {
+            const CEntity& entity = scene.m_vEntities[current];
+            const CCanvasGroupComponent* pGroup = entity.GetCanvasGroupComponent();
+            if (pGroup && pGroup->m_Enabled)
+            {
+                state.m_Alpha *= std::clamp(pGroup->m_Alpha, 0.0f, 1.0f);
+                state.m_Interactable = state.m_Interactable && pGroup->m_Interactable;
+                state.m_BlocksRaycasts = state.m_BlocksRaycasts && pGroup->m_BlocksRaycasts;
+                if (pGroup->m_IgnoreParentGroups)
+                {
+                    break;
+                }
+            }
+            if (entity.GetCanvasComponent())
+            {
+                break;
+            }
+            const int parentId = entity.m_ParentId;
+            current = parentId >= 0 && parentId < static_cast<int>(scene.m_vEntities.size())
+                ? parentId
+                : FindEntityIndexById(scene, parentId);
+        }
+        return state;
     }
 
     bool CCanvasSystem::IsPointInsideClipHierarchy(const CScene& scene, int entityIndex, int canvasEntityIndex,
@@ -1737,7 +1789,8 @@ namespace quark::ui
             ? scene.m_vEntities[m_SelectedEntityIndex].GetButtonComponent()
             : nullptr;
         if (m_SelectedEntityIndex >= 0 &&
-            (!pSelectedButton || !pSelectedButton->m_Enabled || !pSelectedButton->m_Interactable))
+            (!pSelectedButton || !pSelectedButton->m_Enabled || !pSelectedButton->m_Interactable ||
+             !ResolveCanvasGroup(scene, m_SelectedEntityIndex).m_Interactable))
         {
             SetSelectedButton(scene, -1);
         }
@@ -1762,6 +1815,10 @@ namespace quark::ui
         {
             const int btnIndex = FindButtonEntityIndex(scene, hit.m_HitEntityIndex);
             currentHovered = (btnIndex >= 0) ? btnIndex : hit.m_HitEntityIndex;
+            if (!ResolveCanvasGroup(scene, currentHovered).m_Interactable)
+            {
+                currentHovered = -1;
+            }
         }
 
         if (m_HoveredEntityIndex != currentHovered)
@@ -2133,6 +2190,17 @@ namespace quark::ui
                 continue;
             }
 
+            const SCanvasGroupState groupState = ResolveCanvasGroup(scene, elementIndex);
+            if (groupState.m_Alpha <= 0.0f)
+            {
+                continue;
+            }
+            const auto fade = [&groupState](Color color)
+            {
+                color.a = static_cast<unsigned char>(std::lround(static_cast<float>(color.a) * groupState.m_Alpha));
+                return color;
+            };
+
             const Rectangle rect = ComputeElementCanvasRect(scene, elementIndex, { canvasWidth, canvasHeight });
             const Mat4 elementTransform = Mat4::scale(scaleX, scaleY, 1.0f) *
                 ComputeElementCanvasTransform(scene, elementIndex, { canvasWidth, canvasHeight });
@@ -2202,13 +2270,13 @@ namespace quark::ui
                                         pPanel->m_BackgroundImage))
                     {
                         DrawCanvasTexture(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                          pPanel->m_RuntimeTexture, pPanel->m_BackgroundColor, EUiImageType::SIMPLE,
-                                          false, {}, true, 1.0f, canvas.m_PixelPerfect);
+                                          pPanel->m_RuntimeTexture, fade(pPanel->m_BackgroundColor),
+                                          EUiImageType::SIMPLE, false, {}, true, 1.0f, canvas.m_PixelPerfect);
                     }
                     else
                     {
                         DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                       pPanel->m_BackgroundColor, false, 0.0f, canvas.m_PixelPerfect);
+                                       fade(pPanel->m_BackgroundColor), false, 0.0f, canvas.m_PixelPerfect);
                     }
                 }
             }
@@ -2221,14 +2289,14 @@ namespace quark::ui
                                         pImage->m_SourceTexture))
                     {
                         DrawCanvasTexture(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                          pImage->m_RuntimeTexture, pImage->m_Color, pImage->m_ImageType,
+                                          pImage->m_RuntimeTexture, fade(pImage->m_Color), pImage->m_ImageType,
                                           pImage->m_PreserveAspect, pImage->m_aBorder, pImage->m_FillCenter,
                                           pImage->m_FillAmount, canvas.m_PixelPerfect);
                     }
                     else
                     {
-                        DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY, pImage->m_Color,
-                                       false, 0.0f, canvas.m_PixelPerfect);
+                        DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY,
+                                       fade(pImage->m_Color), false, 0.0f, canvas.m_PixelPerfect);
                     }
                 }
             }
@@ -2237,12 +2305,15 @@ namespace quark::ui
             {
                 if (pBtn->m_Enabled)
                 {
-                    const Color btnColor = pBtn->GetCurrentColor();
-                    DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY, btnColor, true, 0.2f,
-                                   canvas.m_PixelPerfect);
-                    DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY, 1.5f,
-                                          pBtn->m_IsHovered ? WHITE : Color{ 120, 120, 130, 255 }, true,
-                                          canvas.m_PixelPerfect);
+                    const Color btnColor = fade(pBtn->GetCurrentColor());
+                    if (btnColor.a > 0)
+                    {
+                        DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY, btnColor, true,
+                                       0.2f, canvas.m_PixelPerfect);
+                        DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY, 1.5f,
+                                              fade(pBtn->m_IsHovered ? WHITE : Color{ 120, 120, 130, 255 }), true,
+                                              canvas.m_PixelPerfect);
+                    }
                 }
             }
 
@@ -2251,9 +2322,9 @@ namespace quark::ui
                 if (pScroll->m_Enabled)
                 {
                     DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                   pScroll->m_BackgroundColor, false, 0.0f, canvas.m_PixelPerfect);
+                                   fade(pScroll->m_BackgroundColor), false, 0.0f, canvas.m_PixelPerfect);
                     DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY, 1.0f,
-                                          Color{ 95, 100, 115, 220 }, false, canvas.m_PixelPerfect);
+                                          fade(Color{ 95, 100, 115, 220 }), false, canvas.m_PixelPerfect);
 
                     if (pScroll->m_Vertical && pScroll->m_ShowVerticalScrollbar &&
                         pScroll->m_ContentSize.y > rect.height && rect.width > 12.0f)
@@ -2262,7 +2333,7 @@ namespace quark::ui
                         const Mat4 trackTransform =
                             elementTransform * Mat4::translation(trackRect.x, trackRect.y, 0.0f);
                         DrawCanvasRect(trackTransform, trackRect, renderedCanvasHeight, originX, originY,
-                                       pScroll->m_ScrollbarTrackColor, false, 0.0f, canvas.m_PixelPerfect);
+                                       fade(pScroll->m_ScrollbarTrackColor), false, 0.0f, canvas.m_PixelPerfect);
 
                         const float thumbH = std::clamp(
                             rect.height * (rect.height / std::max(1.0f, pScroll->m_ContentSize.y)), 14.0f, rect.height);
@@ -2273,7 +2344,7 @@ namespace quark::ui
                         const Mat4 thumbTransform =
                             elementTransform * Mat4::translation(rect.width - 7.0f, thumbY, 0.0f);
                         DrawCanvasRect(thumbTransform, thumbRect, renderedCanvasHeight, originX, originY,
-                                       pScroll->m_ScrollbarThumbColor, true, 0.35f, canvas.m_PixelPerfect);
+                                       fade(pScroll->m_ScrollbarThumbColor), true, 0.35f, canvas.m_PixelPerfect);
                     }
 
                     if (pScroll->m_Horizontal && pScroll->m_ShowHorizontalScrollbar &&
@@ -2281,7 +2352,7 @@ namespace quark::ui
                     {
                         const Rectangle trackRect = { 0.0f, 0.0f, rect.width, 8.0f };
                         DrawCanvasRect(elementTransform, trackRect, renderedCanvasHeight, originX, originY,
-                                       pScroll->m_ScrollbarTrackColor, false, 0.0f, canvas.m_PixelPerfect);
+                                       fade(pScroll->m_ScrollbarTrackColor), false, 0.0f, canvas.m_PixelPerfect);
 
                         const float thumbW = std::clamp(
                             rect.width * (rect.width / std::max(1.0f, pScroll->m_ContentSize.x)), 14.0f, rect.width);
@@ -2291,7 +2362,7 @@ namespace quark::ui
                         const Rectangle thumbRect = { 0.0f, 0.0f, thumbW, 6.0f };
                         const Mat4 thumbTransform = elementTransform * Mat4::translation(thumbX, 1.0f, 0.0f);
                         DrawCanvasRect(thumbTransform, thumbRect, renderedCanvasHeight, originX, originY,
-                                       pScroll->m_ScrollbarThumbColor, true, 0.35f, canvas.m_PixelPerfect);
+                                       fade(pScroll->m_ScrollbarThumbColor), true, 0.35f, canvas.m_PixelPerfect);
                     }
                 }
             }
@@ -2301,7 +2372,7 @@ namespace quark::ui
                 if (pProgress->m_Enabled)
                 {
                     DrawCanvasRect(elementTransform, rect, renderedCanvasHeight, originX, originY,
-                                   pProgress->m_BackgroundColor, true, 0.15f, canvas.m_PixelPerfect);
+                                   fade(pProgress->m_BackgroundColor), true, 0.15f, canvas.m_PixelPerfect);
 
                     const float t = pProgress->GetNormalizedValue();
                     if (t > 0.0f)
@@ -2332,13 +2403,13 @@ namespace quark::ui
                             const Mat4 fillTransform =
                                 elementTransform * Mat4::translation(fillLocal.x, fillLocal.y, 0.0f);
                             DrawCanvasRect(fillTransform, { 0.0f, 0.0f, fillLocal.width, fillLocal.height },
-                                           renderedCanvasHeight, originX, originY, pProgress->m_FillColor, true, 0.2f,
-                                           canvas.m_PixelPerfect);
+                                           renderedCanvasHeight, originX, originY, fade(pProgress->m_FillColor), true,
+                                           0.2f, canvas.m_PixelPerfect);
                         }
                     }
 
                     DrawCanvasRectOutline(elementTransform, rect, renderedCanvasHeight, originX, originY, 1.5f,
-                                          pProgress->m_BorderColor, true, canvas.m_PixelPerfect);
+                                          fade(pProgress->m_BorderColor), true, canvas.m_PixelPerfect);
 
                     if (pProgress->m_ShowPercentageText)
                     {
@@ -2349,7 +2420,7 @@ namespace quark::ui
                         const int textW = MeasureText(pPctText, fontSize);
                         DrawText(pPctText, static_cast<int>(screenBounds.x + (screenBounds.width - textW) * 0.5f),
                                  static_cast<int>(screenBounds.y + (screenBounds.height - fontSize) * 0.5f), fontSize,
-                                 pProgress->m_TextColor);
+                                 fade(pProgress->m_TextColor));
                     }
                 }
             }
@@ -2362,10 +2433,11 @@ namespace quark::ui
                     const bool horizontal = (pSlider->m_Direction == EUiSliderDirection::LEFT_TO_RIGHT ||
                                              pSlider->m_Direction == EUiSliderDirection::RIGHT_TO_LEFT);
                     const Color trackColor =
-                        pSlider->m_Interactable ? pSlider->m_BackgroundColor : pSlider->m_DisabledColor;
-                    const Color fillColor = pSlider->m_Interactable ? pSlider->m_FillColor : pSlider->m_DisabledColor;
+                        fade(pSlider->m_Interactable ? pSlider->m_BackgroundColor : pSlider->m_DisabledColor);
+                    const Color fillColor =
+                        fade(pSlider->m_Interactable ? pSlider->m_FillColor : pSlider->m_DisabledColor);
                     const Color handleColor =
-                        pSlider->m_Interactable ? pSlider->m_HandleColor : pSlider->m_DisabledColor;
+                        fade(pSlider->m_Interactable ? pSlider->m_HandleColor : pSlider->m_DisabledColor);
 
                     if (horizontal)
                     {
@@ -2397,7 +2469,7 @@ namespace quark::ui
                         DrawCanvasRect(knobTransform, knobRect, renderedCanvasHeight, originX, originY, handleColor,
                                        true, 0.5f, canvas.m_PixelPerfect);
                         DrawCanvasRectOutline(knobTransform, knobRect, renderedCanvasHeight, originX, originY, 1.5f,
-                                              Color{ 40, 45, 55, 255 }, true, canvas.m_PixelPerfect);
+                                              fade(Color{ 40, 45, 55, 255 }), true, canvas.m_PixelPerfect);
                     }
                     else
                     {
@@ -2429,7 +2501,7 @@ namespace quark::ui
                         DrawCanvasRect(knobTransform, knobRect, renderedCanvasHeight, originX, originY, handleColor,
                                        true, 0.5f, canvas.m_PixelPerfect);
                         DrawCanvasRectOutline(knobTransform, knobRect, renderedCanvasHeight, originX, originY, 1.5f,
-                                              Color{ 40, 45, 55, 255 }, true, canvas.m_PixelPerfect);
+                                              fade(Color{ 40, 45, 55, 255 }), true, canvas.m_PixelPerfect);
                     }
                 }
             }
@@ -2443,12 +2515,13 @@ namespace quark::ui
                     const float boxY = (rect.height - boxSize) * 0.5f;
                     const Mat4 boxTransform = elementTransform * Mat4::translation(boxX, boxY, 0.0f);
                     const Rectangle boxRect = { 0.0f, 0.0f, boxSize, boxSize };
-                    const Color boxColor = pToggle->m_Interactable ? pToggle->m_BoxColor : pToggle->m_DisabledColor;
+                    const Color boxColor =
+                        fade(pToggle->m_Interactable ? pToggle->m_BoxColor : pToggle->m_DisabledColor);
 
                     DrawCanvasRect(boxTransform, boxRect, renderedCanvasHeight, originX, originY, boxColor, true, 0.2f,
                                    canvas.m_PixelPerfect);
                     DrawCanvasRectOutline(boxTransform, boxRect, renderedCanvasHeight, originX, originY, 1.0f,
-                                          Color{ 69, 72, 73, 255 }, true, canvas.m_PixelPerfect);
+                                          fade(Color{ 69, 72, 73, 255 }), true, canvas.m_PixelPerfect);
 
                     if (pToggle->m_IsOn)
                     {
@@ -2462,8 +2535,8 @@ namespace quark::ui
                             elementTransform, { boxX + boxSize * 0.82f, boxY + boxSize * 0.72f }, renderedCanvasHeight,
                             originX, originY);
                         const float checkThickness = std::max(1.0f, boxSize * 0.13f);
-                        DrawLineEx(checkStart, checkCorner, checkThickness, pToggle->m_CheckmarkColor);
-                        DrawLineEx(checkCorner, checkEnd, checkThickness, pToggle->m_CheckmarkColor);
+                        DrawLineEx(checkStart, checkCorner, checkThickness, fade(pToggle->m_CheckmarkColor));
+                        DrawLineEx(checkCorner, checkEnd, checkThickness, fade(pToggle->m_CheckmarkColor));
                     }
 
                     if (!pToggle->m_Label.empty())
@@ -2476,7 +2549,7 @@ namespace quark::ui
                             std::max(10, static_cast<int>(std::round(pToggle->m_FontSize * scaleFactorY)));
                         const int labelX = static_cast<int>(screenBounds.x + (boxX + boxSize + 8.0f) * scaleFactorY);
                         const int labelY = static_cast<int>(screenBounds.y + (screenBounds.height - fontSize) * 0.5f);
-                        DrawText(pToggle->m_Label.c_str(), labelX, labelY, fontSize, pToggle->m_LabelColor);
+                        DrawText(pToggle->m_Label.c_str(), labelX, labelY, fontSize, fade(pToggle->m_LabelColor));
                     }
                 }
             }
@@ -2501,6 +2574,7 @@ namespace quark::ui
                     textWidget.m_TextCharacterSpacing = pText->m_CharacterSpacing;
                     textWidget.m_TextRichText = pText->m_RichText;
                     textWidget.m_TextColor = pText->m_Color;
+                    textWidget.m_Opacity = groupState.m_Alpha;
                     textWidget.m_TextHorizontalAlignment = static_cast<int>(pText->m_HorizontalAlignment);
                     textWidget.m_TextVerticalAlignment = static_cast<int>(pText->m_VerticalAlignment);
                     textWidget.m_TextHorizontalOverflow = static_cast<int>(pText->m_HorizontalOverflow);

@@ -182,6 +182,9 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                     case COMPONENT_GRID_LAYOUT:
                         DrawGridLayoutComponent(editor, static_cast<CGridLayoutComponent*>(pComp.get()));
                         break;
+                    case COMPONENT_CANVAS_GROUP:
+                        DrawCanvasGroupComponent(editor, static_cast<CCanvasGroupComponent*>(pComp.get()));
+                        break;
                     case COMPONENT_SCRIPT:
                         DrawScriptComponent(editor, entity, static_cast<CScriptComponent*>(pComp.get()));
                         break;
@@ -549,6 +552,22 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         pComponentsManager->AddComponent(std::make_shared<CUiRectTransformComponent>());
                     }
                     pComponentsManager->AddComponent(std::make_shared<CGridLayoutComponent>());
+                }
+            }
+            if (ImGui::MenuItem("Canvas Group"))
+            {
+                if (!pComponentsManager->GetComponentOfType<CCanvasGroupComponent>())
+                {
+                    editor.SaveState();
+                    if (!pComponentsManager->GetComponentOfType<CCanvasComponent>())
+                    {
+                        pComponentsManager->RemoveMeshAndMaterialForUi(false);
+                        if (!pComponentsManager->GetComponentOfType<CUiRectTransformComponent>())
+                        {
+                            pComponentsManager->AddComponent(std::make_shared<CUiRectTransformComponent>());
+                        }
+                    }
+                    pComponentsManager->AddComponent(std::make_shared<CCanvasGroupComponent>());
                 }
             }
             if (ImGui::MenuItem("UI"))
@@ -4211,6 +4230,46 @@ void CComponentUIHelper::DrawVerticalLayoutComponent(CEditor& editor, CVerticalL
         changed = true;
     }
     ImGui::PopID();
+
+    if (changed)
+    {
+        editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawCanvasGroupComponent(CEditor& editor, CCanvasGroupComponent* pGroup)
+{
+    if (!pGroup)
+    {
+        return;
+    }
+
+    bool changed = false;
+    if (ImGui::SliderFloat("Alpha", &pGroup->m_Alpha, 0.0f, 1.0f, "%.2f"))
+    {
+        pGroup->m_Alpha = std::clamp(pGroup->m_Alpha, 0.0f, 1.0f);
+        changed = true;
+    }
+    if (ImGui::IsItemActivated())
+    {
+        editor.SaveState();
+    }
+
+    if (ImGui::Checkbox("Interactable", &pGroup->m_Interactable))
+    {
+        editor.SaveState();
+        changed = true;
+    }
+    if (ImGui::Checkbox("Blocks Raycasts", &pGroup->m_BlocksRaycasts))
+    {
+        editor.SaveState();
+        changed = true;
+    }
+    if (ImGui::Checkbox("Ignore Parent Groups", &pGroup->m_IgnoreParentGroups))
+    {
+        editor.SaveState();
+        changed = true;
+    }
 
     if (changed)
     {

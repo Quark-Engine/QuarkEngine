@@ -1393,6 +1393,25 @@ void CVerticalLayoutComponent::Deserialize(const nlohmann::json& json)
     m_ChildForceExpandHeight = json.value("child_force_expand_height", m_ChildForceExpandHeight);
 }
 
+void CCanvasGroupComponent::Serialize(nlohmann::json& json) const
+{
+    json["alpha"] = m_Alpha;
+    json["interactable"] = m_Interactable;
+    json["blocks_raycasts"] = m_BlocksRaycasts;
+    json["ignore_parent_groups"] = m_IgnoreParentGroups;
+}
+
+void CCanvasGroupComponent::Deserialize(const nlohmann::json& json)
+{
+    if (json.contains("alpha") && json["alpha"].is_number())
+    {
+        m_Alpha = std::clamp(json["alpha"].get<float>(), 0.0f, 1.0f);
+    }
+    m_Interactable = json.value("interactable", m_Interactable);
+    m_BlocksRaycasts = json.value("blocks_raycasts", m_BlocksRaycasts);
+    m_IgnoreParentGroups = json.value("ignore_parent_groups", m_IgnoreParentGroups);
+}
+
 void CGridLayoutComponent::Serialize(nlohmann::json& json) const
 {
     json["padding"] = SerializeLayoutPadding(m_Padding);
@@ -1664,6 +1683,11 @@ void CComponentManager::CloneInto(const CComponentManager& source)
             case COMPONENT_GRID_LAYOUT:
                 pCloned =
                     std::make_shared<CGridLayoutComponent>(*static_cast<const CGridLayoutComponent*>(pComponent.get()));
+                break;
+
+            case COMPONENT_CANVAS_GROUP:
+                pCloned = std::make_shared<CCanvasGroupComponent>(
+                    *static_cast<const CCanvasGroupComponent*>(pComponent.get()));
                 break;
 
             default:

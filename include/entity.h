@@ -97,6 +97,8 @@ public:
     const CVerticalLayoutComponent* GetVerticalLayoutComponent() const;
     CGridLayoutComponent* GetGridLayoutComponent();
     const CGridLayoutComponent* GetGridLayoutComponent() const;
+    CCanvasGroupComponent* GetCanvasGroupComponent();
+    const CCanvasGroupComponent* GetCanvasGroupComponent() const;
     bool HasUiComponent() const;
 
     int m_Id = 0;

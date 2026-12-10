@@ -2861,6 +2861,41 @@ namespace quark::script
          * @param color New color.
          */
         void (*pfnUiSetColor)(CScriptEntity* pEntity, Color color) = nullptr;
+        /**
+         * @brief Implements UI::SetAlpha().
+         *
+         * @param pEntity Entity handle.
+         * @param alpha Opacity in [0, 1].
+         */
+        void (*pfnUiSetAlpha)(CScriptEntity* pEntity, float alpha) = nullptr;
+        /**
+         * @brief Implements UI::GetAlpha().
+         *
+         * @param pEntity Entity handle.
+         * @return Opacity of the Canvas Group, or 1 without one.
+         */
+        float (*pfnUiGetAlpha)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::SetInteractable().
+         *
+         * @param pEntity Entity handle.
+         * @param interactable True to let elements react to input.
+         */
+        void (*pfnUiSetInteractable)(CScriptEntity* pEntity, bool interactable) = nullptr;
+        /**
+         * @brief Implements UI::IsInteractable().
+         *
+         * @param pEntity Entity handle.
+         * @return Interactable flag of the Canvas Group, or true without one.
+         */
+        bool (*pfnUiIsInteractable)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::SetBlocksRaycasts().
+         *
+         * @param pEntity Entity handle.
+         * @param blocks True to let elements receive the mouse.
+         */
+        void (*pfnUiSetBlocksRaycasts)(CScriptEntity* pEntity, bool blocks) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -5303,6 +5338,107 @@ namespace quark::script
         static void SetColor(const std::string& entityName, const Color& color)
         {
             SetColor(Scene::FindEntityByName(entityName), color);
+        }
+
+        /**
+         * @brief Sets the opacity of a UI element and all its children.
+         *
+         * Changes the alpha of the Canvas Group on the entity; a Canvas Group is added if the
+         * entity has none. Change the value a little every frame to fade a whole screen in or
+         * out.
+         *
+         * @code
+         * m_Fade = std::min(1.0f, m_Fade + Time::GetDeltaTime() / 0.3f);
+         * UI::SetAlpha(m_pSettingsScreen, m_Fade);
+         * @endcode
+         *
+         * @param pEntity Entity with the UI element. Null is ignored.
+         * @param alpha Opacity, clamped to [0, 1]. At 0 nothing of the group is drawn.
+         */
+        static void SetAlpha(CScriptEntity* pEntity, float alpha)
+        {
+            if (g_SceneCallbacks.pfnUiSetAlpha && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetAlpha(pEntity, alpha);
+            }
+        }
+
+        /**
+         * @brief Sets the opacity of a UI element found by name.
+         *
+         * @param entityName Name of the entity, looked up with Scene::FindEntityByName().
+         * @param alpha Opacity, clamped to [0, 1].
+         */
+        static void SetAlpha(const std::string& entityName, float alpha)
+        {
+            SetAlpha(Scene::FindEntityByName(entityName), alpha);
+        }
+
+        /**
+         * @brief Returns the opacity set on the Canvas Group of an entity.
+         *
+         * @param pEntity Entity with the UI element.
+         * @return The group's own alpha, not combined with parent groups; 1 without a Canvas
+         *         Group or for null.
+         */
+        static float GetAlpha(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetAlpha && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiGetAlpha(pEntity);
+            }
+            return 1.0f;
+        }
+
+        /**
+         * @brief Enables or disables input for a UI element and all its children.
+         *
+         * A non-interactable group is still drawn and still catches the mouse, but its buttons,
+         * sliders and toggles do not react and send no UI events. A Canvas Group is added if
+         * the entity has none.
+         *
+         * @param pEntity Entity with the UI element. Null is ignored.
+         * @param interactable True to allow input.
+         */
+        static void SetInteractable(CScriptEntity* pEntity, bool interactable)
+        {
+            if (g_SceneCallbacks.pfnUiSetInteractable && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetInteractable(pEntity, interactable);
+            }
+        }
+
+        /**
+         * @brief Returns the interactable flag of the Canvas Group of an entity.
+         *
+         * @param pEntity Entity with the UI element.
+         * @return The group's own flag, not combined with parent groups; true without a Canvas
+         *         Group or for null.
+         */
+        static bool IsInteractable(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiIsInteractable && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiIsInteractable(pEntity);
+            }
+            return true;
+        }
+
+        /**
+         * @brief Lets the mouse pass through a UI element and all its children.
+         *
+         * With false, the elements are ignored by the mouse, so elements behind them get the
+         * clicks. A Canvas Group is added if the entity has none.
+         *
+         * @param pEntity Entity with the UI element. Null is ignored.
+         * @param blocks True to catch the mouse, false to let it through.
+         */
+        static void SetBlocksRaycasts(CScriptEntity* pEntity, bool blocks)
+        {
+            if (g_SceneCallbacks.pfnUiSetBlocksRaycasts && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetBlocksRaycasts(pEntity, blocks);
+            }
         }
     };
 

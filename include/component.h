@@ -68,6 +68,7 @@ enum EComponentType
     COMPONENT_HORIZONTAL_LAYOUT,
     COMPONENT_VERTICAL_LAYOUT,
     COMPONENT_GRID_LAYOUT,
+    COMPONENT_CANVAS_GROUP,
     COMPONENT_COUNT
 };
 
@@ -1400,6 +1401,32 @@ public:
     void Deserialize(const nlohmann::json& json) override;
 };
 
+class CCanvasGroupComponent : public IComponent
+{
+public:
+    float m_Alpha = 1.0f;
+    bool m_Interactable = true;
+    bool m_BlocksRaycasts = true;
+    bool m_IgnoreParentGroups = false;
+
+    CCanvasGroupComponent() : IComponent(COMPONENT_CANVAS_GROUP, "Canvas Group")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_CANVAS_GROUP;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Canvas Group";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
 class CUiComponent : public IComponent
 {
 public:
@@ -1614,6 +1641,10 @@ private:
         else if constexpr (std::is_same_v<T, CGridLayoutComponent>)
         {
             return COMPONENT_GRID_LAYOUT;
+        }
+        else if constexpr (std::is_same_v<T, CCanvasGroupComponent>)
+        {
+            return COMPONENT_CANVAS_GROUP;
         }
         else
         {
@@ -1856,6 +1887,11 @@ public:
     CGridLayoutComponent* GetGridLayout() const
     {
         return GetFastComponent<CGridLayoutComponent>(COMPONENT_GRID_LAYOUT);
+    }
+
+    CCanvasGroupComponent* GetCanvasGroup() const
+    {
+        return GetFastComponent<CCanvasGroupComponent>(COMPONENT_CANVAS_GROUP);
     }
 
     CScriptComponent* GetScript();

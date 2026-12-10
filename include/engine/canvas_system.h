@@ -37,6 +37,13 @@ namespace quark::ui
         bool m_Hit = false;
     };
 
+    struct SCanvasGroupState
+    {
+        float m_Alpha = 1.0f;
+        bool m_Interactable = true;
+        bool m_BlocksRaycasts = true;
+    };
+
     class CCanvasSystem
     {
     public:
@@ -71,6 +78,7 @@ namespace quark::ui
 
         void DrawCanvasGizmos(CScene& scene, int selectedEntityIndex, const Camera3D& camera);
         int FindCanvasForEntity(const CScene& scene, int entityIndex) const;
+        SCanvasGroupState ResolveCanvasGroup(const CScene& scene, int entityIndex) const;
 
         Vec2 ScreenToCanvas(const CCanvasComponent& canvas, const Mat4& canvasWorldMatrix, const Camera3D& camera,
                             const SUiViewport& viewport, const Vec2& screenPoint);
