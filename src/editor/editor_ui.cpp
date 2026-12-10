@@ -398,7 +398,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             }
 
             const bool hasSelection = pEntity != nullptr || !m_Scene.m_vSelectedEntities.empty();
-            if (ImGui::MenuItem(lang.Word("dublicate"), "Ctrl+D", false, hasSelection))
+            if (ImGui::MenuItem(lang.Word("duplicate"), "Ctrl+D", false, hasSelection))
             {
                 CSceneEntityCommands::DuplicateSelection(*this);
             }
@@ -1530,7 +1530,7 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
             m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
         }
 
-        if (ImGui::MenuItem(lang.Word("dublicate")))
+        if (ImGui::MenuItem(lang.Word("duplicate")))
         {
             if (multiSelected)
             {
@@ -1673,7 +1673,7 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
                     m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
                 }
 
-                if (ImGui::MenuItem(lang.Word("dublicate")))
+                if (ImGui::MenuItem(lang.Word("duplicate")))
                 {
                     if (multiSelected)
                     {

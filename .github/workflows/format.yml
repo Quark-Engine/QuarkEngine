@@ -1,0 +1,51 @@
+name: Format
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "include/**"
+      - "tests/**"
+      - "plugins/**"
+      - ".clang-format"
+      - ".clang-format-ignore"
+      - ".github/workflows/format.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "include/**"
+      - "tests/**"
+      - "plugins/**"
+      - ".clang-format"
+      - ".clang-format-ignore"
+      - ".github/workflows/format.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CLANG_FORMAT_VERSION: 22.1.8
+
+jobs:
+  clang-format:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install clang-format
+        run: |
+          pipx install "clang-format==${CLANG_FORMAT_VERSION}"
+          clang-format --version
+
+      - name: Check formatting
+        run: |
+          git ls-files -z "src/*.h" "src/*.hpp" "src/*.cpp" \
+            "include/*.h" "include/*.hpp" "include/*.cpp" \
+            "tests/*.h" "tests/*.hpp" "tests/*.cpp" \
+            "plugins/*.h" "plugins/*.hpp" "plugins/*.cpp" \
+            | xargs -0 clang-format --dry-run --Werror
