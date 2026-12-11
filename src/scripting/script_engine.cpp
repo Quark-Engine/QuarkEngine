@@ -7,6 +7,7 @@
 #include "engine/scene_document.h"
 #include "engine/transform.h"
 #include "entity.h"
+#include "gui/gui_renderer_bridge.h"
 #include "project.h"
 
 #include <SDL3/SDL.h>
@@ -3030,6 +3031,35 @@ namespace quark::script
             {
                 pGroup->m_BlocksRaycasts = blocks;
             }
+        };
+
+        g_SceneCallbacks.pfnUiSetAnchoredPosition = [](CScriptEntity* pEntity, Vec2 position)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            CUiRectTransformComponent* pRect = pRaw ? pRaw->GetRectTransformComponent() : nullptr;
+            if (pRect && std::isfinite(position.x) && std::isfinite(position.y))
+            {
+                pRect->SetAnchoredPosition(position);
+            }
+        };
+
+        g_SceneCallbacks.pfnUiGetAnchoredPosition = [](CScriptEntity* pEntity) -> Vec2
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CUiRectTransformComponent* pRect = pRaw ? pRaw->GetRectTransformComponent() : nullptr;
+            return pRect ? pRect->m_AnchoredPosition : Vec2{ 0.0f, 0.0f };
+        };
+
+        g_SceneCallbacks.pfnUiGetPreferredSize = [](CScriptEntity* pEntity) -> Vec2
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CTextComponent* pText = pRaw ? pRaw->GetTextComponent() : nullptr;
+            if (!pText || pText->m_Text.empty())
+            {
+                return Vec2{ 0.0f, 0.0f };
+            }
+            return quark::gui::MeasureUiText(pText->m_Text.c_str(), std::max(1.0f, pText->m_FontSize),
+                                             pText->m_Font.c_str(), static_cast<int>(pText->m_FontStyle));
         };
 
         m_pActiveDll = &m_Dll;

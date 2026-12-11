@@ -436,6 +436,33 @@ namespace
         return bounds;
     }
 
+    constexpr float MIN_ROUNDED_RADIUS = 2.0f;
+
+    Rectangle SnapScreenBounds(const Vec2* pCorners)
+    {
+        float minX = pCorners[0].x;
+        float minY = pCorners[0].y;
+        float maxX = pCorners[0].x;
+        float maxY = pCorners[0].y;
+        for (int cornerIndex = 1; cornerIndex < 4; ++cornerIndex)
+        {
+            minX = std::min(minX, pCorners[cornerIndex].x);
+            minY = std::min(minY, pCorners[cornerIndex].y);
+            maxX = std::max(maxX, pCorners[cornerIndex].x);
+            maxY = std::max(maxY, pCorners[cornerIndex].y);
+        }
+        const float width = maxX > minX ? std::max(1.0f, std::round(maxX - minX)) : 0.0f;
+        const float height = maxY > minY ? std::max(1.0f, std::round(maxY - minY)) : 0.0f;
+        const float left = std::round((minX + maxX - width) * 0.5f);
+        const float top = std::round((minY + maxY - height) * 0.5f);
+        return { left, top, width, height };
+    }
+
+    float RoundedRadius(const Rectangle& bounds, float roundness)
+    {
+        return std::clamp(roundness, 0.0f, 1.0f) * std::min(bounds.width, bounds.height) * 0.5f;
+    }
+
     void DrawCanvasRect(const Mat4& transform, const Rectangle& rect, float canvasHeight, float originX, float originY,
                         Color color, bool rounded = false, float roundness = 0.0f, bool pixelPerfect = false)
     {
@@ -457,20 +484,8 @@ namespace
 
         if (axisAligned)
         {
-            float minX = aCorners[0].x;
-            float minY = aCorners[0].y;
-            float maxX = aCorners[0].x;
-            float maxY = aCorners[0].y;
-            for (int cornerIndex = 1; cornerIndex < 4; ++cornerIndex)
-            {
-                minX = std::min(minX, aCorners[cornerIndex].x);
-                minY = std::min(minY, aCorners[cornerIndex].y);
-                maxX = std::max(maxX, aCorners[cornerIndex].x);
-                maxY = std::max(maxY, aCorners[cornerIndex].y);
-            }
-
-            const Rectangle bounds = { minX, minY, maxX - minX, maxY - minY };
-            if (rounded)
+            const Rectangle bounds = SnapScreenBounds(aCorners);
+            if (rounded && RoundedRadius(bounds, roundness) >= MIN_ROUNDED_RADIUS)
             {
                 DrawRectangleRounded(bounds, roundness, 4, color);
             }
@@ -505,20 +520,28 @@ namespace
         }
         const bool axisAligned = std::fabs(transform.m[1]) <= 1e-5f && std::fabs(transform.m[4]) <= 1e-5f;
 
-        if (axisAligned && rounded)
+        if (axisAligned)
         {
-            float minX = aCorners[0].x;
-            float minY = aCorners[0].y;
-            float maxX = aCorners[0].x;
-            float maxY = aCorners[0].y;
-            for (int cornerIndex = 1; cornerIndex < 4; ++cornerIndex)
+            const Rectangle bounds = SnapScreenBounds(aCorners);
+            const float stroke =
+                std::min(std::max(1.0f, std::floor(thickness + 0.25f)), std::min(bounds.width, bounds.height) * 0.5f);
+            if (stroke <= 0.0f)
             {
-                minX = std::min(minX, aCorners[cornerIndex].x);
-                minY = std::min(minY, aCorners[cornerIndex].y);
-                maxX = std::max(maxX, aCorners[cornerIndex].x);
-                maxY = std::max(maxY, aCorners[cornerIndex].y);
+                return;
             }
-            DrawUiButtonRoundedOutline(Rectangle{ minX, minY, maxX - minX, maxY - minY }, 0.2f, thickness, color);
+            if (rounded && RoundedRadius(bounds, 0.2f) >= MIN_ROUNDED_RADIUS)
+            {
+                const float inset = stroke * 0.5f;
+                DrawUiButtonRoundedOutline(
+                    Rectangle{ bounds.x + inset, bounds.y + inset, bounds.width - stroke, bounds.height - stroke },
+                    0.2f, stroke, color);
+                return;
+            }
+            DrawRectangleRec({ bounds.x, bounds.y, bounds.width, stroke }, color);
+            DrawRectangleRec({ bounds.x, bounds.y + bounds.height - stroke, bounds.width, stroke }, color);
+            DrawRectangleRec({ bounds.x, bounds.y + stroke, stroke, bounds.height - stroke * 2.0f }, color);
+            DrawRectangleRec(
+                { bounds.x + bounds.width - stroke, bounds.y + stroke, stroke, bounds.height - stroke * 2.0f }, color);
             return;
         }
 
@@ -2616,6 +2639,7 @@ namespace quark::ui
 
     void CCanvasSystem::UpdateCanvasTextures(CScene& scene)
     {
+        quark::gui::EnsureGuiBackendInstalled();
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
             CEntity& entity = scene.m_vEntities[entityIndex];

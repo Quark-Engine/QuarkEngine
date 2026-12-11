@@ -2896,6 +2896,27 @@ namespace quark::script
          * @param blocks True to let elements receive the mouse.
          */
         void (*pfnUiSetBlocksRaycasts)(CScriptEntity* pEntity, bool blocks) = nullptr;
+        /**
+         * @brief Implements UI::SetAnchoredPosition().
+         *
+         * @param pEntity Entity handle.
+         * @param position Position of the pivot relative to the anchors, in canvas units.
+         */
+        void (*pfnUiSetAnchoredPosition)(CScriptEntity* pEntity, Vec2 position) = nullptr;
+        /**
+         * @brief Implements UI::GetAnchoredPosition().
+         *
+         * @param pEntity Entity handle.
+         * @return Anchored position, or zero without a Rect Transform.
+         */
+        Vec2 (*pfnUiGetAnchoredPosition)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::GetPreferredSize().
+         *
+         * @param pEntity Entity handle.
+         * @return Size the text needs, or zero without a Text component.
+         */
+        Vec2 (*pfnUiGetPreferredSize)(CScriptEntity* pEntity) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -5439,6 +5460,63 @@ namespace quark::script
             {
                 g_SceneCallbacks.pfnUiSetBlocksRaycasts(pEntity, blocks);
             }
+        }
+
+        /**
+         * @brief Moves a UI element, like RectTransform.anchoredPosition in Unity.
+         *
+         * The position is where the pivot of the element sits relative to its anchors, in canvas
+         * units. Change it a little every frame to slide an element.
+         *
+         * @code
+         * Vec2 position = UI::GetAnchoredPosition(m_pMarker);
+         * position.x += (m_TargetX - position.x) * std::min(1.0f, deltaTime * 12.0f);
+         * UI::SetAnchoredPosition(m_pMarker, position);
+         * @endcode
+         *
+         * @param pEntity Entity with a Rect Transform. Null is ignored.
+         * @param position New anchored position.
+         */
+        static void SetAnchoredPosition(CScriptEntity* pEntity, Vec2 position)
+        {
+            if (g_SceneCallbacks.pfnUiSetAnchoredPosition && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetAnchoredPosition(pEntity, position);
+            }
+        }
+
+        /**
+         * @brief Returns the anchored position of a UI element.
+         *
+         * @param pEntity Entity with a Rect Transform.
+         * @return Position of the pivot relative to the anchors, in canvas units; zero without a
+         *         Rect Transform or for null.
+         */
+        static Vec2 GetAnchoredPosition(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetAnchoredPosition && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiGetAnchoredPosition(pEntity);
+            }
+            return Vec2{ 0.0f, 0.0f };
+        }
+
+        /**
+         * @brief Returns the size a text needs with its current font, like preferredWidth in Unity.
+         *
+         * Use it to place something right after the last letter of a label.
+         *
+         * @param pEntity Entity with a Text component.
+         * @return Width and height of the text in canvas units; zero without a Text component,
+         *         for empty text or for null.
+         */
+        static Vec2 GetPreferredSize(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetPreferredSize && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiGetPreferredSize(pEntity);
+            }
+            return Vec2{ 0.0f, 0.0f };
         }
     };
 

@@ -49,20 +49,29 @@ namespace quark
             static const Camera2D* s_pGuiScissorCamera2D = nullptr;
 
             constexpr int BASE_FONT_ATLAS_SIZE = 48;
-            constexpr std::array<int, 22> FONT_ATLAS_SIZES = { 8,  9,  10, 11, 12, 13, 14, 15, 16, 18, 20,
-                                                               22, 24, 26, 28, 32, 36, 40, 44, 48, 56, 64 };
+            constexpr float EXACT_FONT_ATLAS_LIMIT = 40.0f;
+            constexpr std::array<int, 4> LARGE_FONT_ATLAS_SIZES = { 44, 48, 56, 64 };
+
+            float SnapFontSize(float fontSize)
+            {
+                return fontSize <= EXACT_FONT_ATLAS_LIMIT ? std::max(1.0f, std::round(fontSize)) : fontSize;
+            }
 
             int PickFontAtlasSize(float fontSize)
             {
+                if (fontSize <= EXACT_FONT_ATLAS_LIMIT)
+                {
+                    return static_cast<int>(SnapFontSize(fontSize));
+                }
                 const int requested = static_cast<int>(std::ceil(fontSize - 0.25f));
-                for (int size : FONT_ATLAS_SIZES)
+                for (int size : LARGE_FONT_ATLAS_SIZES)
                 {
                     if (size >= requested)
                     {
                         return size;
                     }
                 }
-                return FONT_ATLAS_SIZES.back();
+                return LARGE_FONT_ATLAS_SIZES.back();
             }
 
             const std::vector<int>& GetGuiCodepoints()
@@ -471,17 +480,18 @@ namespace quark
                                                255)
                 };
 
+                fontSize = SnapFontSize(fontSize);
                 const Font* pFontToUse = ResolveSizedFont(fontSize);
                 x = std::round(x);
                 y = std::round(y);
 
                 if (pFontToUse != nullptr)
                 {
-                    DrawTextEx(*pFontToUse, text, { x, y }, fontSize, 1.0f, finalColor);
+                    DrawTextEx(*pFontToUse, text, { x, y }, fontSize, 0.0f, finalColor);
                     if (s_ActiveSyntheticBold)
                     {
                         const float boldOffset = std::max(1.0f, std::round(fontSize * 0.045f));
-                        DrawTextEx(*pFontToUse, text, { x + boldOffset, y }, fontSize, 1.0f, finalColor);
+                        DrawTextEx(*pFontToUse, text, { x + boldOffset, y }, fontSize, 0.0f, finalColor);
                     }
                 }
                 else
@@ -533,11 +543,12 @@ namespace quark
                     return { 0.0f, fontSize };
                 }
                 EnsureGuiFontLoaded();
+                fontSize = SnapFontSize(fontSize);
                 const Font* pFontToUse = ResolveSizedFont(fontSize);
 
                 if (pFontToUse != nullptr)
                 {
-                    Vec2 measured = MeasureTextEx(*pFontToUse, text, fontSize, 1.0f);
+                    Vec2 measured = MeasureTextEx(*pFontToUse, text, fontSize, 0.0f);
                     if (s_ActiveSyntheticBold)
                     {
                         measured.x += std::max(1.0f, std::round(fontSize * 0.045f));
