@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -151,7 +152,8 @@ std::vector<int> CSceneEntityCommands::GetRootSelectedIndices(const CScene& scen
 
 namespace
 {
-    int CloneSubtreeRecursive(CScene& scene, int sourceIndex, int newParentId, std::vector<int>& vAllCreated)
+    int CloneSubtreeRecursive(CScene& scene, int sourceIndex, int newParentId, std::vector<int>& vAllCreated,
+                              std::unordered_map<int, int>& sourceToClone)
     {
         if (sourceIndex < 0 || sourceIndex >= static_cast<int>(scene.m_vEntities.size()))
         {
@@ -165,14 +167,37 @@ namespace
         scene.m_vEntities.push_back(std::move(copy));
         const int createdIndex = static_cast<int>(scene.m_vEntities.size()) - 1;
         vAllCreated.push_back(createdIndex);
+        sourceToClone[sourceIndex] = createdIndex;
         DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, createdIndex);
 
         for (int childIndex : vSourceChildren)
         {
-            CloneSubtreeRecursive(scene, childIndex, createdIndex, vAllCreated);
+            CloneSubtreeRecursive(scene, childIndex, createdIndex, vAllCreated, sourceToClone);
         }
 
         return createdIndex;
+    }
+
+    void RemapClonedReferences(CScene& scene, const std::vector<int>& vAllCreated,
+                               const std::unordered_map<int, int>& sourceToClone)
+    {
+        for (int createdIndex : vAllCreated)
+        {
+            CComponentManager* pComponents = scene.m_vEntities[createdIndex].GetComponents();
+            if (!pComponents)
+            {
+                continue;
+            }
+            pComponents->ForEachEntityReference(
+                [&sourceToClone](int& entityId)
+                {
+                    const auto it = sourceToClone.find(entityId);
+                    if (it != sourceToClone.end())
+                    {
+                        entityId = it->second;
+                    }
+                });
+        }
     }
 } // anonymous
 
@@ -191,7 +216,9 @@ void CSceneEntityCommands::Duplicate(CEditor& editor, CEntity* pEntity)
     editor.SaveState();
     const int parentId = editor.m_Scene.m_vEntities[sourceIndex].m_ParentId;
     std::vector<int> vAllCreated;
-    const int rootCreated = CloneSubtreeRecursive(editor.m_Scene, sourceIndex, parentId, vAllCreated);
+    std::unordered_map<int, int> sourceToClone;
+    const int rootCreated = CloneSubtreeRecursive(editor.m_Scene, sourceIndex, parentId, vAllCreated, sourceToClone);
+    RemapClonedReferences(editor.m_Scene, vAllCreated, sourceToClone);
     if (rootCreated >= 0)
     {
         editor.m_Scene.MarkHierarchyDirty();
@@ -213,6 +240,7 @@ void CSceneEntityCommands::DuplicateSelection(CEditor& editor)
 
     std::vector<int> vCreatedRoots;
     std::vector<int> vAllCreated;
+    std::unordered_map<int, int> sourceToClone;
     vCreatedRoots.reserve(vRoots.size());
     for (int rootIndex : vRoots)
     {
@@ -221,12 +249,13 @@ void CSceneEntityCommands::DuplicateSelection(CEditor& editor)
             continue;
         }
         const int parentId = editor.m_Scene.m_vEntities[rootIndex].m_ParentId;
-        const int createdRoot = CloneSubtreeRecursive(editor.m_Scene, rootIndex, parentId, vAllCreated);
+        const int createdRoot = CloneSubtreeRecursive(editor.m_Scene, rootIndex, parentId, vAllCreated, sourceToClone);
         if (createdRoot >= 0)
         {
             vCreatedRoots.push_back(createdRoot);
         }
     }
+    RemapClonedReferences(editor.m_Scene, vAllCreated, sourceToClone);
 
     if (!vCreatedRoots.empty())
     {

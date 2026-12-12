@@ -148,6 +148,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/physics_world.cpp
     src/engine/transform.cpp
     src/engine/canvas_system.cpp
+    src/engine/ui_layout.cpp
     src/entity.cpp
     src/lighting.cpp
     src/models.cpp
@@ -400,6 +401,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/physics_world.cpp
         src/engine/transform.cpp
         src/engine/canvas_system.cpp
+        src/engine/ui_layout.cpp
         src/engine/component_factory_registry.cpp
         src/entity.cpp
         src/editor/editor_hierarchy_utils.cpp

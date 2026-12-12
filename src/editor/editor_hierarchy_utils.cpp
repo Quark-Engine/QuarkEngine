@@ -6,6 +6,28 @@
 #include <algorithm>
 #include <functional>
 
+namespace
+{
+    void RemapReferencesAfterErase(CEntity& entity, int erasedIndex)
+    {
+        if (CComponentManager* pComponents = entity.GetComponents())
+        {
+            pComponents->ForEachEntityReference(
+                [erasedIndex](int& entityId)
+                {
+                    if (entityId == erasedIndex)
+                    {
+                        entityId = -1;
+                    }
+                    else if (entityId > erasedIndex)
+                    {
+                        --entityId;
+                    }
+                });
+        }
+    }
+} // anonymous
+
 std::vector<int> GetEntityChildren(const CScene& scene, int parentId)
 {
     std::vector<int> vChildren;
@@ -138,6 +160,7 @@ void EraseEntitiesAndDescendants(CScene& scene, const std::vector<int>& vEntityI
             {
                 --remaining.m_ParentId;
             }
+            RemapReferencesAfterErase(remaining, index);
         }
     }
 
@@ -243,6 +266,7 @@ void DeleteGroup(CScene& scene, int groupId, bool reparentToParent)
         {
             --entity.m_ParentId;
         }
+        RemapReferencesAfterErase(entity, groupId);
     }
 }
 

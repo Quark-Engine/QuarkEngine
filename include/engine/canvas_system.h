@@ -7,6 +7,7 @@
 
 #include <cfloat>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class CViewportState;
@@ -44,6 +45,15 @@ namespace quark::ui
         bool m_BlocksRaycasts = true;
     };
 
+    struct SCanvasDrawContext
+    {
+        CCanvasComponent* m_pCanvas = nullptr;
+        Vec2 m_CanvasSize = { 0.0f, 0.0f };
+        Vec2 m_Origin = { 0.0f, 0.0f };
+        Vec2 m_Scale = { 1.0f, 1.0f };
+        double m_Time = 0.0;
+    };
+
     class CCanvasSystem
     {
     public:
@@ -57,7 +67,8 @@ namespace quark::ui
 
         Rectangle ComputeElementCanvasRect(const CScene& scene, int entityIndex, const Vec2& canvasSize) const;
         Mat4 ComputeElementCanvasTransform(const CScene& scene, int entityIndex, const Vec2& canvasSize) const;
-        float ComputeScreenSpaceCanvasScale(const CCanvasComponent& canvas, const Vec2& viewportSize) const;
+        float ComputeScreenSpaceCanvasScale(const CScene& scene, int canvasEntityIndex, const Vec2& viewportSize) const;
+        Vec2 ResolveCanvasSize(const CScene& scene, int canvasEntityIndex, const Vec2& viewportSize) const;
         Mat4 GetCanvasWorldMatrix(const CScene& scene, int canvasEntityIndex);
 
         bool RaycastWorldCanvas(const CScene& scene, const CCanvasComponent& canvas, const Mat4& canvasWorldTransform,
@@ -92,14 +103,35 @@ namespace quark::ui
         void RenderCanvasElements(CScene& scene, int canvasEntityIndex, CCanvasComponent& canvas, float canvasWidth,
                                   float canvasHeight, float originX = 0.0f, float originY = 0.0f, float scaleX = 1.0f,
                                   float scaleY = 1.0f);
+        void RenderElementRecursive(CScene& scene, const SCanvasDrawContext& context, int entityIndex,
+                                    const Rectangle& clipRect, bool hasClip, int depth);
+        void DrawElementGraphics(CScene& scene, const SCanvasDrawContext& context, int entityIndex,
+                                 const Rectangle& clipRect, bool hasClip);
+        const Texture2D* AcquireSharedSprite(const std::string& spritePath, bool highResolution = false);
+        void UnloadSharedSprites();
+        void UpdateDrivenRects(CScene& scene, int canvasEntityIndex);
+        void UpdateSelectableVisuals(CScene& scene, int canvasEntityIndex, double now);
         bool HasCanvasChildren(const CScene& scene, int canvasEntityIndex) const;
-        void DispatchButtonEvent(CScene& scene, int entityIndex, EUiEventType event);
-        void SetSelectedButton(CScene& scene, int entityIndex);
-        int FindNavigableButton(const CScene& scene, int entityIndex, int direction, const Vec2& canvasSize) const;
+        int RaycastCanvasGraphics(const CScene& scene, int canvasEntityIndex, const Vec2& canvasSize,
+                                  const Vec2& canvasPoint) const;
+        bool ResolvePointerOnCanvas(const CScene& scene, int canvasEntityIndex, const SUiViewport& viewport,
+                                    const Camera3D& camera, const Vec2& screenPoint, Vec2& outCanvasPoint,
+                                    Vec2& outCanvasSize);
+        bool IsSelectableInteractable(const CScene& scene, int entityIndex) const;
+        void DispatchUiEvent(CScene& scene, int entityIndex, EUiEventType event);
+        void InvokePersistentCalls(CScene& scene, int ownerIndex, std::vector<SUiPersistentCall> vCalls,
+                                   const char* pEventName);
+        void SetSelected(CScene& scene, int entityIndex);
+        int FindNavigableSelectable(const CScene& scene, int entityIndex, int direction, const Vec2& canvasSize) const;
+        void ClickSelectable(CScene& scene, int entityIndex);
+        void SetToggleValue(CScene& scene, int entityIndex, bool isOn);
+        void SetSliderValue(CScene& scene, int entityIndex, float value);
+        void BeginSliderDrag(CScene& scene, int sliderIndex, const Vec2& canvasPoint, const Vec2& canvasSize);
+        void UpdateSliderDrag(CScene& scene, int sliderIndex, const Vec2& canvasPoint, const Vec2& canvasSize);
         bool IsPointInsideClipHierarchy(const CScene& scene, int entityIndex, int canvasEntityIndex,
                                         const Vec2& canvasSize, const Vec2& canvasPoint) const;
         void EnsureQuadModel(CCanvasComponent& canvas);
-        void CollectCanvasElementsRecursive(const CScene& scene, int parentIndex, std::vector<int>& vOutIndices);
+        void CollectCanvasElementsRecursive(const CScene& scene, int parentIndex, std::vector<int>& vOutIndices) const;
         Mat4 ComputeElementCanvasTransformRecursive(const CScene& scene, int entityIndex, const Vec2& canvasSize,
                                                     int depth) const;
 
@@ -110,6 +142,8 @@ namespace quark::ui
         Vec2 m_PointerDownPosition = { 0.0f, 0.0f };
         bool m_DragStarted = false;
         bool m_Initialized = false;
+        std::unordered_map<std::string, Texture2D> m_SharedSprites;
+        RendererType m_SharedSpriteBackend = RendererType::Auto;
     };
 } // quark::ui
 

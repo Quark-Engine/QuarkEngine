@@ -144,6 +144,10 @@ struct SInspectorUiState
     char m_aTagBuffer[128] = {};
 
     int m_ComponentToRemove = -1;
+    int m_ComponentToReset = -1;
+    int m_ComponentToMove = -1;
+    int m_ComponentMoveDirection = 0;
+    std::vector<std::string> m_vSpritePaths;
     int m_SelectedTextureIndex = 0;
     int m_SelectedNormalIndex = 0;
 };

@@ -332,7 +332,12 @@ namespace quark
 
             if (entity.m_pComponents)
             {
-                entity.m_pComponents->Serialize(ej);
+                entity.m_pComponents->Serialize(ej,
+                                                [&sceneToPrefabIndex](int entityId)
+                                                {
+                                                    const auto it = sceneToPrefabIndex.find(entityId);
+                                                    return it != sceneToPrefabIndex.end() ? it->second : -1;
+                                                });
             }
 
             if (i == 0 && entity.m_ParentId >= 0 && entity.m_ParentId < static_cast<int>(scene.m_vEntities.size()) &&
@@ -497,6 +502,12 @@ namespace quark
             if (ej.contains("components"))
             {
                 entity.m_pComponents->Deserialize(ej, factories);
+                const int prefabEntityCount = static_cast<int>(entitiesJson.size());
+                entity.m_pComponents->ForEachEntityReference(
+                    [baseIndex, prefabEntityCount](int& entityId)
+                    {
+                        entityId = entityId >= 0 && entityId < prefabEntityCount ? baseIndex + entityId : -1;
+                    });
             }
 
             if (entity.HasUiComponent())

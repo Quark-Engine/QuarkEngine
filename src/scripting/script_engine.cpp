@@ -2985,10 +2985,6 @@ namespace quark::script
             {
                 pPanel->m_BackgroundColor = color;
             }
-            if (CButtonComponent* pBtn = pRaw->GetButtonComponent())
-            {
-                pBtn->m_NormalColor = color;
-            }
             if (CProgressBarComponent* pProg = pRaw->GetProgressBarComponent())
             {
                 pProg->m_FillColor = color;

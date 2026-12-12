@@ -11,6 +11,19 @@
 
 namespace fs = std::filesystem;
 
+enum class EUiObjectKind
+{
+    CANVAS,
+    PANEL,
+    BUTTON,
+    TEXT,
+    IMAGE,
+    SLIDER,
+    TOGGLE,
+    PROGRESS_BAR,
+    SCROLL_VIEW
+};
+
 class CEntityFactory
 {
 public:
@@ -20,14 +33,7 @@ public:
     static CEntity Camera(CScene& scene, int parentIndex);
     static CEntity UiWidget(CScene& scene, EGuiWidgetType widgetType, int parentIndex = -1);
     static CEntity Canvas(CScene& scene, ECanvasRenderMode mode = ECanvasRenderMode::WORLD_SPACE, int parentIndex = -1);
-    static CEntity UiPanel(CScene& scene, int parentIndex = -1);
-    static CEntity UiButton(CScene& scene, int parentIndex = -1);
-    static CEntity UiText(CScene& scene, int parentIndex = -1);
-    static CEntity UiImage(CScene& scene, int parentIndex = -1);
-    static CEntity UiSlider(CScene& scene, int parentIndex = -1);
-    static CEntity UiToggle(CScene& scene, int parentIndex = -1);
-    static CEntity UiProgressBar(CScene& scene, int parentIndex = -1);
-    static CEntity UiScrollView(CScene& scene, int parentIndex = -1);
+    static int CreateUiObject(CScene& scene, EUiObjectKind kind, int parentId);
 
     static void AssignName(CEntity& entity, const char* pNewName);
 

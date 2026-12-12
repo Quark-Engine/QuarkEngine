@@ -88,11 +88,6 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CButtonComponent>();
          });
-    seed("Selectable",
-         []()
-         {
-             return std::make_shared<CButtonComponent>();
-         });
     seed("Slider",
          []()
          {
@@ -132,6 +127,56 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          []()
          {
              return std::make_shared<CCanvasGroupComponent>();
+         });
+    seed("Canvas Scaler",
+         []()
+         {
+             return std::make_shared<CCanvasScalerComponent>();
+         });
+    seed("Graphic Raycaster",
+         []()
+         {
+             return std::make_shared<CGraphicRaycasterComponent>();
+         });
+    seed("Mask",
+         []()
+         {
+             return std::make_shared<CMaskComponent>();
+         });
+    seed("Aspect Ratio Fitter",
+         []()
+         {
+             return std::make_shared<CAspectRatioFitterComponent>();
+         });
+    seed("Content Size Fitter",
+         []()
+         {
+             return std::make_shared<CContentSizeFitterComponent>();
+         });
+    seed("Layout Element",
+         []()
+         {
+             return std::make_shared<CLayoutElementComponent>();
+         });
+    seed("Outline",
+         []()
+         {
+             return std::make_shared<COutlineComponent>();
+         });
+    seed("Shadow",
+         []()
+         {
+             return std::make_shared<CShadowComponent>();
+         });
+    seed("Toggle Group",
+         []()
+         {
+             return std::make_shared<CToggleGroupComponent>();
+         });
+    seed("Event Trigger",
+         []()
+         {
+             return std::make_shared<CEventTriggerComponent>();
          });
     seed("Script",
          []()

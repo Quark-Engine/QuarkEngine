@@ -67,6 +67,30 @@ namespace
         return true;
     }
 
+    struct SCanvasGizmoSpace
+    {
+        float m_X = 0.0f;
+        float m_Y = 0.0f;
+        float m_Width = 0.0f;
+        float m_Height = 0.0f;
+        float m_Scale = 1.0f;
+    };
+
+    SCanvasGizmoSpace ResolveCanvasGizmoSpace(const CEditor& editor, int canvasIndex, const CCanvasComponent& canvas,
+                                              const CViewportState& viewport)
+    {
+        if (!editor.m_Scene2DMode && canvas.m_RenderMode != ECanvasRenderMode::WORLD_SPACE)
+        {
+            const float scale =
+                std::max(0.0001f,
+                         quark::ui::CCanvasSystem::Get().ComputeScreenSpaceCanvasScale(
+                             editor.m_Scene, canvasIndex, { viewport.m_WindowSize.x, viewport.m_WindowSize.y }));
+            return { 0.0f, 0.0f, viewport.m_WindowSize.x / scale, viewport.m_WindowSize.y / scale, scale };
+        }
+        return { (viewport.m_WindowSize.x - canvas.m_Width) * 0.5f, (viewport.m_WindowSize.y - canvas.m_Height) * 0.5f,
+                 canvas.m_Width, canvas.m_Height, 1.0f };
+    }
+
     bool DrawInteractiveUiRectAndAnchorsGizmo(CEditor& editor, int selectedEntityIndex, int canvasIndex,
                                               const CCanvasComponent* pCanvas,
                                               CUiRectTransformComponent* pRectTransform, const CViewportState& viewport,
@@ -77,15 +101,14 @@ namespace
             return false;
         }
 
-        const float canvasW = pCanvas->m_Width;
-        const float canvasH = pCanvas->m_Height;
-        const float canvasX = (viewport.m_WindowSize.x - canvasW) * 0.5f;
-        const float canvasY = (viewport.m_WindowSize.y - canvasH) * 0.5f;
+        const SCanvasGizmoSpace space = ResolveCanvasGizmoSpace(editor, canvasIndex, *pCanvas, viewport);
+        const float canvasW = space.m_Width;
+        const float canvasH = space.m_Height;
 
         auto canvasToScreen = [&](float cx, float cy) -> ImVec2
         {
-            const float wx = canvasX + cx;
-            const float wy = canvasY + (canvasH - cy);
+            const float wx = space.m_X + cx * space.m_Scale;
+            const float wy = space.m_Y + (canvasH - cy) * space.m_Scale;
             return ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x * 0.5f + (wx - targetX) * zoom2D,
                           viewport.m_WindowPos.y + viewport.m_WindowSize.y * 0.5f + (wy - targetY) * zoom2D);
         };
@@ -94,7 +117,7 @@ namespace
         {
             const float wx = (screenPt.x - viewport.m_WindowPos.x - viewport.m_WindowSize.x * 0.5f) / zoom2D + targetX;
             const float wy = (screenPt.y - viewport.m_WindowPos.y - viewport.m_WindowSize.y * 0.5f) / zoom2D + targetY;
-            return Vec2{ wx - canvasX, canvasH - (wy - canvasY) };
+            return Vec2{ (wx - space.m_X) / space.m_Scale, canvasH - (wy - space.m_Y) / space.m_Scale };
         };
 
         const CEntity& entity = editor.m_Scene.m_vEntities[selectedEntityIndex];
@@ -267,25 +290,12 @@ namespace
                     const float localX = left - parentCanvasRect.x;
                     const float localY = bottom - parentCanvasRect.y;
 
-                    pRectTransform->m_Size = { newW, newH };
-                    if (pRectTransform->m_AnchorMin.x == pRectTransform->m_AnchorMax.x &&
-                        pRectTransform->m_AnchorMin.y == pRectTransform->m_AnchorMax.y)
-                    {
-                        const float anchorX = parentCanvasRect.width * pRectTransform->m_AnchorMin.x;
-                        const float anchorY = parentCanvasRect.height * pRectTransform->m_AnchorMin.y;
-                        const float pivotX = localX + newW * pRectTransform->m_Pivot.x;
-                        const float pivotY = localY + newH * pRectTransform->m_Pivot.y;
-                        pRectTransform->SetAnchoredPosition({ pivotX - anchorX, pivotY - anchorY });
-                    }
-                    else
-                    {
-                        const float anchorMinX = parentCanvasRect.width * pRectTransform->m_AnchorMin.x;
-                        const float anchorMinY = parentCanvasRect.height * pRectTransform->m_AnchorMin.y;
-                        const float anchorMaxX = parentCanvasRect.width * pRectTransform->m_AnchorMax.x;
-                        const float anchorMaxY = parentCanvasRect.height * pRectTransform->m_AnchorMax.y;
-                        pRectTransform->m_OffsetMin = { localX - anchorMinX, localY - anchorMinY };
-                        pRectTransform->m_OffsetMax = { (localX + newW) - anchorMaxX, (localY + newH) - anchorMaxY };
-                    }
+                    const float anchorMinX = parentCanvasRect.width * pRectTransform->m_AnchorMin.x;
+                    const float anchorMinY = parentCanvasRect.height * pRectTransform->m_AnchorMin.y;
+                    const float anchorMaxX = parentCanvasRect.width * pRectTransform->m_AnchorMax.x;
+                    const float anchorMaxY = parentCanvasRect.height * pRectTransform->m_AnchorMax.y;
+                    pRectTransform->SetOffsetMin({ localX - anchorMinX, localY - anchorMinY });
+                    pRectTransform->SetOffsetMax({ localX + newW - anchorMaxX, localY + newH - anchorMaxY });
                 }
                 editor.m_SceneDirty = true;
                 return true;
@@ -564,8 +574,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             }
             else
             {
-                minX = pCandidateRect->m_Position.x;
-                minY = pCandidateRect->m_Position.y;
+                minX = pCandidateRect->m_AnchoredPosition.x;
+                minY = pCandidateRect->m_AnchoredPosition.y;
                 maxX = minX + std::max(1.0f, pCandidateRect->m_Size.x);
                 maxY = minY + std::max(1.0f, pCandidateRect->m_Size.y);
             }
@@ -734,24 +744,23 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 
         Vec2 realCenter = { 0.0f, 0.0f };
         Vec2 realSize = { 100.0f, 100.0f };
+        float canvasScale = 1.0f;
 
         if (pCanvas != nullptr)
         {
-            const float canvasW = pCanvas->m_Width;
-            const float canvasH = pCanvas->m_Height;
-            const float canvasX = (viewport.m_WindowSize.x - canvasW) * 0.5f;
-            const float canvasY = (viewport.m_WindowSize.y - canvasH) * 0.5f;
+            const SCanvasGizmoSpace space = ResolveCanvasGizmoSpace(editor, canvasIndex, *pCanvas, viewport);
+            canvasScale = space.m_Scale;
             const Rectangle elemRect = quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(
-                editor.m_Scene, selectedEntityIndex, { canvasW, canvasH });
-            const float screenY = canvasY + (canvasH - (elemRect.y + elemRect.height));
-            realCenter = { canvasX + elemRect.x + elemRect.width * 0.5f, screenY + elemRect.height * 0.5f };
-            realSize = { elemRect.width, elemRect.height };
+                editor.m_Scene, selectedEntityIndex, { space.m_Width, space.m_Height });
+            const float screenY = space.m_Y + (space.m_Height - (elemRect.y + elemRect.height)) * space.m_Scale;
+            realCenter = { space.m_X + (elemRect.x + elemRect.width * 0.5f) * space.m_Scale,
+                           screenY + elemRect.height * 0.5f * space.m_Scale };
+            realSize = { elemRect.width * space.m_Scale, elemRect.height * space.m_Scale };
         }
         else
         {
             realSize = { std::max(1.0f, pRectTransform->m_Size.x), std::max(1.0f, pRectTransform->m_Size.y) };
-            realCenter = { pRectTransform->m_Position.x + realSize.x * 0.5f,
-                           pRectTransform->m_Position.y + realSize.y * 0.5f };
+            realCenter = { pRectTransform->m_AnchoredPosition.x, pRectTransform->m_AnchoredPosition.y };
         }
 
         if (editor.m_Preferences.m_ShowSelectionVisualization)
@@ -814,8 +823,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             ImGuizmo::DecomposeMatrixToComponents(aUiTransformMat4, aNextTranslation, aNextRotation, aNextScale);
 
             const Vec2 newCenter = { aNextTranslation[0], -aNextTranslation[1] };
-            const float deltaX = newCenter.x - s_UiDragStartCenter.x;
-            const float deltaY = -(newCenter.y - s_UiDragStartCenter.y);
+            const float deltaX = (newCenter.x - s_UiDragStartCenter.x) / canvasScale;
+            const float deltaY = -(newCenter.y - s_UiDragStartCenter.y) / canvasScale;
 
             pRectTransform->SetAnchoredPosition(
                 { s_UiDragStartAnchoredPos.x + deltaX, s_UiDragStartAnchoredPos.y + deltaY });
@@ -825,8 +834,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
             }
             if (uiOperation == ImGuizmo::SCALE)
             {
-                pRectTransform->m_Size = { std::max(1.0f, std::fabs(aNextScale[0])),
-                                           std::max(1.0f, std::fabs(aNextScale[1])) };
+                pRectTransform->m_Size = { std::max(1.0f, std::fabs(aNextScale[0]) / canvasScale),
+                                           std::max(1.0f, std::fabs(aNextScale[1]) / canvasScale) };
                 if (selectedEntityIndex == canvasIndex && pCanvas)
                 {
                     const_cast<CCanvasComponent*>(pCanvas)->m_Width = pRectTransform->m_Size.x;

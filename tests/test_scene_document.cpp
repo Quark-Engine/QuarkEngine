@@ -736,7 +736,7 @@ TEST(ComponentFactory, TypeNames_lists_built_ins_and_registrations_in_a_stable_o
 {
     CComponentFactoryRegistry registry;
     const std::vector<std::string> vBuiltIns = registry.TypeNames();
-    CHECK(vBuiltIns.size() == 28);
+    CHECK(vBuiltIns.size() == 37);
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Rigidbody") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Script") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Transform") != vBuiltIns.end());
@@ -745,7 +745,10 @@ TEST(ComponentFactory, TypeNames_lists_built_ins_and_registrations_in_a_stable_o
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Image") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Panel") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Button") != vBuiltIns.end());
-    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Selectable") != vBuiltIns.end());
+    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Selectable") == vBuiltIns.end());
+    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Canvas Scaler") != vBuiltIns.end());
+    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Graphic Raycaster") != vBuiltIns.end());
+    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Event Trigger") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Slider") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Toggle") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Progress Bar") != vBuiltIns.end());
@@ -783,69 +786,6 @@ TEST(ComponentFactory, creates_ui_text_and_rect_transform_components)
     CHECK(std::dynamic_pointer_cast<CTextComponent>(registry.Create("Text")) != nullptr);
     CHECK(std::dynamic_pointer_cast<CUiRectTransformComponent>(registry.Create("Rect Transform")) != nullptr);
     CHECK(std::dynamic_pointer_cast<CText3DComponent>(registry.Create("3D Text")) != nullptr);
-}
-
-TEST(ComponentFactory, legacy_ui_fields_migrate_to_text_and_rect_transform)
-{
-    CComponentFactoryRegistry registry;
-    CComponentManager components;
-    nlohmann::json legacyComponents = { { "components",
-                                          nlohmann::json::array(
-                                              { { { "type", "UI" },
-                                                  { "data",
-                                                    { { "widget_type", static_cast<int>(EGuiWidgetType::BUTTON) },
-                                                      { "position", { 12.0f, 34.0f } },
-                                                      { "size", { 210.0f, 44.0f } },
-                                                      { "text", "Legacy button" } } } } }) } };
-
-    components.Deserialize(legacyComponents, registry);
-    auto pUi = components.GetComponentOfType<CUiComponent>();
-    auto pRectTransform = components.GetComponentOfType<CUiRectTransformComponent>();
-    auto pText = components.GetComponentOfType<CTextComponent>();
-    CHECK(pUi != nullptr);
-    CHECK(pRectTransform != nullptr);
-    CHECK(pText != nullptr);
-    CHECK(components.GetTransform() == nullptr);
-    CHECK(components.GetComponentCount() >= 1);
-    if (components.GetComponentCount() >= 1 && components.GetComponent(0))
-    {
-        CHECK(components.GetComponent(0)->GetType() == COMPONENT_UI_RECT_TRANSFORM);
-    }
-    if (!pUi || !pRectTransform || !pText)
-    {
-        return;
-    }
-    CHECK(pRectTransform->m_Position.x == 12.0f);
-    CHECK(pRectTransform->m_Position.y == 34.0f);
-    CHECK(pRectTransform->m_Size.x == 210.0f);
-    CHECK(pRectTransform->m_Size.y == 44.0f);
-    CHECK(pText->m_Text == "Legacy button");
-
-    pUi->SyncToRuntimeDesc(pRectTransform.get(), pText.get());
-    CHECK(pUi->m_RuntimeDesc.m_TextEnabled);
-    CHECK(pUi->m_RuntimeDesc.m_Text == "Legacy button");
-
-    pText->m_Enabled = false;
-    pUi->SyncToRuntimeDesc(pRectTransform.get(), pText.get());
-    CHECK(!pUi->m_RuntimeDesc.m_TextEnabled);
-    CHECK(pUi->m_RuntimeDesc.m_Text.empty());
-    pUi->SyncFromRuntimeDesc(pText.get());
-    CHECK(pText->m_Text == "Legacy button");
-
-    nlohmann::json serialized;
-    components.Serialize(serialized);
-    bool foundUi = false;
-    for (const auto& component : serialized["components"])
-    {
-        if (component["type"] == "Ui Button")
-        {
-            foundUi = true;
-            CHECK(!component["data"].contains("text"));
-            CHECK(!component["data"].contains("position"));
-            CHECK(!component["data"].contains("size"));
-        }
-    }
-    CHECK(foundUi);
 }
 
 TEST(ComponentFactory, separate_registries_do_not_share_registrations)
@@ -1000,6 +940,48 @@ TEST(PrefabDocument, instantiates_under_target_parent_and_uniquifies_names)
         CHECK(target.m_vEntities[4].m_Name == "Lid (1)");
         CHECK(target.m_vEntities[4].m_ParentId == 3);
     }
+}
+
+TEST(PrefabDocument, remaps_ui_entity_references_inside_the_branch)
+{
+    CComponentFactoryRegistry registry;
+    CScene source;
+    const int outside = AddEntity(source, "Outside", -1);
+    const int root = AddEntity(source, "Slider", -1);
+    const int fill = AddEntity(source, "Fill", root);
+    const int handle = AddEntity(source, "Handle", root);
+    auto pSlider = std::make_shared<CSliderComponent>();
+    pSlider->m_FillRectId = fill;
+    pSlider->m_HandleRectId = handle;
+    pSlider->m_Selectable.m_TargetGraphicId = handle;
+    pSlider->m_vOnValueChanged = { { outside, "OnChanged" }, { -1, "OnSelf" } };
+    source.m_vEntities[root].GetComponents()->AddComponent(pSlider);
+
+    const std::string prefabJson = quark::CSceneDocument::SerializePrefab(source, root);
+    CHECK(pSlider->m_FillRectId == fill);
+
+    CScene target;
+    AddEntity(target, "Existing", -1);
+    AddEntity(target, "Other", -1);
+    std::vector<int> vCreated;
+    CHECK(quark::CSceneDocument::InstantiatePrefab(prefabJson, target, registry, -1, &vCreated));
+    CHECK(vCreated.size() == 3);
+    if (vCreated.size() != 3)
+    {
+        return;
+    }
+    const CSliderComponent* pLoaded = target.m_vEntities[vCreated[0]].GetSliderComponent();
+    CHECK(pLoaded != nullptr);
+    if (!pLoaded)
+    {
+        return;
+    }
+    CHECK(pLoaded->m_FillRectId == vCreated[1]);
+    CHECK(pLoaded->m_HandleRectId == vCreated[2]);
+    CHECK(pLoaded->m_Selectable.m_TargetGraphicId == vCreated[2]);
+    CHECK(pLoaded->m_vOnValueChanged.size() == 2);
+    CHECK(pLoaded->m_vOnValueChanged[0].m_TargetEntityId == -1);
+    CHECK(pLoaded->m_vOnValueChanged[1].m_TargetEntityId == -1);
 }
 
 TEST(PrefabDocument, parses_legacy_single_entity_prefab_format)

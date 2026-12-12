@@ -115,6 +115,7 @@ public:
     void Undo();
     void Redo();
     int GetOrCreateCanvasForUi(int contextParentIndex = -1);
+    void DrawCreateUiMenuItems(int canvasParentId, int contextParentIndex);
 
     void Unload();
 

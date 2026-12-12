@@ -131,6 +131,8 @@ struct SGuiWidgetDesc
     int m_TextHorizontalOverflow = 0;
     int m_TextVerticalOverflow = 1;
     bool m_TextBestFit = false;
+    float m_TextBestFitMinSize = 6.0f;
+    float m_TextBestFitMaxSize = 128.0f;
     std::string m_TextMaterial;
     bool m_ButtonInteractable = true;
     EGuiButtonTransition m_ButtonTransition = EGuiButtonTransition::COLOR_TINT;

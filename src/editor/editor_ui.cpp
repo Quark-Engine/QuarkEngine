@@ -127,11 +127,55 @@ int CEditor::GetOrCreateCanvasForUi(int contextParentIndex)
         }
     }
 
-    CEntity canvasEntity = CEntityFactory::Canvas(m_Scene, ECanvasRenderMode::WORLD_SPACE, -1);
+    CEntity canvasEntity = CEntityFactory::Canvas(m_Scene, ECanvasRenderMode::SCREEN_SPACE_OVERLAY, -1);
     m_Scene.m_vEntities.push_back(std::move(canvasEntity));
     const int canvasIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
     DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, canvasIndex);
     return m_Scene.m_vEntities[canvasIndex].m_Id;
+}
+
+void CEditor::DrawCreateUiMenuItems(int canvasParentId, int contextParentIndex)
+{
+    struct SUiMenuEntry
+    {
+        const char* m_pLabel;
+        EUiObjectKind m_Kind;
+        bool m_SeparatorBefore;
+    };
+    static constexpr SUiMenuEntry A_ENTRIES[] = { { "Text", EUiObjectKind::TEXT, false },
+                                                  { "Image", EUiObjectKind::IMAGE, false },
+                                                  { "Button", EUiObjectKind::BUTTON, false },
+                                                  { "Toggle", EUiObjectKind::TOGGLE, false },
+                                                  { "Slider", EUiObjectKind::SLIDER, false },
+                                                  { "Canvas", EUiObjectKind::CANVAS, true },
+                                                  { "Panel", EUiObjectKind::PANEL, false },
+                                                  { "Scroll View", EUiObjectKind::SCROLL_VIEW, false },
+                                                  { "Progress Bar", EUiObjectKind::PROGRESS_BAR, false } };
+    for (const SUiMenuEntry& entry : A_ENTRIES)
+    {
+        if (entry.m_SeparatorBefore)
+        {
+            ImGui::Separator();
+        }
+        if (!ImGui::MenuItem(entry.m_pLabel))
+        {
+            continue;
+        }
+        SaveState();
+        const int parentId =
+            entry.m_Kind == EUiObjectKind::CANVAS ? canvasParentId : GetOrCreateCanvasForUi(contextParentIndex);
+        const int firstNewIndex = static_cast<int>(m_Scene.m_vEntities.size());
+        const int entityIndex = CEntityFactory::CreateUiObject(m_Scene, entry.m_Kind, parentId);
+        for (int createdIndex = firstNewIndex; createdIndex < static_cast<int>(m_Scene.m_vEntities.size());
+             ++createdIndex)
+        {
+            DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, createdIndex);
+        }
+        if (entityIndex >= 0)
+        {
+            m_Scene.SelectEntity(entityIndex, false);
+        }
+    }
 }
 
 void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginCtx)
@@ -497,96 +541,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             ImGui::Separator();
             if (ImGui::BeginMenu("UI"))
             {
-                if (ImGui::MenuItem("Canvas"))
-                {
-                    SaveState();
-                    CEntity entity = CEntityFactory::Canvas(m_Scene, ECanvasRenderMode::WORLD_SPACE, -1);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Panel"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiPanel(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Button"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiButton(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Text"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiText(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Image"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiImage(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Slider"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiSlider(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Toggle"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiToggle(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Progress Bar"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiProgressBar(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-                if (ImGui::MenuItem("Scroll View"))
-                {
-                    SaveState();
-                    const int parentId = GetOrCreateCanvasForUi(m_Scene.m_Selected);
-                    CEntity entity = CEntityFactory::UiScrollView(m_Scene, parentId);
-                    m_Scene.m_vEntities.push_back(std::move(entity));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                }
-
+                DrawCreateUiMenuItems(-1, m_Scene.m_Selected);
                 ImGui::Separator();
                 auto createUiEntity = [this](EGuiWidgetType type)
                 {
@@ -1092,96 +1047,7 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
         ImGui::Separator();
         if (ImGui::BeginMenu("UI"))
         {
-            if (ImGui::MenuItem("Canvas"))
-            {
-                SaveState();
-                CEntity entity = CEntityFactory::Canvas(m_Scene, ECanvasRenderMode::WORLD_SPACE, parentIndex);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Panel"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiPanel(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Button"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiButton(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Text"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiText(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Image"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiImage(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Slider"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiSlider(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Toggle"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiToggle(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Progress Bar"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiProgressBar(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-            if (ImGui::MenuItem("Scroll View"))
-            {
-                SaveState();
-                const int parentId = GetOrCreateCanvasForUi(parentIndex);
-                CEntity entity = CEntityFactory::UiScrollView(m_Scene, parentId);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            }
-
+            DrawCreateUiMenuItems(parentIndex, parentIndex);
             ImGui::Separator();
             auto createUiEntity = [this, parentIndex](EGuiWidgetType type)
             {

@@ -7,6 +7,7 @@
 #include "nlohmann/json.hpp"
 #include "editable_mesh.h"
 #include "shared_model_cache.h"
+#include <algorithm>
 #include <array>
 #include <string>
 #include <vector>
@@ -69,6 +70,16 @@ enum EComponentType
     COMPONENT_VERTICAL_LAYOUT,
     COMPONENT_GRID_LAYOUT,
     COMPONENT_CANVAS_GROUP,
+    COMPONENT_CANVAS_SCALER,
+    COMPONENT_GRAPHIC_RAYCASTER,
+    COMPONENT_MASK,
+    COMPONENT_ASPECT_RATIO_FITTER,
+    COMPONENT_CONTENT_SIZE_FITTER,
+    COMPONENT_LAYOUT_ELEMENT,
+    COMPONENT_OUTLINE,
+    COMPONENT_SHADOW,
+    COMPONENT_TOGGLE_GROUP,
+    COMPONENT_EVENT_TRIGGER,
     COMPONENT_COUNT
 };
 
@@ -77,6 +88,77 @@ enum class ECanvasRenderMode
     SCREEN_SPACE_OVERLAY = 0,
     SCREEN_SPACE_CAMERA = 1,
     WORLD_SPACE = 2
+};
+
+enum class ECanvasScaleMode : int
+{
+    CONSTANT_PIXEL_SIZE = 0,
+    SCALE_WITH_SCREEN_SIZE = 1,
+    CONSTANT_PHYSICAL_SIZE = 2
+};
+
+enum class ECanvasScreenMatchMode : int
+{
+    MATCH_WIDTH_OR_HEIGHT = 0,
+    EXPAND = 1,
+    SHRINK = 2
+};
+
+enum class ECanvasPhysicalUnit : int
+{
+    CENTIMETERS = 0,
+    MILLIMETERS = 1,
+    INCHES = 2,
+    POINTS = 3,
+    PICAS = 4
+};
+
+enum class EUiBlockingObjects : int
+{
+    NONE = 0,
+    TWO_D = 1,
+    THREE_D = 2,
+    ALL = 3
+};
+
+enum class EUiAspectMode : int
+{
+    NONE = 0,
+    WIDTH_CONTROLS_HEIGHT = 1,
+    HEIGHT_CONTROLS_WIDTH = 2,
+    FIT_IN_PARENT = 3,
+    ENVELOPE_PARENT = 4
+};
+
+enum class EUiFitMode : int
+{
+    UNCONSTRAINED = 0,
+    MIN_SIZE = 1,
+    PREFERRED_SIZE = 2
+};
+
+enum class EUiToggleTransition : int
+{
+    NONE = 0,
+    FADE = 1
+};
+
+enum class EUiFillMethod : int
+{
+    HORIZONTAL = 0,
+    VERTICAL = 1,
+    RADIAL_90 = 2,
+    RADIAL_180 = 3,
+    RADIAL_360 = 4
+};
+
+enum class EUiSelectionState : int
+{
+    NORMAL = 0,
+    HIGHLIGHTED = 1,
+    PRESSED = 2,
+    SELECTED = 3,
+    DISABLED = 4
 };
 
 enum class EUiCanvasViewport
@@ -177,10 +259,92 @@ enum class EUiEventType
     SUBMIT = 11
 };
 
-struct SUiEventCallback
+struct SUiPersistentCall
 {
-    EUiEventType m_Event = EUiEventType::CLICK;
+    int m_TargetEntityId = -1;
     std::string m_Action;
+};
+
+struct SUiEventTriggerEntry
+{
+    EUiEventType m_Event = EUiEventType::POINTER_ENTER;
+    std::vector<SUiPersistentCall> m_vCalls;
+};
+
+struct SUiColorBlock
+{
+    Color m_NormalColor = { 255, 255, 255, 255 };
+    Color m_HighlightedColor = { 245, 245, 245, 255 };
+    Color m_PressedColor = { 200, 200, 200, 255 };
+    Color m_SelectedColor = { 245, 245, 245, 255 };
+    Color m_DisabledColor = { 200, 200, 200, 128 };
+    float m_ColorMultiplier = 1.0f;
+    float m_FadeDuration = 0.1f;
+};
+
+struct SUiSpriteState
+{
+    std::string m_HighlightedSprite;
+    std::string m_PressedSprite;
+    std::string m_SelectedSprite;
+    std::string m_DisabledSprite;
+};
+
+struct SUiAnimationTriggers
+{
+    std::string m_NormalTrigger = "Normal";
+    std::string m_HighlightedTrigger = "Highlighted";
+    std::string m_PressedTrigger = "Pressed";
+    std::string m_SelectedTrigger = "Selected";
+    std::string m_DisabledTrigger = "Disabled";
+};
+
+struct SUiNavigation
+{
+    EUiNavigation m_Mode = EUiNavigation::AUTOMATIC;
+    bool m_WrapAround = false;
+    std::array<int, 4> m_aSelectOnIds = { -1, -1, -1, -1 };
+};
+
+struct SUiColorTween
+{
+    Color m_From = { 255, 255, 255, 255 };
+    Color m_To = { 255, 255, 255, 255 };
+    double m_StartTime = 0.0;
+    float m_Duration = 0.0f;
+
+    Color Evaluate(double now) const;
+    void Start(const Color& target, float duration, double now);
+};
+
+struct SUiGraphicRuntime
+{
+    SUiColorTween m_ColorTween;
+    SUiColorTween m_AlphaTween;
+    std::string m_OverrideSprite;
+
+    Color RendererColor(double now) const;
+};
+
+struct SUiSelectable
+{
+    bool m_Interactable = true;
+    EUiTransition m_Transition = EUiTransition::COLOR_TINT;
+    int m_TargetGraphicId = -1;
+    SUiColorBlock m_Colors;
+    SUiSpriteState m_SpriteState;
+    SUiAnimationTriggers m_AnimationTriggers;
+    SUiNavigation m_Navigation;
+
+    bool m_IsPointerInside = false;
+    bool m_IsPointerDown = false;
+    bool m_HasSelection = false;
+    bool m_StateApplied = false;
+    EUiSelectionState m_AppliedState = EUiSelectionState::NORMAL;
+
+    void Serialize(nlohmann::json& json) const;
+    void Deserialize(const nlohmann::json& json);
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit);
 };
 
 enum EColliderType
@@ -236,6 +400,9 @@ public:
         return "Custom";
     }
     virtual void OnEntityTransformChanged()
+    {
+    }
+    virtual void ForEachEntityReference(const std::function<void(int&)>& fnVisit)
     {
     }
 };
@@ -916,16 +1083,15 @@ enum class EUiTextOverflow : int
 class CCanvasComponent : public IComponent
 {
 public:
-    ECanvasRenderMode m_RenderMode = ECanvasRenderMode::WORLD_SPACE;
+    ECanvasRenderMode m_RenderMode = ECanvasRenderMode::SCREEN_SPACE_OVERLAY;
     int m_RenderCameraEntityId = -1;
     bool m_PixelPerfect = false;
+    std::string m_SortingLayer = "Default";
     int m_SortingOrder = 0;
     int m_TargetDisplay = 0;
-    Vec2 m_ReferenceResolution = { 1920.0f, 1080.0f };
-    float m_MatchWidthOrHeight = 0.5f;
+    int m_AdditionalShaderChannels = 0;
     float m_Width = 800.0f;
     float m_Height = 600.0f;
-    float m_ScaleFactor = 1.0f;
     float m_PlaneDistance = 100.0f;
     int m_EventCameraEntityId = -1;
     bool m_OverrideSorting = false;
@@ -960,22 +1126,19 @@ public:
     void ReleaseOwnedResources();
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 };
 
 class CUiRectTransformComponent : public IComponent
 {
 public:
-    Vec2 m_Position = { 32.0f, 32.0f };
-    Vec2 m_AnchoredPosition = { 32.0f, 32.0f };
-    Vec2 m_Size = { 150.0f, 30.0f };
+    Vec2 m_AnchoredPosition = { 0.0f, 0.0f };
+    Vec2 m_Size = { 100.0f, 100.0f };
     Vec2 m_AnchorMin = { 0.5f, 0.5f };
     Vec2 m_AnchorMax = { 0.5f, 0.5f };
     Vec2 m_Pivot = { 0.5f, 0.5f };
     float m_Rotation2D = 0.0f;
     Vec2 m_Scale2D = { 1.0f, 1.0f };
-    Vec2 m_OffsetMin = { 0.0f, 0.0f };
-    Vec2 m_OffsetMax = { 0.0f, 0.0f };
-    bool m_ClipChildren = false;
 
     CUiRectTransformComponent() : IComponent(COMPONENT_UI_RECT_TRANSFORM, "Rect Transform")
     {
@@ -993,6 +1156,13 @@ public:
 
     Rectangle CalculateLocalRect(const Vec2& parentSize) const;
     void SetAnchoredPosition(const Vec2& anchoredPosition);
+    Vec2 GetOffsetMin() const;
+    Vec2 GetOffsetMax() const;
+    void SetOffsetMin(const Vec2& offsetMin);
+    void SetOffsetMax(const Vec2& offsetMax);
+    void SetSizeWithCurrentAnchors(int axis, float size, const Vec2& parentSize);
+    void SetChildAlongAxis(int axis, float position, float size, float scaleFactor);
+    void SetChildPositionAlongAxis(int axis, float position, float scaleFactor);
 
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
@@ -1005,11 +1175,19 @@ public:
     Color m_Color = { 255, 255, 255, 255 };
     std::string m_Material;
     bool m_RaycastTarget = true;
+    std::array<float, 4> m_aRaycastPadding = {};
+    bool m_Maskable = true;
     EUiImageType m_ImageType = EUiImageType::SIMPLE;
+    bool m_UseSpriteMesh = false;
     bool m_PreserveAspect = false;
     bool m_FillCenter = true;
+    float m_PixelsPerUnitMultiplier = 1.0f;
+    EUiFillMethod m_FillMethod = EUiFillMethod::RADIAL_360;
+    int m_FillOrigin = 0;
+    bool m_FillClockwise = true;
     float m_FillAmount = 1.0f;
     std::array<float, 4> m_aBorder = {};
+    SUiGraphicRuntime m_Runtime;
 
     Texture2D m_RuntimeTexture = {};
     bool m_TextureLoaded = false;
@@ -1044,6 +1222,7 @@ public:
     std::string m_BackgroundImage;
     Color m_BackgroundColor = { 255, 255, 255, 100 };
     bool m_RaycastTarget = true;
+    SUiGraphicRuntime m_Runtime;
 
     Texture2D m_RuntimeTexture = {};
     bool m_TextureLoaded = false;
@@ -1075,29 +1254,9 @@ public:
 class CButtonComponent : public IComponent
 {
 public:
-    bool m_Interactable = true;
-    EUiTransition m_Transition = EUiTransition::COLOR_TINT;
-    EUiNavigation m_Navigation = EUiNavigation::AUTOMATIC;
-    Color m_NormalColor = { 255, 255, 255, 255 };
-    Color m_HighlightedColor = { 220, 220, 220, 255 };
-    Color m_PressedColor = { 180, 180, 180, 255 };
-    Color m_SelectedColor = { 220, 220, 220, 255 };
-    Color m_DisabledColor = { 150, 150, 150, 128 };
-    std::array<int, 4> m_aNavigationTargetIds = { -1, -1, -1, -1 };
-    float m_ColorMultiplier = 1.0f;
-    float m_FadeDuration = 0.1f;
-    std::string m_SpriteSwapHighlighted;
-    std::string m_SpriteSwapPressed;
-    std::string m_SpriteSwapSelected;
-    std::string m_SpriteSwapDisabled;
-    std::string m_OnClickAction;
-    std::vector<SUiEventCallback> m_vEventCallbacks;
+    SUiSelectable m_Selectable;
+    std::vector<SUiPersistentCall> m_vOnClick;
     std::function<void()> m_fnOnClick;
-    bool m_RaycastTarget = true;
-
-    bool m_IsHovered = false;
-    bool m_IsPressed = false;
-    bool m_IsSelected = false;
 
     CButtonComponent() : IComponent(COMPONENT_BUTTON, "Button")
     {
@@ -1113,15 +1272,15 @@ public:
         return "Button";
     }
 
-    Color GetCurrentColor() const;
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 };
 
 class CTextComponent : public IComponent
 {
 public:
-    std::string m_Text = "Text";
+    std::string m_Text = "New Text";
     std::string m_Font = "Arial";
     EUiTextFontStyle m_FontStyle = EUiTextFontStyle::NORMAL;
     float m_FontSize = 16.0f;
@@ -1133,9 +1292,14 @@ public:
     EUiTextOverflow m_HorizontalOverflow = EUiTextOverflow::WRAP;
     EUiTextOverflow m_VerticalOverflow = EUiTextOverflow::TRUNCATE;
     bool m_BestFit = false;
+    int m_BestFitMinSize = 10;
+    int m_BestFitMaxSize = 40;
+    bool m_AlignByGeometry = false;
     Color m_Color = { 235, 235, 235, 255 };
     std::string m_Material = "None (Material)";
     bool m_RaycastTarget = true;
+    bool m_Maskable = true;
+    SUiGraphicRuntime m_Runtime;
 
     CTextComponent() : IComponent(COMPONENT_TEXT, "Text")
     {
@@ -1158,24 +1322,17 @@ public:
 class CSliderComponent : public IComponent
 {
 public:
-    bool m_Interactable = true;
-    EUiTransition m_Transition = EUiTransition::COLOR_TINT;
-    Color m_BackgroundColor = { 75, 78, 78, 255 };
-    Color m_FillColor = { 198, 201, 196, 255 };
-    Color m_HandleColor = { 112, 115, 114, 255 };
-    Color m_HighlightedColor = { 255, 255, 255, 255 };
-    Color m_PressedColor = { 180, 180, 195, 255 };
-    Color m_DisabledColor = { 90, 90, 95, 160 };
+    SUiSelectable m_Selectable;
+    int m_FillRectId = -1;
+    int m_HandleRectId = -1;
     EUiSliderDirection m_Direction = EUiSliderDirection::LEFT_TO_RIGHT;
     float m_MinValue = 0.0f;
     float m_MaxValue = 1.0f;
     bool m_WholeNumbers = false;
-    float m_Value = 0.5f;
-    std::string m_OnValueChangedAction;
-    bool m_RaycastTarget = true;
+    float m_Value = 0.0f;
+    std::vector<SUiPersistentCall> m_vOnValueChanged;
 
-    bool m_IsHovered = false;
-    bool m_IsPressed = false;
+    Vec2 m_DragOffset = { 0.0f, 0.0f };
 
     CSliderComponent() : IComponent(COMPONENT_SLIDER, "Slider")
     {
@@ -1193,29 +1350,23 @@ public:
 
     float GetNormalizedValue() const;
     void SetNormalizedValue(float normalized);
+    float ClampValue(float value) const;
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 };
 
 class CToggleComponent : public IComponent
 {
 public:
-    bool m_Interactable = true;
-    EUiTransition m_Transition = EUiTransition::COLOR_TINT;
+    SUiSelectable m_Selectable;
     bool m_IsOn = true;
-    Color m_BoxColor = { 36, 38, 39, 255 };
-    Color m_HighlightedColor = { 75, 75, 90, 255 };
-    Color m_PressedColor = { 40, 40, 50, 255 };
-    Color m_DisabledColor = { 40, 40, 45, 150 };
-    Color m_CheckmarkColor = { 226, 229, 226, 255 };
-    Color m_LabelColor = { 235, 238, 245, 255 };
-    int m_FontSize = 18;
-    std::string m_Label = "Toggle";
-    std::string m_OnValueChangedAction;
-    bool m_RaycastTarget = true;
+    EUiToggleTransition m_ToggleTransition = EUiToggleTransition::FADE;
+    int m_GraphicId = -1;
+    int m_GroupId = -1;
+    std::vector<SUiPersistentCall> m_vOnValueChanged;
 
-    bool m_IsHovered = false;
-    bool m_IsPressed = false;
+    bool m_GraphicStateApplied = false;
 
     CToggleComponent() : IComponent(COMPONENT_TOGGLE, "Toggle")
     {
@@ -1233,6 +1384,7 @@ public:
 
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 };
 
 class CProgressBarComponent : public IComponent
@@ -1305,17 +1457,18 @@ public:
 
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 };
 
 class CHorizontalLayoutComponent : public IComponent
 {
 public:
     SUiLayoutPadding m_Padding;
-    float m_Spacing = 8.0f;
+    float m_Spacing = 0.0f;
     EUiLayoutChildAlignment m_ChildAlignment = EUiLayoutChildAlignment::UPPER_LEFT;
     bool m_ReverseArrangement = false;
-    bool m_ChildControlWidth = true;
-    bool m_ChildControlHeight = true;
+    bool m_ChildControlWidth = false;
+    bool m_ChildControlHeight = false;
     bool m_ChildScaleWidth = false;
     bool m_ChildScaleHeight = false;
     bool m_ChildForceExpandWidth = true;
@@ -1343,11 +1496,11 @@ class CVerticalLayoutComponent : public IComponent
 {
 public:
     SUiLayoutPadding m_Padding;
-    float m_Spacing = 8.0f;
+    float m_Spacing = 0.0f;
     EUiLayoutChildAlignment m_ChildAlignment = EUiLayoutChildAlignment::UPPER_LEFT;
     bool m_ReverseArrangement = false;
-    bool m_ChildControlWidth = true;
-    bool m_ChildControlHeight = true;
+    bool m_ChildControlWidth = false;
+    bool m_ChildControlHeight = false;
     bool m_ChildScaleWidth = false;
     bool m_ChildScaleHeight = false;
     bool m_ChildForceExpandWidth = true;
@@ -1376,7 +1529,7 @@ class CGridLayoutComponent : public IComponent
 public:
     SUiLayoutPadding m_Padding;
     Vec2 m_CellSize = { 100.0f, 100.0f };
-    Vec2 m_Spacing = { 8.0f, 8.0f };
+    Vec2 m_Spacing = { 0.0f, 0.0f };
     EUiGridStartCorner m_StartCorner = EUiGridStartCorner::UPPER_LEFT;
     EUiGridStartAxis m_StartAxis = EUiGridStartAxis::HORIZONTAL;
     EUiLayoutChildAlignment m_ChildAlignment = EUiLayoutChildAlignment::UPPER_LEFT;
@@ -1425,6 +1578,262 @@ public:
 
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+};
+
+class CCanvasScalerComponent : public IComponent
+{
+public:
+    ECanvasScaleMode m_ScaleMode = ECanvasScaleMode::CONSTANT_PIXEL_SIZE;
+    float m_ScaleFactor = 1.0f;
+    Vec2 m_ReferenceResolution = { 800.0f, 600.0f };
+    ECanvasScreenMatchMode m_ScreenMatchMode = ECanvasScreenMatchMode::MATCH_WIDTH_OR_HEIGHT;
+    float m_MatchWidthOrHeight = 0.0f;
+    float m_ReferencePixelsPerUnit = 100.0f;
+    ECanvasPhysicalUnit m_PhysicalUnit = ECanvasPhysicalUnit::POINTS;
+    float m_FallbackScreenDpi = 96.0f;
+    float m_DefaultSpriteDpi = 96.0f;
+    float m_DynamicPixelsPerUnit = 1.0f;
+
+    CCanvasScalerComponent() : IComponent(COMPONENT_CANVAS_SCALER, "Canvas Scaler")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_CANVAS_SCALER;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Canvas Scaler";
+    }
+
+    float ComputeScale(const Vec2& screenSize) const;
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CGraphicRaycasterComponent : public IComponent
+{
+public:
+    bool m_IgnoreReversedGraphics = true;
+    EUiBlockingObjects m_BlockingObjects = EUiBlockingObjects::NONE;
+    int m_BlockingMask = -1;
+
+    CGraphicRaycasterComponent() : IComponent(COMPONENT_GRAPHIC_RAYCASTER, "Graphic Raycaster")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_GRAPHIC_RAYCASTER;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Graphic Raycaster";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CMaskComponent : public IComponent
+{
+public:
+    bool m_ShowMaskGraphic = true;
+
+    CMaskComponent() : IComponent(COMPONENT_MASK, "Mask")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_MASK;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Mask";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CAspectRatioFitterComponent : public IComponent
+{
+public:
+    EUiAspectMode m_AspectMode = EUiAspectMode::NONE;
+    float m_AspectRatio = 1.0f;
+
+    CAspectRatioFitterComponent() : IComponent(COMPONENT_ASPECT_RATIO_FITTER, "Aspect Ratio Fitter")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_ASPECT_RATIO_FITTER;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Aspect Ratio Fitter";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CContentSizeFitterComponent : public IComponent
+{
+public:
+    EUiFitMode m_HorizontalFit = EUiFitMode::UNCONSTRAINED;
+    EUiFitMode m_VerticalFit = EUiFitMode::UNCONSTRAINED;
+
+    CContentSizeFitterComponent() : IComponent(COMPONENT_CONTENT_SIZE_FITTER, "Content Size Fitter")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_CONTENT_SIZE_FITTER;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Content Size Fitter";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CLayoutElementComponent : public IComponent
+{
+public:
+    bool m_IgnoreLayout = false;
+    float m_MinWidth = -1.0f;
+    float m_MinHeight = -1.0f;
+    float m_PreferredWidth = -1.0f;
+    float m_PreferredHeight = -1.0f;
+    float m_FlexibleWidth = -1.0f;
+    float m_FlexibleHeight = -1.0f;
+    int m_LayoutPriority = 1;
+
+    CLayoutElementComponent() : IComponent(COMPONENT_LAYOUT_ELEMENT, "Layout Element")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_LAYOUT_ELEMENT;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Layout Element";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CShadowComponent : public IComponent
+{
+public:
+    Color m_EffectColor = { 0, 0, 0, 128 };
+    Vec2 m_EffectDistance = { 1.0f, -1.0f };
+    bool m_UseGraphicAlpha = true;
+
+    CShadowComponent() : IComponent(COMPONENT_SHADOW, "Shadow")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_SHADOW;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Shadow";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class COutlineComponent : public IComponent
+{
+public:
+    Color m_EffectColor = { 0, 0, 0, 128 };
+    Vec2 m_EffectDistance = { 1.0f, -1.0f };
+    bool m_UseGraphicAlpha = true;
+
+    COutlineComponent() : IComponent(COMPONENT_OUTLINE, "Outline")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_OUTLINE;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Outline";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CToggleGroupComponent : public IComponent
+{
+public:
+    bool m_AllowSwitchOff = false;
+
+    CToggleGroupComponent() : IComponent(COMPONENT_TOGGLE_GROUP, "Toggle Group")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_TOGGLE_GROUP;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Toggle Group";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CEventTriggerComponent : public IComponent
+{
+public:
+    std::vector<SUiEventTriggerEntry> m_vEntries;
+
+    CEventTriggerComponent() : IComponent(COMPONENT_EVENT_TRIGGER, "Event Trigger")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_EVENT_TRIGGER;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Event Trigger";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 };
 
 class CUiComponent : public IComponent
@@ -1479,7 +1888,7 @@ public:
         m_RuntimeDesc.m_WidgetType = m_WidgetType;
         if (pRectTransform)
         {
-            m_RuntimeDesc.m_Position = pRectTransform->m_Position;
+            m_RuntimeDesc.m_Position = pRectTransform->m_AnchoredPosition;
             m_RuntimeDesc.m_Size = pRectTransform->m_Size;
         }
         else
@@ -1646,6 +2055,46 @@ private:
         {
             return COMPONENT_CANVAS_GROUP;
         }
+        else if constexpr (std::is_same_v<T, CCanvasScalerComponent>)
+        {
+            return COMPONENT_CANVAS_SCALER;
+        }
+        else if constexpr (std::is_same_v<T, CGraphicRaycasterComponent>)
+        {
+            return COMPONENT_GRAPHIC_RAYCASTER;
+        }
+        else if constexpr (std::is_same_v<T, CMaskComponent>)
+        {
+            return COMPONENT_MASK;
+        }
+        else if constexpr (std::is_same_v<T, CAspectRatioFitterComponent>)
+        {
+            return COMPONENT_ASPECT_RATIO_FITTER;
+        }
+        else if constexpr (std::is_same_v<T, CContentSizeFitterComponent>)
+        {
+            return COMPONENT_CONTENT_SIZE_FITTER;
+        }
+        else if constexpr (std::is_same_v<T, CLayoutElementComponent>)
+        {
+            return COMPONENT_LAYOUT_ELEMENT;
+        }
+        else if constexpr (std::is_same_v<T, COutlineComponent>)
+        {
+            return COMPONENT_OUTLINE;
+        }
+        else if constexpr (std::is_same_v<T, CShadowComponent>)
+        {
+            return COMPONENT_SHADOW;
+        }
+        else if constexpr (std::is_same_v<T, CToggleGroupComponent>)
+        {
+            return COMPONENT_TOGGLE_GROUP;
+        }
+        else if constexpr (std::is_same_v<T, CEventTriggerComponent>)
+        {
+            return COMPONENT_EVENT_TRIGGER;
+        }
         else
         {
             return COMPONENT_CUSTOM;
@@ -1704,6 +2153,24 @@ public:
         }
     }
 
+    void SwapComponents(size_t firstIndex, size_t secondIndex)
+    {
+        if (firstIndex < m_vComponents.size() && secondIndex < m_vComponents.size())
+        {
+            std::swap(m_vComponents[firstIndex], m_vComponents[secondIndex]);
+            RebuildFastLookup();
+        }
+    }
+
+    void ReplaceComponent(size_t index, std::shared_ptr<IComponent> pComponent)
+    {
+        if (index < m_vComponents.size() && pComponent)
+        {
+            m_vComponents[index] = std::move(pComponent);
+            RebuildFastLookup();
+        }
+    }
+
     void RemoveMeshAndMaterialForUi(bool keepTransform = false)
     {
         for (size_t i = m_vComponents.size(); i > 0; --i)
@@ -1754,6 +2221,15 @@ public:
     size_t GetComponentCount() const
     {
         return m_vComponents.size();
+    }
+
+    bool HasComponentOfType(EComponentType type) const
+    {
+        return std::any_of(m_vComponents.begin(), m_vComponents.end(),
+                           [type](const std::shared_ptr<IComponent>& pComponent)
+                           {
+                               return pComponent && pComponent->GetType() == type;
+                           });
     }
 
     template <typename T> std::shared_ptr<T> GetComponentOfType()
@@ -1894,6 +2370,13 @@ public:
         return GetFastComponent<CCanvasGroupComponent>(COMPONENT_CANVAS_GROUP);
     }
 
+    template <typename T> T* Get() const
+    {
+        constexpr EComponentType targetType = StaticComponentType<T>();
+        static_assert(targetType != COMPONENT_CUSTOM, "Get<T> needs a built-in component type");
+        return GetFastComponent<T>(targetType);
+    }
+
     CScriptComponent* GetScript();
 
     const std::vector<std::shared_ptr<IComponent>>& GetAllComponents() const
@@ -1906,7 +2389,7 @@ public:
         return m_vComponents;
     }
 
-    void Serialize(nlohmann::json& json) const
+    void Serialize(nlohmann::json& json, const std::function<int(int)>& fnRemapReference = {}) const
     {
         json["components"] = nlohmann::json::array();
         for (const auto& pComp : m_vComponents)
@@ -1915,7 +2398,21 @@ public:
             compJson["type"] = pComp->GetTypeName();
             compJson["enabled"] = pComp->m_Enabled;
             nlohmann::json data;
-            pComp->Serialize(data);
+            std::shared_ptr<IComponent> pRemapped =
+                fnRemapReference && CanReferenceEntities(pComp->GetType()) ? CloneComponent(*pComp) : nullptr;
+            if (pRemapped)
+            {
+                pRemapped->ForEachEntityReference(
+                    [&fnRemapReference](int& entityId)
+                    {
+                        entityId = fnRemapReference(entityId);
+                    });
+                pRemapped->Serialize(data);
+            }
+            else
+            {
+                pComp->Serialize(data);
+            }
             compJson["data"] = data;
             json["components"].push_back(compJson);
         }
@@ -1924,6 +2421,34 @@ public:
     void Deserialize(const nlohmann::json& json, const CComponentFactoryRegistry& factories);
 
     void CloneInto(const CComponentManager& source);
+    static std::shared_ptr<IComponent> CloneComponent(const IComponent& component);
+
+    static bool CanReferenceEntities(EComponentType type)
+    {
+        switch (type)
+        {
+            case COMPONENT_CANVAS:
+            case COMPONENT_BUTTON:
+            case COMPONENT_SLIDER:
+            case COMPONENT_TOGGLE:
+            case COMPONENT_SCROLL_VIEW:
+            case COMPONENT_EVENT_TRIGGER:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit)
+    {
+        for (const auto& pComponent : m_vComponents)
+        {
+            if (pComponent)
+            {
+                pComponent->ForEachEntityReference(fnVisit);
+            }
+        }
+    }
 };
 
 class CText3DComponent : public IComponent

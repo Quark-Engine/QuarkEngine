@@ -9,12 +9,14 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -70,20 +72,17 @@ namespace
 TEST(CanvasComponent, default_properties_and_serialization)
 {
     CCanvasComponent canvas;
-    CHECK(canvas.m_RenderMode == ECanvasRenderMode::WORLD_SPACE);
+    CHECK(canvas.m_RenderMode == ECanvasRenderMode::SCREEN_SPACE_OVERLAY);
     CHECK_NEAR(canvas.m_Width, 800.0f, 0.001);
     CHECK_NEAR(canvas.m_Height, 600.0f, 0.001);
     CHECK(canvas.m_SortingOrder == 0);
     CHECK(canvas.m_PixelPerfect == false);
-    CHECK_NEAR(canvas.m_MatchWidthOrHeight, 0.5f, 0.001);
 
     canvas.m_RenderMode = ECanvasRenderMode::SCREEN_SPACE_CAMERA;
     canvas.m_Width = 1920.0f;
     canvas.m_Height = 1080.0f;
     canvas.m_SortingOrder = 5;
     canvas.m_PixelPerfect = true;
-    canvas.m_ScaleFactor = 2.0f;
-    canvas.m_MatchWidthOrHeight = 0.25f;
     canvas.m_PlaneDistance = 100.0f;
     canvas.m_EventCameraEntityId = 2;
     canvas.m_OverrideSorting = true;
@@ -99,11 +98,39 @@ TEST(CanvasComponent, default_properties_and_serialization)
     CHECK_NEAR(deserialized.m_Height, 1080.0f, 0.001);
     CHECK(deserialized.m_SortingOrder == 5);
     CHECK(deserialized.m_PixelPerfect == true);
-    CHECK_NEAR(deserialized.m_ScaleFactor, 2.0f, 0.001);
-    CHECK_NEAR(deserialized.m_MatchWidthOrHeight, 0.25f, 0.001);
     CHECK_NEAR(deserialized.m_PlaneDistance, 100.0f, 0.001);
     CHECK(deserialized.m_EventCameraEntityId == 2);
     CHECK(deserialized.m_OverrideSorting == true);
+}
+
+TEST(CanvasScaler, scale_modes_and_serialization)
+{
+    CCanvasScalerComponent scaler;
+    CHECK(scaler.m_ScaleMode == ECanvasScaleMode::CONSTANT_PIXEL_SIZE);
+    scaler.m_ScaleFactor = 2.0f;
+    CHECK_NEAR(scaler.ComputeScale({ 1920.0f, 1080.0f }), 2.0f, 0.001);
+
+    scaler.m_ScaleMode = ECanvasScaleMode::SCALE_WITH_SCREEN_SIZE;
+    scaler.m_ReferenceResolution = { 400.0f, 300.0f };
+    scaler.m_MatchWidthOrHeight = 0.0f;
+    CHECK_NEAR(scaler.ComputeScale({ 800.0f, 300.0f }), 2.0f, 0.001);
+    scaler.m_MatchWidthOrHeight = 1.0f;
+    CHECK_NEAR(scaler.ComputeScale({ 800.0f, 300.0f }), 1.0f, 0.001);
+    scaler.m_MatchWidthOrHeight = 0.5f;
+    CHECK_NEAR(scaler.ComputeScale({ 800.0f, 300.0f }), std::sqrt(2.0f), 0.001);
+    scaler.m_ScreenMatchMode = ECanvasScreenMatchMode::EXPAND;
+    CHECK_NEAR(scaler.ComputeScale({ 800.0f, 300.0f }), 1.0f, 0.001);
+    scaler.m_ScreenMatchMode = ECanvasScreenMatchMode::SHRINK;
+    CHECK_NEAR(scaler.ComputeScale({ 800.0f, 300.0f }), 2.0f, 0.001);
+
+    nlohmann::json json;
+    scaler.Serialize(json);
+    CCanvasScalerComponent loaded;
+    loaded.Deserialize(json);
+    CHECK(loaded.m_ScaleMode == ECanvasScaleMode::SCALE_WITH_SCREEN_SIZE);
+    CHECK(loaded.m_ScreenMatchMode == ECanvasScreenMatchMode::SHRINK);
+    CHECK_NEAR(loaded.m_ReferenceResolution.x, 400.0f, 0.001);
+    CHECK_NEAR(loaded.m_MatchWidthOrHeight, 0.5f, 0.001);
 }
 
 TEST(RectTransform, stretch_and_center_calculations)
@@ -124,27 +151,29 @@ TEST(RectTransform, stretch_and_center_calculations)
     CUiRectTransformComponent stretchRect;
     stretchRect.m_AnchorMin = { 0.0f, 0.0f };
     stretchRect.m_AnchorMax = { 1.0f, 1.0f };
-    stretchRect.m_OffsetMin = { 10.0f, 20.0f };
-    stretchRect.m_OffsetMax = { -10.0f, -20.0f };
+    stretchRect.SetOffsetMin({ 10.0f, 20.0f });
+    stretchRect.SetOffsetMax({ -10.0f, -20.0f });
 
     rect = stretchRect.CalculateLocalRect({ 800.0f, 600.0f });
     CHECK_NEAR(rect.x, 10.0f, 0.001);
     CHECK_NEAR(rect.y, 20.0f, 0.001);
     CHECK_NEAR(rect.width, 780.0f, 0.001);
     CHECK_NEAR(rect.height, 560.0f, 0.001);
+    CHECK_NEAR(stretchRect.GetOffsetMin().x, 10.0f, 0.001);
+    CHECK_NEAR(stretchRect.GetOffsetMax().y, -20.0f, 0.001);
 }
 
-TEST(RectTransform, child_clipping_serialization)
+TEST(Mask, serialization)
 {
-    CUiRectTransformComponent rectTransform;
-    rectTransform.m_ClipChildren = true;
+    CMaskComponent mask;
+    mask.m_ShowMaskGraphic = false;
 
     nlohmann::json json;
-    rectTransform.Serialize(json);
+    mask.Serialize(json);
 
-    CUiRectTransformComponent deserialized;
+    CMaskComponent deserialized;
     deserialized.Deserialize(json);
-    CHECK(deserialized.m_ClipChildren == true);
+    CHECK(deserialized.m_ShowMaskGraphic == false);
 }
 
 TEST(CanvasSystem, moving_stretched_text_under_button)
@@ -167,6 +196,7 @@ TEST(CanvasSystem, moving_stretched_text_under_button)
     auto pTextRect = std::make_shared<CUiRectTransformComponent>();
     pTextRect->m_AnchorMin = { 0.0f, 0.0f };
     pTextRect->m_AnchorMax = { 1.0f, 1.0f };
+    pTextRect->m_Size = { 0.0f, 0.0f };
     scene.m_vEntities[textIdx].GetComponents()->AddComponent(pTextRect);
 
     quark::ui::CCanvasSystem& system = quark::ui::CCanvasSystem::Get();
@@ -176,8 +206,10 @@ TEST(CanvasSystem, moving_stretched_text_under_button)
     pTextRect->SetAnchoredPosition({ 44.0f, 25.0f });
     const Rectangle movedRect = system.ComputeElementCanvasRect(scene, textIdx, canvasSize);
 
-    CHECK_NEAR(movedRect.x, initialRect.x + 12.0f, 0.001);
-    CHECK_NEAR(movedRect.y, initialRect.y - 7.0f, 0.001);
+    CHECK_NEAR(initialRect.width, 200.0f, 0.001);
+    CHECK_NEAR(initialRect.height, 50.0f, 0.001);
+    CHECK_NEAR(movedRect.x, initialRect.x + 44.0f, 0.001);
+    CHECK_NEAR(movedRect.y, initialRect.y + 25.0f, 0.001);
     CHECK_NEAR(movedRect.width, initialRect.width, 0.001);
     CHECK_NEAR(movedRect.height, initialRect.height, 0.001);
 
@@ -199,13 +231,17 @@ TEST(CanvasSystem, screen_space_scaler_and_raycast)
     const int canvasIndex = AddEntity(scene, "Canvas");
     auto pCanvas = std::make_shared<CCanvasComponent>();
     pCanvas->m_RenderMode = ECanvasRenderMode::SCREEN_SPACE_OVERLAY;
-    pCanvas->m_ReferenceResolution = { 400.0f, 300.0f };
     scene.m_vEntities[canvasIndex].GetComponents()->AddComponent(pCanvas);
+    auto pScaler = std::make_shared<CCanvasScalerComponent>();
+    pScaler->m_ScaleMode = ECanvasScaleMode::SCALE_WITH_SCREEN_SIZE;
+    pScaler->m_ReferenceResolution = { 400.0f, 300.0f };
+    scene.m_vEntities[canvasIndex].GetComponents()->AddComponent(pScaler);
+    scene.m_vEntities[canvasIndex].GetComponents()->AddComponent(std::make_shared<CGraphicRaycasterComponent>());
 
     const int buttonIndex = AddEntity(scene, "Button", scene.m_vEntities[canvasIndex].m_Id);
     auto pButton = std::make_shared<CButtonComponent>();
-    pButton->m_RaycastTarget = true;
     scene.m_vEntities[buttonIndex].GetComponents()->AddComponent(pButton);
+    scene.m_vEntities[buttonIndex].GetComponents()->AddComponent(std::make_shared<CImageComponent>());
     auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
     pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
     pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
@@ -221,11 +257,15 @@ TEST(CanvasSystem, screen_space_scaler_and_raycast)
     pMaskRect->m_Pivot = { 0.5f, 0.5f };
     pMaskRect->m_AnchoredPosition = { 0.0f, 0.0f };
     pMaskRect->m_Size = { 100.0f, 100.0f };
-    pMaskRect->m_ClipChildren = true;
     scene.m_vEntities[maskIndex].GetComponents()->AddComponent(pMaskRect);
+    auto pMaskImage = std::make_shared<CImageComponent>();
+    pMaskImage->m_RaycastTarget = false;
+    scene.m_vEntities[maskIndex].GetComponents()->AddComponent(pMaskImage);
+    scene.m_vEntities[maskIndex].GetComponents()->AddComponent(std::make_shared<CMaskComponent>());
 
     const int clippedButtonIndex = AddEntity(scene, "Clipped Button", scene.m_vEntities[maskIndex].m_Id);
     scene.m_vEntities[clippedButtonIndex].GetComponents()->AddComponent(std::make_shared<CButtonComponent>());
+    scene.m_vEntities[clippedButtonIndex].GetComponents()->AddComponent(std::make_shared<CImageComponent>());
     auto pClippedRect = std::make_shared<CUiRectTransformComponent>();
     pClippedRect->m_AnchorMin = { 0.5f, 0.5f };
     pClippedRect->m_AnchorMax = { 0.5f, 0.5f };
@@ -235,12 +275,15 @@ TEST(CanvasSystem, screen_space_scaler_and_raycast)
     scene.m_vEntities[clippedButtonIndex].GetComponents()->AddComponent(pClippedRect);
 
     quark::ui::CCanvasSystem& system = quark::ui::CCanvasSystem::Get();
-    pCanvas->m_MatchWidthOrHeight = 0.0f;
-    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(*pCanvas, { 800.0f, 300.0f }), 2.0f, 0.001);
-    pCanvas->m_MatchWidthOrHeight = 1.0f;
-    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(*pCanvas, { 800.0f, 300.0f }), 1.0f, 0.001);
-    pCanvas->m_MatchWidthOrHeight = 0.5f;
-    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(*pCanvas, { 800.0f, 300.0f }), std::sqrt(2.0f), 0.001);
+    pScaler->m_MatchWidthOrHeight = 0.0f;
+    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(scene, canvasIndex, { 800.0f, 300.0f }), 2.0f, 0.001);
+    pScaler->m_MatchWidthOrHeight = 1.0f;
+    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(scene, canvasIndex, { 800.0f, 300.0f }), 1.0f, 0.001);
+    pScaler->m_MatchWidthOrHeight = 0.5f;
+    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(scene, canvasIndex, { 800.0f, 300.0f }), std::sqrt(2.0f), 0.001);
+    pScaler->m_Enabled = false;
+    CHECK_NEAR(system.ComputeScreenSpaceCanvasScale(scene, canvasIndex, { 800.0f, 300.0f }), 1.0f, 0.001);
+    pScaler->m_Enabled = true;
 
     const quark::ui::SUiViewport viewport({ 20.0f, 30.0f }, { 800.0f, 600.0f });
     const Rectangle buttonRect = system.ComputeElementCanvasRect(scene, buttonIndex, { 400.0f, 300.0f });
@@ -272,38 +315,62 @@ TEST(CanvasSystem, screen_space_scaler_and_raycast)
         system.PickScreenSpaceUiElement(scene, viewport, { 420.0f, 330.0f });
     CHECK(cameraCanvasHit.m_Hit == true);
     CHECK(cameraCanvasHit.m_HitEntityIndex == buttonIndex);
+
+    scene.m_vEntities[canvasIndex].Get<CGraphicRaycasterComponent>()->m_Enabled = false;
+    CHECK(system.PickScreenSpaceUiElement(scene, viewport, { 420.0f, 330.0f }).m_Hit == false);
 }
 
-TEST(ButtonComponent, state_transitions_and_color_multiplier)
+TEST(Selectable, color_block_tween_and_serialization)
 {
+    SUiColorTween tween;
+    tween.m_To = { 0, 0, 0, 255 };
+    tween.Start({ 200, 100, 50, 255 }, 1.0f, 10.0);
+    const Color start = tween.Evaluate(10.0);
+    CHECK(start.r == 0 && start.g == 0);
+    const Color half = tween.Evaluate(10.5);
+    CHECK(half.r >= 99 && half.r <= 101);
+    const Color done = tween.Evaluate(12.0);
+    CHECK(done.r == 200 && done.g == 100 && done.b == 50);
+
     CButtonComponent button;
-    button.m_NormalColor = { 200, 200, 200, 255 };
-    button.m_HighlightedColor = { 240, 240, 240, 255 };
-    button.m_PressedColor = { 150, 150, 150, 255 };
-    button.m_DisabledColor = { 80, 80, 80, 255 };
-    button.m_ColorMultiplier = 1.0f;
+    button.m_Selectable.m_Interactable = false;
+    button.m_Selectable.m_Transition = EUiTransition::SPRITE_SWAP;
+    button.m_Selectable.m_TargetGraphicId = 4;
+    button.m_Selectable.m_Colors.m_PressedColor = { 10, 20, 30, 40 };
+    button.m_Selectable.m_Colors.m_ColorMultiplier = 2.0f;
+    button.m_Selectable.m_Colors.m_FadeDuration = 0.25f;
+    button.m_Selectable.m_SpriteState.m_PressedSprite = "Knob";
+    button.m_Selectable.m_Navigation.m_Mode = EUiNavigation::EXPLICIT;
+    button.m_Selectable.m_Navigation.m_aSelectOnIds = { 10, 11, 12, 13 };
+    button.m_vOnClick = { { -1, "OnPlay" }, { 7, "OnAudio" } };
 
-    Color c = button.GetCurrentColor();
-    CHECK(c.r == 200 && c.g == 200 && c.b == 200);
+    nlohmann::json json;
+    button.Serialize(json);
+    CButtonComponent loaded;
+    loaded.Deserialize(json);
+    const SUiSelectable& selectable = loaded.m_Selectable;
+    CHECK(!selectable.m_Interactable);
+    CHECK(selectable.m_Transition == EUiTransition::SPRITE_SWAP);
+    CHECK(selectable.m_TargetGraphicId == 4);
+    CHECK(selectable.m_Colors.m_PressedColor.r == 10 && selectable.m_Colors.m_PressedColor.a == 40);
+    CHECK_NEAR(selectable.m_Colors.m_ColorMultiplier, 2.0f, 0.001);
+    CHECK_NEAR(selectable.m_Colors.m_FadeDuration, 0.25f, 0.001);
+    CHECK(selectable.m_SpriteState.m_PressedSprite == "Knob");
+    CHECK(selectable.m_Navigation.m_Mode == EUiNavigation::EXPLICIT);
+    CHECK(selectable.m_Navigation.m_aSelectOnIds == button.m_Selectable.m_Navigation.m_aSelectOnIds);
+    CHECK(loaded.m_vOnClick.size() == 2);
+    CHECK(loaded.m_vOnClick[0].m_TargetEntityId == -1 && loaded.m_vOnClick[0].m_Action == "OnPlay");
+    CHECK(loaded.m_vOnClick[1].m_TargetEntityId == 7 && loaded.m_vOnClick[1].m_Action == "OnAudio");
 
-    button.m_IsHovered = true;
-    c = button.GetCurrentColor();
-    CHECK(c.r == 240 && c.g == 240 && c.b == 240);
-
-    button.m_IsPressed = true;
-    c = button.GetCurrentColor();
-    CHECK(c.r == 150 && c.g == 150 && c.b == 150);
-
-    button.m_Interactable = false;
-    c = button.GetCurrentColor();
-    CHECK(c.r == 80 && c.g == 80 && c.b == 80);
-
-    button.m_Interactable = true;
-    button.m_IsHovered = false;
-    button.m_IsPressed = false;
-    button.m_ColorMultiplier = 1.5f;
-    c = button.GetCurrentColor();
-    CHECK(c.r == 255 && c.g == 255 && c.b == 255);
+    std::vector<int> vVisited;
+    loaded.ForEachEntityReference(
+        [&vVisited](int& entityId)
+        {
+            vVisited.push_back(entityId);
+        });
+    CHECK(std::find(vVisited.begin(), vVisited.end(), 4) != vVisited.end());
+    CHECK(std::find(vVisited.begin(), vVisited.end(), 7) != vVisited.end());
+    CHECK(std::find(vVisited.begin(), vVisited.end(), 12) != vVisited.end());
 
     bool clicked = false;
     button.m_fnOnClick = [&clicked]()
@@ -314,23 +381,65 @@ TEST(ButtonComponent, state_transitions_and_color_multiplier)
     CHECK(clicked == true);
 }
 
-TEST(ButtonComponent, event_callbacks_serialize)
+TEST(EventTrigger, entries_serialize)
 {
-    CButtonComponent button;
-    button.m_vEventCallbacks = { { EUiEventType::POINTER_ENTER, "OnHover" }, { EUiEventType::DROP, "OnDrop" } };
-    button.m_aNavigationTargetIds = { 10, 11, 12, 13 };
+    CEventTriggerComponent trigger;
+    trigger.m_vEntries.push_back({ EUiEventType::POINTER_ENTER, { { -1, "OnHover" } } });
+    trigger.m_vEntries.push_back({ EUiEventType::DROP, { { 3, "OnDrop" }, { -1, "OnDropSelf" } } });
 
     nlohmann::json json;
-    button.Serialize(json);
+    trigger.Serialize(json);
 
-    CButtonComponent deserialized;
+    CEventTriggerComponent deserialized;
     deserialized.Deserialize(json);
-    CHECK(deserialized.m_vEventCallbacks.size() == 2);
-    CHECK(deserialized.m_vEventCallbacks[0].m_Event == EUiEventType::POINTER_ENTER);
-    CHECK(deserialized.m_vEventCallbacks[0].m_Action == "OnHover");
-    CHECK(deserialized.m_vEventCallbacks[1].m_Event == EUiEventType::DROP);
-    CHECK(deserialized.m_vEventCallbacks[1].m_Action == "OnDrop");
-    CHECK(deserialized.m_aNavigationTargetIds == button.m_aNavigationTargetIds);
+    CHECK(deserialized.m_vEntries.size() == 2);
+    CHECK(deserialized.m_vEntries[0].m_Event == EUiEventType::POINTER_ENTER);
+    CHECK(deserialized.m_vEntries[0].m_vCalls.size() == 1);
+    CHECK(deserialized.m_vEntries[0].m_vCalls[0].m_Action == "OnHover");
+    CHECK(deserialized.m_vEntries[1].m_Event == EUiEventType::DROP);
+    CHECK(deserialized.m_vEntries[1].m_vCalls.size() == 2);
+    CHECK(deserialized.m_vEntries[1].m_vCalls[0].m_TargetEntityId == 3);
+}
+
+TEST(SliderAndToggle, values_and_serialization)
+{
+    CSliderComponent slider;
+    slider.m_MinValue = 0.0f;
+    slider.m_MaxValue = 10.0f;
+    slider.m_WholeNumbers = true;
+    slider.SetNormalizedValue(0.36f);
+    CHECK_NEAR(slider.m_Value, 4.0f, 0.001);
+    CHECK_NEAR(slider.GetNormalizedValue(), 0.4f, 0.001);
+    CHECK_NEAR(slider.ClampValue(42.0f), 10.0f, 0.001);
+    slider.m_FillRectId = 5;
+    slider.m_HandleRectId = 6;
+    slider.m_Direction = EUiSliderDirection::TOP_TO_BOTTOM;
+    slider.m_vOnValueChanged = { { 2, "OnVolume" } };
+
+    nlohmann::json sliderJson;
+    slider.Serialize(sliderJson);
+    CSliderComponent loadedSlider;
+    loadedSlider.Deserialize(sliderJson);
+    CHECK(loadedSlider.m_FillRectId == 5);
+    CHECK(loadedSlider.m_HandleRectId == 6);
+    CHECK(loadedSlider.m_Direction == EUiSliderDirection::TOP_TO_BOTTOM);
+    CHECK(loadedSlider.m_WholeNumbers);
+    CHECK_NEAR(loadedSlider.m_Value, 4.0f, 0.001);
+    CHECK(loadedSlider.m_vOnValueChanged.size() == 1);
+
+    CToggleComponent toggle;
+    toggle.m_IsOn = false;
+    toggle.m_ToggleTransition = EUiToggleTransition::NONE;
+    toggle.m_GraphicId = 8;
+    toggle.m_GroupId = 9;
+    nlohmann::json toggleJson;
+    toggle.Serialize(toggleJson);
+    CToggleComponent loadedToggle;
+    loadedToggle.Deserialize(toggleJson);
+    CHECK(!loadedToggle.m_IsOn);
+    CHECK(loadedToggle.m_ToggleTransition == EUiToggleTransition::NONE);
+    CHECK(loadedToggle.m_GraphicId == 8);
+    CHECK(loadedToggle.m_GroupId == 9);
 }
 
 TEST(CanvasText, layout_wrapping_and_transformed_spacing)
@@ -384,6 +493,13 @@ TEST(ImageAndPanel, serialization_round_trip)
     image.m_PreserveAspect = true;
     image.m_FillCenter = false;
     image.m_aBorder = { 12.0f, 8.0f, 14.0f, 10.0f };
+    image.m_FillMethod = EUiFillMethod::RADIAL_90;
+    image.m_FillOrigin = 2;
+    image.m_FillClockwise = false;
+    image.m_FillAmount = 0.3f;
+    image.m_PixelsPerUnitMultiplier = 2.0f;
+    image.m_aRaycastPadding = { 1.0f, 2.0f, 3.0f, 4.0f };
+    image.m_Maskable = false;
 
     nlohmann::json jImg;
     image.Serialize(jImg);
@@ -398,6 +514,13 @@ TEST(ImageAndPanel, serialization_round_trip)
     CHECK(dImg.m_FillCenter == false);
     CHECK_NEAR(dImg.m_aBorder[0], 12.0f, 0.001);
     CHECK_NEAR(dImg.m_aBorder[3], 10.0f, 0.001);
+    CHECK(dImg.m_FillMethod == EUiFillMethod::RADIAL_90);
+    CHECK(dImg.m_FillOrigin == 2);
+    CHECK(!dImg.m_FillClockwise);
+    CHECK_NEAR(dImg.m_FillAmount, 0.3f, 0.001);
+    CHECK_NEAR(dImg.m_PixelsPerUnitMultiplier, 2.0f, 0.001);
+    CHECK_NEAR(dImg.m_aRaycastPadding[3], 4.0f, 0.001);
+    CHECK(!dImg.m_Maskable);
 
     CPanelComponent panel;
     panel.m_BackgroundImage = "assets/textures/panel_bg.png";
@@ -482,7 +605,9 @@ TEST(CanvasSystem, scene_document_full_ui_round_trip)
 
     int btnIdx = AddEntity(scene, "StartButton", scene.m_vEntities[panelIdx].m_Id);
     auto pButton = std::make_shared<CButtonComponent>();
-    pButton->m_NormalColor = { 50, 150, 250, 255 };
+    pButton->m_Selectable.m_Colors.m_NormalColor = { 50, 150, 250, 255 };
+    pButton->m_Selectable.m_TargetGraphicId = 3;
+    pButton->m_vOnClick = { { 3, "OnPlay" } };
     scene.m_vEntities[btnIdx].GetComponents()->AddComponent(pButton);
     auto pBtnRect = std::make_shared<CUiRectTransformComponent>();
     pBtnRect->m_AnchoredPosition = { 0.0f, -50.0f };
@@ -514,7 +639,9 @@ TEST(CanvasSystem, scene_document_full_ui_round_trip)
 
     CEntity& rBtnEnt = restored.m_vEntities[2];
     CHECK(rBtnEnt.GetButtonComponent() != nullptr);
-    CHECK(rBtnEnt.GetButtonComponent()->m_NormalColor.r == 50);
+    CHECK(rBtnEnt.GetButtonComponent()->m_Selectable.m_Colors.m_NormalColor.r == 50);
+    CHECK(rBtnEnt.GetButtonComponent()->m_Selectable.m_TargetGraphicId == 3);
+    CHECK(rBtnEnt.GetButtonComponent()->m_vOnClick.size() == 1);
 
     CEntity& rTextEnt = restored.m_vEntities[3];
     CHECK(rTextEnt.GetTextComponent() != nullptr);
@@ -570,8 +697,7 @@ TEST(CanvasSystem, example_scene_creation)
     pPanelRect->m_AnchorMin = { 0.0f, 0.0f };
     pPanelRect->m_AnchorMax = { 1.0f, 1.0f };
     pPanelRect->m_Pivot = { 0.5f, 0.5f };
-    pPanelRect->m_OffsetMin = { 0.0f, 0.0f };
-    pPanelRect->m_OffsetMax = { 0.0f, 0.0f };
+    pPanelRect->m_Size = { 0.0f, 0.0f };
     scene.m_vEntities[panelIdx].GetComponents()->AddComponent(pPanelRect);
 
     int titleIdx = AddEntity(scene, "Title Text", scene.m_vEntities[panelIdx].m_Id);
@@ -596,13 +722,14 @@ TEST(CanvasSystem, example_scene_creation)
         int btnId = AddEntity(scene, name, scene.m_vEntities[panelIdx].m_Id);
         scene.m_vEntities[btnId].GetComponents()->RemoveMeshAndMaterialForUi(false);
         auto pBtn = std::make_shared<CButtonComponent>();
-        pBtn->m_NormalColor = normColor;
-        pBtn->m_HighlightedColor = { static_cast<unsigned char>(std::min(255, normColor.r + 35)),
-                                     static_cast<unsigned char>(std::min(255, normColor.g + 35)),
-                                     static_cast<unsigned char>(std::min(255, normColor.b + 35)), 255 };
-        pBtn->m_PressedColor = { static_cast<unsigned char>(normColor.r / 2),
-                                 static_cast<unsigned char>(normColor.g / 2),
-                                 static_cast<unsigned char>(normColor.b / 2), 255 };
+        pBtn->m_Selectable.m_Colors.m_NormalColor = normColor;
+        pBtn->m_Selectable.m_Colors.m_HighlightedColor = { static_cast<unsigned char>(std::min(255, normColor.r + 35)),
+                                                           static_cast<unsigned char>(std::min(255, normColor.g + 35)),
+                                                           static_cast<unsigned char>(std::min(255, normColor.b + 35)),
+                                                           255 };
+        pBtn->m_Selectable.m_Colors.m_PressedColor = { static_cast<unsigned char>(normColor.r / 2),
+                                                       static_cast<unsigned char>(normColor.g / 2),
+                                                       static_cast<unsigned char>(normColor.b / 2), 255 };
         scene.m_vEntities[btnId].GetComponents()->AddComponent(pBtn);
         auto pBtnRect = std::make_shared<CUiRectTransformComponent>();
         pBtnRect->m_AnchorMin = { 0.5f, 0.5f };
@@ -625,8 +752,7 @@ TEST(CanvasSystem, example_scene_creation)
         pTextRect->m_AnchorMin = { 0.0f, 0.0f };
         pTextRect->m_AnchorMax = { 1.0f, 1.0f };
         pTextRect->m_Pivot = { 0.5f, 0.5f };
-        pTextRect->m_OffsetMin = { 0.0f, 0.0f };
-        pTextRect->m_OffsetMax = { 0.0f, 0.0f };
+        pTextRect->m_Size = { 0.0f, 0.0f };
         scene.m_vEntities[textId].GetComponents()->AddComponent(pTextRect);
     };
 
@@ -715,7 +841,6 @@ TEST(CanvasSystem, new_ui_widgets_and_layout_groups)
     scene.m_vEntities[toggleIdx].GetComponents()->AddComponent(std::make_shared<CUiRectTransformComponent>());
     auto pToggle = std::make_shared<CToggleComponent>();
     pToggle->m_IsOn = true;
-    pToggle->m_Label = "Sound Enabled";
     scene.m_vEntities[toggleIdx].GetComponents()->AddComponent(pToggle);
 
     quark::ui::CCanvasSystem::Get().ApplyCanvasLayoutGroups(scene, canvasIdx, { 800.0f, 600.0f });
@@ -937,13 +1062,14 @@ TEST(CanvasGroup, nested_groups_combine_and_control_raycasts)
     const int canvasIndex = AddEntity(scene, "Canvas");
     auto pCanvas = std::make_shared<CCanvasComponent>();
     pCanvas->m_RenderMode = ECanvasRenderMode::SCREEN_SPACE_OVERLAY;
-    pCanvas->m_ReferenceResolution = { 400.0f, 300.0f };
     scene.m_vEntities[canvasIndex].GetComponents()->AddComponent(pCanvas);
+    scene.m_vEntities[canvasIndex].GetComponents()->AddComponent(std::make_shared<CGraphicRaycasterComponent>());
 
     auto addButton = [&scene](const std::string& name, int parentId)
     {
         const int index = AddEntity(scene, name, parentId);
         scene.m_vEntities[index].GetComponents()->AddComponent(std::make_shared<CButtonComponent>());
+        scene.m_vEntities[index].GetComponents()->AddComponent(std::make_shared<CImageComponent>());
         auto pRect = std::make_shared<CUiRectTransformComponent>();
         pRect->m_AnchorMin = { 0.5f, 0.5f };
         pRect->m_AnchorMax = { 0.5f, 0.5f };

@@ -825,9 +825,9 @@ namespace quark
 
                 if (widget.m_TextBestFit)
                 {
-                    const int minFitSize = 6;
+                    const int minFitSize = std::max(1, static_cast<int>(std::lround(widget.m_TextBestFitMinSize)));
                     const int maxFitSize =
-                        std::clamp(static_cast<int>(std::floor(boxRect.height - 4.0f)), minFitSize, 128);
+                        std::clamp(static_cast<int>(std::lround(widget.m_TextBestFitMaxSize)), minFitSize, 512);
                     int bestSize = minFitSize;
                     for (int testSize = maxFitSize; testSize >= minFitSize; --testSize)
                     {
@@ -875,14 +875,15 @@ namespace quark
                     effectiveClip = { minX, minY, std::max(0.0f, maxX - minX), std::max(0.0f, maxY - minY) };
                 }
 
+                const int clipLeft = static_cast<int>(std::ceil(effectiveClip.x - 0.01f));
+                const int clipTop = static_cast<int>(std::ceil(effectiveClip.y - 0.01f));
+                const int clipRight = static_cast<int>(std::floor(effectiveClip.x + effectiveClip.width + 0.01f));
+                const int clipBottom = static_cast<int>(std::floor(effectiveClip.y + effectiveClip.height + 0.01f));
                 const bool useScissor = m_Backend.pfnBeginScissorMode && m_Backend.pfnEndScissorMode &&
-                    effectiveClip.width > 1.0f && effectiveClip.height > 1.0f;
+                    clipRight - clipLeft > 1 && clipBottom - clipTop > 1;
                 if (useScissor)
                 {
-                    m_Backend.pfnBeginScissorMode(static_cast<int>(std::floor(effectiveClip.x)),
-                                                  static_cast<int>(std::floor(effectiveClip.y)),
-                                                  static_cast<int>(std::ceil(effectiveClip.width)),
-                                                  static_cast<int>(std::ceil(effectiveClip.height)));
+                    m_Backend.pfnBeginScissorMode(clipLeft, clipTop, clipRight - clipLeft, clipBottom - clipTop);
                 }
 
                 float curY = AlignTextY(boxRect, { layoutWidth, layoutHeight }, widget.m_TextVerticalAlignment);

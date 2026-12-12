@@ -214,7 +214,7 @@ CEntity CEntityFactory::UiWidget(CScene& scene, EGuiWidgetType widgetType, int p
     pUi->m_Name = pUi->GetTypeName();
     auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
     auto pText = std::make_shared<CTextComponent>();
-    pRectTransform->m_Position = { 32.0f, 32.0f + static_cast<float>(existingUiCount) * 42.0f };
+    pRectTransform->m_AnchoredPosition = { 32.0f, 32.0f + static_cast<float>(existingUiCount) * 42.0f };
 
     switch (widgetType)
     {
@@ -245,6 +245,206 @@ CEntity CEntityFactory::UiWidget(CScene& scene, EGuiWidgetType widgetType, int p
     return entity;
 }
 
+namespace
+{
+    constexpr Color UI_TEXT_COLOR = { 235, 235, 235, 255 };
+
+    int PushUiEntity(CScene& scene, const std::string& name, int parentId)
+    {
+        CEntity entity;
+        entity.m_Name = name;
+        entity.m_Id = static_cast<int>(scene.m_vEntities.size());
+        entity.m_ParentId = parentId;
+        entity.GetComponents()->RemoveMeshAndMaterialForUi(false);
+        scene.m_vEntities.push_back(std::move(entity));
+        return static_cast<int>(scene.m_vEntities.size()) - 1;
+    }
+
+    std::shared_ptr<CUiRectTransformComponent> AddRect(CScene& scene, int entityIndex, const Vec2& anchorMin,
+                                                       const Vec2& anchorMax, const Vec2& anchoredPosition,
+                                                       const Vec2& sizeDelta)
+    {
+        auto pRect = std::make_shared<CUiRectTransformComponent>();
+        pRect->m_AnchorMin = anchorMin;
+        pRect->m_AnchorMax = anchorMax;
+        pRect->m_AnchoredPosition = anchoredPosition;
+        pRect->m_Size = sizeDelta;
+        scene.m_vEntities[entityIndex].GetComponents()->AddComponent(pRect);
+        return pRect;
+    }
+
+    std::shared_ptr<CImageComponent> AddImage(CScene& scene, int entityIndex, const std::string& sprite,
+                                              EUiImageType imageType)
+    {
+        auto pImage = std::make_shared<CImageComponent>();
+        pImage->m_SourceTexture = sprite;
+        pImage->m_ImageType = imageType;
+        scene.m_vEntities[entityIndex].GetComponents()->AddComponent(pImage);
+        return pImage;
+    }
+
+    std::shared_ptr<CTextComponent> AddText(CScene& scene, int entityIndex, const std::string& text,
+                                            EUiTextAlignment horizontal, EUiTextVerticalAlignment vertical,
+                                            float fontSize)
+    {
+        auto pText = std::make_shared<CTextComponent>();
+        pText->m_Text = text;
+        pText->m_FontSize = fontSize;
+        pText->m_Color = UI_TEXT_COLOR;
+        pText->m_HorizontalAlignment = horizontal;
+        pText->m_VerticalAlignment = vertical;
+        scene.m_vEntities[entityIndex].GetComponents()->AddComponent(pText);
+        return pText;
+    }
+
+    int CreateUiText(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Text"), parentId);
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 200.0f, 40.0f });
+        AddText(scene, rootIndex, "New Text", EUiTextAlignment::CENTER, EUiTextVerticalAlignment::MIDDLE, 20.0f);
+        return rootIndex;
+    }
+
+    int CreateUiImage(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Image"), parentId);
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 100.0f, 100.0f });
+        AddImage(scene, rootIndex, "", EUiImageType::SIMPLE);
+        return rootIndex;
+    }
+
+    int CreateUiPanel(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Panel"), parentId);
+        AddRect(scene, rootIndex, { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f });
+        auto pImage = AddImage(scene, rootIndex, "", EUiImageType::SIMPLE);
+        pImage->m_Color = { 35, 35, 45, 200 };
+        return rootIndex;
+    }
+
+    int CreateUiButton(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Button"), parentId);
+        const int rootId = scene.m_vEntities[rootIndex].m_Id;
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 160.0f, 40.0f });
+        auto pImage = AddImage(scene, rootIndex, "UISprite", EUiImageType::SLICED);
+        pImage->m_Color = { 154, 154, 180, 255 };
+        auto pButton = std::make_shared<CButtonComponent>();
+        pButton->m_Selectable.m_TargetGraphicId = rootId;
+        pButton->m_Selectable.m_Colors.m_NormalColor = { 199, 199, 194, 255 };
+        pButton->m_Selectable.m_Colors.m_HighlightedColor = { 255, 255, 255, 255 };
+        pButton->m_Selectable.m_Colors.m_PressedColor = { 142, 142, 146, 255 };
+        pButton->m_Selectable.m_Colors.m_SelectedColor = { 255, 255, 255, 255 };
+        pButton->m_Selectable.m_Colors.m_DisabledColor = { 199, 199, 194, 128 };
+        scene.m_vEntities[rootIndex].GetComponents()->AddComponent(pButton);
+
+        const int textIndex = PushUiEntity(scene, "Text", rootId);
+        AddRect(scene, textIndex, { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f });
+        AddText(scene, textIndex, "Button", EUiTextAlignment::CENTER, EUiTextVerticalAlignment::MIDDLE, 18.0f);
+        return rootIndex;
+    }
+
+    int CreateUiToggle(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Toggle"), parentId);
+        const int rootId = scene.m_vEntities[rootIndex].m_Id;
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 140.0f, 26.0f });
+
+        const int backgroundIndex = PushUiEntity(scene, "Background", rootId);
+        const int backgroundId = scene.m_vEntities[backgroundIndex].m_Id;
+        AddRect(scene, backgroundIndex, { 0.0f, 0.5f }, { 0.0f, 0.5f }, { 12.0f, 0.0f }, { 16.0f, 16.0f });
+        auto pBackground = AddImage(scene, backgroundIndex, "UISprite", EUiImageType::SLICED);
+        pBackground->m_Color = { 129, 129, 154, 255 };
+
+        const int checkmarkIndex = PushUiEntity(scene, "Checkmark", backgroundId);
+        const int checkmarkId = scene.m_vEntities[checkmarkIndex].m_Id;
+        AddRect(scene, checkmarkIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 16.0f, 16.0f });
+        auto pCheckmark = AddImage(scene, checkmarkIndex, "Checkmark", EUiImageType::SIMPLE);
+        pCheckmark->m_Color = { 226, 229, 226, 255 };
+
+        const int labelIndex = PushUiEntity(scene, "Label", rootId);
+        auto pLabelRect = AddRect(scene, labelIndex, { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f });
+        pLabelRect->SetOffsetMin({ 26.0f, 0.0f });
+        auto pLabel =
+            AddText(scene, labelIndex, "Toggle", EUiTextAlignment::LEFT, EUiTextVerticalAlignment::MIDDLE, 16.0f);
+        pLabel->m_Color = { 235, 238, 245, 255 };
+
+        auto pToggle = std::make_shared<CToggleComponent>();
+        pToggle->m_IsOn = true;
+        pToggle->m_Selectable.m_TargetGraphicId = backgroundId;
+        pToggle->m_Selectable.m_Colors.m_NormalColor = { 122, 129, 110, 255 };
+        pToggle->m_Selectable.m_Colors.m_HighlightedColor = { 255, 255, 255, 255 };
+        pToggle->m_Selectable.m_Colors.m_PressedColor = { 135, 135, 142, 255 };
+        pToggle->m_Selectable.m_Colors.m_SelectedColor = { 255, 255, 255, 255 };
+        pToggle->m_Selectable.m_Colors.m_DisabledColor = { 135, 135, 128, 150 };
+        pToggle->m_GraphicId = checkmarkId;
+        scene.m_vEntities[rootIndex].GetComponents()->AddComponent(pToggle);
+        return rootIndex;
+    }
+
+    int CreateUiSlider(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Slider"), parentId);
+        const int rootId = scene.m_vEntities[rootIndex].m_Id;
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 180.0f, 24.0f });
+
+        const int backgroundIndex = PushUiEntity(scene, "Background", rootId);
+        AddRect(scene, backgroundIndex, { 0.0f, 0.5f }, { 1.0f, 0.5f }, { 0.0f, 0.0f }, { 0.0f, 4.0f });
+        auto pBackground = AddImage(scene, backgroundIndex, "Background", EUiImageType::SLICED);
+        pBackground->m_Color = { 75, 78, 78, 255 };
+
+        const int fillAreaIndex = PushUiEntity(scene, "Fill Area", rootId);
+        const int fillAreaId = scene.m_vEntities[fillAreaIndex].m_Id;
+        AddRect(scene, fillAreaIndex, { 0.0f, 0.5f }, { 1.0f, 0.5f }, { 0.0f, 0.0f }, { 0.0f, 4.0f });
+
+        const int fillIndex = PushUiEntity(scene, "Fill", fillAreaId);
+        const int fillId = scene.m_vEntities[fillIndex].m_Id;
+        AddRect(scene, fillIndex, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f });
+        auto pFill = AddImage(scene, fillIndex, "Background", EUiImageType::SLICED);
+        pFill->m_Color = { 198, 201, 196, 255 };
+
+        const int handleAreaIndex = PushUiEntity(scene, "Handle Slide Area", rootId);
+        const int handleAreaId = scene.m_vEntities[handleAreaIndex].m_Id;
+        AddRect(scene, handleAreaIndex, { 0.0f, 0.5f }, { 1.0f, 0.5f }, { 0.0f, 0.0f }, { -16.0f, 16.0f });
+
+        const int handleIndex = PushUiEntity(scene, "Handle", handleAreaId);
+        const int handleId = scene.m_vEntities[handleIndex].m_Id;
+        AddRect(scene, handleIndex, { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 16.0f, 0.0f });
+        auto pHandle = AddImage(scene, handleIndex, "Knob", EUiImageType::SIMPLE);
+        pHandle->m_Color = { 112, 115, 114, 255 };
+
+        auto pSlider = std::make_shared<CSliderComponent>();
+        pSlider->m_Value = 0.5f;
+        pSlider->m_Selectable.m_TargetGraphicId = handleId;
+        pSlider->m_FillRectId = fillId;
+        pSlider->m_HandleRectId = handleId;
+        scene.m_vEntities[rootIndex].GetComponents()->AddComponent(pSlider);
+        return rootIndex;
+    }
+
+    int CreateUiProgressBar(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Progress Bar"), parentId);
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 200.0f, 24.0f });
+        auto pProgressBar = std::make_shared<CProgressBarComponent>();
+        pProgressBar->m_MinValue = 0.0f;
+        pProgressBar->m_MaxValue = 100.0f;
+        pProgressBar->m_Value = 65.0f;
+        scene.m_vEntities[rootIndex].GetComponents()->AddComponent(pProgressBar);
+        return rootIndex;
+    }
+
+    int CreateUiScrollView(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Scroll View"), parentId);
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 260.0f, 220.0f });
+        auto pScrollView = std::make_shared<CScrollViewComponent>();
+        pScrollView->m_ContentSize = { 260.0f, 500.0f };
+        scene.m_vEntities[rootIndex].GetComponents()->AddComponent(pScrollView);
+        return rootIndex;
+    }
+} // anonymous
+
 CEntity CEntityFactory::Canvas(CScene& scene, ECanvasRenderMode mode, int parentIndex)
 {
     CEntity entity;
@@ -266,230 +466,44 @@ CEntity CEntityFactory::Canvas(CScene& scene, ECanvasRenderMode mode, int parent
     pCanvas->m_Height = 600.0f;
 
     auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_AnchoredPosition = { 0.0f, 0.0f };
-    pRectTransform->m_Position = { 0.0f, 0.0f };
     pRectTransform->m_Size = { 800.0f, 600.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
 
     pCm->AddComponent(pTransform);
     pCm->AddComponent(pRectTransform);
     pCm->AddComponent(pCanvas);
+    pCm->AddComponent(std::make_shared<CCanvasScalerComponent>());
+    pCm->AddComponent(std::make_shared<CGraphicRaycasterComponent>());
     return entity;
 }
 
-CEntity CEntityFactory::UiPanel(CScene& scene, int parentIndex)
+int CEntityFactory::CreateUiObject(CScene& scene, EUiObjectKind kind, int parentId)
 {
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Panel");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_AnchorMin = { 0.0f, 0.0f };
-    pRectTransform->m_AnchorMax = { 1.0f, 1.0f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-    pRectTransform->m_OffsetMin = { 0.0f, 0.0f };
-    pRectTransform->m_OffsetMax = { 0.0f, 0.0f };
-    pRectTransform->m_Size = { 800.0f, 600.0f };
-
-    auto pPanel = std::make_shared<CPanelComponent>();
-    pPanel->m_BackgroundColor = { 35, 35, 45, 200 };
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pPanel);
-    return entity;
-}
-
-CEntity CEntityFactory::UiButton(CScene& scene, int parentIndex)
-{
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Button");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_Size = { 160.0f, 40.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-
-    auto pButton = std::make_shared<CButtonComponent>();
-    pButton->m_NormalColor = { 70, 70, 80, 255 };
-    pButton->m_HighlightedColor = { 90, 90, 105, 255 };
-    pButton->m_PressedColor = { 50, 50, 60, 255 };
-    pButton->m_SelectedColor = { 90, 90, 105, 255 };
-
-    auto pText = std::make_shared<CTextComponent>();
-    pText->m_Text = "Button";
-    pText->m_FontSize = 18.0f;
-    pText->m_HorizontalAlignment = EUiTextAlignment::CENTER;
-    pText->m_VerticalAlignment = EUiTextVerticalAlignment::MIDDLE;
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pButton);
-    pCm->AddComponent(pText);
-    return entity;
-}
-
-CEntity CEntityFactory::UiText(CScene& scene, int parentIndex)
-{
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Text");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_Size = { 200.0f, 40.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-
-    auto pText = std::make_shared<CTextComponent>();
-    pText->m_Text = "New Text";
-    pText->m_FontSize = 20.0f;
-    pText->m_HorizontalAlignment = EUiTextAlignment::CENTER;
-    pText->m_VerticalAlignment = EUiTextVerticalAlignment::MIDDLE;
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pText);
-    return entity;
-}
-
-CEntity CEntityFactory::UiImage(CScene& scene, int parentIndex)
-{
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Image");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_Size = { 100.0f, 100.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-
-    auto pImage = std::make_shared<CImageComponent>();
-    pImage->m_Color = WHITE;
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pImage);
-    return entity;
-}
-
-CEntity CEntityFactory::UiSlider(CScene& scene, int parentIndex)
-{
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Slider");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_Size = { 180.0f, 24.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-
-    auto pSlider = std::make_shared<CSliderComponent>();
-    pSlider->m_MinValue = 0.0f;
-    pSlider->m_MaxValue = 1.0f;
-    pSlider->m_Value = 0.5f;
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pSlider);
-    return entity;
-}
-
-CEntity CEntityFactory::UiToggle(CScene& scene, int parentIndex)
-{
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Toggle");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_Size = { 140.0f, 26.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-
-    auto pToggle = std::make_shared<CToggleComponent>();
-    pToggle->m_IsOn = true;
-    pToggle->m_Label = "Toggle";
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pToggle);
-    return entity;
-}
-
-CEntity CEntityFactory::UiProgressBar(CScene& scene, int parentIndex)
-{
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Progress Bar");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_Size = { 200.0f, 24.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-
-    auto pProgressBar = std::make_shared<CProgressBarComponent>();
-    pProgressBar->m_MinValue = 0.0f;
-    pProgressBar->m_MaxValue = 100.0f;
-    pProgressBar->m_Value = 65.0f;
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pProgressBar);
-    return entity;
-}
-
-CEntity CEntityFactory::UiScrollView(CScene& scene, int parentIndex)
-{
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName("Scroll View");
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    pRectTransform->m_Size = { 260.0f, 220.0f };
-    pRectTransform->m_AnchorMin = { 0.5f, 0.5f };
-    pRectTransform->m_AnchorMax = { 0.5f, 0.5f };
-    pRectTransform->m_Pivot = { 0.5f, 0.5f };
-    pRectTransform->m_ClipChildren = true;
-
-    auto pScrollView = std::make_shared<CScrollViewComponent>();
-    pScrollView->m_ContentSize = { 260.0f, 500.0f };
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pScrollView);
-    return entity;
+    switch (kind)
+    {
+        case EUiObjectKind::CANVAS:
+        {
+            CEntity canvas = Canvas(scene, ECanvasRenderMode::SCREEN_SPACE_OVERLAY, parentId);
+            scene.m_vEntities.push_back(std::move(canvas));
+            return static_cast<int>(scene.m_vEntities.size()) - 1;
+        }
+        case EUiObjectKind::PANEL:
+            return CreateUiPanel(scene, parentId);
+        case EUiObjectKind::BUTTON:
+            return CreateUiButton(scene, parentId);
+        case EUiObjectKind::TEXT:
+            return CreateUiText(scene, parentId);
+        case EUiObjectKind::IMAGE:
+            return CreateUiImage(scene, parentId);
+        case EUiObjectKind::SLIDER:
+            return CreateUiSlider(scene, parentId);
+        case EUiObjectKind::TOGGLE:
+            return CreateUiToggle(scene, parentId);
+        case EUiObjectKind::PROGRESS_BAR:
+            return CreateUiProgressBar(scene, parentId);
+        case EUiObjectKind::SCROLL_VIEW:
+            return CreateUiScrollView(scene, parentId);
+    }
+    return -1;
 }
 
 bool CEntityFactory::SavePrefabToFile(const CScene& scene, int rootEntityIndex, const fs::path& filePath)
@@ -748,6 +762,19 @@ bool CEntityFactory::RevertPrefabInstance(CScene& scene, CAssetLibrary& assets, 
             scene.m_vEntities.push_back(std::move(prefabChild));
             quark::CSceneRuntime::RestoreEntityModel(scene.m_vEntities[newSceneIdx], assets);
             quark::CSceneRuntime::ResetEntityLightRuntime(scene.m_vEntities[newSceneIdx]);
+        }
+    }
+
+    const int mappedCount = static_cast<int>(vMappedSceneIndices.size());
+    for (int sceneIndex : vMappedSceneIndices)
+    {
+        if (CComponentManager* pComponents = scene.m_vEntities[sceneIndex].GetComponents())
+        {
+            pComponents->ForEachEntityReference(
+                [&vMappedSceneIndices, mappedCount](int& entityId)
+                {
+                    entityId = entityId >= 0 && entityId < mappedCount ? vMappedSceneIndices[entityId] : -1;
+                });
         }
     }
 

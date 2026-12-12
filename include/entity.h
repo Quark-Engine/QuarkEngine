@@ -99,6 +99,18 @@ public:
     const CGridLayoutComponent* GetGridLayoutComponent() const;
     CCanvasGroupComponent* GetCanvasGroupComponent();
     const CCanvasGroupComponent* GetCanvasGroupComponent() const;
+
+    template <typename T> T* Get()
+    {
+        CComponentManager* pComponents = GetComponents();
+        return pComponents ? pComponents->Get<T>() : nullptr;
+    }
+
+    template <typename T> const T* Get() const
+    {
+        const CComponentManager* pComponents = GetComponents();
+        return pComponents ? pComponents->Get<T>() : nullptr;
+    }
     bool HasUiComponent() const;
 
     int m_Id = 0;
