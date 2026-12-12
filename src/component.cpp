@@ -919,8 +919,12 @@ void CUiRectTransformComponent::Serialize(nlohmann::json& json) const
     json["anchor_min"] = { m_AnchorMin.x, m_AnchorMin.y };
     json["anchor_max"] = { m_AnchorMax.x, m_AnchorMax.y };
     json["pivot"] = { m_Pivot.x, m_Pivot.y };
+    json["position_z"] = m_PositionZ;
+    json["rotation_x"] = m_RotationX;
+    json["rotation_y"] = m_RotationY;
     json["rotation_2d"] = m_Rotation2D;
     json["scale_2d"] = { m_Scale2D.x, m_Scale2D.y };
+    json["scale_z"] = m_ScaleZ;
 }
 
 void CUiRectTransformComponent::Deserialize(const nlohmann::json& json)
@@ -930,8 +934,12 @@ void CUiRectTransformComponent::Deserialize(const nlohmann::json& json)
     DeserializeVec2(json, "anchor_min", m_AnchorMin);
     DeserializeVec2(json, "anchor_max", m_AnchorMax);
     DeserializeVec2(json, "pivot", m_Pivot);
+    m_PositionZ = json.value("position_z", m_PositionZ);
+    m_RotationX = json.value("rotation_x", m_RotationX);
+    m_RotationY = json.value("rotation_y", m_RotationY);
     m_Rotation2D = json.value("rotation_2d", m_Rotation2D);
     DeserializeVec2(json, "scale_2d", m_Scale2D);
+    m_ScaleZ = json.value("scale_z", m_ScaleZ);
 }
 
 CImageComponent::CImageComponent(const CImageComponent& other)
@@ -1568,6 +1576,30 @@ void CMaskComponent::Deserialize(const nlohmann::json& json)
     m_ShowMaskGraphic = json.value("show_mask_graphic", m_ShowMaskGraphic);
 }
 
+void CRectMask2DComponent::Serialize(nlohmann::json& json) const
+{
+    json["padding"] = m_aPadding;
+    json["softness"] = m_aSoftness;
+}
+
+void CRectMask2DComponent::Deserialize(const nlohmann::json& json)
+{
+    if (json.contains("padding") && json["padding"].is_array() && json["padding"].size() >= m_aPadding.size())
+    {
+        for (std::size_t paddingIndex = 0; paddingIndex < m_aPadding.size(); ++paddingIndex)
+        {
+            m_aPadding[paddingIndex] = json["padding"][paddingIndex].get<float>();
+        }
+    }
+    if (json.contains("softness") && json["softness"].is_array() && json["softness"].size() >= m_aSoftness.size())
+    {
+        for (std::size_t softnessIndex = 0; softnessIndex < m_aSoftness.size(); ++softnessIndex)
+        {
+            m_aSoftness[softnessIndex] = std::max(0, json["softness"][softnessIndex].get<int>());
+        }
+    }
+}
+
 void CAspectRatioFitterComponent::Serialize(nlohmann::json& json) const
 {
     json["aspect_mode"] = static_cast<int>(m_AspectMode);
@@ -1882,6 +1914,10 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
 
         case COMPONENT_EVENT_TRIGGER:
             pCloned = std::make_shared<CEventTriggerComponent>(*static_cast<const CEventTriggerComponent*>(&component));
+            break;
+
+        case COMPONENT_RECT_MASK_2D:
+            pCloned = std::make_shared<CRectMask2DComponent>(*static_cast<const CRectMask2DComponent*>(&component));
             break;
 
         default:

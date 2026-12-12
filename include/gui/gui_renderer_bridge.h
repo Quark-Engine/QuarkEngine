@@ -13,6 +13,8 @@ namespace quark
         void ShutdownGuiBackend();
         void SetGuiFontSearchDirectory(const std::string& directory);
         void SetGuiScissorCamera2D(const Camera2D* pCamera);
+        void BeginGuiScissorRect(const Rectangle& rect);
+        void BeginGuiSoftClipRect(const Rectangle& rect, float softnessX, float softnessY);
 
         SGuiInputState GatherGuiInputState(Vec2 mousePosInViewport);
 

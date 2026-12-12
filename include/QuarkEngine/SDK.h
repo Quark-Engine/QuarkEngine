@@ -1069,10 +1069,11 @@ namespace quark::script
          * @brief Called when a UI element on this entity raises an event.
          *
          * UI elements call it with the action name configured on the element in the inspector,
-         * so one script can handle several elements.
+         * so one script can handle several elements. A selectable whose transition is Animation
+         * calls it with eventName "animation" and the trigger name of its new state.
          *
-         * @param eventName Event type, for example "click".
-         * @param actionName Action name configured on the UI element.
+         * @param eventName Event type, for example "click" or "animation".
+         * @param actionName Action name configured on the UI element, or the animation trigger name.
          */
         virtual void OnUIEvent(const std::string& eventName, const std::string& actionName)
         {

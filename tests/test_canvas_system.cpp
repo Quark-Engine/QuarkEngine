@@ -176,6 +176,39 @@ TEST(Mask, serialization)
     CHECK(deserialized.m_ShowMaskGraphic == false);
 }
 
+TEST(RectMask2D, serialization_and_clone)
+{
+    CRectMask2DComponent rectMask;
+    rectMask.m_aPadding = { 1.0f, 2.0f, 3.0f, 4.0f };
+    rectMask.m_aSoftness = { 12, 7 };
+
+    nlohmann::json json;
+    rectMask.Serialize(json);
+
+    CRectMask2DComponent deserialized;
+    deserialized.Deserialize(json);
+    CHECK(deserialized.m_aPadding == rectMask.m_aPadding);
+    CHECK(deserialized.m_aSoftness == rectMask.m_aSoftness);
+
+    const std::shared_ptr<IComponent> pClone = CComponentManager::CloneComponent(rectMask);
+    CHECK(pClone != nullptr);
+    CHECK(pClone->GetType() == COMPONENT_RECT_MASK_2D);
+    CHECK(static_cast<const CRectMask2DComponent*>(pClone.get())->m_aSoftness == rectMask.m_aSoftness);
+}
+
+TEST(RectTransform, scale_z_serialization)
+{
+    CUiRectTransformComponent rectTransform;
+    rectTransform.m_ScaleZ = 2.5f;
+
+    nlohmann::json json;
+    rectTransform.Serialize(json);
+
+    CUiRectTransformComponent deserialized;
+    deserialized.Deserialize(json);
+    CHECK_NEAR(deserialized.m_ScaleZ, 2.5f, 0.0001);
+}
+
 TEST(CanvasSystem, moving_stretched_text_under_button)
 {
     CScene scene;
@@ -1118,4 +1151,27 @@ TEST(CanvasGroup, nested_groups_combine_and_control_raycasts)
     pScreenGroup->m_Enabled = false;
     CHECK(system.PickScreenSpaceUiElement(scene, viewport, { 200.0f, 150.0f }).m_HitEntityIndex == frontIndex);
     CHECK_NEAR(system.ResolveCanvasGroup(scene, frontIndex).m_Alpha, 0.5f, 0.001);
+}
+
+TEST(ScriptComponent, EntityReferenceFieldsAreVisitedForRemapping)
+{
+    CScriptComponent script;
+    quark::script::SScriptField target;
+    target.m_Name = "m_Target";
+    target.m_Type = quark::script::EScriptFieldType::ENTITY_REF;
+    target.m_EntityIdValue = 5;
+    quark::script::SScriptField speed;
+    speed.m_Name = "m_Speed";
+    speed.m_Type = quark::script::EScriptFieldType::INT;
+    speed.m_IntValue = 5;
+    script.m_vFields = { target, speed };
+
+    CHECK(CComponentManager::CanReferenceEntities(COMPONENT_SCRIPT));
+    script.ForEachEntityReference(
+        [](int& entityId)
+        {
+            entityId = entityId == 5 ? 2 : -1;
+        });
+    CHECK(script.m_vFields[0].m_EntityIdValue == 2);
+    CHECK(script.m_vFields[1].m_IntValue == 5);
 }

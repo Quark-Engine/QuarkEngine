@@ -143,6 +143,11 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CMaskComponent>();
          });
+    seed("Rect Mask 2D",
+         []()
+         {
+             return std::make_shared<CRectMask2DComponent>();
+         });
     seed("Aspect Ratio Fitter",
          []()
          {

@@ -582,18 +582,8 @@ namespace quark
 
             void BridgeBeginScissorMode(int x, int y, int width, int height)
             {
-                if (s_pGuiScissorCamera2D != nullptr)
-                {
-                    const Vec2 topLeft =
-                        GetWorldToScreen2D({ static_cast<float>(x), static_cast<float>(y) }, *s_pGuiScissorCamera2D);
-                    const Vec2 bottomRight = GetWorldToScreen2D(
-                        { static_cast<float>(x + width), static_cast<float>(y + height) }, *s_pGuiScissorCamera2D);
-                    x = static_cast<int>(std::floor(topLeft.x));
-                    y = static_cast<int>(std::floor(topLeft.y));
-                    width = static_cast<int>(std::ceil(bottomRight.x) - std::floor(topLeft.x));
-                    height = static_cast<int>(std::ceil(bottomRight.y) - std::floor(topLeft.y));
-                }
-                BeginScissorMode(x, y, width, height);
+                BeginGuiScissorRect({ static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
+                                      static_cast<float>(height) });
             }
 
             void BridgeEndScissorMode()
@@ -668,6 +658,40 @@ namespace quark
         void SetGuiScissorCamera2D(const Camera2D* pCamera)
         {
             s_pGuiScissorCamera2D = pCamera;
+        }
+
+        void BeginGuiScissorRect(const Rectangle& rect)
+        {
+            Vec2 topLeft = { rect.x, rect.y };
+            Vec2 bottomRight = { rect.x + rect.width, rect.y + rect.height };
+            if (s_pGuiScissorCamera2D != nullptr)
+            {
+                topLeft = GetWorldToScreen2D(topLeft, *s_pGuiScissorCamera2D);
+                bottomRight = GetWorldToScreen2D(bottomRight, *s_pGuiScissorCamera2D);
+            }
+            const int left = static_cast<int>(std::ceil(std::min(topLeft.x, bottomRight.x) - 0.01f));
+            const int top = static_cast<int>(std::ceil(std::min(topLeft.y, bottomRight.y) - 0.01f));
+            const int right = static_cast<int>(std::floor(std::max(topLeft.x, bottomRight.x) + 0.01f));
+            const int bottom = static_cast<int>(std::floor(std::max(topLeft.y, bottomRight.y) + 0.01f));
+            BeginScissorMode(left, top, std::max(0, right - left), std::max(0, bottom - top));
+        }
+
+        void BeginGuiSoftClipRect(const Rectangle& rect, float softnessX, float softnessY)
+        {
+            Vec2 topLeft = { rect.x, rect.y };
+            Vec2 bottomRight = { rect.x + rect.width, rect.y + rect.height };
+            float zoom = 1.0f;
+            if (s_pGuiScissorCamera2D != nullptr)
+            {
+                topLeft = GetWorldToScreen2D(topLeft, *s_pGuiScissorCamera2D);
+                bottomRight = GetWorldToScreen2D(bottomRight, *s_pGuiScissorCamera2D);
+                zoom = s_pGuiScissorCamera2D->zoom;
+            }
+            const float left = std::min(topLeft.x, bottomRight.x);
+            const float top = std::min(topLeft.y, bottomRight.y);
+            const Rectangle screenRect = { left, top, std::max(topLeft.x, bottomRight.x) - left,
+                                           std::max(topLeft.y, bottomRight.y) - top };
+            BeginSoftClipMode(screenRect, softnessX * zoom, softnessY * zoom);
         }
 
         SGuiInputState GatherGuiInputState(Vec2 mousePosInViewport)

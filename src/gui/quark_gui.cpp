@@ -879,8 +879,8 @@ namespace quark
                 const int clipTop = static_cast<int>(std::ceil(effectiveClip.y - 0.01f));
                 const int clipRight = static_cast<int>(std::floor(effectiveClip.x + effectiveClip.width + 0.01f));
                 const int clipBottom = static_cast<int>(std::floor(effectiveClip.y + effectiveClip.height + 0.01f));
-                const bool useScissor = m_Backend.pfnBeginScissorMode && m_Backend.pfnEndScissorMode &&
-                    clipRight - clipLeft > 1 && clipBottom - clipTop > 1;
+                const bool useScissor = widget.m_TextBoxScissor && m_Backend.pfnBeginScissorMode &&
+                    m_Backend.pfnEndScissorMode && clipRight - clipLeft > 1 && clipBottom - clipTop > 1;
                 if (useScissor)
                 {
                     m_Backend.pfnBeginScissorMode(clipLeft, clipTop, clipRight - clipLeft, clipBottom - clipTop);

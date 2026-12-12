@@ -128,7 +128,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::PopStyleColor();
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
-                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_EVENT_TRIGGER &&
+                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_RECT_MASK_2D &&
                     componentType != COMPONENT_UI;
                 if (ImGui::MenuItem("Reset", nullptr, false, canReset))
                 {
@@ -254,6 +254,9 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         break;
                     case COMPONENT_MASK:
                         DrawMaskComponent(editor, entity, static_cast<CMaskComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_RECT_MASK_2D:
+                        DrawRectMask2DComponent(editor, entity, static_cast<CRectMask2DComponent*>(pComp.get()));
                         break;
                     case COMPONENT_ASPECT_RATIO_FITTER:
                         DrawAspectRatioFitterComponent(editor, entity,
@@ -508,6 +511,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                 { "UI", "Scroll View", true },
                 { "UI", "Progress Bar", true },
                 { "UI", "Mask", true },
+                { "UI", "Rect Mask 2D", true },
                 { "UI", "Canvas Group", false },
                 { "UI/Effects", "Shadow", true },
                 { "UI/Effects", "Outline", true },
@@ -2545,6 +2549,39 @@ namespace
         return PropertyPair(grid, pLabel, value.x, value.y, speed, "X", "Y", indentLevel);
     }
 
+    bool PropertyVec3(SPropertyGrid& grid, const char* pLabel, Vec3& value, float speed, int indentLevel = 0)
+    {
+        PropertyLabel(pLabel, indentLevel);
+        ImGui::PushID(pLabel);
+        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+        const float available = ImGui::GetContentRegionAvail().x;
+        const float labelsWidth = ImGui::CalcTextSize("XYZ").x;
+        const float fieldWidth = std::max(24.0f, (available - labelsWidth - spacing * 7.0f) / 3.0f);
+        const char* apAxisLabels[3] = { "X", "Y", "Z" };
+        float* apValues[3] = { &value.x, &value.y, &value.z };
+        bool changed = false;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            if (axis > 0)
+            {
+                ImGui::SameLine(0.0f, spacing * 2.0f);
+            }
+            ImGui::TextUnformatted(apAxisLabels[axis]);
+            ImGui::SameLine(0.0f, spacing);
+            ImGui::SetNextItemWidth(fieldWidth);
+            ImGui::PushID(axis);
+            changed |= ImGui::DragFloat("##axis", apValues[axis], speed, 0.0f, 0.0f, "%g");
+            TrackActivation(grid);
+            ImGui::PopID();
+        }
+        ImGui::PopID();
+        if (changed)
+        {
+            grid.m_Changed = true;
+        }
+        return changed;
+    }
+
     bool PropertyBoolPair(SPropertyGrid& grid, const char* pLabel, bool& first, bool& second, int indentLevel = 0)
     {
         PropertyLabel(pLabel, indentLevel);
@@ -3374,6 +3411,164 @@ namespace
             selectable.m_TargetGraphicId = entity.m_Id;
         }
     }
+
+    void DrawRectTransformFields(CEditor& editor, CEntity& entity, CUiRectTransformComponent* pRectTransform)
+    {
+        const int entityIndex = static_cast<int>(&entity - editor.m_Scene.m_vEntities.data());
+        const Vec2 parentSize = ResolveParentSize(editor.m_Scene, entityIndex);
+        bool changed = false;
+
+        const bool stretchX = pRectTransform->m_AnchorMin.x != pRectTransform->m_AnchorMax.x;
+        const bool stretchY = pRectTransform->m_AnchorMin.y != pRectTransform->m_AnchorMax.y;
+        ImGui::Dummy(ImVec2(0.0f, ImGui::GetFontSize() * 0.75f));
+        changed |= DrawAnchorPresetButton(editor, *pRectTransform, parentSize);
+        ImGui::SameLine();
+        const float columnWidth = -FLT_MIN;
+        if (!ImGui::BeginTable("##RectFields", 3, ImGuiTableFlags_SizingStretchSame))
+        {
+            return;
+        }
+        Vec2 offsetMin = pRectTransform->GetOffsetMin();
+        Vec2 offsetMax = pRectTransform->GetOffsetMax();
+        ImGui::TableNextColumn();
+        if (stretchX)
+        {
+            float left = offsetMin.x;
+            if (DrawLabeledFloatColumn(editor, "Left", left, columnWidth))
+            {
+                pRectTransform->SetOffsetMin({ left, offsetMin.y });
+                changed = true;
+            }
+        }
+        else
+        {
+            float positionX = pRectTransform->m_AnchoredPosition.x;
+            if (DrawLabeledFloatColumn(editor, "Pos X", positionX, columnWidth))
+            {
+                pRectTransform->m_AnchoredPosition.x = positionX;
+                changed = true;
+            }
+        }
+        offsetMin = pRectTransform->GetOffsetMin();
+        offsetMax = pRectTransform->GetOffsetMax();
+        ImGui::TableNextColumn();
+        if (stretchY)
+        {
+            float top = -offsetMax.y;
+            if (DrawLabeledFloatColumn(editor, "Top", top, columnWidth))
+            {
+                pRectTransform->SetOffsetMax({ offsetMax.x, -top });
+                changed = true;
+            }
+        }
+        else
+        {
+            float positionY = pRectTransform->m_AnchoredPosition.y;
+            if (DrawLabeledFloatColumn(editor, "Pos Y", positionY, columnWidth))
+            {
+                pRectTransform->m_AnchoredPosition.y = positionY;
+                changed = true;
+            }
+        }
+        ImGui::TableNextColumn();
+        changed |= DrawLabeledFloatColumn(editor, "Pos Z", pRectTransform->m_PositionZ, columnWidth);
+        offsetMin = pRectTransform->GetOffsetMin();
+        offsetMax = pRectTransform->GetOffsetMax();
+        ImGui::TableNextColumn();
+        if (stretchX)
+        {
+            float right = -offsetMax.x;
+            if (DrawLabeledFloatColumn(editor, "Right", right, columnWidth))
+            {
+                pRectTransform->SetOffsetMax({ -right, offsetMax.y });
+                changed = true;
+            }
+        }
+        else
+        {
+            float width = pRectTransform->m_Size.x;
+            if (DrawLabeledFloatColumn(editor, "Width", width, columnWidth))
+            {
+                pRectTransform->m_Size.x = width;
+                changed = true;
+            }
+        }
+        offsetMin = pRectTransform->GetOffsetMin();
+        ImGui::TableNextColumn();
+        if (stretchY)
+        {
+            float bottom = offsetMin.y;
+            if (DrawLabeledFloatColumn(editor, "Bottom", bottom, columnWidth))
+            {
+                pRectTransform->SetOffsetMin({ offsetMin.x, bottom });
+                changed = true;
+            }
+        }
+        else
+        {
+            float height = pRectTransform->m_Size.y;
+            if (DrawLabeledFloatColumn(editor, "Height", height, columnWidth))
+            {
+                pRectTransform->m_Size.y = height;
+                changed = true;
+            }
+        }
+        ImGui::EndTable();
+
+        SPropertyGrid grid{ &editor, &entity };
+        if (ImGui::TreeNodeEx("Anchors", ImGuiTreeNodeFlags_SpanAvailWidth))
+        {
+            if (BeginPropertyGrid("##RectAnchors"))
+            {
+                Vec2 anchorMin = pRectTransform->m_AnchorMin;
+                Vec2 anchorMax = pRectTransform->m_AnchorMax;
+                const bool minChanged = PropertyVec2(grid, "Min", anchorMin, 0.01f);
+                const bool maxChanged = PropertyVec2(grid, "Max", anchorMax, 0.01f);
+                if (minChanged || maxChanged)
+                {
+                    ApplyAnchorPreset(*pRectTransform, 0,
+                                      { "", std::clamp(anchorMin.x, 0.0f, 1.0f), std::clamp(anchorMax.x, 0.0f, 1.0f) },
+                                      parentSize, false, false);
+                    ApplyAnchorPreset(*pRectTransform, 1,
+                                      { "", std::clamp(anchorMin.y, 0.0f, 1.0f), std::clamp(anchorMax.y, 0.0f, 1.0f) },
+                                      parentSize, false, false);
+                }
+                ImGui::EndTable();
+            }
+            ImGui::TreePop();
+        }
+        if (BeginPropertyGrid("##RectProperties"))
+        {
+            Vec2 pivot = pRectTransform->m_Pivot;
+            if (PropertyVec2(grid, "Pivot", pivot, 0.01f))
+            {
+                const Rectangle before = pRectTransform->CalculateLocalRect(parentSize);
+                pRectTransform->m_Pivot = pivot;
+                const Rectangle after = pRectTransform->CalculateLocalRect(parentSize);
+                pRectTransform->m_AnchoredPosition.x += before.x - after.x;
+                pRectTransform->m_AnchoredPosition.y += before.y - after.y;
+            }
+            PropertySpacer();
+            Vec3 rotation = { pRectTransform->m_RotationX, pRectTransform->m_RotationY, pRectTransform->m_Rotation2D };
+            if (PropertyVec3(grid, "Rotation", rotation, 0.5f))
+            {
+                pRectTransform->m_RotationX = rotation.x;
+                pRectTransform->m_RotationY = rotation.y;
+                pRectTransform->m_Rotation2D = rotation.z;
+            }
+            Vec3 scale = { pRectTransform->m_Scale2D.x, pRectTransform->m_Scale2D.y, pRectTransform->m_ScaleZ };
+            if (PropertyVec3(grid, "Scale", scale, 0.01f))
+            {
+                pRectTransform->m_Scale2D = { scale.x, scale.y };
+                pRectTransform->m_ScaleZ = scale.z;
+            }
+            ImGui::EndTable();
+        }
+        if (changed || grid.m_Changed)
+        {
+            editor.m_SceneDirty = true;
+        }
+    }
 } // anonymous
 
 void CComponentUIHelper::DrawUiRectTransformComponent(CEditor& editor, CEntity& entity,
@@ -3383,146 +3578,17 @@ void CComponentUIHelper::DrawUiRectTransformComponent(CEditor& editor, CEntity& 
     {
         return;
     }
-    const int entityIndex = static_cast<int>(&entity - editor.m_Scene.m_vEntities.data());
-    const Vec2 parentSize = ResolveParentSize(editor.m_Scene, entityIndex);
-    bool changed = false;
-
-    const bool stretchX = pRectTransform->m_AnchorMin.x != pRectTransform->m_AnchorMax.x;
-    const bool stretchY = pRectTransform->m_AnchorMin.y != pRectTransform->m_AnchorMax.y;
-    ImGui::Dummy(ImVec2(0.0f, ImGui::GetFontSize() * 0.75f));
-    changed |= DrawAnchorPresetButton(editor, *pRectTransform, parentSize);
-    ImGui::SameLine();
-    const float columnWidth = -FLT_MIN;
-    if (!ImGui::BeginTable("##RectFields", 2, ImGuiTableFlags_SizingStretchSame))
+    const CCanvasComponent* pCanvas = entity.GetCanvasComponent();
+    const bool drivenByCanvas = pCanvas && pCanvas->m_RenderMode != ECanvasRenderMode::WORLD_SPACE;
+    if (drivenByCanvas)
     {
-        return;
+        ImGui::TextDisabled("Some values driven by Canvas.");
+        ImGui::BeginDisabled();
     }
-    Vec2 offsetMin = pRectTransform->GetOffsetMin();
-    Vec2 offsetMax = pRectTransform->GetOffsetMax();
-    ImGui::TableNextColumn();
-    if (stretchX)
+    DrawRectTransformFields(editor, entity, pRectTransform);
+    if (drivenByCanvas)
     {
-        float left = offsetMin.x;
-        if (DrawLabeledFloatColumn(editor, "Left", left, columnWidth))
-        {
-            pRectTransform->SetOffsetMin({ left, offsetMin.y });
-            changed = true;
-        }
-    }
-    else
-    {
-        float positionX = pRectTransform->m_AnchoredPosition.x;
-        if (DrawLabeledFloatColumn(editor, "Pos X", positionX, columnWidth))
-        {
-            pRectTransform->m_AnchoredPosition.x = positionX;
-            changed = true;
-        }
-    }
-    offsetMin = pRectTransform->GetOffsetMin();
-    offsetMax = pRectTransform->GetOffsetMax();
-    ImGui::TableNextColumn();
-    if (stretchY)
-    {
-        float top = -offsetMax.y;
-        if (DrawLabeledFloatColumn(editor, "Top", top, columnWidth))
-        {
-            pRectTransform->SetOffsetMax({ offsetMax.x, -top });
-            changed = true;
-        }
-    }
-    else
-    {
-        float positionY = pRectTransform->m_AnchoredPosition.y;
-        if (DrawLabeledFloatColumn(editor, "Pos Y", positionY, columnWidth))
-        {
-            pRectTransform->m_AnchoredPosition.y = positionY;
-            changed = true;
-        }
-    }
-    offsetMin = pRectTransform->GetOffsetMin();
-    offsetMax = pRectTransform->GetOffsetMax();
-    ImGui::TableNextColumn();
-    if (stretchX)
-    {
-        float right = -offsetMax.x;
-        if (DrawLabeledFloatColumn(editor, "Right", right, columnWidth))
-        {
-            pRectTransform->SetOffsetMax({ -right, offsetMax.y });
-            changed = true;
-        }
-    }
-    else
-    {
-        float width = pRectTransform->m_Size.x;
-        if (DrawLabeledFloatColumn(editor, "Width", width, columnWidth))
-        {
-            pRectTransform->m_Size.x = width;
-            changed = true;
-        }
-    }
-    offsetMin = pRectTransform->GetOffsetMin();
-    ImGui::TableNextColumn();
-    if (stretchY)
-    {
-        float bottom = offsetMin.y;
-        if (DrawLabeledFloatColumn(editor, "Bottom", bottom, columnWidth))
-        {
-            pRectTransform->SetOffsetMin({ offsetMin.x, bottom });
-            changed = true;
-        }
-    }
-    else
-    {
-        float height = pRectTransform->m_Size.y;
-        if (DrawLabeledFloatColumn(editor, "Height", height, columnWidth))
-        {
-            pRectTransform->m_Size.y = height;
-            changed = true;
-        }
-    }
-    ImGui::EndTable();
-
-    SPropertyGrid grid{ &editor, &entity };
-    if (ImGui::TreeNodeEx("Anchors", ImGuiTreeNodeFlags_SpanAvailWidth))
-    {
-        if (BeginPropertyGrid("##RectAnchors"))
-        {
-            Vec2 anchorMin = pRectTransform->m_AnchorMin;
-            Vec2 anchorMax = pRectTransform->m_AnchorMax;
-            const bool minChanged = PropertyVec2(grid, "Min", anchorMin, 0.01f);
-            const bool maxChanged = PropertyVec2(grid, "Max", anchorMax, 0.01f);
-            if (minChanged || maxChanged)
-            {
-                ApplyAnchorPreset(*pRectTransform, 0,
-                                  { "", std::clamp(anchorMin.x, 0.0f, 1.0f), std::clamp(anchorMax.x, 0.0f, 1.0f) },
-                                  parentSize, false, false);
-                ApplyAnchorPreset(*pRectTransform, 1,
-                                  { "", std::clamp(anchorMin.y, 0.0f, 1.0f), std::clamp(anchorMax.y, 0.0f, 1.0f) },
-                                  parentSize, false, false);
-            }
-            ImGui::EndTable();
-        }
-        ImGui::TreePop();
-    }
-    if (BeginPropertyGrid("##RectProperties"))
-    {
-        Vec2 pivot = pRectTransform->m_Pivot;
-        if (PropertyVec2(grid, "Pivot", pivot, 0.01f))
-        {
-            const Rectangle before = pRectTransform->CalculateLocalRect(parentSize);
-            pRectTransform->m_Pivot = pivot;
-            const Rectangle after = pRectTransform->CalculateLocalRect(parentSize);
-            pRectTransform->m_AnchoredPosition.x += before.x - after.x;
-            pRectTransform->m_AnchoredPosition.y += before.y - after.y;
-        }
-        PropertySpacer();
-        PropertyFloat(grid, "Rotation Z", pRectTransform->m_Rotation2D, 0.5f, 0.0f, 0.0f);
-        PropertyVec2(grid, "Scale", pRectTransform->m_Scale2D, 0.01f);
-        ImGui::EndTable();
-    }
-    if (changed || grid.m_Changed)
-    {
-        editor.m_SceneDirty = true;
+        ImGui::EndDisabled();
     }
 }
 
@@ -3561,9 +3627,6 @@ void CComponentUIHelper::DrawCanvasComponent(CEditor& editor, CEntity& entity, C
             PropertyEntityReference(grid, "Event Camera", pCanvas->m_EventCameraEntityId, "Camera", fnCameraFilter);
             PropertyText(grid, "Sorting Layer", pCanvas->m_SortingLayer);
             PropertyInt(grid, "Order in Layer", pCanvas->m_SortingOrder, 0, 0);
-            PropertyPair(grid, "Canvas Size", pCanvas->m_Width, pCanvas->m_Height, 1.0f, "W", "H");
-            pCanvas->m_Width = std::max(1.0f, pCanvas->m_Width);
-            pCanvas->m_Height = std::max(1.0f, pCanvas->m_Height);
             break;
     }
     int channel = std::clamp(pCanvas->m_AdditionalShaderChannels, 0, IM_ARRAYSIZE(apShaderChannels) - 1);
@@ -4218,6 +4281,46 @@ void CComponentUIHelper::DrawMaskComponent(CEditor& editor, CEntity& entity, CMa
     }
     SPropertyGrid grid{ &editor, &entity };
     PropertyCheckbox(grid, "Show Mask Graphic", pMask->m_ShowMaskGraphic);
+    ImGui::EndTable();
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawRectMask2DComponent(CEditor& editor, CEntity& entity, CRectMask2DComponent* pRectMask)
+{
+    if (!pRectMask || !BeginPropertyGrid("##RectMask2D"))
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    PropertyLabel("Padding", 0);
+    ImGui::PushID("Padding");
+    float aPadding[4] = { pRectMask->m_aPadding[0], pRectMask->m_aPadding[1], pRectMask->m_aPadding[2],
+                          pRectMask->m_aPadding[3] };
+    if (ImGui::DragFloat4("##padding", aPadding, 0.5f, 0.0f, 0.0f, "%g"))
+    {
+        std::copy(std::begin(aPadding), std::end(aPadding), pRectMask->m_aPadding.begin());
+        grid.m_Changed = true;
+    }
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("Left, Bottom, Right, Top");
+    }
+    TrackActivation(grid);
+    ImGui::PopID();
+    PropertyLabel("Softness", 0);
+    ImGui::PushID("Softness");
+    int aSoftness[2] = { pRectMask->m_aSoftness[0], pRectMask->m_aSoftness[1] };
+    if (ImGui::DragInt2("##softness", aSoftness, 0.25f, 0, 10000))
+    {
+        pRectMask->m_aSoftness[0] = std::max(0, aSoftness[0]);
+        pRectMask->m_aSoftness[1] = std::max(0, aSoftness[1]);
+        grid.m_Changed = true;
+    }
+    TrackActivation(grid);
+    ImGui::PopID();
     ImGui::EndTable();
     if (grid.m_Changed)
     {

@@ -80,6 +80,7 @@ enum EComponentType
     COMPONENT_SHADOW,
     COMPONENT_TOGGLE_GROUP,
     COMPONENT_EVENT_TRIGGER,
+    COMPONENT_RECT_MASK_2D,
     COMPONENT_COUNT
 };
 
@@ -1137,8 +1138,12 @@ public:
     Vec2 m_AnchorMin = { 0.5f, 0.5f };
     Vec2 m_AnchorMax = { 0.5f, 0.5f };
     Vec2 m_Pivot = { 0.5f, 0.5f };
+    float m_PositionZ = 0.0f;
+    float m_RotationX = 0.0f;
+    float m_RotationY = 0.0f;
     float m_Rotation2D = 0.0f;
     Vec2 m_Scale2D = { 1.0f, 1.0f };
+    float m_ScaleZ = 1.0f;
 
     CUiRectTransformComponent() : IComponent(COMPONENT_UI_RECT_TRANSFORM, "Rect Transform")
     {
@@ -1661,6 +1666,30 @@ public:
     void Deserialize(const nlohmann::json& json) override;
 };
 
+class CRectMask2DComponent : public IComponent
+{
+public:
+    std::array<float, 4> m_aPadding = { 0.0f, 0.0f, 0.0f, 0.0f };
+    std::array<int, 2> m_aSoftness = { 0, 0 };
+
+    CRectMask2DComponent() : IComponent(COMPONENT_RECT_MASK_2D, "Rect Mask 2D")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_RECT_MASK_2D;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Rect Mask 2D";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
 class CAspectRatioFitterComponent : public IComponent
 {
 public:
@@ -2095,6 +2124,10 @@ private:
         {
             return COMPONENT_EVENT_TRIGGER;
         }
+        else if constexpr (std::is_same_v<T, CRectMask2DComponent>)
+        {
+            return COMPONENT_RECT_MASK_2D;
+        }
         else
         {
             return COMPONENT_CUSTOM;
@@ -2191,6 +2224,15 @@ public:
                 {
                     m_vComponents.erase(m_vComponents.begin() + static_cast<std::ptrdiff_t>(i - 1));
                 }
+            }
+        }
+        if (!HasComponentOfType(COMPONENT_UI_RECT_TRANSFORM))
+        {
+            if (const auto pCanvas = GetComponentOfType<CCanvasComponent>())
+            {
+                auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
+                pRectTransform->m_Size = { pCanvas->m_Width, pCanvas->m_Height };
+                m_vComponents.push_back(pRectTransform);
             }
         }
         for (size_t i = 0; i < m_vComponents.size(); ++i)
@@ -2433,6 +2475,7 @@ public:
             case COMPONENT_TOGGLE:
             case COMPONENT_SCROLL_VIEW:
             case COMPONENT_EVENT_TRIGGER:
+            case COMPONENT_SCRIPT:
                 return true;
             default:
                 return false;

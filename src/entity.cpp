@@ -389,8 +389,9 @@ bool CEntity::HasUiComponent() const
         GetHorizontalLayoutComponent() != nullptr || GetVerticalLayoutComponent() != nullptr ||
         GetGridLayoutComponent() != nullptr || GetCanvasGroupComponent() != nullptr ||
         Get<CCanvasScalerComponent>() != nullptr || Get<CGraphicRaycasterComponent>() != nullptr ||
-        Get<CMaskComponent>() != nullptr || Get<CAspectRatioFitterComponent>() != nullptr ||
-        Get<CContentSizeFitterComponent>() != nullptr || Get<CLayoutElementComponent>() != nullptr ||
-        Get<COutlineComponent>() != nullptr || Get<CShadowComponent>() != nullptr ||
-        Get<CToggleGroupComponent>() != nullptr || Get<CEventTriggerComponent>() != nullptr;
+        Get<CMaskComponent>() != nullptr || Get<CRectMask2DComponent>() != nullptr ||
+        Get<CAspectRatioFitterComponent>() != nullptr || Get<CContentSizeFitterComponent>() != nullptr ||
+        Get<CLayoutElementComponent>() != nullptr || Get<COutlineComponent>() != nullptr ||
+        Get<CShadowComponent>() != nullptr || Get<CToggleGroupComponent>() != nullptr ||
+        Get<CEventTriggerComponent>() != nullptr;
 }

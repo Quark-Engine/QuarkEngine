@@ -12,10 +12,53 @@
 #include "ImGuizmo.h"
 #include "imgui.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace
 {
+    Mat4 ComposeRectRotation(const CUiRectTransformComponent& rectTransform)
+    {
+        return Mat4::rotationY(rectTransform.m_RotationY * DEG2RAD) *
+            Mat4::rotationX(rectTransform.m_RotationX * DEG2RAD) *
+            Mat4::rotationZ(rectTransform.m_Rotation2D * DEG2RAD);
+    }
+
+    Vec3 ExtractRectRotationDegrees(const Mat4& matrix)
+    {
+        const float lengthX =
+            std::sqrt(matrix.m[0] * matrix.m[0] + matrix.m[1] * matrix.m[1] + matrix.m[2] * matrix.m[2]);
+        const float lengthY =
+            std::sqrt(matrix.m[4] * matrix.m[4] + matrix.m[5] * matrix.m[5] + matrix.m[6] * matrix.m[6]);
+        const float lengthZ =
+            std::sqrt(matrix.m[8] * matrix.m[8] + matrix.m[9] * matrix.m[9] + matrix.m[10] * matrix.m[10]);
+        if (lengthX <= 1e-6f || lengthY <= 1e-6f || lengthZ <= 1e-6f)
+        {
+            return { 0.0f, 0.0f, 0.0f };
+        }
+        const float rotationX = std::asin(std::clamp(-matrix.m[9] / lengthZ, -1.0f, 1.0f));
+        float rotationY = 0.0f;
+        float rotationZ = 0.0f;
+        if (std::cos(rotationX) > 1e-4f)
+        {
+            rotationY = std::atan2(matrix.m[8] / lengthZ, matrix.m[10] / lengthZ);
+            rotationZ = std::atan2(matrix.m[1] / lengthX, matrix.m[5] / lengthY);
+        }
+        else
+        {
+            rotationY = std::atan2(-matrix.m[2] / lengthX, matrix.m[0] / lengthX);
+        }
+        return { rotationX / DEG2RAD, rotationY / DEG2RAD, rotationZ / DEG2RAD };
+    }
+
+    void ApplyRectRotation(CUiRectTransformComponent& rectTransform, const Vec3& rotationDegrees)
+    {
+        rectTransform.m_RotationX = rotationDegrees.x;
+        rectTransform.m_RotationY = rotationDegrees.y;
+        rectTransform.m_Rotation2D = rotationDegrees.z;
+    }
+
     Vec3 WorldToCanvasLocal(const Mat4& canvasWorld, const Vec3& worldPos)
     {
         const Vec3 canvasPos = { canvasWorld.m[12], canvasWorld.m[13], canvasWorld.m[14] };
@@ -659,8 +702,8 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         const float localCenterZ = 0.002f;
 
         const Mat4 elemWorld = canvasWorld * Mat4::translation(localCenterX, localCenterY, localCenterZ) *
-            Mat4::rotationZ(pRectTransform->m_Rotation2D * DEG2RAD) *
-            Mat4::scale(pRectTransform->m_Scale2D.x, pRectTransform->m_Scale2D.y, 1.0f);
+            ComposeRectRotation(*pRectTransform) *
+            Mat4::scale(pRectTransform->m_Scale2D.x, pRectTransform->m_Scale2D.y, pRectTransform->m_ScaleZ);
 
         float aElemTransformMat4[16] = {};
         memcpy(aElemTransformMat4, &elemWorld, sizeof(aElemTransformMat4));
@@ -701,12 +744,15 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 { s_UiDragStartAnchoredPos.x + deltaLocalX, s_UiDragStartAnchoredPos.y + deltaLocalY });
             if (op == ImGuizmo::ROTATE)
             {
-                pRectTransform->m_Rotation2D = aNextRotation[2];
+                Mat4 nextWorld;
+                memcpy(&nextWorld, aElemTransformMat4, sizeof(aElemTransformMat4));
+                ApplyRectRotation(*pRectTransform, ExtractRectRotationDegrees(canvasWorld.inverted() * nextWorld));
             }
             if (op == ImGuizmo::SCALE)
             {
                 pRectTransform->m_Scale2D = { std::max(0.01f, std::fabs(aNextScale[0])),
                                               std::max(0.01f, std::fabs(aNextScale[1])) };
+                pRectTransform->m_ScaleZ = std::max(0.01f, std::fabs(aNextScale[2]));
             }
 
             if (CUiComponent* pUi = pEntity->GetUiComponent())
@@ -790,10 +836,9 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         memcpy(aUiViewMat4, &uiView, sizeof(aUiViewMat4));
         memcpy(aUiProjectionMat4, &uiProjection, sizeof(aUiProjectionMat4));
 
-        float aUiTranslation[3] = { realCenter.x, -realCenter.y, 0.0f };
-        float aUiRotation[3] = { 0.0f, 0.0f, pRectTransform->m_Rotation2D };
-        float aUiScale[3] = { realSize.x, realSize.y, 1.0f };
-        ImGuizmo::RecomposeMatrixFromComponents(aUiTranslation, aUiRotation, aUiScale, aUiTransformMat4);
+        const Mat4 uiTransform = Mat4::translation(realCenter.x, -realCenter.y, 0.0f) *
+            ComposeRectRotation(*pRectTransform) * Mat4::scale(realSize.x, realSize.y, 1.0f);
+        memcpy(aUiTransformMat4, &uiTransform, sizeof(aUiTransformMat4));
 
         const ImGuizmo::OPERATION uiOperation = (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::SCALE)
             ? ImGuizmo::SCALE
@@ -830,7 +875,9 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 { s_UiDragStartAnchoredPos.x + deltaX, s_UiDragStartAnchoredPos.y + deltaY });
             if (uiOperation == ImGuizmo::ROTATE)
             {
-                pRectTransform->m_Rotation2D = aNextRotation[2];
+                Mat4 nextTransform;
+                memcpy(&nextTransform, aUiTransformMat4, sizeof(aUiTransformMat4));
+                ApplyRectRotation(*pRectTransform, ExtractRectRotationDegrees(nextTransform));
             }
             if (uiOperation == ImGuizmo::SCALE)
             {

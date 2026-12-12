@@ -271,6 +271,17 @@ namespace quark::script
         return "Script";
     }
 
+    void CScriptComponent::ForEachEntityReference(const std::function<void(int&)>& fnVisit)
+    {
+        for (SScriptField& field : m_vFields)
+        {
+            if (field.m_Type == EScriptFieldType::ENTITY_REF)
+            {
+                fnVisit(field.m_EntityIdValue);
+            }
+        }
+    }
+
     void CScriptComponent::Serialize(nlohmann::json& json) const
     {
         json["script_name"] = m_ScriptName;

@@ -376,6 +376,35 @@ namespace
         return s_EmptySprite;
     }
 
+    const std::string& SelectionStateTrigger(const SUiAnimationTriggers& triggers, EUiSelectionState state)
+    {
+        switch (state)
+        {
+            case EUiSelectionState::NORMAL:
+                return triggers.m_NormalTrigger;
+            case EUiSelectionState::HIGHLIGHTED:
+                return triggers.m_HighlightedTrigger;
+            case EUiSelectionState::PRESSED:
+                return triggers.m_PressedTrigger;
+            case EUiSelectionState::SELECTED:
+                return triggers.m_SelectedTrigger;
+            case EUiSelectionState::DISABLED:
+                return triggers.m_DisabledTrigger;
+        }
+        return triggers.m_NormalTrigger;
+    }
+
+    void SendAnimationTrigger(CEntity& entity, const std::string& trigger)
+    {
+        CScriptComponent* pScript = entity.GetScriptComponent();
+        if (trigger.empty() || !pScript || !pScript->m_Enabled || !pScript->m_pInstance)
+        {
+            return;
+        }
+        quark::script::CScriptCallScope scope(pScript->m_pInstance);
+        pScript->m_pInstance->OnUIEvent("animation", trigger);
+    }
+
     void ApplySelectableTransition(CScene& scene, SUiSelectable& selectable, EUiSelectionState state, double now)
     {
         const int targetIndex = FindEntityIndexById(scene, selectable.m_TargetGraphicId);
@@ -549,6 +578,21 @@ namespace
 
     constexpr float MIN_ROUNDED_RADIUS = 2.0f;
 
+    bool IsCanvasAxisAligned(const Mat4& transform)
+    {
+        return std::fabs(transform.m[1]) <= 1e-5f && std::fabs(transform.m[4]) <= 1e-5f && transform.m[0] > 0.0f &&
+            transform.m[5] > 0.0f;
+    }
+
+    bool NeedsCanvasQuad(const Mat4& transform)
+    {
+        const float dot = transform.m[0] * transform.m[4] + transform.m[1] * transform.m[5];
+        const float cross = transform.m[0] * transform.m[5] - transform.m[1] * transform.m[4];
+        const float lengths = std::sqrt(transform.m[0] * transform.m[0] + transform.m[1] * transform.m[1]) *
+            std::sqrt(transform.m[4] * transform.m[4] + transform.m[5] * transform.m[5]);
+        return cross <= 0.0f || std::fabs(dot) > 1e-4f * lengths;
+    }
+
     Rectangle SnapScreenBounds(const Vec2* pCorners)
     {
         float minX = pCorners[0].x;
@@ -708,6 +752,26 @@ namespace
         const float scaleY = std::sqrt(transform.m[4] * transform.m[4] + transform.m[5] * transform.m[5]);
         if (scaleX <= 0.000001f || scaleY <= 0.000001f)
         {
+            return;
+        }
+
+        if (NeedsCanvasQuad(transform))
+        {
+            const auto toScreen = [&](float x, float y)
+            {
+                return TransformCanvasPointToScreen(transform, { x, y }, canvasHeight, originX, originY);
+            };
+            const float textureWidth = static_cast<float>(texture.width);
+            const float textureHeight = static_cast<float>(texture.height);
+            const float left = source.x / textureWidth;
+            const float right = (source.x + source.width) / textureWidth;
+            const float top = source.y / textureHeight;
+            const float bottom = (source.y + source.height) / textureHeight;
+            const Vec2 aPositions[4] = { toScreen(localX, localY + localHeight), toScreen(localX, localY),
+                                         toScreen(localX + localWidth, localY),
+                                         toScreen(localX + localWidth, localY + localHeight) };
+            const Vec2 aTexCoords[4] = { { left, top }, { left, bottom }, { right, bottom }, { right, top } };
+            DrawTextureQuad(texture, aPositions, aTexCoords, tint);
             return;
         }
 
@@ -1144,6 +1208,42 @@ namespace
         textWidget.m_UseTextClip = hasClip;
         textWidget.m_TextClipRect = clipRect;
 
+        if (!IsCanvasAxisAligned(transform))
+        {
+            const float area = std::fabs(transform.m[0] * transform.m[5] - transform.m[1] * transform.m[4]);
+            if (area <= 1e-6f)
+            {
+                return;
+            }
+            const float layoutScale = std::sqrt(area);
+            textWidget.m_Position = { 0.0f, 0.0f };
+            textWidget.m_Size = { rect.width * layoutScale, rect.height * layoutScale };
+            textWidget.m_TextFontSize *= layoutScale;
+            textWidget.m_TextBestFitMinSize = static_cast<float>(text.m_BestFitMinSize) * layoutScale;
+            textWidget.m_TextBestFitMaxSize = static_cast<float>(text.m_BestFitMaxSize) * layoutScale;
+            textWidget.m_TextCharacterSpacing *= layoutScale;
+            textWidget.m_UseTextClip = false;
+            textWidget.m_TextBoxScissor = false;
+
+            const Mat4 screenFromCanvas =
+                Mat4::translation(originX, originY + canvasHeight, 0.0f) * Mat4::scale(1.0f, -1.0f, 1.0f);
+            const Mat4 canvasFromLayout =
+                Mat4::translation(0.0f, rect.height, 0.0f) * Mat4::scale(1.0f / layoutScale, -1.0f / layoutScale, 1.0f);
+            BeginTransform2D(screenFromCanvas * transform * canvasFromLayout);
+            if (hasClip)
+            {
+                quark::gui::BeginGuiScissorRect(clipRect);
+            }
+            std::vector<SGuiWidgetDesc*> vTransformedWidgets = { &textWidget };
+            quark::gui::CGuiSystem::Get().RenderOnly(vTransformedWidgets);
+            if (hasClip)
+            {
+                EndScissorMode();
+            }
+            EndTransform2D();
+            return;
+        }
+
         Vec2 screenTextPosition =
             TransformCanvasPointToScreen(transform, { 0.0f, rect.height }, canvasHeight, originX, originY);
         if (pixelPerfect)
@@ -1159,7 +1259,6 @@ namespace
         textWidget.m_TextBestFitMinSize = static_cast<float>(text.m_BestFitMinSize) * textScaleY;
         textWidget.m_TextBestFitMaxSize = static_cast<float>(text.m_BestFitMaxSize) * textScaleY;
         textWidget.m_TextCharacterSpacing *= textScaleX;
-        textWidget.m_TextRotation = std::atan2(-transform.m[1], transform.m[0]) / DEG2RAD;
 
         std::vector<SGuiWidgetDesc*> vTextWidgets = { &textWidget };
         quark::gui::CGuiSystem::Get().RenderOnly(vTextWidgets);
@@ -1189,7 +1288,65 @@ namespace
             vOutPasses.push_back({ { distance.x, -distance.y }, color });
             vOutPasses.push_back({ { -distance.x, distance.y }, color });
             vOutPasses.push_back({ { -distance.x, -distance.y }, color });
+            vOutPasses.push_back({ { distance.x, 0.0f }, color });
+            vOutPasses.push_back({ { -distance.x, 0.0f }, color });
+            vOutPasses.push_back({ { 0.0f, distance.y }, color });
+            vOutPasses.push_back({ { 0.0f, -distance.y }, color });
         }
+    }
+
+    Mat4 OffsetTextPassInScreenPixels(const Mat4& transform, const Vec2& offset)
+    {
+        const auto snap = [](float value)
+        {
+            if (std::fabs(value) < 0.001f)
+            {
+                return 0.0f;
+            }
+            return std::copysign(std::max(1.0f, std::round(std::fabs(value))), value);
+        };
+        const float screenX = transform.m[0] * offset.x + transform.m[4] * offset.y;
+        const float screenY = transform.m[1] * offset.x + transform.m[5] * offset.y;
+        return Mat4::translation(snap(screenX), snap(screenY), 0.0f) * transform;
+    }
+
+    constexpr int MAX_MASK_STENCIL_DEPTH = 8;
+
+    bool HasMaskGraphic(const CEntity& entity)
+    {
+        const CImageComponent* pImage = entity.GetImageComponent();
+        const CPanelComponent* pPanel = entity.GetPanelComponent();
+        return (pImage && pImage->m_Enabled) || (pPanel && pPanel->m_Enabled);
+    }
+
+    Rectangle ApplyRectMaskPadding(const CRectMask2DComponent* pRectMask, Rectangle rect)
+    {
+        if (!pRectMask)
+        {
+            return rect;
+        }
+        rect.x += pRectMask->m_aPadding[0];
+        rect.y += pRectMask->m_aPadding[1];
+        rect.width = std::max(0.0f, rect.width - pRectMask->m_aPadding[0] - pRectMask->m_aPadding[2]);
+        rect.height = std::max(0.0f, rect.height - pRectMask->m_aPadding[1] - pRectMask->m_aPadding[3]);
+        return rect;
+    }
+
+    const CRectMask2DComponent* GetActiveRectMask(const CEntity& entity)
+    {
+        const CRectMask2DComponent* pRectMask = entity.Get<CRectMask2DComponent>();
+        return pRectMask && pRectMask->m_Enabled ? pRectMask : nullptr;
+    }
+
+    bool IsElementMaskable(const CEntity& entity)
+    {
+        const CImageComponent* pImage = entity.GetImageComponent();
+        if (pImage && pImage->m_Enabled && !pImage->m_Maskable)
+        {
+            return false;
+        }
+        const CTextComponent* pText = entity.GetTextComponent();
+        return !(pText && pText->m_Enabled && !pText->m_Maskable);
     }
 } // anonymous
 
@@ -1446,7 +1603,12 @@ namespace quark::ui
                     {
                         state = EUiSelectionState::HIGHLIGHTED;
                     }
+                    const bool stateChanged = !pSelectable->m_StateApplied || pSelectable->m_AppliedState != state;
                     ApplySelectableTransition(scene, *pSelectable, state, now);
+                    if (stateChanged && pSelectable->m_Transition == EUiTransition::ANIMATION)
+                    {
+                        SendAnimationTrigger(entity, SelectionStateTrigger(pSelectable->m_AnimationTriggers, state));
+                    }
                 }
             }
 
@@ -1518,12 +1680,20 @@ namespace quark::ui
         const Vec2 pivot = pRectTransform
             ? Vec2{ localRect.width * pRectTransform->m_Pivot.x, localRect.height * pRectTransform->m_Pivot.y }
             : Vec2{ 0.0f, 0.0f };
-        const float rotation = pRectTransform ? pRectTransform->m_Rotation2D * DEG2RAD : 0.0f;
+        Mat4 rotation = Mat4::identity();
+        if (pRectTransform)
+        {
+            rotation = Mat4::rotationY(pRectTransform->m_RotationY * DEG2RAD) *
+                Mat4::rotationX(pRectTransform->m_RotationX * DEG2RAD) *
+                Mat4::rotationZ(pRectTransform->m_Rotation2D * DEG2RAD);
+        }
         const Vec2 scale = pRectTransform ? pRectTransform->m_Scale2D : Vec2{ 1.0f, 1.0f };
+        const float scaleZ = pRectTransform ? pRectTransform->m_ScaleZ : 1.0f;
+        const float positionZ = pRectTransform ? pRectTransform->m_PositionZ : 0.0f;
 
-        return parentTransform * Mat4::translation(localRect.x, localRect.y, 0.0f) *
-            Mat4::translation(pivot.x, pivot.y, 0.0f) * Mat4::rotationZ(rotation) *
-            Mat4::scale(scale.x, scale.y, 1.0f) * Mat4::translation(-pivot.x, -pivot.y, 0.0f);
+        return parentTransform * Mat4::translation(localRect.x, localRect.y, positionZ) *
+            Mat4::translation(pivot.x, pivot.y, 0.0f) * rotation * Mat4::scale(scale.x, scale.y, scaleZ) *
+            Mat4::translation(-pivot.x, -pivot.y, 0.0f);
     }
 
     float CCanvasSystem::ComputeScreenSpaceCanvasScale(const CScene& scene, int canvasEntityIndex,
@@ -2234,9 +2404,12 @@ namespace quark::ui
             const CEntity& ancestor = scene.m_vEntities[ancestorIndex];
             const CMaskComponent* pAncestorMask = ancestor.Get<CMaskComponent>();
             const CScrollViewComponent* pAncestorScroll = ancestor.GetScrollViewComponent();
-            if ((pAncestorMask && pAncestorMask->m_Enabled) || (pAncestorScroll && pAncestorScroll->m_Enabled))
+            const CRectMask2DComponent* pAncestorRectMask = GetActiveRectMask(ancestor);
+            if ((pAncestorMask && pAncestorMask->m_Enabled) || (pAncestorScroll && pAncestorScroll->m_Enabled) ||
+                pAncestorRectMask)
             {
-                const Rectangle rect = ComputeElementCanvasRect(scene, ancestorIndex, canvasSize);
+                const Rectangle rect =
+                    ApplyRectMaskPadding(pAncestorRectMask, ComputeElementCanvasRect(scene, ancestorIndex, canvasSize));
                 const Mat4 transform = ComputeElementCanvasTransform(scene, ancestorIndex, canvasSize);
                 const Rectangle clipBounds = TransformCanvasRectToCanvasBounds(transform, rect, canvasSize.y);
                 if (canvasPoint.x < clipBounds.x || canvasPoint.x > clipBounds.x + clipBounds.width ||
@@ -2621,12 +2794,12 @@ namespace quark::ui
         const std::vector<int> vChildren = scene.GetChildrenIndices(canvasEntityIndex);
         for (int childIndex : vChildren)
         {
-            RenderElementRecursive(scene, context, childIndex, Rectangle{}, false, 0);
+            RenderElementRecursive(scene, context, childIndex, Rectangle{}, false, 0, 0);
         }
     }
 
     void CCanvasSystem::RenderElementRecursive(CScene& scene, const SCanvasDrawContext& context, int entityIndex,
-                                               const Rectangle& clipRect, bool hasClip, int depth)
+                                               const Rectangle& clipRect, bool hasClip, int stencilDepth, int depth)
     {
         if (depth > 64 || entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()) ||
             !scene.m_vEntities[entityIndex].GetComponents())
@@ -2638,30 +2811,72 @@ namespace quark::ui
         const CMaskComponent* pMask = entity.Get<CMaskComponent>();
         const bool masking = pMask && pMask->m_Enabled;
         const CScrollViewComponent* pScroll = entity.GetScrollViewComponent();
-        const bool clipsChildren = masking || (pScroll && pScroll->m_Enabled);
+        const CRectMask2DComponent* pRectMask = GetActiveRectMask(entity);
+        const bool clipsChildren = masking || pRectMask || (pScroll && pScroll->m_Enabled);
         const bool clipEmpty = hasClip && (clipRect.width <= 0.0f || clipRect.height <= 0.0f);
-        if (!clipEmpty && !(masking && !pMask->m_ShowMaskGraphic))
+        const bool stencilMask = masking && stencilDepth < MAX_MASK_STENCIL_DEPTH && HasMaskGraphic(entity);
+        const int parentBits = (1 << stencilDepth) - 1;
+        const int maskBit = 1 << stencilDepth;
+        if (!clipEmpty && stencilMask)
         {
+            BeginStencilMode(parentBits | maskBit, parentBits, maskBit, pMask->m_ShowMaskGraphic);
             DrawElementGraphics(scene, context, entityIndex, clipRect, hasClip);
+            EndStencilMode();
+        }
+        else if (!clipEmpty && !(masking && !pMask->m_ShowMaskGraphic))
+        {
+            const bool stencilTest = stencilDepth > 0 && IsElementMaskable(entity);
+            if (stencilTest)
+            {
+                BeginStencilMode(parentBits, parentBits, 0, true);
+            }
+            DrawElementGraphics(scene, context, entityIndex, clipRect, hasClip);
+            if (stencilTest)
+            {
+                EndStencilMode();
+            }
         }
 
         Rectangle childClip = clipRect;
         bool childHasClip = hasClip;
+        const bool previousSoftClipActive = m_SoftClipActive;
+        const Rectangle previousSoftClipRect = m_SoftClipRect;
+        const Vec2 previousSoftClipSoftness = m_SoftClipSoftness;
         if (clipsChildren)
         {
-            const Rectangle rect = ComputeElementCanvasRect(scene, entityIndex, context.m_CanvasSize);
+            const Rectangle rect =
+                ApplyRectMaskPadding(pRectMask, ComputeElementCanvasRect(scene, entityIndex, context.m_CanvasSize));
             const Mat4 transform = Mat4::scale(context.m_Scale.x, context.m_Scale.y, 1.0f) *
                 ComputeElementCanvasTransform(scene, entityIndex, context.m_CanvasSize);
             const Rectangle bounds = TransformCanvasRectToScreenBounds(
                 transform, rect, context.m_CanvasSize.y * context.m_Scale.y, context.m_Origin.x, context.m_Origin.y);
             childClip = hasClip ? IntersectRectangles(clipRect, bounds) : bounds;
             childHasClip = true;
+            if (pRectMask)
+            {
+                const Vec2 softness = { static_cast<float>(pRectMask->m_aSoftness[0]) * context.m_Scale.x,
+                                        static_cast<float>(pRectMask->m_aSoftness[1]) * context.m_Scale.y };
+                m_SoftClipActive = softness.x > 0.0f || softness.y > 0.0f;
+                m_SoftClipRect = bounds;
+                m_SoftClipSoftness = softness;
+            }
         }
 
         const std::vector<int> vChildren = scene.GetChildrenIndices(entityIndex);
         for (int childIndex : vChildren)
         {
-            RenderElementRecursive(scene, context, childIndex, childClip, childHasClip, depth + 1);
+            RenderElementRecursive(scene, context, childIndex, childClip, childHasClip,
+                                   stencilMask ? stencilDepth + 1 : stencilDepth, depth + 1);
+        }
+        m_SoftClipActive = previousSoftClipActive;
+        m_SoftClipRect = previousSoftClipRect;
+        m_SoftClipSoftness = previousSoftClipSoftness;
+
+        if (!clipEmpty && stencilMask)
+        {
+            BeginStencilMode(parentBits, parentBits, maskBit, false);
+            DrawElementGraphics(scene, context, entityIndex, clipRect, hasClip);
+            EndStencilMode();
         }
     }
 
@@ -2687,19 +2902,27 @@ namespace quark::ui
         const Mat4 elementTransform = Mat4::scale(context.m_Scale.x, context.m_Scale.y, 1.0f) *
             ComputeElementCanvasTransform(scene, entityIndex, context.m_CanvasSize);
         const float renderedCanvasHeight = context.m_CanvasSize.y * context.m_Scale.y;
-        const int clipLeft = static_cast<int>(std::ceil(clipRect.x - 0.01f));
-        const int clipTop = static_cast<int>(std::ceil(clipRect.y - 0.01f));
-        const int clipRight = static_cast<int>(std::floor(clipRect.x + clipRect.width + 0.01f));
-        const int clipBottom = static_cast<int>(std::floor(clipRect.y + clipRect.height + 0.01f));
-        const bool scissorValid = hasClip && clipRight > clipLeft && clipBottom > clipTop;
+        const bool scissorValid = hasClip && clipRect.width > 0.0f && clipRect.height > 0.0f;
         const auto beginClip = [&](bool maskable)
         {
             if (!hasClip || !maskable)
             {
                 return false;
             }
-            BeginScissorMode(clipLeft, clipTop, clipRight - clipLeft, clipBottom - clipTop);
+            quark::gui::BeginGuiScissorRect(clipRect);
+            if (m_SoftClipActive)
+            {
+                quark::gui::BeginGuiSoftClipRect(m_SoftClipRect, m_SoftClipSoftness.x, m_SoftClipSoftness.y);
+            }
             return true;
+        };
+        const auto endClip = [this]()
+        {
+            if (m_SoftClipActive)
+            {
+                EndSoftClipMode();
+            }
+            EndScissorMode();
         };
         if (hasClip && !scissorValid)
         {
@@ -2760,7 +2983,7 @@ namespace quark::ui
                      MultiplyColor(pPanel->m_BackgroundColor, pPanel->m_Runtime.RendererColor(context.m_Time)));
             if (clipped)
             {
-                EndScissorMode();
+                endClip();
             }
         }
 
@@ -2808,7 +3031,7 @@ namespace quark::ui
             drawQuad(pTexture, desc, MultiplyColor(pImage->m_Color, pImage->m_Runtime.RendererColor(context.m_Time)));
             if (clipped)
             {
-                EndScissorMode();
+                endClip();
             }
         }
 
@@ -2919,7 +3142,7 @@ namespace quark::ui
         }
         if (legacyClipped)
         {
-            EndScissorMode();
+            endClip();
         }
 
         if (const CTextComponent* pText = entity.GetTextComponent();
@@ -2930,15 +3153,24 @@ namespace quark::ui
             std::vector<SEffectPass> vPasses;
             CollectEffectPasses(entity, baseColor, vPasses);
             vPasses.push_back({ { 0.0f, 0.0f }, baseColor });
+            const bool textSoftClip = textClip && m_SoftClipActive;
+            if (textSoftClip)
+            {
+                quark::gui::BeginGuiSoftClipRect(m_SoftClipRect, m_SoftClipSoftness.x, m_SoftClipSoftness.y);
+            }
             for (const SEffectPass& pass : vPasses)
             {
                 if (pass.m_Color.a == 0)
                 {
                     continue;
                 }
-                const Mat4 transform = elementTransform * Mat4::translation(pass.m_Offset.x, pass.m_Offset.y, 0.0f);
+                const Mat4 transform = OffsetTextPassInScreenPixels(elementTransform, pass.m_Offset);
                 DrawCanvasText(entity, *pText, transform, rect, renderedCanvasHeight, originX, originY, pass.m_Color,
                                groupState.m_Alpha, clipRect, textClip, canvas.m_PixelPerfect);
+            }
+            if (textSoftClip)
+            {
+                EndSoftClipMode();
             }
         }
     }
@@ -2962,6 +3194,11 @@ namespace quark::ui
             if (pCanvas->m_RenderMode != ECanvasRenderMode::WORLD_SPACE)
             {
                 continue;
+            }
+            if (const CUiRectTransformComponent* pCanvasRect = entity.GetRectTransformComponent())
+            {
+                pCanvas->m_Width = std::max(1.0f, pCanvasRect->m_Size.x);
+                pCanvas->m_Height = std::max(1.0f, pCanvasRect->m_Size.y);
             }
 
             if (!HasCanvasChildren(scene, entityIndex))
@@ -3124,6 +3361,18 @@ namespace quark::ui
             const float scale = ComputeScreenSpaceCanvasScale(scene, entityIndex, { screenW, screenH });
             const float canvasWidth = screenW / scale;
             const float canvasHeight = screenH / scale;
+            if (viewportKind != EUiCanvasViewport::EDITOR_SCENE)
+            {
+                if (CUiRectTransformComponent* pCanvasRect = entity.GetRectTransformComponent())
+                {
+                    pCanvasRect->m_Size = { canvasWidth, canvasHeight };
+                    pCanvasRect->m_PositionZ = 0.0f;
+                    pCanvasRect->m_RotationX = 0.0f;
+                    pCanvasRect->m_RotationY = 0.0f;
+                    pCanvasRect->m_Rotation2D = 0.0f;
+                    pCanvasRect->m_Scale2D = { scale, scale };
+                }
+            }
 
             if (pCanvas->m_RenderMode == ECanvasRenderMode::SCREEN_SPACE_OVERLAY)
             {

@@ -104,7 +104,7 @@ namespace quark::ui
                                   float canvasHeight, float originX = 0.0f, float originY = 0.0f, float scaleX = 1.0f,
                                   float scaleY = 1.0f);
         void RenderElementRecursive(CScene& scene, const SCanvasDrawContext& context, int entityIndex,
-                                    const Rectangle& clipRect, bool hasClip, int depth);
+                                    const Rectangle& clipRect, bool hasClip, int stencilDepth, int depth);
         void DrawElementGraphics(CScene& scene, const SCanvasDrawContext& context, int entityIndex,
                                  const Rectangle& clipRect, bool hasClip);
         const Texture2D* AcquireSharedSprite(const std::string& spritePath, bool highResolution = false);
@@ -142,6 +142,9 @@ namespace quark::ui
         Vec2 m_PointerDownPosition = { 0.0f, 0.0f };
         bool m_DragStarted = false;
         bool m_Initialized = false;
+        bool m_SoftClipActive = false;
+        Rectangle m_SoftClipRect = {};
+        Vec2 m_SoftClipSoftness = { 0.0f, 0.0f };
         std::unordered_map<std::string, Texture2D> m_SharedSprites;
         RendererType m_SharedSpriteBackend = RendererType::Auto;
     };

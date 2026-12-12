@@ -1071,11 +1071,15 @@ void CApplication::RenderFrame()
                 quark::gui::SetGuiScissorCamera2D(nullptr);
                 EndMode2D();
             }
-            quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
-                                                                      localMouse, sceneGuiInteractive, renderCamera,
-                                                                      EUiCanvasViewport::EDITOR_SCENE);
-            quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport, renderCamera,
-                                                              sceneGuiInteractive);
+            else
+            {
+                quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
+                                                                          localMouse, sceneGuiInteractive,
+                                                                          renderCamera,
+                                                                          EUiCanvasViewport::EDITOR_SCENE);
+                quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
+                                                                  renderCamera, sceneGuiInteractive);
+            }
         }
         EndTextureMode();
         if (!m_Editor.m_Scene2DMode)

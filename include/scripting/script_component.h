@@ -57,6 +57,7 @@ namespace quark::script
 
         void Serialize(nlohmann::json& json) const override;
         void Deserialize(const nlohmann::json& json) override;
+        void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 
         SScriptField* FindField(const std::string& name);
         const SScriptField* FindField(const std::string& name) const;
