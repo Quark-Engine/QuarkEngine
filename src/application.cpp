@@ -79,6 +79,23 @@ namespace
         }
     }
 
+    const char* BackendShortName(RendererType backend)
+    {
+        switch (backend)
+        {
+            case RendererType::OpenGL:
+                return "OGL";
+            case RendererType::D3D11:
+                return "DX11";
+            case RendererType::D3D12:
+                return "DX12";
+            case RendererType::Vulkan:
+                return "VK";
+            default:
+                return "FPS";
+        }
+    }
+
     SSystemMemoryGpuSample SampleSystemMemoryAndGpu()
     {
         static SSystemMemoryGpuSample s_CachedSample{};
@@ -703,8 +720,9 @@ void CApplication::UpdateFrame()
         (nowSeconds - m_LastTitleUpdateTime >= 0.25 && currentFps != m_LastTitleFps))
     {
         const std::string projectTitle = fs::path(m_Editor.m_ProjectPath).filename().string();
-        SetWindowTitle(TextFormat("Quark Engine | %s - %s%s | FPS: %d", projectTitle.c_str(), sceneTitle.c_str(),
-                                  m_Editor.m_SceneDirty ? " *" : "", currentFps));
+        SetWindowTitle(TextFormat("Quark Engine | %s - %s%s | %s: %d", projectTitle.c_str(), sceneTitle.c_str(),
+                                  m_Editor.m_SceneDirty ? " *" : "", BackendShortName(GetCurrentBackend()),
+                                  currentFps));
         m_LastTitleUpdateTime = nowSeconds;
         m_LastTitleFps = currentFps;
         m_LastTitleDirty = m_Editor.m_SceneDirty;
