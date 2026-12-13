@@ -350,6 +350,11 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     {
         settings.m_FixedTimestep = std::clamp(manifest["physics_fixed_timestep"].get<float>(), 0.002f, 0.1f);
     }
+    settings.m_PhysicsLayers = {};
+    if (manifest.contains("physics_layers") && manifest["physics_layers"].is_object())
+    {
+        settings.m_PhysicsLayers.FromJson(manifest["physics_layers"]);
+    }
     if (manifest.contains("graphics_skybox_enabled") && manifest["graphics_skybox_enabled"].is_boolean())
     {
         settings.m_SkyboxEnabled = manifest["graphics_skybox_enabled"].get<bool>();
@@ -509,6 +514,7 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     manifest["resizable_window"] = settings.m_ResizableWindow;
     manifest["physics_gravity"] = { settings.m_Gravity.x, settings.m_Gravity.y, settings.m_Gravity.z };
     manifest["physics_fixed_timestep"] = std::clamp(settings.m_FixedTimestep, 0.002f, 0.1f);
+    manifest["physics_layers"] = settings.m_PhysicsLayers.ToJson();
     manifest["graphics_skybox_enabled"] = settings.m_SkyboxEnabled;
     manifest["graphics_tone_mapping_enabled"] = settings.m_ToneMappingEnabled;
     manifest["graphics_exposure"] = std::clamp(settings.m_Exposure, 0.2f, 3.0f);

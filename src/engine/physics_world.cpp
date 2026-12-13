@@ -915,6 +915,11 @@ namespace quark::physics
             const float hz = std::fabs(pCollider->m_Size.z * scale.z) * 0.5f;
             return std::max(std::min({ hx, hy, hz }), 0.02f);
         }
+
+        bool IsLayerInMask(std::uint32_t layerMask, int layer)
+        {
+            return !SPhysicsLayerSettings::IsValidLayer(layer) || (layerMask >> layer & 1u) != 0;
+        }
     } // anonymous
 
     SInertiaTensorInfo CPhysicsWorld::ComputeInertiaTensor(const CEntity& entity, float rawMass)
@@ -1098,6 +1103,7 @@ namespace quark::physics
         SWorldCollider wc;
         wc.m_EntityIndex = entityIndex;
         wc.m_EntityId = scene.m_vEntities[static_cast<size_t>(entityIndex)].m_Id;
+        wc.m_Layer = scene.m_vEntities[static_cast<size_t>(entityIndex)].m_Layer;
         wc.m_Type = collider.m_ColliderType;
         wc.m_IsTrigger = collider.m_IsTrigger;
         wc.m_Convex = collider.m_Convex;
@@ -2078,7 +2084,7 @@ namespace quark::physics
                             const Vec3 rayOrigin = Vec3(quark::ComposeWorld(scene, i) * Vec3{ 0.0f, 0.0f, 0.0f });
                             SPhysicsRaycastHit sweepHit;
                             if (RaycastInternal(scene, rayOrigin, dir, dispLen + minExtent, sweepHit, false,
-                                                entity.m_Id, staticOnly))
+                                                entity.m_Id, staticOnly, LayerCollisionMask(entity.m_Layer)))
                             {
                                 const float safeDist = std::max(0.0f, sweepHit.m_Distance - minExtent * 0.85f);
                                 if (safeDist < dispLen)
@@ -2096,7 +2102,7 @@ namespace quark::physics
                         const Vec3 rayOrigin = Vec3(quark::ComposeWorld(scene, i) * Vec3{ 0.0f, 0.0f, 0.0f });
                         SPhysicsRaycastHit specHit;
                         if (RaycastInternal(scene, rayOrigin, dir, dispLen + minExtent, specHit, false, entity.m_Id,
-                                            false))
+                                            false, LayerCollisionMask(entity.m_Layer)))
                         {
                             const float gap = std::max(0.0f, specHit.m_Distance - minExtent);
                             const float approachSpeed = -(pBody->m_Velocity.dot(specHit.m_Normal));
@@ -2146,7 +2152,8 @@ namespace quark::physics
                     SWorldCollider& colA = m_vWorldColliders[i];
                     SWorldCollider& colB = m_vWorldColliders[j];
 
-                    if (!OverlapsAabb(colA.m_BroadphaseBounds, colB.m_BroadphaseBounds))
+                    if (!OverlapsAabb(colA.m_BroadphaseBounds, colB.m_BroadphaseBounds) ||
+                        !m_LayerSettings.CanCollide(colA.m_Layer, colB.m_Layer))
                     {
                         continue;
                     }
@@ -2576,14 +2583,16 @@ namespace quark::physics
     }
 
     bool CPhysicsWorld::Raycast(const CScene& scene, const Vec3& origin, const Vec3& direction, float maxDistance,
-                                SPhysicsRaycastHit& outHit, bool includeTriggers, int ignoreEntityId) const
+                                SPhysicsRaycastHit& outHit, bool includeTriggers, int ignoreEntityId,
+                                std::uint32_t layerMask) const
     {
-        return RaycastInternal(scene, origin, direction, maxDistance, outHit, includeTriggers, ignoreEntityId, false);
+        return RaycastInternal(scene, origin, direction, maxDistance, outHit, includeTriggers, ignoreEntityId, false,
+                               layerMask);
     }
 
     bool CPhysicsWorld::RaycastInternal(const CScene& scene, const Vec3& origin, const Vec3& direction,
                                         float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers,
-                                        int ignoreEntityId, bool staticOnly) const
+                                        int ignoreEntityId, bool staticOnly, std::uint32_t layerMask) const
     {
         outHit = {};
         const float dirLenSq = direction.lengthSquared();
@@ -2600,7 +2609,7 @@ namespace quark::physics
         for (int i = 0; i < entityCount; ++i)
         {
             const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
-            if (entity.m_Id == ignoreEntityId)
+            if (entity.m_Id == ignoreEntityId || !IsLayerInMask(layerMask, entity.m_Layer))
             {
                 continue;
             }
@@ -2686,7 +2695,7 @@ namespace quark::physics
 
     bool CPhysicsWorld::SphereCast(const CScene& scene, const Vec3& origin, float radius, const Vec3& direction,
                                    float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers,
-                                   int ignoreEntityId) const
+                                   int ignoreEntityId, std::uint32_t layerMask) const
     {
         outHit = {};
         const float dirLenSq = direction.lengthSquared();
@@ -2720,7 +2729,7 @@ namespace quark::physics
         for (int i = 0; i < entityCount; ++i)
         {
             const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
-            if (entity.m_Id == ignoreEntityId)
+            if (entity.m_Id == ignoreEntityId || !IsLayerInMask(layerMask, entity.m_Layer))
             {
                 continue;
             }
@@ -2806,8 +2815,8 @@ namespace quark::physics
     }
 
     bool CPhysicsWorld::BoxCast(const CScene& scene, const Vec3& origin, const Vec3& halfExtents, const Vec3& direction,
-                                float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers,
-                                int ignoreEntityId) const
+                                float maxDistance, SPhysicsRaycastHit& outHit, bool includeTriggers, int ignoreEntityId,
+                                std::uint32_t layerMask) const
     {
         outHit = {};
         const float dirLenSq = direction.lengthSquared();
@@ -2847,7 +2856,7 @@ namespace quark::physics
         for (int i = 0; i < entityCount; ++i)
         {
             const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
-            if (entity.m_Id == ignoreEntityId)
+            if (entity.m_Id == ignoreEntityId || !IsLayerInMask(layerMask, entity.m_Layer))
             {
                 continue;
             }

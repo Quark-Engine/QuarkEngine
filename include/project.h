@@ -5,6 +5,7 @@
 #include <vector>
 #include "scene.h"
 #include "assets/asset_library.h"
+#include "engine/physics_layers.h"
 #include "engine/component_factory_registry.h"
 #include "input_map.h"
 #include "lighting.h"
@@ -29,6 +30,7 @@ struct SProjectBuildSettings
     bool m_ResizableWindow = true;
     Vec3 m_Gravity = { 0.0f, -9.81f, 0.0f };
     float m_FixedTimestep = 0.02f;
+    quark::physics::SPhysicsLayerSettings m_PhysicsLayers;
     bool m_SkyboxEnabled = true;
     bool m_ToneMappingEnabled = true;
     float m_Exposure = 1.05f;

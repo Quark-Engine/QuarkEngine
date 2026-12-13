@@ -61,6 +61,14 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_CameraFov = (*pPreferences)["camera_fov"].get<float>();
     }
+    if (pPreferences->contains("game_view_aspect") && (*pPreferences)["game_view_aspect"].is_number_integer())
+    {
+        preferences.m_GameViewAspect = (*pPreferences)["game_view_aspect"].get<int>();
+    }
+    if (pPreferences->contains("scene_visible_layers") && (*pPreferences)["scene_visible_layers"].is_number_unsigned())
+    {
+        preferences.m_SceneVisibleLayers = (*pPreferences)["scene_visible_layers"].get<std::uint32_t>();
+    }
     if (pPreferences->contains("background_red"))
     {
         preferences.m_BackgroundRed = (*pPreferences)["background_red"].get<int>();
@@ -294,6 +302,7 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     preferences.m_CameraSensitivity = std::clamp(preferences.m_CameraSensitivity, 0.0005f, 0.02f);
     preferences.m_CameraZoomSensitivity = std::clamp(preferences.m_CameraZoomSensitivity, 0.1f, 5.0f);
     preferences.m_CameraFov = std::clamp(preferences.m_CameraFov, 20.0f, 120.0f);
+    preferences.m_GameViewAspect = std::clamp(preferences.m_GameViewAspect, 0, 9);
     if (preferences.m_RendererBackend != 0 && preferences.m_RendererBackend != 1 &&
         preferences.m_RendererBackend != 2 && preferences.m_RendererBackend != 3 && preferences.m_RendererBackend != 4)
     {
@@ -360,6 +369,8 @@ void CPreferences::Save() const
                              { "camera_zoom_sensitivity", m_CameraZoomSensitivity },
                              { "orbit_camera", m_OrbitCamera },
                              { "camera_fov", m_CameraFov },
+                             { "game_view_aspect", m_GameViewAspect },
+                             { "scene_visible_layers", m_SceneVisibleLayers },
                              { "background_red", m_BackgroundRed },
                              { "background_green", m_BackgroundGreen },
                              { "background_blue", m_BackgroundBlue },

@@ -4,9 +4,14 @@
 #include "component.h"
 #include "entity.h"
 #include "scene.h"
+#include "engine/scene_document.h"
+#include "scripting/player_prefs.h"
 #include "scripting/script_engine.h"
 
+#include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,6 +31,15 @@ namespace
                                      ++g_ListenerHits;
                                  });
         }
+    };
+
+    class CPrefabSpawnerScript : public IScript
+    {
+    public:
+        SPrefabRef m_EnemyPrefab;
+        SAssetRef m_Icon;
+
+        QUARK_PROPERTIES(QUARK_FIELD(m_EnemyPrefab), QUARK_FIELD(m_Icon))
     };
 
     template <typename TScript> void RegisterScript(const char* pName)
@@ -71,6 +85,110 @@ namespace
     bool Near(const Vec3& a, const Vec3& b, float epsilon = 1e-3f)
     {
         return Near(a.x, b.x, epsilon) && Near(a.y, b.y, epsilon) && Near(a.z, b.z, epsilon);
+    }
+
+    std::vector<std::string> g_vCoroutineLog;
+    bool g_CoroutineLocalDestroyed = false;
+
+    struct SDestroyFlag
+    {
+        ~SDestroyFlag()
+        {
+            g_CoroutineLocalDestroyed = true;
+        }
+    };
+
+    class CCoroutineScript : public IScript
+    {
+    public:
+        static CCoroutineScript* s_pInstance;
+        SCoroutineHandle m_Counter;
+        SCoroutineHandle m_Ticker;
+        bool m_Open = false;
+        int m_Ticks = 0;
+
+        CCoroutine Count()
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                g_vCoroutineLog.push_back("count" + std::to_string(i));
+                co_await WaitForSeconds(0.15f);
+            }
+            g_vCoroutineLog.push_back("count-done");
+        }
+
+        CCoroutine Inner()
+        {
+            g_vCoroutineLog.push_back("inner-start");
+            co_await WaitForNextFrame();
+            g_vCoroutineLog.push_back("inner-end");
+        }
+
+        CCoroutine Outer()
+        {
+            g_vCoroutineLog.push_back("outer-start");
+            co_await Inner();
+            g_vCoroutineLog.push_back("outer-after-inner");
+            co_await WaitUntil(
+                [this]()
+                {
+                    return m_Open;
+                });
+            g_vCoroutineLog.push_back("opened");
+        }
+
+        CCoroutine Instant()
+        {
+            g_vCoroutineLog.push_back("instant");
+            co_return;
+        }
+
+        CCoroutine Tick()
+        {
+            SDestroyFlag flag;
+            while (true)
+            {
+                ++m_Ticks;
+                co_await WaitForNextFrame();
+            }
+        }
+
+        CCoroutine Realtime()
+        {
+            co_await WaitForSecondsRealtime(0.05f);
+            g_vCoroutineLog.push_back("realtime");
+        }
+
+        void OnStart() override
+        {
+            s_pInstance = this;
+            m_Counter = StartCoroutine(Count());
+            StartCoroutine(Outer());
+            const SCoroutineHandle instant = StartCoroutine(Instant());
+            g_vCoroutineLog.push_back(instant.IsRunning() ? "instant-running" : "instant-finished");
+            m_Ticker = StartCoroutine(Tick());
+            Invoke(10.0f,
+                   []()
+                   {
+                       g_vCoroutineLog.push_back("invoke");
+                   });
+        }
+    };
+
+    CCoroutineScript* CCoroutineScript::s_pInstance = nullptr;
+
+    bool LogContains(const std::string& entry)
+    {
+        return std::find(g_vCoroutineLog.begin(), g_vCoroutineLog.end(), entry) != g_vCoroutineLog.end();
+    }
+
+    std::filesystem::path MakeTempDirectory(const std::string& name)
+    {
+        const std::filesystem::path path = std::filesystem::temp_directory_path() / ("quark_tests_" + name);
+        std::error_code error;
+        std::filesystem::remove_all(path, error);
+        std::filesystem::create_directories(path, error);
+        return path;
     }
 } // anonymous
 
@@ -342,4 +460,220 @@ TEST(SdkApi, CameraComponentSerializesProjectionAndBackground)
     CHECK(!legacy.IsOrthographic());
     CHECK(legacy.m_ClearFlags == ECameraClearFlags::SKYBOX);
     CHECK(Near(legacy.m_FieldOfView, 70.0f));
+}
+
+TEST(SdkApi, PlayerPrefsPersistValuesInFile)
+{
+    const std::filesystem::path directory = MakeTempDirectory("player_prefs");
+    const std::string filePath = (directory / "nested" / "playerprefs.json").string();
+    {
+        quark::script::CPlayerPrefs prefs;
+        prefs.Open(filePath);
+        CHECK(prefs.IsOpen() && prefs.GetCount() == 0);
+        prefs.SetInt("level", 7);
+        prefs.SetFloat("volume", 0.25f);
+        prefs.SetString("name", "Quark");
+        prefs.SetString("temp", "x");
+        prefs.DeleteKey("temp");
+        CHECK(prefs.IsDirty());
+        CHECK(prefs.GetInt("level", 0) == 7);
+        CHECK(prefs.GetFloat("level", -1.0f) == -1.0f);
+        CHECK(prefs.GetString("missing", "fallback") == "fallback");
+        CHECK(prefs.Save());
+        CHECK(!prefs.IsDirty());
+    }
+    CHECK(std::filesystem::is_regular_file(filePath));
+    CHECK(!std::filesystem::exists(filePath + ".tmp"));
+
+    quark::script::CPlayerPrefs loaded;
+    loaded.Open(filePath);
+    CHECK(loaded.GetCount() == 3);
+    CHECK(loaded.GetInt("level", 0) == 7);
+    CHECK(Near(loaded.GetFloat("volume", 0.0f), 0.25f));
+    CHECK(loaded.GetString("name", "") == "Quark");
+    CHECK(!loaded.HasKey("temp"));
+    loaded.SetInt("level", 8);
+    loaded.Open(filePath);
+    CHECK(loaded.GetInt("level", 0) == 8);
+    loaded.DeleteAll();
+    CHECK(loaded.Save());
+
+    quark::script::CPlayerPrefs cleared;
+    cleared.Open(filePath);
+    CHECK(cleared.GetCount() == 0);
+
+    {
+        std::ofstream broken(filePath, std::ios::trunc);
+        broken << "{ not json";
+    }
+    quark::script::CPlayerPrefs recovered;
+    recovered.Open(filePath);
+    CHECK(recovered.GetCount() == 0);
+
+    std::error_code error;
+    std::filesystem::remove_all(directory, error);
+}
+
+TEST(SdkApi, ScriptPlayerPrefsUsePersistentDataPath)
+{
+    auto& engine = quark::script::CScriptEngine::Get();
+    const std::filesystem::path directory = MakeTempDirectory("script_player_prefs");
+    engine.SetPersistentDataPathOverride(directory.string());
+
+    PlayerPrefs::DeleteAll();
+    PlayerPrefs::SetInt("coins", 42);
+    PlayerPrefs::SetFloat("speed", 1.5f);
+    PlayerPrefs::SetString("hero", "Ada");
+    CHECK(PlayerPrefs::GetInt("coins") == 42);
+    CHECK(PlayerPrefs::GetInt("absent", 5) == 5);
+    CHECK(Near(PlayerPrefs::GetFloat("speed"), 1.5f));
+    CHECK(PlayerPrefs::GetString("hero") == "Ada");
+    CHECK(PlayerPrefs::GetString("absent", "none") == "none");
+    CHECK(PlayerPrefs::HasKey("coins"));
+    PlayerPrefs::DeleteKey("coins");
+    CHECK(!PlayerPrefs::HasKey("coins"));
+    CHECK(PlayerPrefs::Save());
+    CHECK(std::filesystem::is_regular_file(directory / "playerprefs.json"));
+
+    quark::script::CPlayerPrefs fromDisk;
+    fromDisk.Open((directory / "playerprefs.json").string());
+    CHECK(fromDisk.GetString("hero", "") == "Ada");
+    CHECK(!fromDisk.HasKey("coins"));
+
+    engine.SetPersistentDataPathOverride("");
+    std::error_code error;
+    std::filesystem::remove_all(directory, error);
+}
+
+TEST(SdkApi, ScenePrefabInstantiateResolvesProjectPaths)
+{
+    const std::filesystem::path projectDirectory = MakeTempDirectory("prefab_project");
+    std::filesystem::create_directories(projectDirectory / "resources" / "Prefabs");
+
+    CScene source;
+    const int rootId = AddNamedEntity(source, "Enemy").m_Id;
+    source.m_vEntities[0].m_Layer = 9;
+    AddNamedEntity(source, "Weapon").m_ParentId = rootId;
+    {
+        std::ofstream prefabFile(projectDirectory / "resources" / "Prefabs" / "enemy.prefab");
+        prefabFile << quark::CSceneDocument::SerializePrefab(source, 0);
+    }
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    CScene scene;
+    AddNamedEntity(scene, "Ground");
+    engine.StartPlay(scene, projectDirectory.string());
+
+    CScriptEntity* pEnemy = Scene::Instantiate("Prefabs/enemy.prefab");
+    CHECK(pEnemy && pEnemy->GetName() == "Enemy");
+    CHECK(pEnemy && pEnemy->GetLayer() == 9);
+    CHECK(Scene::Instantiate("resources/Prefabs/enemy") != nullptr);
+    CHECK(Scene::Instantiate("Prefabs/missing.prefab") == nullptr);
+    CHECK(scene.m_vEntities.size() == 5);
+    CScriptEntity* pWeapon = Scene::FindEntityByName("Weapon");
+    CHECK(pWeapon && pWeapon->GetParent() != nullptr);
+
+    CPrefabSpawnerScript spawner;
+    spawner.SetPropertyAssetRef("EnemyPrefab", SAssetRef("Prefabs/enemy.prefab"));
+    spawner.SetPropertyAssetRef("m_Icon", SAssetRef("Textures/icon.png"));
+    SAssetRef readBack;
+    CHECK(spawner.GetPropertyAssetRef("m_EnemyPrefab", readBack) && readBack.m_Path == "Prefabs/enemy.prefab");
+    CHECK(spawner.m_Icon.m_Path == "Textures/icon.png");
+    CScriptEntity* pSpawned = Scene::Instantiate(spawner.m_EnemyPrefab);
+    CHECK(pSpawned && pSpawned->GetName().rfind("Enemy", 0) == 0);
+
+    const std::filesystem::path headerPath = projectDirectory / "Spawner.h";
+    {
+        std::ofstream header(headerPath);
+        header << "#pragma once\n#include \"QuarkEngine/SDK.h\"\nclass CSpawner : public IScript\n{\npublic:\n"
+                  "    SPrefabRef m_EnemyPrefab;\n    SAssetRef m_Icon;\n"
+                  "    QUARK_PROPERTIES(QUARK_FIELD(m_EnemyPrefab), QUARK_FIELD(m_Icon))\n};\n";
+    }
+    quark::script::SParsedScriptInfo headerInfo;
+    CHECK(quark::script::CScriptHeaderParser::ParseHeader(headerPath.string(), headerInfo));
+    CHECK(headerInfo.m_vFields.size() == 2);
+    if (headerInfo.m_vFields.size() == 2)
+    {
+        CHECK(headerInfo.m_vFields[0].m_Type == quark::script::EScriptFieldType::ASSET_REF);
+        CHECK(headerInfo.m_vFields[0].m_AssetFilter == ".prefab");
+        CHECK(headerInfo.m_vFields[1].m_AssetFilter.empty());
+    }
+
+    engine.StopPlay(scene);
+    std::error_code error;
+    std::filesystem::remove_all(projectDirectory, error);
+}
+
+TEST(SdkApi, CoroutinesWaitResumeAndStop)
+{
+    g_vCoroutineLog.clear();
+    g_CoroutineLocalDestroyed = false;
+    CCoroutineScript::s_pInstance = nullptr;
+    RegisterScript<CCoroutineScript>("CCoroutineScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "Runner", "CCoroutineScript");
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    CCoroutineScript* pScript = CCoroutineScript::s_pInstance;
+    CHECK(pScript != nullptr);
+    if (!pScript)
+    {
+        engine.StopPlay(scene);
+        return;
+    }
+
+    CHECK(g_vCoroutineLog ==
+          std::vector<std::string>({ "count0", "outer-start", "inner-start", "instant", "instant-finished" }));
+    CHECK(pScript->m_Counter.IsRunning());
+    CHECK(pScript->m_Ticks == 1);
+
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(LogContains("inner-end"));
+    CHECK(LogContains("outer-after-inner"));
+    CHECK(!LogContains("count1"));
+    CHECK(pScript->m_Ticks == 2);
+
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(LogContains("count1"));
+    CHECK(!LogContains("opened"));
+
+    pScript->StopCoroutine(pScript->m_Counter);
+    CHECK(!pScript->m_Counter.IsRunning());
+    pScript->m_Open = true;
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(LogContains("opened"));
+    for (int i = 0; i < 4; ++i)
+    {
+        engine.UpdatePlay(scene, 0.1f);
+    }
+    CHECK(!LogContains("count2"));
+
+    pScript->CancelAllInvokes();
+    const int ticksBefore = pScript->m_Ticks;
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(pScript->m_Ticks == ticksBefore + 1);
+
+    Time::SetTimeScale(0.0f);
+    pScript->StartCoroutine(pScript->Realtime());
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(LogContains("realtime"));
+    Time::SetTimeScale(1.0f);
+
+    pScript->StopAllCoroutines();
+    CHECK(!pScript->m_Ticker.IsRunning());
+    const int ticksAfterStop = pScript->m_Ticks;
+    engine.UpdatePlay(scene, 0.1f);
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(pScript->m_Ticks == ticksAfterStop);
+    CHECK(g_CoroutineLocalDestroyed);
+
+    pScript->m_Ticker = pScript->StartCoroutine(pScript->Tick());
+    CHECK(pScript->m_Ticker.IsRunning());
+    g_CoroutineLocalDestroyed = false;
+    engine.StopPlay(scene);
+    CHECK(g_CoroutineLocalDestroyed);
+    CHECK(!LogContains("invoke"));
+
+    CHECK(!CCoroutineScript().StartCoroutine(CCoroutine()).IsRunning());
 }

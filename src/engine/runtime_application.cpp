@@ -291,6 +291,7 @@ extern "C"
         bool resizableWindow = true;
         Vec3 physicsGravity = { 0.0f, -9.81f, 0.0f };
         float physicsFixedTimestep = 0.02f;
+        quark::physics::SPhysicsLayerSettings physicsLayers;
         if (runtimeSettings.contains("project_settings") && runtimeSettings["project_settings"].is_object())
         {
             const nlohmann::json& proj = runtimeSettings["project_settings"];
@@ -328,6 +329,10 @@ extern "C"
             if (proj.contains("physics_fixed_timestep") && proj["physics_fixed_timestep"].is_number())
             {
                 physicsFixedTimestep = std::clamp(proj["physics_fixed_timestep"].get<float>(), 0.002f, 0.1f);
+            }
+            if (proj.contains("physics_layers") && proj["physics_layers"].is_object())
+            {
+                physicsLayers.FromJson(proj["physics_layers"]);
             }
         }
         unsigned int configFlags = 0u;
@@ -456,10 +461,12 @@ extern "C"
         }
 
         quark::script::CScriptEngine::Get().SetPhysicsSettings(physicsGravity, physicsFixedTimestep);
+        quark::script::CScriptEngine::Get().SetPhysicsLayers(physicsLayers);
         SProjectBuildSettings runtimeInputSettings;
         if (CProjectService::LoadBuildSettings(projectPath.string(), runtimeInputSettings))
         {
             quark::script::CScriptEngine::Get().SetInputActions(runtimeInputSettings.m_vInputActions);
+            quark::script::CScriptEngine::Get().SetPhysicsLayers(runtimeInputSettings.m_PhysicsLayers);
         }
         else
         {

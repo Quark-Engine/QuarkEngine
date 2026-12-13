@@ -6,6 +6,7 @@
 #include "engine/scene_debug_draw.h"
 #include "input_map.h"
 #include "scene.h"
+#include "scripting/player_prefs.h"
 #include "scripting/script_component.h"
 #include <functional>
 #include <memory>
@@ -40,6 +41,9 @@ namespace quark::script
         void (*m_pfnDestroy)(void*) = nullptr;
         void* m_pUserData = nullptr;
         bool m_Cancelled = false;
+        bool m_Unscaled = false;
+        bool m_Coroutine = false;
+        std::uint64_t m_Frame = 0;
     };
 
     struct SScriptEventSubscription
@@ -192,11 +196,27 @@ namespace quark::script
         }
 
         void SetPhysicsSettings(const Vec3& gravity, float fixedTimestep);
+        void SetPhysicsLayers(const quark::physics::SPhysicsLayerSettings& layers);
 
-        void SetActiveViewportRect(const Vec2& pos, const Vec2& size)
+        const quark::physics::SPhysicsLayerSettings& GetPhysicsLayers() const
+        {
+            return m_PhysicsLayers;
+        }
+
+        void SetActiveViewportRect(const Vec2& pos, const Vec2& size, const Vec2& pointerScale = { 1.0f, 1.0f })
         {
             m_ViewportPos = pos;
             m_ViewportSize = size;
+            m_ViewportPointerScale = pointerScale;
+        }
+        Vec2 ToViewportPointer(const Vec2& screenPoint) const
+        {
+            return { m_ViewportPos.x + (screenPoint.x - m_ViewportPos.x) * m_ViewportPointerScale.x,
+                     m_ViewportPos.y + (screenPoint.y - m_ViewportPos.y) * m_ViewportPointerScale.y };
+        }
+        Vec2 GetViewportPointerScale() const
+        {
+            return m_ViewportPointerScale;
         }
         Vec2 GetActiveViewportPos() const
         {
@@ -226,6 +246,11 @@ namespace quark::script
         void SetFullscreen(bool fullscreen);
         bool IsFullscreen() const;
         std::string GetPersistentDataPath() const;
+        void SetPersistentDataPathOverride(const std::string& path)
+        {
+            m_PersistentDataPathOverride = path;
+        }
+        CPlayerPrefs& GetPlayerPrefs();
 
         void RenderDebugDraw();
         void AddDebugDrawShape(const quark::SSceneDebugShape& shape);
@@ -237,8 +262,12 @@ namespace quark::script
 
         std::uint64_t AddTimer(IScript* pOwner, float delay, float repeatInterval, void (*pfnInvoke)(void*),
                                void (*pfnDestroy)(void*), void* pUserData);
+        std::uint64_t AddCoroutineTimer(IScript* pOwner, float delay, bool unscaled, void (*pfnInvoke)(void*),
+                                        void (*pfnDestroy)(void*), void* pUserData);
         void CancelTimer(std::uint64_t timerId);
-        void CancelOwnerTimers(IScript* pOwner);
+        void CancelOwnerTimers(IScript* pOwner, bool includeCoroutines = true);
+        void StopOwnerCoroutines(IScript* pOwner);
+        std::uint64_t GetCoroutineEpoch(IScript* pOwner) const;
         void ClearAllTimers();
 
         std::uint64_t SubscribeEvent(const char* pEventName, void (*pfnInvoke)(const char*, void*),
@@ -285,7 +314,7 @@ namespace quark::script
         bool LoadRuntimeInputBindings();
 
     private:
-        void UpdateTimers(float deltaTime);
+        void UpdateTimers(float deltaTime, float unscaledDeltaTime);
         void UpdateDebugDraw(float deltaTime);
         CScriptEngine();
         ~CScriptEngine();
@@ -311,6 +340,7 @@ namespace quark::script
         std::string m_ActiveSceneName;
         float m_FixedAccumulator = 0.0f;
         float m_ConfiguredFixedTimestep = 0.02f;
+        quark::physics::SPhysicsLayerSettings m_PhysicsLayers;
         bool m_IsPlaying = false;
         bool m_InUpdatePlay = false;
         bool m_ViewportHovered = true;
@@ -326,6 +356,8 @@ namespace quark::script
         std::unordered_map<std::string, bool> m_PersistentBools;
         std::vector<SScriptLogEntry> m_vLogs;
         std::vector<SScriptTimerEntry> m_vTimers;
+        std::unordered_map<IScript*, std::uint64_t> m_CoroutineEpochs;
+        std::uint64_t m_TimerFrame = 0;
         std::vector<SScriptEventSubscription> m_vEventSubscriptions;
         int m_EventDispatchDepth = 0;
         std::vector<SScriptUiClickListener> m_vUiClickListeners;
@@ -339,12 +371,16 @@ namespace quark::script
         std::uint64_t m_NextUiClickListenerId = 1;
         Vec2 m_ViewportPos = { 0.0f, 0.0f };
         Vec2 m_ViewportSize = { 1280.0f, 720.0f };
+        Vec2 m_ViewportPointerScale = { 1.0f, 1.0f };
         bool m_QuitRequested = false;
         bool m_StandaloneRuntime = false;
         std::string m_ProductName;
         int m_TargetFrameRate = 0;
         bool m_VSyncEnabled = false;
         bool m_FullscreenRequested = false;
+        std::string m_PersistentDataPathOverride;
+        CPlayerPrefs m_PlayerPrefs;
+        std::string m_PlayerPrefsLocationKey;
         CInputMap m_InputMap;
         std::string m_ShadowDllPath;
         std::uint64_t m_ShadowDllCounter = 0;

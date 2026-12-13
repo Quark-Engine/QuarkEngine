@@ -2250,23 +2250,43 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                             field.m_AssetPathValue = aAssetBuf;
                             valueChanged = true;
                         }
+                        const bool prefabOnly = field.m_AssetFilter == ".prefab";
+                        if (prefabOnly && field.m_AssetPathValue.empty() && !ImGui::IsItemActive())
+                        {
+                            const ImVec2 hintMin = ImGui::GetItemRectMin();
+                            ImGui::GetWindowDrawList()->AddText(ImVec2(hintMin.x + ImGui::GetStyle().FramePadding.x,
+                                                                       hintMin.y + ImGui::GetStyle().FramePadding.y),
+                                                                ImGui::GetColorU32(ImGuiCol_TextDisabled),
+                                                                "None (Prefab)");
+                        }
+                        const std::filesystem::path& draggedAsset = editor.m_Ui.m_AssetBrowser.m_Drag.m_FilePath;
                         if (editor.m_Ui.m_Layout.m_FileDragging &&
                             ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
-                            ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
-                            !editor.m_Ui.m_AssetBrowser.m_Drag.m_FilePath.empty())
+                            ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !draggedAsset.empty() &&
+                            (field.m_AssetFilter.empty() || draggedAsset.extension() == field.m_AssetFilter))
                         {
                             editor.SaveState();
-                            field.m_AssetPathValue = editor.m_Ui.m_AssetBrowser.m_Drag.m_FilePath.generic_string();
+                            const std::filesystem::path resourceDir =
+                                std::filesystem::path(editor.m_ProjectPath) / "resources";
+                            const std::string relativeAsset = draggedAsset.lexically_normal()
+                                                                  .lexically_relative(resourceDir.lexically_normal())
+                                                                  .generic_string();
+                            field.m_AssetPathValue = relativeAsset.empty() || relativeAsset.rfind("..", 0) == 0
+                                ? draggedAsset.generic_string()
+                                : relativeAsset;
                             valueChanged = true;
                         }
                         ImGui::SameLine(0.0f, 4.0f);
                         if (ImGui::Button("...##browse_asset_ref"))
                         {
-                            const std::string browsed =
-                                BrowseForFileDialog("Asset Files (*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)",
-                                                    "Asset Files "
-                                                    "(*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)\0*.prefab;*.png;*."
-                                                    "jpg;*.wav;*.ogg;*.obj;*.glb\0All Files (*.*)\0*.*\0");
+                            const std::string browsed = prefabOnly
+                                ? BrowseForFileDialog("Prefab Files (*.prefab)",
+                                                      "Prefab Files (*.prefab)\0*.prefab\0All Files (*.*)\0*.*\0")
+                                : BrowseForFileDialog(
+                                      "Asset Files (*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)",
+                                      "Asset Files "
+                                      "(*.prefab;*.png;*.jpg;*.wav;*.ogg;*.obj;*.glb)\0*.prefab;*.png;*."
+                                      "jpg;*.wav;*.ogg;*.obj;*.glb\0All Files (*.*)\0*.*\0");
                             if (!browsed.empty())
                             {
                                 editor.SaveState();

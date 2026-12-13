@@ -34,6 +34,7 @@ namespace quark::script
         Color m_ColorValue = { 255, 255, 255, 255 };
         int m_EntityIdValue = -1;
         std::string m_AssetPathValue;
+        std::string m_AssetFilter;
     };
 
     class CScriptComponent : public IComponent

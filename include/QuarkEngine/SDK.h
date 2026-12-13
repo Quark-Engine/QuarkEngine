@@ -19,7 +19,8 @@
  * | Time         | Frame time, fixed step, time scale                           |
  * | Scene        | Find, create, clone and destroy entities                     |
  * | SceneManager | Load scenes, keep data between scenes                        |
- * | Physics      | Ray, shape and overlap queries, rigidbody forces             |
+ * | Physics      | Ray, shape and overlap queries, layers, rigidbody forces     |
+ * | LayerMask    | Physics layer names and masks                                |
  * | MaterialAPI  | Material color, emission, PBR factors, texture               |
  * | LightAPI     | Light color, intensity, range, type                          |
  * | Debug        | Console logging and debug shapes                             |
@@ -30,6 +31,8 @@
  * | Screen       | Game view size, fullscreen                                   |
  * | Math         | Small math helpers                                           |
  * | Random       | Random numbers, points and directions                        |
+ * | PlayerPrefs  | Values saved between game runs                               |
+ * | CCoroutine   | Coroutines with co_await WaitForSeconds() and others         |
  *
  * The helpers forward to callback tables (g_InputCallbacks, g_SceneCallbacks and
  * others) that the engine fills before any script runs. When a table entry is
@@ -64,11 +67,14 @@
 #include "QuarkEngine/Export.h"
 #include <algorithm>
 #include <cmath>
+#include <coroutine>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <type_traits>
 #include <vector>
 #include <functional>
+#include <memory>
 #include <random>
 #include <unordered_map>
 #include <utility>
@@ -213,6 +219,28 @@ namespace quark::script
         bool IsEmpty() const
         {
             return m_Path.empty();
+        }
+    };
+
+    /**
+     * @brief Serializable reference to a prefab asset.
+     *
+     * Works like SAssetRef, but the inspector accepts only .prefab files for it. Pass it to
+     * Scene::Instantiate() to spawn the prefab.
+     *
+     * @see Scene::Instantiate(const SAssetRef&)
+     */
+    struct SPrefabRef : SAssetRef
+    {
+        /** @brief Creates an empty reference. */
+        SPrefabRef() = default;
+        /**
+         * @brief Creates a reference to a prefab path.
+         *
+         * @param path Prefab path to reference.
+         */
+        explicit SPrefabRef(const std::string& path) : SAssetRef(path)
+        {
         }
     };
 
@@ -495,6 +523,19 @@ namespace quark::script
          * @return Tags in the order they were added; empty for an empty handle.
          */
         QUARK_ENGINE_API std::vector<std::string> GetTags() const;
+        /**
+         * @brief Returns the physics layer of the entity.
+         *
+         * @return Layer index, 0 to 31; 0 for an empty handle.
+         * @see LayerMask
+         */
+        QUARK_ENGINE_API int GetLayer() const;
+        /**
+         * @brief Moves the entity to a physics layer.
+         *
+         * @param layer Layer index, clamped to 0..31.
+         */
+        QUARK_ENGINE_API void SetLayer(int layer);
 
         /**
          * @brief Returns the entity position in world space.
@@ -788,6 +829,351 @@ namespace quark::script
         float m_Distance = 0.0f;
     };
 
+    class CCoroutine;
+
+    /** @cond INTERNAL */
+    namespace detail
+    {
+        struct SCoroutineState
+        {
+            std::coroutine_handle<> m_Handle;
+            IScript* m_pOwner = nullptr;
+            std::uint64_t m_Epoch = 0;
+            std::uint64_t m_TimerId = 0;
+            std::shared_ptr<SCoroutineState> m_pParent;
+            std::weak_ptr<SCoroutineState> m_pChild;
+            bool m_Starting = false;
+            bool m_Done = false;
+            bool m_Stopped = false;
+
+            SCoroutineState() = default;
+            SCoroutineState(const SCoroutineState&) = delete;
+            SCoroutineState& operator=(const SCoroutineState&) = delete;
+
+            ~SCoroutineState()
+            {
+                if (m_Handle)
+                {
+                    m_Handle.destroy();
+                }
+            }
+        };
+
+        bool IsCoroutineCancelled(const SCoroutineState& state);
+        void ResumeCoroutine(std::shared_ptr<SCoroutineState> pState);
+        void ScheduleCoroutine(const std::shared_ptr<SCoroutineState>& pState, float delaySeconds, bool unscaled,
+                               std::function<void()> callback);
+    } // detail
+    /** @endcond */
+
+    /**
+     * @brief Coroutine function, like IEnumerator coroutines in Unity.
+     *
+     * Declare a member function of the script that returns CCoroutine and wait inside it with
+     * co_await. Start it with IScript::StartCoroutine(); it runs until its first co_await
+     * before StartCoroutine() returns. A coroutine can also wait for another one with
+     * co_await, which runs the inner coroutine to its end first.
+     *
+     * Coroutines are stopped when the script is destroyed, when play mode stops and by
+     * IScript::StopCoroutine() and IScript::StopAllCoroutines(). They keep running while the
+     * script is disabled. A stopped coroutine does not run past its current co_await; the
+     * destructors of its local variables still run.
+     *
+     * @code
+     * CCoroutine Blink()
+     * {
+     *     for (int i = 0; i < 3; ++i)
+     *     {
+     *         m_Entity->SetActive(false);
+     *         co_await WaitForSeconds(0.2f);
+     *         m_Entity->SetActive(true);
+     *         co_await WaitForSeconds(0.2f);
+     *     }
+     * }
+     *
+     * void OnStart() override
+     * {
+     *     StartCoroutine(Blink());
+     * }
+     * @endcode
+     *
+     * @note Prefer member functions. A lambda used as a coroutine must outlive the
+     *       coroutine, because the coroutine refers to the lambda's captures.
+     * @see WaitForSeconds(), WaitForNextFrame(), WaitUntil(), SCoroutineHandle
+     */
+    class CCoroutine
+    {
+    public:
+        /** @brief Coroutine promise used by the compiler. */
+        struct promise_type
+        {
+            /** @brief State shared with the engine timers. */
+            std::weak_ptr<detail::SCoroutineState> m_pState;
+
+            /** @brief Awaiter run when the coroutine body ends. */
+            struct SFinalAwaiter
+            {
+                /** @brief Always suspends so the state destroys the frame. */
+                bool await_ready() const noexcept
+                {
+                    return false;
+                }
+
+                /**
+                 * @brief Marks the coroutine done and resumes the coroutine waiting for it.
+                 *
+                 * @param handle Finished coroutine.
+                 */
+                void await_suspend(std::coroutine_handle<promise_type> handle) noexcept;
+
+                /** @brief Never called. */
+                void await_resume() const noexcept
+                {
+                }
+            };
+
+            /** @brief Creates the CCoroutine returned to the caller. */
+            CCoroutine get_return_object();
+
+            /** @brief Starts suspended; StartCoroutine() or co_await runs it. */
+            std::suspend_always initial_suspend() const noexcept
+            {
+                return {};
+            }
+
+            /** @brief Returns the awaiter that finishes the coroutine. */
+            SFinalAwaiter final_suspend() const noexcept
+            {
+                return {};
+            }
+
+            /** @brief Called by co_return and at the end of the body. */
+            void return_void() const noexcept
+            {
+            }
+
+            /** @brief Logs an exception that left the coroutine body and ends the coroutine. */
+            void unhandled_exception() const noexcept;
+        };
+
+        /** @brief Creates an empty coroutine that cannot be started. */
+        CCoroutine() = default;
+
+        /**
+         * @brief Takes the coroutine from another object.
+         *
+         * @param other Coroutine to move from; it becomes empty.
+         */
+        CCoroutine(CCoroutine&& other) noexcept = default;
+
+        /**
+         * @brief Takes the coroutine from another object.
+         *
+         * @param other Coroutine to move from; it becomes empty.
+         * @return This object.
+         */
+        CCoroutine& operator=(CCoroutine&& other) noexcept = default;
+
+        CCoroutine(const CCoroutine&) = delete;
+        CCoroutine& operator=(const CCoroutine&) = delete;
+
+        /** @brief Returns true when the object holds a coroutine that has not been started. */
+        bool IsValid() const
+        {
+            return m_pState != nullptr;
+        }
+
+        /** @brief Never ready: awaiting a coroutine runs it first. */
+        bool await_ready() const noexcept
+        {
+            return !m_pState;
+        }
+
+        /**
+         * @brief Runs this coroutine inside the awaiting one.
+         *
+         * @param handle Awaiting coroutine.
+         * @return False when this coroutine finished without waiting, so the caller continues.
+         */
+        bool await_suspend(std::coroutine_handle<promise_type> handle);
+
+        /** @brief Called when this coroutine has finished. */
+        void await_resume() const noexcept
+        {
+        }
+
+        /** @cond INTERNAL */
+        std::shared_ptr<detail::SCoroutineState> Release()
+        {
+            return std::move(m_pState);
+        }
+        /** @endcond */
+
+    private:
+        explicit CCoroutine(std::shared_ptr<detail::SCoroutineState> pState) : m_pState(std::move(pState))
+        {
+        }
+
+        std::shared_ptr<detail::SCoroutineState> m_pState;
+    };
+
+    /**
+     * @brief Handle of a running coroutine, returned by IScript::StartCoroutine().
+     *
+     * The handle does not keep the coroutine alive; a default-constructed handle refers to
+     * nothing.
+     */
+    struct SCoroutineHandle
+    {
+        /** @brief Coroutine state; empty when nothing was started. */
+        std::weak_ptr<detail::SCoroutineState> m_pState;
+
+        /**
+         * @brief Checks whether the coroutine is still running.
+         *
+         * @return False after it finished or was stopped, and for an empty handle.
+         */
+        bool IsRunning() const;
+    };
+
+    /**
+     * @brief Awaiter that resumes a coroutine after a delay.
+     *
+     * Create it with WaitForSeconds(), WaitForSecondsRealtime() or WaitForNextFrame().
+     */
+    struct SWaitForSeconds
+    {
+        /** @brief Delay in seconds. */
+        float m_Seconds = 0.0f;
+        /** @brief When true the delay counts real time and ignores Time::SetTimeScale(). */
+        bool m_Unscaled = false;
+
+        /** @brief Never ready: even a zero delay waits for the next frame. */
+        bool await_ready() const noexcept
+        {
+            return false;
+        }
+
+        /**
+         * @brief Schedules the coroutine.
+         *
+         * @param handle Waiting coroutine.
+         */
+        void await_suspend(std::coroutine_handle<CCoroutine::promise_type> handle) const;
+
+        /** @brief Called when the delay has passed. */
+        void await_resume() const noexcept
+        {
+        }
+    };
+
+    /**
+     * @brief Awaiter that resumes a coroutine when a condition becomes true or false.
+     *
+     * Create it with WaitUntil() or WaitWhile(). The condition is checked right away and then
+     * once per frame after IScript::OnUpdate(), also while Time::SetTimeScale(0) is active.
+     */
+    struct SWaitCondition
+    {
+        /** @brief Condition to check. */
+        std::function<bool()> m_Condition;
+        /** @brief Value of the condition that ends the wait. */
+        bool m_Expected = true;
+
+        /**
+         * @brief Checks whether the wait is over.
+         *
+         * @return True when the condition has the expected value; an empty condition ends
+         *         the wait.
+         */
+        bool IsSatisfied() const
+        {
+            return !m_Condition || m_Condition() == m_Expected;
+        }
+
+        /** @brief Ready when the condition already has the expected value. */
+        bool await_ready() const
+        {
+            return IsSatisfied();
+        }
+
+        /**
+         * @brief Starts checking the condition every frame.
+         *
+         * @param handle Waiting coroutine.
+         */
+        void await_suspend(std::coroutine_handle<CCoroutine::promise_type> handle) const;
+
+        /** @brief Called when the condition has the expected value. */
+        void await_resume() const noexcept
+        {
+        }
+    };
+
+    /**
+     * @brief Waits for a number of seconds of scaled game time, like WaitForSeconds in Unity.
+     *
+     * @code
+     * co_await WaitForSeconds(1.5f);
+     * @endcode
+     *
+     * @param seconds Delay; values of 0 and below wait for the next frame.
+     * @return Awaiter for co_await.
+     */
+    inline SWaitForSeconds WaitForSeconds(float seconds)
+    {
+        return SWaitForSeconds{ seconds, false };
+    }
+
+    /**
+     * @brief Waits for a number of seconds of real time, ignoring Time::SetTimeScale().
+     *
+     * @param seconds Delay; values of 0 and below wait for the next frame.
+     * @return Awaiter for co_await.
+     */
+    inline SWaitForSeconds WaitForSecondsRealtime(float seconds)
+    {
+        return SWaitForSeconds{ seconds, true };
+    }
+
+    /**
+     * @brief Waits until the next frame, like yield return null in Unity.
+     *
+     * The coroutine continues after IScript::OnUpdate() of the next frame.
+     *
+     * @return Awaiter for co_await.
+     */
+    inline SWaitForSeconds WaitForNextFrame()
+    {
+        return SWaitForSeconds{ 0.0f, false };
+    }
+
+    /**
+     * @brief Waits until a condition becomes true.
+     *
+     * @code
+     * co_await WaitUntil([this]() { return m_DoorOpen; });
+     * @endcode
+     *
+     * @param condition Condition checked once per frame. It must not destroy the script.
+     * @return Awaiter for co_await.
+     */
+    inline SWaitCondition WaitUntil(std::function<bool()> condition)
+    {
+        return SWaitCondition{ std::move(condition), true };
+    }
+
+    /**
+     * @brief Waits while a condition stays true.
+     *
+     * @param condition Condition checked once per frame. It must not destroy the script.
+     * @return Awaiter for co_await.
+     */
+    inline SWaitCondition WaitWhile(std::function<bool()> condition)
+    {
+        return SWaitCondition{ std::move(condition), false };
+    }
+
     /**
      * @brief Base class of gameplay scripts.
      *
@@ -800,7 +1186,8 @@ namespace quark::script
      *
      * - OnFixedUpdate() zero to eight times, each followed by a physics step and its collision and trigger callbacks;
      * - OnUpdate();
-     * - timers started with Invoke() and InvokeRepeating();
+     * - timers started with Invoke() and InvokeRepeating(), and coroutines started with
+     *   StartCoroutine();
      * - OnLateUpdate().
      *
      * Disabled scripts receive no callbacks after OnCreate(). OnDestroy() runs when the entity
@@ -1202,6 +1589,38 @@ namespace quark::script
         void CancelInvoke(std::uint64_t timerId);
         /** @brief Cancels every timer started by this script. */
         void CancelAllInvokes();
+
+        /**
+         * @brief Starts a coroutine, like StartCoroutine in Unity.
+         *
+         * The coroutine runs until its first co_await before this function returns; a coroutine
+         * without co_await finishes here.
+         *
+         * @code
+         * m_Fade = StartCoroutine(FadeOut(2.0f));
+         * @endcode
+         *
+         * @param coroutine Coroutine returned by a CCoroutine function. It is moved from.
+         * @return Handle for StopCoroutine(); empty when the coroutine is empty or the engine is
+         *         not running.
+         * @see CCoroutine
+         */
+        SCoroutineHandle StartCoroutine(CCoroutine coroutine);
+        /**
+         * @brief Stops a coroutine started by StartCoroutine().
+         *
+         * Coroutines it is waiting for with co_await stop too. Stopping a finished coroutine
+         * or an empty handle does nothing.
+         *
+         * @param handle Handle returned by StartCoroutine().
+         */
+        void StopCoroutine(const SCoroutineHandle& handle);
+        /**
+         * @brief Stops every coroutine started by this script.
+         *
+         * Timers started with Invoke() keep running; use CancelAllInvokes() for them.
+         */
+        void StopAllCoroutines();
     };
 
     /**
@@ -3130,6 +3549,103 @@ namespace quark::script
          * @return True when the camera clears with the background color.
          */
         bool (*pfnIsCameraSolidColor)(CScriptEntity* pCamera) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::SetInt().
+         *
+         * @param pKey Key.
+         * @param value Value.
+         */
+        void (*pfnPrefsSetInt)(const char* pKey, int value) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::GetInt().
+         *
+         * @param pKey Key.
+         * @param defaultValue Returned when the key is missing or holds another type.
+         * @return Stored value or defaultValue.
+         */
+        int (*pfnPrefsGetInt)(const char* pKey, int defaultValue) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::SetFloat().
+         *
+         * @param pKey Key.
+         * @param value Value.
+         */
+        void (*pfnPrefsSetFloat)(const char* pKey, float value) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::GetFloat().
+         *
+         * @param pKey Key.
+         * @param defaultValue Returned when the key is missing or holds another type.
+         * @return Stored value or defaultValue.
+         */
+        float (*pfnPrefsGetFloat)(const char* pKey, float defaultValue) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::SetString().
+         *
+         * @param pKey Key.
+         * @param pValue Value.
+         */
+        void (*pfnPrefsSetString)(const char* pKey, const char* pValue) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::GetString().
+         *
+         * @param pKey Key.
+         * @param pDefaultValue Returned when the key is missing or holds another type.
+         * @param pOutBuffer Buffer for the value; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the value without the terminating zero.
+         */
+        int (*pfnPrefsGetString)(const char* pKey, const char* pDefaultValue, char* pOutBuffer,
+                                 int bufferSize) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::HasKey().
+         *
+         * @param pKey Key.
+         * @return True when the key exists.
+         */
+        bool (*pfnPrefsHasKey)(const char* pKey) = nullptr;
+        /**
+         * @brief Implements PlayerPrefs::DeleteKey().
+         *
+         * @param pKey Key.
+         */
+        void (*pfnPrefsDeleteKey)(const char* pKey) = nullptr;
+        /** @brief Implements PlayerPrefs::DeleteAll(). */
+        void (*pfnPrefsDeleteAll)() = nullptr;
+        /** @brief Implements PlayerPrefs::Save(). */
+        bool (*pfnPrefsSave)() = nullptr;
+        /**
+         * @brief Schedules the next step of a coroutine.
+         *
+         * Unlike IScript::Invoke() timers, coroutine timers never fire in the frame they were
+         * created in, and IScript::CancelAllInvokes() leaves them running.
+         *
+         * @param pOwner Script that started the coroutine.
+         * @param delay Delay in seconds.
+         * @param unscaled When true the delay counts real time.
+         * @param pfnInvoke Function called with pUserData when the timer fires.
+         * @param pfnDestroy Function called with pUserData when the timer is removed; may be
+         *                   null.
+         * @param pUserData Data passed to both functions.
+         * @return Timer id, or 0 when pfnInvoke is null.
+         */
+        std::uint64_t (*pfnCoroutineTimer)(IScript* pOwner, float delay, bool unscaled, void (*pfnInvoke)(void*),
+                                           void (*pfnDestroy)(void*), void* pUserData) = nullptr;
+        /**
+         * @brief Implements IScript::StopAllCoroutines().
+         *
+         * @param pOwner Script whose coroutines stop.
+         */
+        void (*pfnStopOwnerCoroutines)(IScript* pOwner) = nullptr;
+        /**
+         * @brief Returns how many times StopAllCoroutines() ran for a script.
+         *
+         * A coroutine started before the last call no longer resumes.
+         *
+         * @param pOwner Script.
+         * @return Stop count; 0 when it never ran.
+         */
+        std::uint64_t (*pfnGetCoroutineEpoch)(IScript* pOwner) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -3293,8 +3809,13 @@ namespace quark::script
          *
          * Scripts in the prefab receive OnCreate() and OnStart() before this function returns.
          *
-         * @param prefabPath Path of the prefab file: absolute, or relative to the working
-         *                   directory or to its resources folder. Empty returns null.
+         * @code
+         * CScriptEntity* pEnemy = Scene::Instantiate("Prefabs/enemy.prefab");
+         * @endcode
+         *
+         * @param prefabPath Path of the prefab file: absolute, or relative to the project folder
+         *                   or to its resources folder, as shown in the Assets panel. The
+         *                   .prefab extension may be left out. Empty returns null.
          * @return Root entity of the prefab, or null when the file cannot be loaded.
          */
         static CScriptEntity* Instantiate(const std::string& prefabPath)
@@ -3897,10 +4418,292 @@ namespace quark::script
          */
         bool (*pfnBoxCast)(Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance, bool includeTriggers,
                            int ignoreEntityId, SRaycastHit* pOutHit) = nullptr;
+        /**
+         * @brief Implements the layer-mask overloads of Physics::Raycast().
+         *
+         * @param origin Start point.
+         * @param direction Direction.
+         * @param maxDistance Maximum distance.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @param layerMask Bit per layer; colliders on other layers are skipped.
+         * @param pOutHit Receives the nearest hit.
+         * @return True on a hit.
+         */
+        bool (*pfnRaycastMasked)(Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers,
+                                 int ignoreEntityId, std::uint32_t layerMask, SRaycastHit* pOutHit) = nullptr;
+        /**
+         * @brief Implements the layer-mask overloads of Physics::SphereCast().
+         *
+         * @param origin Start center.
+         * @param radius Sphere radius.
+         * @param direction Direction.
+         * @param maxDistance Maximum distance.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @param layerMask Bit per layer; colliders on other layers are skipped.
+         * @param pOutHit Receives the first hit.
+         * @return True on a hit.
+         */
+        bool (*pfnSphereCastMasked)(Vec3 origin, float radius, Vec3 direction, float maxDistance, bool includeTriggers,
+                                    int ignoreEntityId, std::uint32_t layerMask, SRaycastHit* pOutHit) = nullptr;
+        /**
+         * @brief Implements the layer-mask overloads of Physics::BoxCast().
+         *
+         * @param origin Start center.
+         * @param halfExtents Half size of the box.
+         * @param direction Direction.
+         * @param maxDistance Maximum distance.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @param layerMask Bit per layer; colliders on other layers are skipped.
+         * @param pOutHit Receives the first hit.
+         * @return True on a hit.
+         */
+        bool (*pfnBoxCastMasked)(Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance, bool includeTriggers,
+                                 int ignoreEntityId, std::uint32_t layerMask, SRaycastHit* pOutHit) = nullptr;
+        /**
+         * @brief Implements the layer-mask overload of Physics::RaycastAll().
+         *
+         * @param origin Start point.
+         * @param direction Direction.
+         * @param maxDistance Maximum distance.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @param layerMask Bit per layer; colliders on other layers are skipped.
+         * @param pOutHits Output array, or null to count only.
+         * @param maxHits Capacity of pOutHits.
+         * @return Number of hits, or the number written when pOutHits is given.
+         */
+        int (*pfnRaycastAllMasked)(Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers,
+                                   int ignoreEntityId, std::uint32_t layerMask, SRaycastHit* pOutHits,
+                                   int maxHits) = nullptr;
+        /**
+         * @brief Implements the layer-mask overload of Physics::OverlapSphere().
+         *
+         * @param center Sphere center.
+         * @param radius Sphere radius.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @param layerMask Bit per layer; colliders on other layers are skipped.
+         * @param ppOutEntities Output array, or null to count only.
+         * @param maxCount Capacity of ppOutEntities.
+         * @return Total number of overlapping entities.
+         */
+        int (*pfnOverlapSphereMasked)(Vec3 center, float radius, bool includeTriggers, int ignoreEntityId,
+                                      std::uint32_t layerMask, CScriptEntity** ppOutEntities, int maxCount) = nullptr;
+        /**
+         * @brief Implements the layer-mask overload of Physics::OverlapBox().
+         *
+         * @param center Box center.
+         * @param halfExtents Half size along each axis.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @param layerMask Bit per layer; colliders on other layers are skipped.
+         * @param ppOutEntities Output array, or null to count only.
+         * @param maxCount Capacity of ppOutEntities.
+         * @return Total number of overlapping entities.
+         */
+        int (*pfnOverlapBoxMasked)(Vec3 center, Vec3 halfExtents, bool includeTriggers, int ignoreEntityId,
+                                   std::uint32_t layerMask, CScriptEntity** ppOutEntities, int maxCount) = nullptr;
+        /**
+         * @brief Implements LayerMask::NameToLayer().
+         *
+         * @param pName Layer name.
+         * @return Layer index, or -1 when no layer has that name.
+         */
+        int (*pfnLayerNameToIndex)(const char* pName) = nullptr;
+        /**
+         * @brief Implements LayerMask::LayerToName().
+         *
+         * @param layer Layer index.
+         * @param pOutBuffer Buffer for the name; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the name without the terminating zero.
+         */
+        int (*pfnLayerIndexToName)(int layer, char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements Physics::IgnoreLayerCollision().
+         *
+         * @param layerA First layer.
+         * @param layerB Second layer.
+         * @param ignore True to stop the layers from colliding.
+         */
+        void (*pfnIgnoreLayerCollision)(int layerA, int layerB, bool ignore) = nullptr;
+        /**
+         * @brief Implements Physics::GetIgnoreLayerCollision().
+         *
+         * @param layerA First layer.
+         * @param layerB Second layer.
+         * @return True when the layers do not collide.
+         */
+        bool (*pfnGetIgnoreLayerCollision)(int layerA, int layerB) = nullptr;
     };
 
     /** @brief Physics callbacks installed by the engine. */
     extern SPhysicsCallbacks g_PhysicsCallbacks;
+
+    /**
+     * @brief Set of physics layers, like LayerMask in Unity.
+     *
+     * Every entity is on one of 32 layers. A mask has one bit per layer; queries that take a
+     * mask only see colliders on the layers whose bits are set.
+     */
+    struct SLayerMask
+    {
+        /** @brief One bit per layer; bit n stands for layer n. */
+        std::uint32_t m_Value = 0xFFFFFFFFu;
+
+        /** @brief Creates a mask with every layer. */
+        constexpr SLayerMask() = default;
+
+        /**
+         * @brief Creates a mask from raw bits.
+         *
+         * @param value One bit per layer.
+         */
+        constexpr explicit SLayerMask(std::uint32_t value) : m_Value(value)
+        {
+        }
+
+        /**
+         * @brief Checks whether a layer is in the mask.
+         *
+         * @param layer Layer index, 0 to 31.
+         * @return True when the bit of the layer is set; false for invalid layers.
+         */
+        constexpr bool Contains(int layer) const
+        {
+            return layer >= 0 && layer < 32 && (m_Value >> layer & 1u) != 0;
+        }
+
+        /**
+         * @brief Combines two masks.
+         *
+         * @param other Second mask.
+         * @return Mask with the layers of both.
+         */
+        constexpr SLayerMask operator|(SLayerMask other) const
+        {
+            return SLayerMask(m_Value | other.m_Value);
+        }
+
+        /**
+         * @brief Inverts the mask.
+         *
+         * @return Mask with every layer that is not in this one.
+         */
+        constexpr SLayerMask operator~() const
+        {
+            return SLayerMask(~m_Value);
+        }
+    };
+
+    /**
+     * @brief Layer names and masks, like LayerMask in Unity.
+     *
+     * Layer names are set in Project Settings > Physics. Layers 0 to 5 are built in: Default,
+     * TransparentFX, Ignore Raycast, Water and UI.
+     *
+     * @code
+     * const SLayerMask ground = LayerMask::GetMask({ "Ground", "Platform" });
+     * if (Physics::Raycast(origin, { 0.0f, -1.0f, 0.0f }, 1.1f, hit, ground))
+     * {
+     *     m_Grounded = true;
+     * }
+     * @endcode
+     */
+    class LayerMask
+    {
+    public:
+        /** @brief Layer every entity starts on. */
+        static constexpr int DEFAULT_LAYER = 0;
+        /** @brief Layer skipped by queries that do not take a mask. */
+        static constexpr int IGNORE_RAYCAST_LAYER = 2;
+
+        /**
+         * @brief Returns the index of a named layer.
+         *
+         * @param name Layer name; case-sensitive.
+         * @return Layer index, or -1 when no layer has that name.
+         */
+        static int NameToLayer(const std::string& name)
+        {
+            return g_PhysicsCallbacks.pfnLayerNameToIndex ? g_PhysicsCallbacks.pfnLayerNameToIndex(name.c_str()) : -1;
+        }
+
+        /**
+         * @brief Returns the name of a layer.
+         *
+         * @param layer Layer index, 0 to 31.
+         * @return Layer name; empty for unnamed or invalid layers.
+         */
+        static std::string LayerToName(int layer)
+        {
+            if (!g_PhysicsCallbacks.pfnLayerIndexToName)
+            {
+                return {};
+            }
+            const int length = g_PhysicsCallbacks.pfnLayerIndexToName(layer, nullptr, 0);
+            if (length <= 0)
+            {
+                return {};
+            }
+            std::string name(static_cast<size_t>(length) + 1, '\0');
+            g_PhysicsCallbacks.pfnLayerIndexToName(layer, name.data(), length + 1);
+            name.resize(static_cast<size_t>(length));
+            return name;
+        }
+
+        /**
+         * @brief Builds a mask from layer names.
+         *
+         * @param names Layer names; unknown names are skipped.
+         * @return Mask with the named layers.
+         */
+        static SLayerMask GetMask(std::initializer_list<std::string> names)
+        {
+            std::uint32_t value = 0;
+            for (const std::string& name : names)
+            {
+                const int layer = NameToLayer(name);
+                if (layer >= 0 && layer < 32)
+                {
+                    value |= 1u << layer;
+                }
+            }
+            return SLayerMask(value);
+        }
+
+        /**
+         * @brief Returns a mask with a single layer.
+         *
+         * @param layer Layer index, 0 to 31.
+         * @return Mask with that layer; empty for invalid layers.
+         */
+        static constexpr SLayerMask FromLayer(int layer)
+        {
+            return SLayerMask(layer >= 0 && layer < 32 ? 1u << layer : 0u);
+        }
+
+        /** @brief Returns a mask with every layer. */
+        static constexpr SLayerMask Everything()
+        {
+            return SLayerMask(0xFFFFFFFFu);
+        }
+
+        /** @brief Returns an empty mask. */
+        static constexpr SLayerMask Nothing()
+        {
+            return SLayerMask(0u);
+        }
+
+        /** @brief Returns the mask used by queries without a mask: every layer but Ignore Raycast. */
+        static constexpr SLayerMask DefaultRaycastLayers()
+        {
+            return SLayerMask(~(1u << IGNORE_RAYCAST_LAYER));
+        }
+    };
 
     /**
      * @brief Physics queries and rigidbody control.
@@ -4454,6 +5257,229 @@ namespace quark::script
                 return g_PhysicsCallbacks.pfnGetGravity();
             }
             return { 0.0f, -9.81f, 0.0f };
+        }
+
+        /**
+         * @brief Casts a ray against the layers of a mask and reports the nearest hit.
+         *
+         * @param origin World-space start point.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param outHit Receives the nearest hit. Reset to defaults when nothing is hit.
+         * @param layerMask Layers to test, for example LayerMask::GetMask({ "Ground" }).
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return True when something was hit.
+         */
+        static bool Raycast(const Vec3& origin, const Vec3& direction, float maxDistance, SRaycastHit& outHit,
+                            SLayerMask layerMask, bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            outHit = {};
+            if (g_PhysicsCallbacks.pfnRaycastMasked)
+            {
+                return g_PhysicsCallbacks.pfnRaycastMasked(origin, direction, maxDistance, includeTriggers,
+                                                           ignoreEntityId, layerMask.m_Value, &outHit);
+            }
+            return false;
+        }
+
+        /**
+         * @brief Checks whether a ray hits anything on the layers of a mask.
+         *
+         * @param origin World-space start point.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return True when something was hit.
+         */
+        static bool Raycast(const Vec3& origin, const Vec3& direction, float maxDistance, SLayerMask layerMask,
+                            bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            SRaycastHit hit{};
+            return Raycast(origin, direction, maxDistance, hit, layerMask, includeTriggers, ignoreEntityId);
+        }
+
+        /**
+         * @brief Sweeps a sphere against the layers of a mask and reports the first hit.
+         *
+         * @param origin World-space start center of the sphere.
+         * @param radius Sphere radius.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param outHit Receives the first hit. Reset to defaults when nothing is hit.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return True when something was hit.
+         */
+        static bool SphereCast(const Vec3& origin, float radius, const Vec3& direction, float maxDistance,
+                               SRaycastHit& outHit, SLayerMask layerMask, bool includeTriggers = false,
+                               int ignoreEntityId = -1)
+        {
+            outHit = {};
+            if (g_PhysicsCallbacks.pfnSphereCastMasked)
+            {
+                return g_PhysicsCallbacks.pfnSphereCastMasked(origin, radius, direction, maxDistance, includeTriggers,
+                                                              ignoreEntityId, layerMask.m_Value, &outHit);
+            }
+            return false;
+        }
+
+        /**
+         * @brief Sweeps an axis-aligned box against the layers of a mask and reports the first hit.
+         *
+         * @param origin World-space start center of the box.
+         * @param halfExtents Half size of the box along each axis.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param outHit Receives the first hit. Reset to defaults when nothing is hit.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return True when something was hit.
+         */
+        static bool BoxCast(const Vec3& origin, const Vec3& halfExtents, const Vec3& direction, float maxDistance,
+                            SRaycastHit& outHit, SLayerMask layerMask, bool includeTriggers = false,
+                            int ignoreEntityId = -1)
+        {
+            outHit = {};
+            if (g_PhysicsCallbacks.pfnBoxCastMasked)
+            {
+                return g_PhysicsCallbacks.pfnBoxCastMasked(origin, halfExtents, direction, maxDistance, includeTriggers,
+                                                           ignoreEntityId, layerMask.m_Value, &outHit);
+            }
+            return false;
+        }
+
+        /**
+         * @brief Casts a ray against the layers of a mask and reports every hit along it.
+         *
+         * @param origin World-space start point.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return Hits ordered from nearest to farthest, at most 64.
+         */
+        static std::vector<SRaycastHit> RaycastAll(const Vec3& origin, const Vec3& direction, float maxDistance,
+                                                   SLayerMask layerMask, bool includeTriggers = false,
+                                                   int ignoreEntityId = -1)
+        {
+            std::vector<SRaycastHit> vHits;
+            if (!g_PhysicsCallbacks.pfnRaycastAllMasked)
+            {
+                return vHits;
+            }
+            const int count = g_PhysicsCallbacks.pfnRaycastAllMasked(origin, direction, maxDistance, includeTriggers,
+                                                                     ignoreEntityId, layerMask.m_Value, nullptr, 0);
+            if (count <= 0)
+            {
+                return vHits;
+            }
+            vHits.resize(static_cast<size_t>(count));
+            const int written =
+                g_PhysicsCallbacks.pfnRaycastAllMasked(origin, direction, maxDistance, includeTriggers, ignoreEntityId,
+                                                       layerMask.m_Value, vHits.data(), count);
+            vHits.resize(static_cast<size_t>(std::max(0, std::min(written, count))));
+            return vHits;
+        }
+
+        /**
+         * @brief Finds the entities on the layers of a mask whose colliders overlap a sphere.
+         *
+         * @param center World-space center.
+         * @param radius Sphere radius.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return Overlapping entities in scene order.
+         */
+        static std::vector<CScriptEntity*> OverlapSphere(const Vec3& center, float radius, SLayerMask layerMask,
+                                                         bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            std::vector<CScriptEntity*> vEntities;
+            if (!g_PhysicsCallbacks.pfnOverlapSphereMasked)
+            {
+                return vEntities;
+            }
+            const int count = g_PhysicsCallbacks.pfnOverlapSphereMasked(center, radius, includeTriggers, ignoreEntityId,
+                                                                        layerMask.m_Value, nullptr, 0);
+            if (count <= 0)
+            {
+                return vEntities;
+            }
+            vEntities.resize(static_cast<size_t>(count), nullptr);
+            const int written = g_PhysicsCallbacks.pfnOverlapSphereMasked(
+                center, radius, includeTriggers, ignoreEntityId, layerMask.m_Value, vEntities.data(), count);
+            vEntities.resize(static_cast<size_t>(std::max(0, std::min(written, count))));
+            return vEntities;
+        }
+
+        /**
+         * @brief Finds the entities on the layers of a mask whose colliders overlap a box.
+         *
+         * @param center World-space center.
+         * @param halfExtents Half size of the box along each axis.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return Overlapping entities in scene order.
+         */
+        static std::vector<CScriptEntity*> OverlapBox(const Vec3& center, const Vec3& halfExtents, SLayerMask layerMask,
+                                                      bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            std::vector<CScriptEntity*> vEntities;
+            if (!g_PhysicsCallbacks.pfnOverlapBoxMasked)
+            {
+                return vEntities;
+            }
+            const int count = g_PhysicsCallbacks.pfnOverlapBoxMasked(center, halfExtents, includeTriggers,
+                                                                     ignoreEntityId, layerMask.m_Value, nullptr, 0);
+            if (count <= 0)
+            {
+                return vEntities;
+            }
+            vEntities.resize(static_cast<size_t>(count), nullptr);
+            const int written = g_PhysicsCallbacks.pfnOverlapBoxMasked(
+                center, halfExtents, includeTriggers, ignoreEntityId, layerMask.m_Value, vEntities.data(), count);
+            vEntities.resize(static_cast<size_t>(std::max(0, std::min(written, count))));
+            return vEntities;
+        }
+
+        /**
+         * @brief Turns collisions between two layers off or on, like Physics.IgnoreLayerCollision
+         *        in Unity.
+         *
+         * The change lasts until play mode stops; the project's collision matrix is restored on the
+         * next start.
+         *
+         * @param layerA First layer, 0 to 31.
+         * @param layerB Second layer, 0 to 31; may equal layerA.
+         * @param ignore True to stop the layers from colliding, false to let them collide again.
+         */
+        static void IgnoreLayerCollision(int layerA, int layerB, bool ignore = true)
+        {
+            if (g_PhysicsCallbacks.pfnIgnoreLayerCollision)
+            {
+                g_PhysicsCallbacks.pfnIgnoreLayerCollision(layerA, layerB, ignore);
+            }
+        }
+
+        /**
+         * @brief Checks whether collisions between two layers are turned off.
+         *
+         * @param layerA First layer, 0 to 31.
+         * @param layerB Second layer, 0 to 31.
+         * @return True when the layers do not collide.
+         */
+        static bool GetIgnoreLayerCollision(int layerA, int layerB)
+        {
+            return g_PhysicsCallbacks.pfnGetIgnoreLayerCollision
+                ? g_PhysicsCallbacks.pfnGetIgnoreLayerCollision(layerA, layerB)
+                : false;
         }
     };
 
@@ -6313,6 +7339,164 @@ namespace quark::script
     };
 
     /**
+     * @brief Small values kept between game runs, like PlayerPrefs in Unity.
+     *
+     * Values live in playerprefs.json inside Application::GetPersistentDataPath(). They are
+     * written by Save() and automatically when play mode stops or the game quits. Every key has
+     * one type: setting a key with another type replaces the old value, and reading it with the
+     * wrong type returns the default.
+     *
+     * @code
+     * const int best = PlayerPrefs::GetInt("BestScore", 0);
+     * if (m_Score > best)
+     * {
+     *     PlayerPrefs::SetInt("BestScore", m_Score);
+     *     PlayerPrefs::Save();
+     * }
+     * @endcode
+     */
+    class PlayerPrefs
+    {
+    public:
+        /**
+         * @brief Stores an integer.
+         *
+         * @param key Key; case-sensitive.
+         * @param value Value.
+         */
+        static void SetInt(const std::string& key, int value)
+        {
+            if (g_SceneCallbacks.pfnPrefsSetInt)
+            {
+                g_SceneCallbacks.pfnPrefsSetInt(key.c_str(), value);
+            }
+        }
+
+        /**
+         * @brief Returns a stored integer.
+         *
+         * @param key Key; case-sensitive.
+         * @param defaultValue Returned when the key is missing or holds another type.
+         * @return Stored value or defaultValue.
+         */
+        static int GetInt(const std::string& key, int defaultValue = 0)
+        {
+            return g_SceneCallbacks.pfnPrefsGetInt ? g_SceneCallbacks.pfnPrefsGetInt(key.c_str(), defaultValue)
+                                                   : defaultValue;
+        }
+
+        /**
+         * @brief Stores a float.
+         *
+         * @param key Key; case-sensitive.
+         * @param value Value.
+         */
+        static void SetFloat(const std::string& key, float value)
+        {
+            if (g_SceneCallbacks.pfnPrefsSetFloat)
+            {
+                g_SceneCallbacks.pfnPrefsSetFloat(key.c_str(), value);
+            }
+        }
+
+        /**
+         * @brief Returns a stored float.
+         *
+         * @param key Key; case-sensitive.
+         * @param defaultValue Returned when the key is missing or holds another type.
+         * @return Stored value or defaultValue.
+         */
+        static float GetFloat(const std::string& key, float defaultValue = 0.0f)
+        {
+            return g_SceneCallbacks.pfnPrefsGetFloat ? g_SceneCallbacks.pfnPrefsGetFloat(key.c_str(), defaultValue)
+                                                     : defaultValue;
+        }
+
+        /**
+         * @brief Stores a string.
+         *
+         * @param key Key; case-sensitive.
+         * @param value Value.
+         */
+        static void SetString(const std::string& key, const std::string& value)
+        {
+            if (g_SceneCallbacks.pfnPrefsSetString)
+            {
+                g_SceneCallbacks.pfnPrefsSetString(key.c_str(), value.c_str());
+            }
+        }
+
+        /**
+         * @brief Returns a stored string.
+         *
+         * @param key Key; case-sensitive.
+         * @param defaultValue Returned when the key is missing or holds another type.
+         * @return Stored value or defaultValue.
+         */
+        static std::string GetString(const std::string& key, const std::string& defaultValue = "")
+        {
+            if (!g_SceneCallbacks.pfnPrefsGetString)
+            {
+                return defaultValue;
+            }
+            const int length = g_SceneCallbacks.pfnPrefsGetString(key.c_str(), defaultValue.c_str(), nullptr, 0);
+            if (length <= 0)
+            {
+                return {};
+            }
+            std::string value(static_cast<size_t>(length) + 1, '\0');
+            g_SceneCallbacks.pfnPrefsGetString(key.c_str(), defaultValue.c_str(), value.data(), length + 1);
+            value.resize(static_cast<size_t>(length));
+            return value;
+        }
+
+        /**
+         * @brief Checks whether a key exists.
+         *
+         * @param key Key; case-sensitive.
+         * @return True when a value of any type is stored under the key.
+         */
+        static bool HasKey(const std::string& key)
+        {
+            return g_SceneCallbacks.pfnPrefsHasKey ? g_SceneCallbacks.pfnPrefsHasKey(key.c_str()) : false;
+        }
+
+        /**
+         * @brief Removes a key and its value.
+         *
+         * @param key Key; missing keys are ignored.
+         */
+        static void DeleteKey(const std::string& key)
+        {
+            if (g_SceneCallbacks.pfnPrefsDeleteKey)
+            {
+                g_SceneCallbacks.pfnPrefsDeleteKey(key.c_str());
+            }
+        }
+
+        /** @brief Removes every key. */
+        static void DeleteAll()
+        {
+            if (g_SceneCallbacks.pfnPrefsDeleteAll)
+            {
+                g_SceneCallbacks.pfnPrefsDeleteAll();
+            }
+        }
+
+        /**
+         * @brief Writes changed values to disk now.
+         *
+         * Call it after important changes, such as a new high score, so they survive a crash.
+         *
+         * @return True when the values are on disk; false when writing failed.
+         */
+        static bool Save()
+        {
+            return g_SceneCallbacks.pfnPrefsSave ? g_SceneCallbacks.pfnPrefsSave() : false;
+        }
+    };
+
+    /**
      * @brief Size and mode of the game screen, like Screen in Unity.
      *
      * In the editor the screen is the Game view.
@@ -6545,6 +7729,211 @@ namespace quark::script
     /** @cond INTERNAL */
     namespace detail
     {
+        inline bool IsCoroutineCancelled(const SCoroutineState& state)
+        {
+            if (state.m_Stopped)
+            {
+                return true;
+            }
+            return g_SceneCallbacks.pfnGetCoroutineEpoch &&
+                g_SceneCallbacks.pfnGetCoroutineEpoch(state.m_pOwner) != state.m_Epoch;
+        }
+
+        inline void ResumeCoroutine(std::shared_ptr<SCoroutineState> pState)
+        {
+            if (!pState || pState->m_Done || !pState->m_Handle || IsCoroutineCancelled(*pState))
+            {
+                return;
+            }
+            pState->m_TimerId = 0;
+            pState->m_Handle.resume();
+        }
+
+        inline void ScheduleCoroutine(const std::shared_ptr<SCoroutineState>& pState, float delaySeconds, bool unscaled,
+                                      std::function<void()> callback)
+        {
+            if (!g_SceneCallbacks.pfnCoroutineTimer || IsCoroutineCancelled(*pState))
+            {
+                pState->m_Stopped = true;
+                return;
+            }
+            auto* pFn = new std::function<void()>(std::move(callback));
+            pState->m_TimerId = g_SceneCallbacks.pfnCoroutineTimer(
+                pState->m_pOwner, delaySeconds, unscaled,
+                [](void* pData)
+                {
+                    auto* pCallback = static_cast<std::function<void()>*>(pData);
+                    if (pCallback && *pCallback)
+                    {
+                        (*pCallback)();
+                    }
+                },
+                [](void* pData)
+                {
+                    delete static_cast<std::function<void()>*>(pData);
+                },
+                pFn);
+            if (pState->m_TimerId == 0)
+            {
+                pState->m_Stopped = true;
+            }
+        }
+
+        inline void PollCoroutineCondition(const std::shared_ptr<SCoroutineState>& pState, const SWaitCondition* pWait)
+        {
+            ScheduleCoroutine(pState, 0.0f, false,
+                              [pState, pWait]()
+                              {
+                                  if (pWait->IsSatisfied())
+                                  {
+                                      ResumeCoroutine(pState);
+                                  }
+                                  else
+                                  {
+                                      PollCoroutineCondition(pState, pWait);
+                                  }
+                              });
+        }
+    } // detail
+    /** @endcond */
+
+    inline CCoroutine CCoroutine::promise_type::get_return_object()
+    {
+        auto pState = std::make_shared<detail::SCoroutineState>();
+        pState->m_Handle = std::coroutine_handle<promise_type>::from_promise(*this);
+        m_pState = pState;
+        return CCoroutine(std::move(pState));
+    }
+
+    inline void
+    CCoroutine::promise_type::SFinalAwaiter::await_suspend(std::coroutine_handle<promise_type> handle) noexcept
+    {
+        std::shared_ptr<detail::SCoroutineState> pState = handle.promise().m_pState.lock();
+        if (!pState)
+        {
+            return;
+        }
+        pState->m_Done = true;
+        if (pState->m_Starting || !pState->m_pParent)
+        {
+            return;
+        }
+        std::shared_ptr<detail::SCoroutineState> pParent = std::move(pState->m_pParent);
+        pParent->m_pChild.reset();
+        detail::ResumeCoroutine(std::move(pParent));
+    }
+
+    inline void CCoroutine::promise_type::unhandled_exception() const noexcept
+    {
+        if (g_DebugCallbacks.pfnLog)
+        {
+            g_DebugCallbacks.pfnLog(2, "Unhandled exception in a coroutine; the coroutine was stopped");
+        }
+    }
+
+    inline bool CCoroutine::await_suspend(std::coroutine_handle<promise_type> handle)
+    {
+        std::shared_ptr<detail::SCoroutineState> pParent = handle.promise().m_pState.lock();
+        std::shared_ptr<detail::SCoroutineState> pChild = std::move(m_pState);
+        if (!pParent || !pChild)
+        {
+            return false;
+        }
+        pChild->m_pOwner = pParent->m_pOwner;
+        pChild->m_Epoch = pParent->m_Epoch;
+        pChild->m_pParent = pParent;
+        pParent->m_pChild = pChild;
+        pChild->m_Starting = true;
+        detail::ResumeCoroutine(pChild);
+        pChild->m_Starting = false;
+        if (pChild->m_Done || pChild->m_Stopped)
+        {
+            pChild->m_pParent.reset();
+            pParent->m_pChild.reset();
+            if (!pChild->m_Done)
+            {
+                pParent->m_Stopped = true;
+            }
+            return pParent->m_Stopped || detail::IsCoroutineCancelled(*pParent);
+        }
+        return true;
+    }
+
+    inline bool SCoroutineHandle::IsRunning() const
+    {
+        const std::shared_ptr<detail::SCoroutineState> pState = m_pState.lock();
+        return pState && !pState->m_Done && !detail::IsCoroutineCancelled(*pState);
+    }
+
+    inline void SWaitForSeconds::await_suspend(std::coroutine_handle<CCoroutine::promise_type> handle) const
+    {
+        std::shared_ptr<detail::SCoroutineState> pState = handle.promise().m_pState.lock();
+        if (!pState)
+        {
+            return;
+        }
+        detail::ScheduleCoroutine(pState, std::max(0.0f, m_Seconds), m_Unscaled,
+                                  [pState]()
+                                  {
+                                      detail::ResumeCoroutine(pState);
+                                  });
+    }
+
+    inline void SWaitCondition::await_suspend(std::coroutine_handle<CCoroutine::promise_type> handle) const
+    {
+        std::shared_ptr<detail::SCoroutineState> pState = handle.promise().m_pState.lock();
+        if (pState)
+        {
+            detail::PollCoroutineCondition(pState, this);
+        }
+    }
+
+    inline SCoroutineHandle IScript::StartCoroutine(CCoroutine coroutine)
+    {
+        std::shared_ptr<detail::SCoroutineState> pState = coroutine.Release();
+        if (!pState || !g_SceneCallbacks.pfnCoroutineTimer)
+        {
+            return {};
+        }
+        pState->m_pOwner = this;
+        pState->m_Epoch = g_SceneCallbacks.pfnGetCoroutineEpoch ? g_SceneCallbacks.pfnGetCoroutineEpoch(this) : 0;
+        SCoroutineHandle handle;
+        handle.m_pState = pState;
+        detail::ResumeCoroutine(pState);
+        return handle;
+    }
+
+    inline void IScript::StopCoroutine(const SCoroutineHandle& handle)
+    {
+        std::shared_ptr<detail::SCoroutineState> pState = handle.m_pState.lock();
+        if (!pState || pState->m_pOwner != this)
+        {
+            return;
+        }
+        std::uint64_t leafTimerId = 0;
+        while (pState)
+        {
+            pState->m_Stopped = true;
+            leafTimerId = pState->m_TimerId;
+            pState = pState->m_pChild.lock();
+        }
+        if (leafTimerId != 0 && g_SceneCallbacks.pfnCancelTimer)
+        {
+            g_SceneCallbacks.pfnCancelTimer(leafTimerId);
+        }
+    }
+
+    inline void IScript::StopAllCoroutines()
+    {
+        if (g_SceneCallbacks.pfnStopOwnerCoroutines)
+        {
+            g_SceneCallbacks.pfnStopOwnerCoroutines(this);
+        }
+    }
+
+    /** @cond INTERNAL */
+    namespace detail
+    {
         inline bool PropertyNameMatches(const std::string& requestedName, const char* pFieldName)
         {
             if (!pFieldName)
@@ -6563,13 +7952,17 @@ namespace quark::script
         }
 
         template <typename TField, typename TValue>
+        inline constexpr bool IS_FIELD_COMPATIBLE = std::is_same_v<std::decay_t<TField>, std::decay_t<TValue>> ||
+            (std::is_same_v<std::decay_t<TValue>, SAssetRef> && std::is_base_of_v<SAssetRef, std::decay_t<TField>>);
+
+        template <typename TField, typename TValue>
         inline void TrySetField(const std::string& name, const char* pFieldName, TField& field, const TValue& value)
         {
-            if constexpr (std::is_same_v<std::decay_t<TField>, std::decay_t<TValue>>)
+            if constexpr (IS_FIELD_COMPATIBLE<TField, TValue>)
             {
                 if (PropertyNameMatches(name, pFieldName))
                 {
-                    field = value;
+                    static_cast<std::decay_t<TValue>&>(field) = value;
                 }
             }
         }
@@ -6578,7 +7971,7 @@ namespace quark::script
         inline void TryGetField(const std::string& name, const char* pFieldName, const TField& field, TValue& outValue,
                                 bool& found)
         {
-            if constexpr (std::is_same_v<std::decay_t<TField>, std::decay_t<TValue>>)
+            if constexpr (IS_FIELD_COMPATIBLE<TField, TValue>)
             {
                 if (!found && PropertyNameMatches(name, pFieldName))
                 {
@@ -6927,6 +8320,16 @@ using CameraAPI = ::quark::script::CameraAPI;           ///< Global alias of qua
 using Application = ::quark::script::Application;       ///< Global alias of quark::script::Application.
 using Screen = ::quark::script::Screen;                 ///< Global alias of quark::script::Screen.
 using Random = ::quark::script::Random;                 ///< Global alias of quark::script::Random.
+using LayerMask = ::quark::script::LayerMask;           ///< Global alias of quark::script::LayerMask.
+using SLayerMask = ::quark::script::SLayerMask;         ///< Global alias of quark::script::SLayerMask.
+using PlayerPrefs = ::quark::script::PlayerPrefs;       ///< Global alias of quark::script::PlayerPrefs.
+using CCoroutine = ::quark::script::CCoroutine;         ///< Global alias of quark::script::CCoroutine.
+using SCoroutineHandle = ::quark::script::SCoroutineHandle; ///< Global alias of quark::script::SCoroutineHandle.
+using ::quark::script::WaitForNextFrame;                    ///< Global alias of quark::script::WaitForNextFrame().
+using ::quark::script::WaitForSeconds;                      ///< Global alias of quark::script::WaitForSeconds().
+using ::quark::script::WaitForSecondsRealtime;          ///< Global alias of quark::script::WaitForSecondsRealtime().
+using ::quark::script::WaitUntil;                       ///< Global alias of quark::script::WaitUntil().
+using ::quark::script::WaitWhile;                       ///< Global alias of quark::script::WaitWhile().
 using SRay = ::quark::script::SRay;                     ///< Global alias of quark::script::SRay.
 using ScriptRay = ::quark::script::SRay;                ///< Global alias of quark::script::SRay.
 using SCollisionInfo = ::quark::script::SCollisionInfo; ///< Global alias of quark::script::SCollisionInfo.
@@ -6939,6 +8342,8 @@ using SEntityRef = ::quark::script::SEntityRef;         ///< Global alias of qua
 using SAssetRef = ::quark::script::SAssetRef;           ///< Global alias of quark::script::SAssetRef.
 using EntityRef = ::quark::script::SEntityRef;          ///< Global alias of quark::script::SEntityRef.
 using AssetRef = ::quark::script::SAssetRef;            ///< Global alias of quark::script::SAssetRef.
+using SPrefabRef = ::quark::script::SPrefabRef;         ///< Global alias of quark::script::SPrefabRef.
+using PrefabRef = ::quark::script::SPrefabRef;          ///< Global alias of quark::script::SPrefabRef.
 using MaterialAPI = ::quark::script::MaterialAPI;       ///< Global alias of quark::script::MaterialAPI.
 using LightAPI = ::quark::script::LightAPI;             ///< Global alias of quark::script::LightAPI.
 using EScriptPrimitiveType =
@@ -6953,7 +8358,8 @@ using EGamepadAxis = ::quark::script::EGamepadAxis;          ///< Global alias o
 /**
  * @brief Lists a script member inside QUARK_PROPERTIES().
  *
- * Supported member types: float, int, bool, std::string, Vec3, Color, SEntityRef and SAssetRef.
+ * Supported member types: float, int, bool, std::string, Vec3, Color, SEntityRef, SAssetRef and
+ * SPrefabRef.
  * Members of other types are ignored by the generated functions.
  *
  * @param member Name of the member variable.

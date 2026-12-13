@@ -1,6 +1,7 @@
 #ifndef __EDITOR_PREFERENCES_H__
 #define __EDITOR_PREFERENCES_H__
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -25,6 +26,8 @@ public:
     float m_CameraZoomSensitivity = 1.0f;
     bool m_OrbitCamera = false;
     float m_CameraFov = 45.0f;
+    int m_GameViewAspect = 0;
+    std::uint32_t m_SceneVisibleLayers = 0xFFFFFFFFu;
     int m_BackgroundRed = 36;
     int m_BackgroundGreen = 38;
     int m_BackgroundBlue = 42;

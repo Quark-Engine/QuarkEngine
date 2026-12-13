@@ -146,6 +146,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/scene_package.cpp
     src/engine/scene_runtime.cpp
     src/engine/physics_world.cpp
+    src/engine/physics_layers.cpp
     src/engine/transform.cpp
     src/engine/canvas_system.cpp
     src/engine/ui_layout.cpp
@@ -163,6 +164,7 @@ add_library(QuarkEngineRuntime SHARED
     src/gui/gui_renderer_bridge.cpp
     src/scripting/script_component.cpp
     src/scripting/script_engine.cpp
+    src/scripting/player_prefs.cpp
     src/engine/bundled_devkit.cpp
     src/engine/scene_debug_draw.cpp
 )
@@ -414,6 +416,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/material_texture_restore.cpp
         src/engine/entity_resources.cpp
         src/engine/physics_world.cpp
+        src/engine/physics_layers.cpp
         src/engine/transform.cpp
         src/engine/canvas_system.cpp
         src/engine/ui_layout.cpp
@@ -424,6 +427,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/input_map.cpp
         src/scripting/script_component.cpp
         src/scripting/script_engine.cpp
+        src/scripting/player_prefs.cpp
         src/engine/bundled_devkit.cpp
         src/shared_model_cache.cpp
         src/engine/component_properties.cpp

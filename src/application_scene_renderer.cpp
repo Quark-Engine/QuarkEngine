@@ -653,6 +653,11 @@ namespace
             pMesh->m_ShaderAssigned = true;
         }
     }
+
+    bool IsLayerVisible(std::uint32_t visibleLayers, const CEntity& entity)
+    {
+        return entity.m_Layer < 0 || entity.m_Layer >= 32 || (visibleLayers >> entity.m_Layer & 1u) != 0;
+    }
 } // anonymous
 
 void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled, float shadowBias, int shadowFilterQuality,
@@ -1134,7 +1139,8 @@ bool CSceneRenderer::NeedsRenderStateRefresh(const CMeshComponent& mesh) const
 }
 
 void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
-                                           int beginIndex, int endIndex, bool deferRefresh, SCollectChunk& chunk) const
+                                           int beginIndex, int endIndex, bool deferRefresh, std::uint32_t visibleLayers,
+                                           SCollectChunk& chunk) const
 {
     chunk.m_vCommands.clear();
     chunk.m_vDeferredEntities.clear();
@@ -1148,7 +1154,7 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
         const CMeshComponent* pMeshComp = entity.GetMeshComponent();
         const CTransformComponent* pTransform = entity.GetTransformComponent();
         const CMaterialComponent* pMatComp = entity.GetMaterialComponent();
-        if (!pMeshComp || !pMeshComp->m_Enabled || !pTransform || !pMatComp)
+        if (!pMeshComp || !pMeshComp->m_Enabled || !pTransform || !pMatComp || !IsLayerVisible(visibleLayers, entity))
         {
             continue;
         }
@@ -1328,7 +1334,8 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
     }
 }
 
-void CSceneRenderer::BuildRenderCommands(CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum)
+void CSceneRenderer::BuildRenderCommands(CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
+                                         std::uint32_t visibleLayers)
 {
     const int entityCount = static_cast<int>(scene.m_vEntities.size());
     constexpr int MIN_ENTITIES_PER_CHUNK = 1024;
@@ -1350,14 +1357,15 @@ void CSceneRenderer::BuildRenderCommands(CScene& scene, const Camera3D& camera, 
         const int beginIndex = (chunkIndex * entityCount) / chunkCount;
         const int endIndex = ((chunkIndex + 1) * entityCount) / chunkCount;
         SCollectChunk* pChunk = &m_vCollectChunks[static_cast<std::size_t>(chunkIndex)];
-        vFutures.push_back(m_pTaskPool->Submit("Collect render commands",
-                                               [this, &scene, &camera, pFrustum, beginIndex, endIndex, pChunk]()
-                                               {
-                                                   CollectRenderCommands(scene, camera, pFrustum, beginIndex, endIndex,
-                                                                         true, *pChunk);
-                                               }));
+        vFutures.push_back(m_pTaskPool->Submit(
+            "Collect render commands",
+            [this, &scene, &camera, pFrustum, beginIndex, endIndex, visibleLayers, pChunk]()
+            {
+                CollectRenderCommands(scene, camera, pFrustum, beginIndex, endIndex, true, visibleLayers, *pChunk);
+            }));
     }
-    CollectRenderCommands(scene, camera, pFrustum, 0, entityCount / chunkCount, true, m_vCollectChunks[0]);
+    CollectRenderCommands(scene, camera, pFrustum, 0, entityCount / chunkCount, true, visibleLayers,
+                          m_vCollectChunks[0]);
     for (std::future<void>& future : vFutures)
     {
         future.get();
@@ -1378,7 +1386,8 @@ void CSceneRenderer::BuildRenderCommands(CScene& scene, const Camera3D& camera, 
             CEntity& entity = scene.m_vEntities[entityIndex];
             CEntityTextureService::RefreshEntityRenderState(entity);
             EnsureLightingShader(entity.GetMeshComponent());
-            CollectRenderCommands(scene, camera, pFrustum, entityIndex, entityIndex + 1, false, m_DeferredChunk);
+            CollectRenderCommands(scene, camera, pFrustum, entityIndex, entityIndex + 1, false, visibleLayers,
+                                  m_DeferredChunk);
             AppendCollectChunk(m_DeferredChunk, orderSignature, hasTransparent);
         }
     }
@@ -1510,7 +1519,8 @@ void CSceneRenderer::OrderOpaqueGroupsFrontToBack()
 }
 
 void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, float aspectRatio,
-                                       const CPreferences* pPreferences, bool drawEditorOverlays)
+                                       const CPreferences* pPreferences, bool drawEditorOverlays,
+                                       std::uint32_t visibleLayers)
 {
     m_LastBatchStats = {};
 
@@ -1546,7 +1556,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
     const quark::SFrustum cameraFrustum =
         frustumCullingEnabled ? quark::BuildCameraFrustum(camera, aspectRatio) : quark::SFrustum{};
 
-    BuildRenderCommands(scene, camera, frustumCullingEnabled ? &cameraFrustum : nullptr);
+    BuildRenderCommands(scene, camera, frustumCullingEnabled ? &cameraFrustum : nullptr, visibleLayers);
     const int entityCount = static_cast<int>(scene.m_vEntities.size());
 
     m_LastBatchStats.m_SubmittedCommands = static_cast<int>(m_vRenderCommands.size());
@@ -1662,7 +1672,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
         {
             CEntity& entity = scene.m_vEntities[entityIndex];
             CTransformComponent* pTransform = entity.GetTransformComponent();
-            if (!pTransform)
+            if (!pTransform || !IsLayerVisible(visibleLayers, entity))
             {
                 continue;
             }

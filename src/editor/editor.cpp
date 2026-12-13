@@ -200,6 +200,7 @@ bool CEditor::BeginPlayMode()
     m_SelectGameTab = true;
     CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings);
     quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
+    quark::script::CScriptEngine::Get().SetPhysicsLayers(m_BuildSettings.m_PhysicsLayers);
     quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
     quark::script::CScriptEngine::Get().SetViewportHovered(true);
     quark::script::CScriptEngine::Get().SetRuntimeHost(false, "");

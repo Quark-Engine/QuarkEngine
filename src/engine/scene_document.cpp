@@ -1,9 +1,11 @@
 #include "engine/scene_document.h"
+#include "engine/physics_layers.h"
 
 #include "engine/transform.h"
 #include "version.h"
 #include "nlohmann/json.hpp"
 
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -75,6 +77,7 @@ namespace quark
             nlohmann::json ej;
             ej["name"] = entity.m_Name;
             ej["tags"] = entity.m_vTags;
+            ej["layer"] = entity.m_Layer;
             ej["is_group"] = entity.m_IsGroup;
             ej["parent_id"] = entity.m_ParentId;
             if (!entity.m_PrefabPath.empty())
@@ -252,6 +255,10 @@ namespace quark
             {
                 entity.m_vTags = ej["tags"].get<std::vector<std::string>>();
             }
+            if (ej.contains("layer") && ej["layer"].is_number_integer())
+            {
+                entity.m_Layer = std::clamp(ej["layer"].get<int>(), 0, quark::physics::LAYER_COUNT - 1);
+            }
             if (ej.contains("is_group"))
             {
                 entity.m_IsGroup = ej["is_group"].get<bool>();
@@ -318,6 +325,7 @@ namespace quark
             nlohmann::json ej;
             ej["name"] = entity.m_Name;
             ej["tags"] = entity.m_vTags;
+            ej["layer"] = entity.m_Layer;
             ej["is_group"] = entity.m_IsGroup;
 
             if (i == 0)
@@ -490,6 +498,10 @@ namespace quark
             if (ej.contains("tags") && ej["tags"].is_array())
             {
                 entity.m_vTags = ej["tags"].get<std::vector<std::string>>();
+            }
+            if (ej.contains("layer") && ej["layer"].is_number_integer())
+            {
+                entity.m_Layer = std::clamp(ej["layer"].get<int>(), 0, quark::physics::LAYER_COUNT - 1);
             }
             if (ej.contains("is_group") && ej["is_group"].is_boolean())
             {

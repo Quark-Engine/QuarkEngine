@@ -3192,8 +3192,14 @@ namespace
 
         int bestEntity = -1;
         float bestDistance = FLT_MAX;
+        const std::uint32_t visibleLayers = s_pEditor ? s_pEditor->m_Preferences.m_SceneVisibleLayers : 0xFFFFFFFFu;
         for (int entityIndex = 0; entityIndex < static_cast<int>(pScene->m_vEntities.size()); ++entityIndex)
         {
+            const int layer = pScene->m_vEntities[entityIndex].m_Layer;
+            if (layer >= 0 && layer < 32 && (visibleLayers >> layer & 1u) == 0)
+            {
+                continue;
+            }
             float distance = 0.0f;
             if (CScenePicker::RaycastEntity(*pScene, pScene->m_vEntities[entityIndex], ray, distance) &&
                 distance < bestDistance)

@@ -232,6 +232,7 @@ private:
     void DrawConfirmationModals();
     void DrawBuildSettingsModal();
     void DrawProjectSettingsModal();
+    void DrawPhysicsLayerSettings();
     void DrawBuildConsole();
     void DrawConsoleWindow();
     void DrawProfilerWindow();

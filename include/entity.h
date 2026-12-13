@@ -116,6 +116,7 @@ public:
     int m_Id = 0;
     std::string m_Name;
     std::vector<std::string> m_vTags;
+    int m_Layer = 0;
     int m_ParentId = -1;
     bool m_IsGroup = false;
     std::string m_PrefabPath;

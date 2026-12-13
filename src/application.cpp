@@ -240,37 +240,49 @@ namespace
         return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     }
 
+    bool BuildEntityCamera(const CScene& scene, int entityIndex, Camera3D& camera,
+                           SCameraBackground* pOutBackground = nullptr)
+    {
+        if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
+        {
+            return false;
+        }
+        const CCameraComponent* pCamera = scene.m_vEntities[static_cast<size_t>(entityIndex)].GetCameraComponent();
+        if (!pCamera || !pCamera->m_Enabled)
+        {
+            return false;
+        }
+
+        const Mat4 worldTransform = quark::ComposeWorld(scene, entityIndex);
+        const Vec3 position = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, 0.0f });
+        Vec3 forward = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, -1.0f }) - position;
+        Vec3 up = Vec3(worldTransform * Vec3{ 0.0f, 1.0f, 0.0f }) - position;
+        if (forward.length() <= 0.000001f || up.length() <= 0.000001f)
+        {
+            return false;
+        }
+
+        forward = forward.normalized();
+        up = up.normalized();
+        camera.position = position;
+        camera.target = position + forward;
+        camera.up = up;
+        pCamera->ApplyProjection(camera);
+        if (pOutBackground)
+        {
+            *pOutBackground = pCamera->GetBackground();
+        }
+        return true;
+    }
+
     bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraBackground* pOutBackground = nullptr)
     {
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
-            const CEntity& entity = scene.m_vEntities[entityIndex];
-            const CCameraComponent* pCamera = entity.GetCameraComponent();
-            if (!pCamera || !pCamera->m_Enabled)
+            if (BuildEntityCamera(scene, entityIndex, camera, pOutBackground))
             {
-                continue;
+                return true;
             }
-
-            const Mat4 worldTransform = quark::ComposeWorld(scene, entityIndex);
-            const Vec3 position = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, 0.0f });
-            Vec3 forward = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, -1.0f }) - position;
-            Vec3 up = Vec3(worldTransform * Vec3{ 0.0f, 1.0f, 0.0f }) - position;
-            if (forward.length() <= 0.000001f || up.length() <= 0.000001f)
-            {
-                continue;
-            }
-
-            forward = forward.normalized();
-            up = up.normalized();
-            camera.position = position;
-            camera.target = position + forward;
-            camera.up = up;
-            pCamera->ApplyProjection(camera);
-            if (pOutBackground)
-            {
-                *pOutBackground = pCamera->GetBackground();
-            }
-            return true;
         }
         return false;
     }
@@ -469,6 +481,10 @@ void CApplication::Initialize()
         quark::CSceneRuntime::RestoreSceneEntityModels(m_Editor.m_Scene, m_Editor.m_Assets);
         quark::CSceneRuntime::ResetSceneLightRuntime(m_Editor.m_Scene, m_Editor.m_Lights);
     }
+    if (CProjectService::LoadBuildSettings(m_ProjectPath, m_Editor.m_BuildSettings))
+    {
+        quark::script::CScriptEngine::Get().SetPhysicsLayers(m_Editor.m_BuildSettings.m_PhysicsLayers);
+    }
     m_Editor.m_ActiveScenePath =
         std::filesystem::absolute(std::filesystem::path(CProjectService::GetActiveScenePath(m_ProjectPath)));
 
@@ -612,9 +628,9 @@ void CApplication::UpdateFrame()
     quark::script::CScriptEngine::Get().SetViewportHovered(gameViewportInteractive);
     if (m_Editor.m_Ui.m_GameViewport.m_WindowSize.x > 0.0f && m_Editor.m_Ui.m_GameViewport.m_WindowSize.y > 0.0f)
     {
+        const quark::ui::SUiViewport gameUiViewport(m_Editor.m_Ui.m_GameViewport);
         quark::script::CScriptEngine::Get().SetActiveViewportRect(
-            Vec2{ m_Editor.m_Ui.m_GameViewport.m_WindowPos.x, m_Editor.m_Ui.m_GameViewport.m_WindowPos.y },
-            Vec2{ m_Editor.m_Ui.m_GameViewport.m_WindowSize.x, m_Editor.m_Ui.m_GameViewport.m_WindowSize.y });
+            gameUiViewport.m_WindowPos, gameUiViewport.m_WindowSize, gameUiViewport.m_PointerScale);
     }
 
     if (m_Editor.m_IsPlaying)
@@ -782,7 +798,7 @@ void CApplication::RenderFrame()
             const float aspectRatio = viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
 
             m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, renderCamera, aspectRatio, &m_Editor.m_Preferences,
-                                              true);
+                                              true, m_Editor.m_Preferences.m_SceneVisibleLayers);
 
             if (m_Editor.m_Preferences.m_ShowSelectionVisualization || m_Editor.m_Preferences.m_ShowBoundingBoxes)
             {
@@ -799,7 +815,9 @@ void CApplication::RenderFrame()
                     auto& e = m_Editor.m_Scene.m_vEntities[entityIndex];
                     CMeshComponent* pMesh = e.GetMeshComponent();
                     CTransformComponent* pTransform = e.GetTransformComponent();
-                    if (!pMesh || !pMesh->m_Enabled || !pTransform || pMesh->m_Model.meshCount <= 0)
+                    if (!pMesh || !pMesh->m_Enabled || !pTransform || pMesh->m_Model.meshCount <= 0 ||
+                        (e.m_Layer >= 0 && e.m_Layer < 32 &&
+                         (m_Editor.m_Preferences.m_SceneVisibleLayers >> e.m_Layer & 1u) == 0))
                     {
                         continue;
                     }
@@ -902,9 +920,12 @@ void CApplication::RenderFrame()
 
                     const float fovRad = std::clamp(pCamComp->m_FieldOfView, 10.0f, 160.0f) * DEG2RAD;
                     const float tanHalfFov = tanf(fovRad * 0.5f);
-                    const float nearDist = 0.35f;
-                    const float farDist = isSelected ? 5.0f : 2.5f;
+                    const bool orthographic = pCamComp->IsOrthographic();
                     const float orthoHalfH = std::max(pCamComp->m_OrthographicSize, 0.01f);
+                    const float nearDist = 0.35f;
+                    const float farDist = orthographic
+                        ? nearDist + std::max(isSelected ? 5.0f : 2.5f, orthoHalfH * 2.0f)
+                        : (isSelected ? 5.0f : 2.5f);
                     const float nearHalfH = pCamComp->IsOrthographic() ? orthoHalfH : tanHalfFov * nearDist;
                     const float nearHalfW = nearHalfH * frustumAspect;
                     const float farHalfH = pCamComp->IsOrthographic() ? orthoHalfH : tanHalfFov * farDist;
@@ -924,12 +945,15 @@ void CApplication::RenderFrame()
                     const Color frustumColor = isSelected ? Color{ 160, 230, 255, 255 } : Color{ 230, 210, 110, 190 };
                     for (int i = 0; i < 4; ++i)
                     {
-                        DrawLine3D(camPos, aNear[i], frustumColor);
+                        if (!orthographic)
+                        {
+                            DrawLine3D(camPos, aNear[i], frustumColor);
+                        }
                         DrawLine3D(aNear[i], aFar[i], frustumColor);
                         DrawLine3D(aNear[i], aNear[(i + 1) % 4], frustumColor);
                         DrawLine3D(aFar[i], aFar[(i + 1) % 4], frustumColor);
                     }
-                    const Vec3 upTip = nearCenter + up * (nearHalfH * 1.45f);
+                    const Vec3 upTip = nearCenter + up * (nearHalfH + std::min(nearHalfH * 0.45f, nearHalfW * 0.45f));
                     DrawLine3D(aNear[0], upTip, frustumColor);
                     DrawLine3D(aNear[1], upTip, frustumColor);
                 }
@@ -1107,8 +1131,7 @@ void CApplication::RenderFrame()
             else
             {
                 quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
-                                                                          localMouse, sceneGuiInteractive,
-                                                                          renderCamera,
+                                                                          localMouse, sceneGuiInteractive, renderCamera,
                                                                           EUiCanvasViewport::EDITOR_SCENE);
                 quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
                                                                   renderCamera, sceneGuiInteractive);
@@ -1118,6 +1141,49 @@ void CApplication::RenderFrame()
         if (!m_Editor.m_Scene2DMode)
         {
             m_SceneRenderer.ApplyBloom(m_Editor.m_Ui.m_Viewport.m_RenderTexture, &m_Editor.m_Preferences);
+        }
+    }
+
+    CViewportState& cameraPreview = m_Editor.m_Ui.m_CameraPreview;
+    cameraPreview.m_Visible = false;
+    const CViewportState& sceneViewport = m_Editor.m_Ui.m_Viewport;
+    Camera3D previewCamera = renderCamera;
+    SCameraBackground previewBackground;
+    if (!m_Editor.m_IsPlaying && sceneViewport.m_Visible && sceneViewport.m_WindowSize.x > 200.0f &&
+        sceneViewport.m_WindowSize.y > 150.0f &&
+        BuildEntityCamera(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected, previewCamera, &previewBackground))
+    {
+        const ImVec2& gameSize = m_Editor.m_Ui.m_GameViewport.m_WindowSize;
+        const float previewAspect = gameSize.x > 1.0f && gameSize.y > 1.0f ? gameSize.x / gameSize.y : 16.0f / 9.0f;
+        const float maxWidth = std::clamp(sceneViewport.m_WindowSize.x * 0.25f, 120.0f, 360.0f);
+        const float previewHeight = std::min(maxWidth / previewAspect, sceneViewport.m_WindowSize.y * 0.35f);
+        const int textureWidth = std::max(static_cast<int>(previewHeight * previewAspect), 1);
+        const int textureHeight = std::max(static_cast<int>(previewHeight), 1);
+        if (cameraPreview.m_RenderTexture.id == 0 || cameraPreview.m_RenderTexture.texture.width != textureWidth ||
+            cameraPreview.m_RenderTexture.texture.height != textureHeight)
+        {
+            cameraPreview.Release();
+            cameraPreview.m_RenderTexture = LoadRenderTexture(textureWidth, textureHeight);
+        }
+        if (cameraPreview.m_RenderTexture.id > 0 && IsRenderTextureValid(cameraPreview.m_RenderTexture))
+        {
+            cameraPreview.m_WindowSize = ImVec2(static_cast<float>(textureWidth), static_cast<float>(textureHeight));
+            BeginTextureMode(cameraPreview.m_RenderTexture);
+            ClearBackground(previewBackground.m_SolidColor
+                                ? previewBackground.m_Color
+                                : Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
+                                         static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
+                                         static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundBlue), 255 });
+            const bool skyboxPreference = m_Editor.m_Preferences.m_SkyboxEnabled;
+            m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference && !previewBackground.m_SolidColor;
+            BeginMode3D(previewCamera);
+            m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, previewCamera, previewAspect, &m_Editor.m_Preferences,
+                                              false);
+            m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference;
+            quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, previewCamera);
+            EndMode3D();
+            EndTextureMode();
+            cameraPreview.m_Visible = true;
         }
     }
 
@@ -1138,8 +1204,8 @@ void CApplication::RenderFrame()
                                 : Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
                                          static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
                                          static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundBlue), 255 });
-            const float viewportWidth = gameViewport.m_WindowSize.x;
-            const float viewportHeight = gameViewport.m_WindowSize.y;
+            const float viewportWidth = static_cast<float>(gameViewport.m_RenderTexture.texture.width);
+            const float viewportHeight = static_cast<float>(gameViewport.m_RenderTexture.texture.height);
             const float aspectRatio = viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
             const bool skyboxPreference = m_Editor.m_Preferences.m_SkyboxEnabled;
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference && !gameBackground.m_SolidColor;

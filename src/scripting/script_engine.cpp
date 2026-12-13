@@ -657,9 +657,14 @@ namespace quark::script
                     }
                 }
             }
-            else if (typeToken == "SAssetRef" || typeToken == "AssetRef" || typeToken == "quark::script::SAssetRef")
+            else if (typeToken == "SAssetRef" || typeToken == "AssetRef" || typeToken == "quark::script::SAssetRef" ||
+                     typeToken == "SPrefabRef" || typeToken == "PrefabRef" || typeToken == "quark::script::SPrefabRef")
             {
                 field.m_Type = EScriptFieldType::ASSET_REF;
+                if (typeToken.find("PrefabRef") != std::string::npos)
+                {
+                    field.m_AssetFilter = ".prefab";
+                }
                 if (!defaultValStr.empty())
                 {
                     size_t firstQuote = defaultValStr.find('"');
@@ -1090,6 +1095,296 @@ namespace quark::script
             CEntity* pRaw = pCamera ? pCamera->GetRawEntity() : nullptr;
             return pRaw ? pRaw->GetCameraComponent() : nullptr;
         }
+
+        fs::path ResolvePrefabPath(const std::string& prefabPath)
+        {
+            fs::path requested(prefabPath);
+            if (!requested.has_extension())
+            {
+                requested.replace_extension(".prefab");
+            }
+            std::vector<fs::path> vCandidates = { requested };
+            const std::string& projectPath = CScriptEngine::Get().GetActiveProjectPath();
+            if (!projectPath.empty() && requested.is_relative())
+            {
+                vCandidates.push_back(fs::path(projectPath) / requested);
+                vCandidates.push_back(fs::path(projectPath) / "resources" / requested);
+            }
+            if (requested.is_relative())
+            {
+                vCandidates.push_back(fs::current_path() / "resources" / requested);
+            }
+            std::error_code ec;
+            for (const fs::path& candidate : vCandidates)
+            {
+                if (fs::is_regular_file(candidate, ec))
+                {
+                    return candidate;
+                }
+            }
+            return requested;
+        }
+
+        bool IsScriptLayerInMask(std::uint32_t layerMask, int layer)
+        {
+            return !quark::physics::SPhysicsLayerSettings::IsValidLayer(layer) || (layerMask >> layer & 1u) != 0;
+        }
+
+        bool ScriptRaycast(Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers, int ignoreEntityId,
+                           std::uint32_t layerMask, SRaycastHit* pOutHit)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || !pOutHit)
+            {
+                return false;
+            }
+            quark::physics::SPhysicsRaycastHit rawHit;
+            if (!CScriptEngine::Get().GetPhysicsWorld().Raycast(*pScene, origin, direction, maxDistance, rawHit,
+                                                                includeTriggers, ignoreEntityId, layerMask))
+            {
+                *pOutHit = {};
+                return false;
+            }
+
+            pOutHit->m_Hit = true;
+            pOutHit->m_EntityId = rawHit.m_EntityId;
+            pOutHit->m_Point = rawHit.m_Point;
+            pOutHit->m_Normal = rawHit.m_Normal;
+            pOutHit->m_Distance = rawHit.m_Distance;
+            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
+            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
+            {
+                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
+            }
+            return true;
+        }
+
+        bool ScriptSphereCast(Vec3 origin, float radius, Vec3 direction, float maxDistance, bool includeTriggers,
+                              int ignoreEntityId, std::uint32_t layerMask, SRaycastHit* pOutHit)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || !pOutHit)
+            {
+                return false;
+            }
+            quark::physics::SPhysicsRaycastHit rawHit;
+            if (!CScriptEngine::Get().GetPhysicsWorld().SphereCast(*pScene, origin, radius, direction, maxDistance,
+                                                                   rawHit, includeTriggers, ignoreEntityId, layerMask))
+            {
+                *pOutHit = {};
+                return false;
+            }
+            pOutHit->m_Hit = true;
+            pOutHit->m_EntityId = rawHit.m_EntityId;
+            pOutHit->m_Point = rawHit.m_Point;
+            pOutHit->m_Normal = rawHit.m_Normal;
+            pOutHit->m_Distance = rawHit.m_Distance;
+            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
+            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
+            {
+                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
+            }
+            return true;
+        }
+
+        bool ScriptBoxCast(Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance, bool includeTriggers,
+                           int ignoreEntityId, std::uint32_t layerMask, SRaycastHit* pOutHit)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || !pOutHit)
+            {
+                return false;
+            }
+            quark::physics::SPhysicsRaycastHit rawHit;
+            if (!CScriptEngine::Get().GetPhysicsWorld().BoxCast(*pScene, origin, halfExtents, direction, maxDistance,
+                                                                rawHit, includeTriggers, ignoreEntityId, layerMask))
+            {
+                *pOutHit = {};
+                return false;
+            }
+            pOutHit->m_Hit = true;
+            pOutHit->m_EntityId = rawHit.m_EntityId;
+            pOutHit->m_Point = rawHit.m_Point;
+            pOutHit->m_Normal = rawHit.m_Normal;
+            pOutHit->m_Distance = rawHit.m_Distance;
+            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
+            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
+            {
+                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
+            }
+            return true;
+        }
+
+        int ScriptRaycastAll(Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers, int ignoreEntityId,
+                             std::uint32_t layerMask, SRaycastHit* pOutHits, int maxHits)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || maxDistance <= 0.0f || direction.lengthSquared() <= 1e-12f)
+            {
+                return 0;
+            }
+            const Vec3 normDir = direction.normalized();
+            std::vector<SRaycastHit> vHits;
+            float currentDist = 0.0f;
+            Vec3 currentOrigin = origin;
+            int lastHitId = ignoreEntityId;
+            for (int iter = 0; iter < 64 && currentDist < maxDistance; ++iter)
+            {
+                quark::physics::SPhysicsRaycastHit rawHit;
+                if (!CScriptEngine::Get().GetPhysicsWorld().Raycast(*pScene, currentOrigin, normDir,
+                                                                    maxDistance - currentDist, rawHit, includeTriggers,
+                                                                    lastHitId, layerMask))
+                {
+                    break;
+                }
+                SRaycastHit hit{};
+                hit.m_Hit = true;
+                hit.m_EntityId = rawHit.m_EntityId;
+                hit.m_Point = rawHit.m_Point;
+                hit.m_Normal = rawHit.m_Normal;
+                hit.m_Distance = currentDist + rawHit.m_Distance;
+                const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
+                if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
+                {
+                    hit.m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
+                }
+                vHits.push_back(hit);
+                lastHitId = rawHit.m_EntityId;
+                const float advance = std::max(rawHit.m_Distance + 0.005f, 0.005f);
+                currentDist += advance;
+                currentOrigin = origin + normDir * currentDist;
+            }
+            if (pOutHits && maxHits > 0)
+            {
+                const int toWrite = std::min(static_cast<int>(vHits.size()), maxHits);
+                for (int i = 0; i < toWrite; ++i)
+                {
+                    pOutHits[i] = vHits[static_cast<size_t>(i)];
+                }
+                return toWrite;
+            }
+            return static_cast<int>(vHits.size());
+        }
+
+        int ScriptOverlapSphere(Vec3 center, float radius, bool includeTriggers, int ignoreEntityId,
+                                std::uint32_t layerMask, CScriptEntity** ppOutEntities, int maxCount)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || radius < 0.0f)
+            {
+                return 0;
+            }
+            int foundCount = 0;
+            const int entityCount = static_cast<int>(pScene->m_vEntities.size());
+            for (int i = 0; i < entityCount; ++i)
+            {
+                CEntity& entity = pScene->m_vEntities[static_cast<size_t>(i)];
+                if (entity.m_Id == ignoreEntityId || !IsScriptLayerInMask(layerMask, entity.m_Layer))
+                {
+                    continue;
+                }
+                const CCollisionComponent* pCol = entity.GetCollisionComponent();
+                const CTransformComponent* pTr = entity.GetTransformComponent();
+                if (!pCol || !pCol->m_Enabled || !pTr || (!includeTriggers && pCol->m_IsTrigger))
+                {
+                    continue;
+                }
+                const Mat4 worldMat = quark::ComposeWorld(*pScene, i);
+                const Vec3 colCenter = Vec3(worldMat * pCol->m_Center);
+                const Vec3 s = pTr->m_Scale;
+                float colRadius = 0.5f;
+                if (pCol->m_ColliderType == COLLIDER_SPHERE)
+                {
+                    colRadius = pCol->m_Radius * std::max({ std::fabs(s.x), std::fabs(s.y), std::fabs(s.z) });
+                }
+                else if (pCol->m_ColliderType == COLLIDER_CAPSULE)
+                {
+                    colRadius = std::max(pCol->m_Radius, pCol->m_Height * 0.5f) *
+                        std::max({ std::fabs(s.x), std::fabs(s.y), std::fabs(s.z) });
+                }
+                else
+                {
+                    const Vec3 half = { std::fabs(pCol->m_Size.x * s.x) * 0.5f, std::fabs(pCol->m_Size.y * s.y) * 0.5f,
+                                        std::fabs(pCol->m_Size.z * s.z) * 0.5f };
+                    const Vec3 clamped = { std::clamp(center.x, colCenter.x - half.x, colCenter.x + half.x),
+                                           std::clamp(center.y, colCenter.y - half.y, colCenter.y + half.y),
+                                           std::clamp(center.z, colCenter.z - half.z, colCenter.z + half.z) };
+                    if ((clamped - center).lengthSquared() <= radius * radius)
+                    {
+                        if (ppOutEntities && foundCount < maxCount)
+                        {
+                            ppOutEntities[foundCount] = GetOrCreateScriptEntityWrapper(entity);
+                        }
+                        ++foundCount;
+                    }
+                    continue;
+                }
+                const float totalR = radius + colRadius;
+                if ((colCenter - center).lengthSquared() <= totalR * totalR)
+                {
+                    if (ppOutEntities && foundCount < maxCount)
+                    {
+                        ppOutEntities[foundCount] = GetOrCreateScriptEntityWrapper(entity);
+                    }
+                    ++foundCount;
+                }
+            }
+            return foundCount;
+        }
+
+        int ScriptOverlapBox(Vec3 center, Vec3 halfExtents, bool includeTriggers, int ignoreEntityId,
+                             std::uint32_t layerMask, CScriptEntity** ppOutEntities, int maxCount)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene)
+            {
+                return 0;
+            }
+            const Vec3 qHalf = { std::fabs(halfExtents.x), std::fabs(halfExtents.y), std::fabs(halfExtents.z) };
+            int foundCount = 0;
+            const int entityCount = static_cast<int>(pScene->m_vEntities.size());
+            for (int i = 0; i < entityCount; ++i)
+            {
+                CEntity& entity = pScene->m_vEntities[static_cast<size_t>(i)];
+                if (entity.m_Id == ignoreEntityId || !IsScriptLayerInMask(layerMask, entity.m_Layer))
+                {
+                    continue;
+                }
+                const CCollisionComponent* pCol = entity.GetCollisionComponent();
+                const CTransformComponent* pTr = entity.GetTransformComponent();
+                if (!pCol || !pCol->m_Enabled || !pTr || (!includeTriggers && pCol->m_IsTrigger))
+                {
+                    continue;
+                }
+                const Mat4 worldMat = quark::ComposeWorld(*pScene, i);
+                const Vec3 colCenter = Vec3(worldMat * pCol->m_Center);
+                const Vec3 s = pTr->m_Scale;
+                Vec3 cHalf = { std::fabs(pCol->m_Size.x * s.x) * 0.5f, std::fabs(pCol->m_Size.y * s.y) * 0.5f,
+                               std::fabs(pCol->m_Size.z * s.z) * 0.5f };
+                if (pCol->m_ColliderType == COLLIDER_SPHERE)
+                {
+                    const float r = pCol->m_Radius * std::max({ std::fabs(s.x), std::fabs(s.y), std::fabs(s.z) });
+                    cHalf = { r, r, r };
+                }
+                else if (pCol->m_ColliderType == COLLIDER_CAPSULE)
+                {
+                    const float r = pCol->m_Radius * std::max(std::fabs(s.x), std::fabs(s.z));
+                    const float h = pCol->m_Height * std::fabs(s.y) * 0.5f;
+                    cHalf = { r, std::max(r, h), r };
+                }
+                if (std::fabs(colCenter.x - center.x) <= (qHalf.x + cHalf.x) &&
+                    std::fabs(colCenter.y - center.y) <= (qHalf.y + cHalf.y) &&
+                    std::fabs(colCenter.z - center.z) <= (qHalf.z + cHalf.z))
+                {
+                    if (ppOutEntities && foundCount < maxCount)
+                    {
+                        ppOutEntities[foundCount] = GetOrCreateScriptEntityWrapper(entity);
+                    }
+                    ++foundCount;
+                }
+            }
+            return foundCount;
+        }
     } // anonymous
 
     CScriptEngine::CScriptEngine()
@@ -1160,7 +1455,7 @@ namespace quark::script
         };
         g_InputCallbacks.pfnGetMousePosition = []() -> Vec2
         {
-            return ::GetMousePosition();
+            return CScriptEngine::Get().ToViewportPointer(::GetMousePosition());
         };
         g_InputCallbacks.pfnGetMouseDelta = []() -> Vec2
         {
@@ -1538,21 +1833,7 @@ namespace quark::script
                 return nullptr;
             }
 
-            fs::path resolvedPath(pPrefabPath);
-            std::error_code ec;
-            if (!fs::is_regular_file(resolvedPath, ec))
-            {
-                for (const auto& candidate : { fs::path(pPrefabPath), fs::current_path() / pPrefabPath,
-                                               fs::current_path() / "resources" / pPrefabPath })
-                {
-                    if (fs::is_regular_file(candidate, ec))
-                    {
-                        resolvedPath = candidate;
-                        break;
-                    }
-                }
-            }
-
+            const fs::path resolvedPath = ResolvePrefabPath(pPrefabPath);
             std::ifstream prefabFile(resolvedPath);
             if (!prefabFile.is_open())
             {
@@ -1946,252 +2227,45 @@ namespace quark::script
         g_PhysicsCallbacks.pfnRaycast = [](Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers,
                                            int ignoreEntityId, SRaycastHit* pOutHit) -> bool
         {
-            CScene* pScene = CScriptEngine::Get().GetActiveScene();
-            if (!pScene || !pOutHit)
-            {
-                return false;
-            }
-            quark::physics::SPhysicsRaycastHit rawHit;
-            if (!CScriptEngine::Get().GetPhysicsWorld().Raycast(*pScene, origin, direction, maxDistance, rawHit,
-                                                                includeTriggers, ignoreEntityId))
-            {
-                *pOutHit = {};
-                return false;
-            }
-
-            pOutHit->m_Hit = true;
-            pOutHit->m_EntityId = rawHit.m_EntityId;
-            pOutHit->m_Point = rawHit.m_Point;
-            pOutHit->m_Normal = rawHit.m_Normal;
-            pOutHit->m_Distance = rawHit.m_Distance;
-            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
-            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
-            {
-                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
-            }
-            return true;
+            return ScriptRaycast(origin, direction, maxDistance, includeTriggers, ignoreEntityId,
+                                 quark::physics::DEFAULT_RAYCAST_LAYERS, pOutHit);
         };
+        g_PhysicsCallbacks.pfnRaycastMasked = &ScriptRaycast;
         g_PhysicsCallbacks.pfnSphereCast = [](Vec3 origin, float radius, Vec3 direction, float maxDistance,
                                               bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) -> bool
         {
-            CScene* pScene = CScriptEngine::Get().GetActiveScene();
-            if (!pScene || !pOutHit)
-            {
-                return false;
-            }
-            quark::physics::SPhysicsRaycastHit rawHit;
-            if (!CScriptEngine::Get().GetPhysicsWorld().SphereCast(*pScene, origin, radius, direction, maxDistance,
-                                                                   rawHit, includeTriggers, ignoreEntityId))
-            {
-                *pOutHit = {};
-                return false;
-            }
-            pOutHit->m_Hit = true;
-            pOutHit->m_EntityId = rawHit.m_EntityId;
-            pOutHit->m_Point = rawHit.m_Point;
-            pOutHit->m_Normal = rawHit.m_Normal;
-            pOutHit->m_Distance = rawHit.m_Distance;
-            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
-            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
-            {
-                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
-            }
-            return true;
+            return ScriptSphereCast(origin, radius, direction, maxDistance, includeTriggers, ignoreEntityId,
+                                    quark::physics::DEFAULT_RAYCAST_LAYERS, pOutHit);
         };
+        g_PhysicsCallbacks.pfnSphereCastMasked = &ScriptSphereCast;
         g_PhysicsCallbacks.pfnBoxCast = [](Vec3 origin, Vec3 halfExtents, Vec3 direction, float maxDistance,
                                            bool includeTriggers, int ignoreEntityId, SRaycastHit* pOutHit) -> bool
         {
-            CScene* pScene = CScriptEngine::Get().GetActiveScene();
-            if (!pScene || !pOutHit)
-            {
-                return false;
-            }
-            quark::physics::SPhysicsRaycastHit rawHit;
-            if (!CScriptEngine::Get().GetPhysicsWorld().BoxCast(*pScene, origin, halfExtents, direction, maxDistance,
-                                                                rawHit, includeTriggers, ignoreEntityId))
-            {
-                *pOutHit = {};
-                return false;
-            }
-            pOutHit->m_Hit = true;
-            pOutHit->m_EntityId = rawHit.m_EntityId;
-            pOutHit->m_Point = rawHit.m_Point;
-            pOutHit->m_Normal = rawHit.m_Normal;
-            pOutHit->m_Distance = rawHit.m_Distance;
-            const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
-            if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
-            {
-                pOutHit->m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
-            }
-            return true;
+            return ScriptBoxCast(origin, halfExtents, direction, maxDistance, includeTriggers, ignoreEntityId,
+                                 quark::physics::DEFAULT_RAYCAST_LAYERS, pOutHit);
         };
+        g_PhysicsCallbacks.pfnBoxCastMasked = &ScriptBoxCast;
         g_PhysicsCallbacks.pfnRaycastAll = [](Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers,
                                               int ignoreEntityId, SRaycastHit* pOutHits, int maxHits) -> int
         {
-            CScene* pScene = CScriptEngine::Get().GetActiveScene();
-            if (!pScene || maxDistance <= 0.0f || direction.lengthSquared() <= 1e-12f)
-            {
-                return 0;
-            }
-            const Vec3 normDir = direction.normalized();
-            std::vector<SRaycastHit> vHits;
-            float currentDist = 0.0f;
-            Vec3 currentOrigin = origin;
-            int lastHitId = ignoreEntityId;
-            for (int iter = 0; iter < 64 && currentDist < maxDistance; ++iter)
-            {
-                quark::physics::SPhysicsRaycastHit rawHit;
-                if (!CScriptEngine::Get().GetPhysicsWorld().Raycast(
-                        *pScene, currentOrigin, normDir, maxDistance - currentDist, rawHit, includeTriggers, lastHitId))
-                {
-                    break;
-                }
-                SRaycastHit hit{};
-                hit.m_Hit = true;
-                hit.m_EntityId = rawHit.m_EntityId;
-                hit.m_Point = rawHit.m_Point;
-                hit.m_Normal = rawHit.m_Normal;
-                hit.m_Distance = currentDist + rawHit.m_Distance;
-                const int hitIndex = pScene->FindEntityIndexById(rawHit.m_EntityId);
-                if (hitIndex >= 0 && hitIndex < static_cast<int>(pScene->m_vEntities.size()))
-                {
-                    hit.m_pEntity = GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(hitIndex)]);
-                }
-                vHits.push_back(hit);
-                lastHitId = rawHit.m_EntityId;
-                const float advance = std::max(rawHit.m_Distance + 0.005f, 0.005f);
-                currentDist += advance;
-                currentOrigin = origin + normDir * currentDist;
-            }
-            if (pOutHits && maxHits > 0)
-            {
-                const int toWrite = std::min(static_cast<int>(vHits.size()), maxHits);
-                for (int i = 0; i < toWrite; ++i)
-                {
-                    pOutHits[i] = vHits[static_cast<size_t>(i)];
-                }
-                return toWrite;
-            }
-            return static_cast<int>(vHits.size());
+            return ScriptRaycastAll(origin, direction, maxDistance, includeTriggers, ignoreEntityId,
+                                    quark::physics::DEFAULT_RAYCAST_LAYERS, pOutHits, maxHits);
         };
+        g_PhysicsCallbacks.pfnRaycastAllMasked = &ScriptRaycastAll;
         g_PhysicsCallbacks.pfnOverlapSphere = [](Vec3 center, float radius, bool includeTriggers, int ignoreEntityId,
                                                  CScriptEntity** ppOutEntities, int maxCount) -> int
         {
-            CScene* pScene = CScriptEngine::Get().GetActiveScene();
-            if (!pScene || radius < 0.0f)
-            {
-                return 0;
-            }
-            int foundCount = 0;
-            const int entityCount = static_cast<int>(pScene->m_vEntities.size());
-            for (int i = 0; i < entityCount; ++i)
-            {
-                CEntity& entity = pScene->m_vEntities[static_cast<size_t>(i)];
-                if (entity.m_Id == ignoreEntityId)
-                {
-                    continue;
-                }
-                const CCollisionComponent* pCol = entity.GetCollisionComponent();
-                const CTransformComponent* pTr = entity.GetTransformComponent();
-                if (!pCol || !pCol->m_Enabled || !pTr || (!includeTriggers && pCol->m_IsTrigger))
-                {
-                    continue;
-                }
-                const Mat4 worldMat = quark::ComposeWorld(*pScene, i);
-                const Vec3 colCenter = Vec3(worldMat * pCol->m_Center);
-                const Vec3 s = pTr->m_Scale;
-                float colRadius = 0.5f;
-                if (pCol->m_ColliderType == COLLIDER_SPHERE)
-                {
-                    colRadius = pCol->m_Radius * std::max({ std::fabs(s.x), std::fabs(s.y), std::fabs(s.z) });
-                }
-                else if (pCol->m_ColliderType == COLLIDER_CAPSULE)
-                {
-                    colRadius = std::max(pCol->m_Radius, pCol->m_Height * 0.5f) *
-                        std::max({ std::fabs(s.x), std::fabs(s.y), std::fabs(s.z) });
-                }
-                else
-                {
-                    const Vec3 half = { std::fabs(pCol->m_Size.x * s.x) * 0.5f, std::fabs(pCol->m_Size.y * s.y) * 0.5f,
-                                        std::fabs(pCol->m_Size.z * s.z) * 0.5f };
-                    const Vec3 clamped = { std::clamp(center.x, colCenter.x - half.x, colCenter.x + half.x),
-                                           std::clamp(center.y, colCenter.y - half.y, colCenter.y + half.y),
-                                           std::clamp(center.z, colCenter.z - half.z, colCenter.z + half.z) };
-                    if ((clamped - center).lengthSquared() <= radius * radius)
-                    {
-                        if (ppOutEntities && foundCount < maxCount)
-                        {
-                            ppOutEntities[foundCount] = GetOrCreateScriptEntityWrapper(entity);
-                        }
-                        ++foundCount;
-                    }
-                    continue;
-                }
-                const float totalR = radius + colRadius;
-                if ((colCenter - center).lengthSquared() <= totalR * totalR)
-                {
-                    if (ppOutEntities && foundCount < maxCount)
-                    {
-                        ppOutEntities[foundCount] = GetOrCreateScriptEntityWrapper(entity);
-                    }
-                    ++foundCount;
-                }
-            }
-            return foundCount;
+            return ScriptOverlapSphere(center, radius, includeTriggers, ignoreEntityId, quark::physics::ALL_LAYERS,
+                                       ppOutEntities, maxCount);
         };
+        g_PhysicsCallbacks.pfnOverlapSphereMasked = &ScriptOverlapSphere;
         g_PhysicsCallbacks.pfnOverlapBox = [](Vec3 center, Vec3 halfExtents, bool includeTriggers, int ignoreEntityId,
                                               CScriptEntity** ppOutEntities, int maxCount) -> int
         {
-            CScene* pScene = CScriptEngine::Get().GetActiveScene();
-            if (!pScene)
-            {
-                return 0;
-            }
-            const Vec3 qHalf = { std::fabs(halfExtents.x), std::fabs(halfExtents.y), std::fabs(halfExtents.z) };
-            int foundCount = 0;
-            const int entityCount = static_cast<int>(pScene->m_vEntities.size());
-            for (int i = 0; i < entityCount; ++i)
-            {
-                CEntity& entity = pScene->m_vEntities[static_cast<size_t>(i)];
-                if (entity.m_Id == ignoreEntityId)
-                {
-                    continue;
-                }
-                const CCollisionComponent* pCol = entity.GetCollisionComponent();
-                const CTransformComponent* pTr = entity.GetTransformComponent();
-                if (!pCol || !pCol->m_Enabled || !pTr || (!includeTriggers && pCol->m_IsTrigger))
-                {
-                    continue;
-                }
-                const Mat4 worldMat = quark::ComposeWorld(*pScene, i);
-                const Vec3 colCenter = Vec3(worldMat * pCol->m_Center);
-                const Vec3 s = pTr->m_Scale;
-                Vec3 cHalf = { std::fabs(pCol->m_Size.x * s.x) * 0.5f, std::fabs(pCol->m_Size.y * s.y) * 0.5f,
-                               std::fabs(pCol->m_Size.z * s.z) * 0.5f };
-                if (pCol->m_ColliderType == COLLIDER_SPHERE)
-                {
-                    const float r = pCol->m_Radius * std::max({ std::fabs(s.x), std::fabs(s.y), std::fabs(s.z) });
-                    cHalf = { r, r, r };
-                }
-                else if (pCol->m_ColliderType == COLLIDER_CAPSULE)
-                {
-                    const float r = pCol->m_Radius * std::max(std::fabs(s.x), std::fabs(s.z));
-                    const float h = pCol->m_Height * std::fabs(s.y) * 0.5f;
-                    cHalf = { r, std::max(r, h), r };
-                }
-                if (std::fabs(colCenter.x - center.x) <= (qHalf.x + cHalf.x) &&
-                    std::fabs(colCenter.y - center.y) <= (qHalf.y + cHalf.y) &&
-                    std::fabs(colCenter.z - center.z) <= (qHalf.z + cHalf.z))
-                {
-                    if (ppOutEntities && foundCount < maxCount)
-                    {
-                        ppOutEntities[foundCount] = GetOrCreateScriptEntityWrapper(entity);
-                    }
-                    ++foundCount;
-                }
-            }
-            return foundCount;
+            return ScriptOverlapBox(center, halfExtents, includeTriggers, ignoreEntityId, quark::physics::ALL_LAYERS,
+                                    ppOutEntities, maxCount);
         };
+        g_PhysicsCallbacks.pfnOverlapBoxMasked = &ScriptOverlapBox;
         g_PhysicsCallbacks.pfnAddForce = [](CScriptEntity* pEntity, Vec3 force)
         {
             if (!pEntity || !pEntity->GetRawEntity())
@@ -2313,6 +2387,33 @@ namespace quark::script
         g_PhysicsCallbacks.pfnGetGravity = []() -> Vec3
         {
             return CScriptEngine::Get().GetPhysicsWorld().GetGravity();
+        };
+
+        g_PhysicsCallbacks.pfnLayerNameToIndex = [](const char* pName) -> int
+        {
+            return pName ? CScriptEngine::Get().GetPhysicsWorld().GetLayerSettings().NameToLayer(pName) : -1;
+        };
+
+        g_PhysicsCallbacks.pfnLayerIndexToName = [](int layer, char* pOutBuffer, int bufferSize) -> int
+        {
+            const std::string name = CScriptEngine::Get().GetPhysicsWorld().GetLayerSettings().LayerToName(layer);
+            if (pOutBuffer && bufferSize > 0)
+            {
+                const size_t copyCount = std::min(name.size(), static_cast<size_t>(bufferSize - 1));
+                name.copy(pOutBuffer, copyCount);
+                pOutBuffer[copyCount] = '\0';
+            }
+            return static_cast<int>(name.size());
+        };
+
+        g_PhysicsCallbacks.pfnIgnoreLayerCollision = [](int layerA, int layerB, bool ignore)
+        {
+            CScriptEngine::Get().GetPhysicsWorld().SetLayerCollision(layerA, layerB, !ignore);
+        };
+
+        g_PhysicsCallbacks.pfnGetIgnoreLayerCollision = [](int layerA, int layerB) -> bool
+        {
+            return !CScriptEngine::Get().GetPhysicsWorld().GetLayerSettings().CanCollide(layerA, layerB);
         };
 
         g_RenderCallbacks.pfnSetMaterialColor = [](CScriptEntity* pEntity, Color color)
@@ -2769,7 +2870,7 @@ namespace quark::script
         };
         g_SceneCallbacks.pfnCancelOwnerTimers = [](IScript* pOwner)
         {
-            CScriptEngine::Get().CancelOwnerTimers(pOwner);
+            CScriptEngine::Get().CancelOwnerTimers(pOwner, false);
         };
 
         g_SceneCallbacks.pfnSubscribeEvent = [](const char* pEventName, void (*pfnInvoke)(const char*, void*),
@@ -3341,6 +3442,92 @@ namespace quark::script
                 std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", path.c_str());
             }
             return static_cast<int>(path.size());
+        };
+
+        g_SceneCallbacks.pfnPrefsSetInt = [](const char* pKey, int value)
+        {
+            if (pKey)
+            {
+                CScriptEngine::Get().GetPlayerPrefs().SetInt(pKey, value);
+            }
+        };
+
+        g_SceneCallbacks.pfnPrefsGetInt = [](const char* pKey, int defaultValue) -> int
+        {
+            return pKey ? CScriptEngine::Get().GetPlayerPrefs().GetInt(pKey, defaultValue) : defaultValue;
+        };
+
+        g_SceneCallbacks.pfnPrefsSetFloat = [](const char* pKey, float value)
+        {
+            if (pKey)
+            {
+                CScriptEngine::Get().GetPlayerPrefs().SetFloat(pKey, value);
+            }
+        };
+
+        g_SceneCallbacks.pfnPrefsGetFloat = [](const char* pKey, float defaultValue) -> float
+        {
+            return pKey ? CScriptEngine::Get().GetPlayerPrefs().GetFloat(pKey, defaultValue) : defaultValue;
+        };
+
+        g_SceneCallbacks.pfnPrefsSetString = [](const char* pKey, const char* pValue)
+        {
+            if (pKey)
+            {
+                CScriptEngine::Get().GetPlayerPrefs().SetString(pKey, pValue ? pValue : "");
+            }
+        };
+
+        g_SceneCallbacks.pfnPrefsGetString = [](const char* pKey, const char* pDefaultValue, char* pOutBuffer,
+                                                int bufferSize) -> int
+        {
+            const std::string defaultValue = pDefaultValue ? pDefaultValue : "";
+            const std::string value =
+                pKey ? CScriptEngine::Get().GetPlayerPrefs().GetString(pKey, defaultValue) : defaultValue;
+            if (pOutBuffer && bufferSize > 0)
+            {
+                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", value.c_str());
+            }
+            return static_cast<int>(value.size());
+        };
+
+        g_SceneCallbacks.pfnPrefsHasKey = [](const char* pKey) -> bool
+        {
+            return pKey && CScriptEngine::Get().GetPlayerPrefs().HasKey(pKey);
+        };
+
+        g_SceneCallbacks.pfnPrefsDeleteKey = [](const char* pKey)
+        {
+            if (pKey)
+            {
+                CScriptEngine::Get().GetPlayerPrefs().DeleteKey(pKey);
+            }
+        };
+
+        g_SceneCallbacks.pfnPrefsDeleteAll = []()
+        {
+            CScriptEngine::Get().GetPlayerPrefs().DeleteAll();
+        };
+
+        g_SceneCallbacks.pfnPrefsSave = []() -> bool
+        {
+            return CScriptEngine::Get().GetPlayerPrefs().Save();
+        };
+
+        g_SceneCallbacks.pfnCoroutineTimer = [](IScript* pOwner, float delay, bool unscaled, void (*pfnInvoke)(void*),
+                                                void (*pfnDestroy)(void*), void* pUserData) -> std::uint64_t
+        {
+            return CScriptEngine::Get().AddCoroutineTimer(pOwner, delay, unscaled, pfnInvoke, pfnDestroy, pUserData);
+        };
+
+        g_SceneCallbacks.pfnStopOwnerCoroutines = [](IScript* pOwner)
+        {
+            CScriptEngine::Get().StopOwnerCoroutines(pOwner);
+        };
+
+        g_SceneCallbacks.pfnGetCoroutineEpoch = [](IScript* pOwner) -> std::uint64_t
+        {
+            return CScriptEngine::Get().GetCoroutineEpoch(pOwner);
         };
 
         m_pActiveDll = &m_Dll;
@@ -4061,6 +4248,7 @@ namespace quark::script
             return;
         }
         CancelOwnerTimers(pScript);
+        m_CoroutineEpochs.erase(pScript);
         UnsubscribeOwnerEvents(pScript);
         RemoveOwnerUiClickListeners(pScript);
         m_PendingDestroyScripts.erase(pScript);
@@ -4205,6 +4393,7 @@ namespace quark::script
         ClearPersistentData();
         m_OnSceneLoaded = std::move(onSceneLoaded);
         m_PhysicsWorld.Reset();
+        m_PhysicsWorld.SetLayerSettings(m_PhysicsLayers);
         for (auto& entity : scene.m_vEntities)
         {
             if (CRigidbodyComponent* pBody = entity.GetRigidbodyComponent())
@@ -4490,6 +4679,7 @@ namespace quark::script
 
         m_pActiveScene = &scene;
         m_InUpdatePlay = true;
+        ++m_TimerFrame;
         deltaTime = std::clamp(std::isfinite(deltaTime) ? deltaTime : 0.0f, 0.0f, 0.1f);
         s_ScriptDeltaTime = deltaTime;
         const float scaledDelta = deltaTime * s_ScriptTimeScale;
@@ -4588,7 +4778,7 @@ namespace quark::script
             }
         }
 
-        UpdateTimers(scaledDelta);
+        UpdateTimers(scaledDelta, deltaTime);
         UpdateDebugDraw(deltaTime);
 
         for (size_t i = 0; i < scene.m_vEntities.size(); ++i)
@@ -4652,6 +4842,7 @@ namespace quark::script
         ClearDebugDraw();
         m_QuitRequested = false;
         m_FullscreenRequested = false;
+        m_PlayerPrefs.Save();
         m_PendingLoadScenePath.clear();
         m_DontDestroyEntityIds.clear();
         ClearPersistentData();
@@ -5206,6 +5397,12 @@ namespace quark::script
         s_ScriptFixedDeltaTime = m_ConfiguredFixedTimestep;
     }
 
+    void CScriptEngine::SetPhysicsLayers(const quark::physics::SPhysicsLayerSettings& layers)
+    {
+        m_PhysicsLayers = layers;
+        m_PhysicsWorld.SetLayerSettings(layers);
+    }
+
     void CScriptEngine::MarkDontDestroyOnLoad(int entityId)
     {
         if (entityId >= 0)
@@ -5329,6 +5526,42 @@ namespace quark::script
         return entry.m_Id;
     }
 
+    std::uint64_t CScriptEngine::AddCoroutineTimer(IScript* pOwner, float delay, bool unscaled,
+                                                   void (*pfnInvoke)(void*), void (*pfnDestroy)(void*), void* pUserData)
+    {
+        const std::uint64_t timerId = AddTimer(pOwner, delay, 0.0f, pfnInvoke, pfnDestroy, pUserData);
+        if (timerId != 0)
+        {
+            SScriptTimerEntry& entry = m_vTimers.back();
+            entry.m_Unscaled = unscaled;
+            entry.m_Coroutine = true;
+            entry.m_Frame = m_TimerFrame;
+        }
+        return timerId;
+    }
+
+    void CScriptEngine::StopOwnerCoroutines(IScript* pOwner)
+    {
+        if (!pOwner)
+        {
+            return;
+        }
+        ++m_CoroutineEpochs[pOwner];
+        for (SScriptTimerEntry& entry : m_vTimers)
+        {
+            if (entry.m_pOwner == pOwner && entry.m_Coroutine)
+            {
+                entry.m_Cancelled = true;
+            }
+        }
+    }
+
+    std::uint64_t CScriptEngine::GetCoroutineEpoch(IScript* pOwner) const
+    {
+        const auto it = m_CoroutineEpochs.find(pOwner);
+        return it != m_CoroutineEpochs.end() ? it->second : 0;
+    }
+
     void CScriptEngine::CancelTimer(std::uint64_t timerId)
     {
         for (SScriptTimerEntry& entry : m_vTimers)
@@ -5340,11 +5573,11 @@ namespace quark::script
         }
     }
 
-    void CScriptEngine::CancelOwnerTimers(IScript* pOwner)
+    void CScriptEngine::CancelOwnerTimers(IScript* pOwner, bool includeCoroutines)
     {
         for (SScriptTimerEntry& entry : m_vTimers)
         {
-            if (entry.m_pOwner == pOwner)
+            if (entry.m_pOwner == pOwner && (includeCoroutines || !entry.m_Coroutine))
             {
                 entry.m_Cancelled = true;
             }
@@ -5362,17 +5595,19 @@ namespace quark::script
             }
         }
         m_vTimers.clear();
+        m_CoroutineEpochs.clear();
     }
 
-    void CScriptEngine::UpdateTimers(float deltaTime)
+    void CScriptEngine::UpdateTimers(float deltaTime, float unscaledDeltaTime)
     {
-        for (size_t i = 0; i < m_vTimers.size(); ++i)
+        const size_t timerCount = m_vTimers.size();
+        for (size_t i = 0; i < timerCount; ++i)
         {
-            if (m_vTimers[i].m_Cancelled)
+            if (m_vTimers[i].m_Cancelled || (m_vTimers[i].m_Coroutine && m_vTimers[i].m_Frame == m_TimerFrame))
             {
                 continue;
             }
-            m_vTimers[i].m_Remaining -= deltaTime;
+            m_vTimers[i].m_Remaining -= m_vTimers[i].m_Unscaled ? unscaledDeltaTime : deltaTime;
             if (m_vTimers[i].m_Remaining <= 0.0f)
             {
                 auto pfnInvoke = m_vTimers[i].m_pfnInvoke;
@@ -5704,6 +5939,17 @@ namespace quark::script
         PurgeRemovedUiClickListeners();
     }
 
+    CPlayerPrefs& CScriptEngine::GetPlayerPrefs()
+    {
+        const std::string locationKey = m_PersistentDataPathOverride + "|" + m_ProductName + "|" + m_ActiveProjectPath;
+        if (!m_PlayerPrefs.IsOpen() || locationKey != m_PlayerPrefsLocationKey)
+        {
+            m_PlayerPrefs.Open((fs::path(GetPersistentDataPath()) / "playerprefs.json").generic_string());
+            m_PlayerPrefsLocationKey = locationKey;
+        }
+        return m_PlayerPrefs;
+    }
+
     void CScriptEngine::SetRuntimeHost(bool standalone, const std::string& productName)
     {
         m_StandaloneRuntime = standalone;
@@ -5751,6 +5997,10 @@ namespace quark::script
 
     std::string CScriptEngine::GetPersistentDataPath() const
     {
+        if (!m_PersistentDataPathOverride.empty())
+        {
+            return m_PersistentDataPathOverride;
+        }
         std::string productName = m_ProductName;
         if (productName.empty() && !m_ActiveProjectPath.empty())
         {

@@ -4,6 +4,7 @@
 #include "editor/editor_theme.h"
 #include "imgui.h"
 #include "language_manager.h"
+#include "scripting/script_engine.h"
 
 #include <algorithm>
 #include <cmath>
@@ -371,6 +372,49 @@ void CSceneToolbar::Draw(CEditor& editor, CFlyCamera& camera)
         save |= ImGui::Checkbox(lang.Word("show_bounding_boxes"), &prefs.m_ShowBoundingBoxes);
         save |= ImGui::Checkbox(lang.Word("show_light_helpers"), &prefs.m_ShowLightHelpers);
         save |= ImGui::Checkbox(lang.Word("show_camera_frustum"), &prefs.m_ShowCameras);
+        EndDropdown();
+    }
+
+    ImGui::SameLine(0.0f, 4.0f);
+    const float layersX = ImGui::GetCursorScreenPos().x;
+    if (LabelButton("##scene_layers", lang.Word("layers"), true, false, EToolbarIcon::GRID))
+    {
+        ImGui::OpenPopup("##scene_layers_popup");
+    }
+    if (BeginDropdown("##scene_layers_popup", layersX))
+    {
+        if (ImGui::Selectable(lang.Word("everything"), prefs.m_SceneVisibleLayers == 0xFFFFFFFFu,
+                              ImGuiSelectableFlags_NoAutoClosePopups))
+        {
+            prefs.m_SceneVisibleLayers = 0xFFFFFFFFu;
+            save = true;
+        }
+        if (ImGui::Selectable(lang.Word("nothing"), prefs.m_SceneVisibleLayers == 0u,
+                              ImGuiSelectableFlags_NoAutoClosePopups))
+        {
+            prefs.m_SceneVisibleLayers = 0u;
+            save = true;
+        }
+        ImGui::Separator();
+        const quark::physics::SPhysicsLayerSettings& layers = quark::script::CScriptEngine::Get().GetPhysicsLayers();
+        for (int layer = 0; layer < quark::physics::LAYER_COUNT; ++layer)
+        {
+            const std::string& layerName = layers.m_aNames[static_cast<size_t>(layer)];
+            if (layerName.empty())
+            {
+                continue;
+            }
+            const std::uint32_t bit = 1u << layer;
+            bool visible = (prefs.m_SceneVisibleLayers & bit) != 0;
+            ImGui::PushID(layer);
+            if (ImGui::Checkbox(layerName.c_str(), &visible))
+            {
+                prefs.m_SceneVisibleLayers =
+                    visible ? (prefs.m_SceneVisibleLayers | bit) : (prefs.m_SceneVisibleLayers & ~bit);
+                save = true;
+            }
+            ImGui::PopID();
+        }
         EndDropdown();
     }
 

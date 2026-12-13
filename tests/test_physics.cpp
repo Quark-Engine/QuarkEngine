@@ -1266,3 +1266,152 @@ TEST(Physics, ContactsWithEntityPendingDestroyAreNotDispatched)
     CHECK(scene.m_vEntities.size() == 2);
     engine.StopPlay(scene);
 }
+
+TEST(Physics, LayerSettingsRoundTripAndCollisionMatrix)
+{
+    quark::physics::SPhysicsLayerSettings layers;
+    CHECK(layers.LayerToName(0) == "Default");
+    CHECK(layers.NameToLayer("Ignore Raycast") == quark::physics::IGNORE_RAYCAST_LAYER);
+    CHECK(layers.NameToLayer("Missing") == -1);
+    CHECK(layers.LayerToName(40).empty());
+    CHECK(layers.CanCollide(0, 31));
+
+    layers.m_aNames[8] = "Player";
+    layers.m_aNames[9] = "Enemy";
+    layers.m_aNames[0] = "Renamed";
+    layers.SetCollision(8, 9, false);
+    CHECK(!layers.CanCollide(8, 9));
+    CHECK(!layers.CanCollide(9, 8));
+    CHECK(layers.CanCollide(8, 8));
+
+    quark::physics::SPhysicsLayerSettings loaded;
+    loaded.FromJson(layers.ToJson());
+    CHECK(loaded.LayerToName(8) == "Player");
+    CHECK(loaded.NameToLayer("Enemy") == 9);
+    CHECK(loaded.LayerToName(0) == "Default");
+    CHECK(!loaded.CanCollide(9, 8));
+    CHECK(loaded.CanCollide(8, 0));
+
+    nlohmann::json oneSided = layers.ToJson();
+    oneSided["collision_masks"][3] = 0xFFFFFFFFu & ~(1u << 4);
+    oneSided["collision_masks"][4] = 0xFFFFFFFFu;
+    quark::physics::SPhysicsLayerSettings symmetric;
+    symmetric.FromJson(oneSided);
+    CHECK(!symmetric.CanCollide(4, 3));
+}
+
+TEST(Physics, LayerMaskFiltersQueriesAndCollisions)
+{
+    CScene scene;
+    AddBoxEntity(scene, "Near", { 0.0f, 0.0f, -3.0f }, { 2.0f, 2.0f, 2.0f }).m_Layer = 8;
+    AddBoxEntity(scene, "Far", { 0.0f, 0.0f, -8.0f }, { 2.0f, 2.0f, 2.0f });
+    AddBoxEntity(scene, "Hidden", { 4.0f, 0.0f, -3.0f }, { 2.0f, 2.0f, 2.0f }).m_Layer =
+        quark::physics::IGNORE_RAYCAST_LAYER;
+
+    quark::physics::CPhysicsWorld world;
+    quark::physics::SPhysicsRaycastHit hit;
+    CHECK(world.Raycast(scene, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit));
+    CHECK(hit.m_EntityId == 0);
+    CHECK(world.Raycast(scene, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, false, -1, 1u));
+    CHECK(hit.m_EntityId == 1);
+    CHECK(!world.Raycast(scene, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, false, -1, 0u));
+    CHECK(world.SphereCast(scene, { 0.0f, 0.0f, 0.0f }, 0.25f, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, false, -1, 1u));
+    CHECK(hit.m_EntityId == 1);
+    CHECK(world.BoxCast(scene, { 0.0f, 0.0f, 0.0f }, { 0.25f, 0.25f, 0.25f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, false,
+                        -1, 1u << 8));
+    CHECK(hit.m_EntityId == 0);
+    CHECK(!world.Raycast(scene, { 4.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit));
+    CHECK(world.Raycast(scene, { 4.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, false, -1,
+                        quark::physics::ALL_LAYERS));
+    CHECK(hit.m_EntityId == 2);
+
+    CScene collisionScene;
+    AddBoxEntity(collisionScene, "Floor", { 0.0f, -0.5f, 0.0f }, { 20.0f, 1.0f, 20.0f }).m_Layer = 9;
+    CEntity& ball = AddSphereEntity(collisionScene, "Ball", { 0.0f, 1.0f, 0.0f }, 0.5f);
+    ball.m_Layer = 8;
+    ball.GetComponents()->AddComponent(std::make_shared<CRigidbodyComponent>());
+
+    quark::physics::SPhysicsLayerSettings layers;
+    layers.SetCollision(8, 9, false);
+    quark::physics::CPhysicsWorld layeredWorld;
+    layeredWorld.SetLayerSettings(layers);
+    std::vector<quark::physics::SPhysicsEvent> vEvents;
+    for (int step = 0; step < 60; ++step)
+    {
+        layeredWorld.Step(collisionScene, 0.02f, vEvents);
+    }
+    CHECK(collisionScene.m_vEntities[1].GetTransformComponent()->m_Position.y < -2.0f);
+
+    collisionScene.m_vEntities[1].GetTransformComponent()->m_Position = { 0.0f, 1.0f, 0.0f };
+    collisionScene.m_vEntities[1].GetRigidbodyComponent()->m_Velocity = {};
+    layeredWorld.Reset();
+    layeredWorld.SetLayerCollision(8, 9, true);
+    for (int step = 0; step < 60; ++step)
+    {
+        layeredWorld.Step(collisionScene, 0.02f, vEvents);
+    }
+    CHECK_NEAR(collisionScene.m_vEntities[1].GetTransformComponent()->m_Position.y, 0.5f, 0.05f);
+}
+
+TEST(Physics, EntityLayerIsSavedWithTheScene)
+{
+    CScene scene;
+    AddBoxEntity(scene, "Layered", { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f }).m_Layer = 12;
+    AddBoxEntity(scene, "Default", { 2.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f });
+
+    CComponentFactoryRegistry registry;
+    CScene restored;
+    CHECK(quark::CSceneDocument::Deserialize(quark::CSceneDocument::Serialize(scene), restored, registry));
+    CHECK(restored.m_vEntities.size() == 2);
+    CHECK(restored.m_vEntities[0].m_Layer == 12);
+    CHECK(restored.m_vEntities[1].m_Layer == 0);
+
+    CScene prefabScene;
+    CHECK(quark::CSceneDocument::InstantiatePrefab(quark::CSceneDocument::SerializePrefab(scene, 0), prefabScene,
+                                                   registry));
+    CHECK(!prefabScene.m_vEntities.empty() && prefabScene.m_vEntities[0].m_Layer == 12);
+
+    CEntity copy = scene.m_vEntities[0];
+    CHECK(copy.m_Layer == 12);
+}
+
+TEST(Physics, ScriptLayerApiUsesProjectLayers)
+{
+    auto& engine = quark::script::CScriptEngine::Get();
+    quark::physics::SPhysicsLayerSettings layers;
+    layers.m_aNames[8] = "Player";
+    layers.m_aNames[9] = "Enemy";
+    layers.SetCollision(8, 9, false);
+    engine.SetPhysicsLayers(layers);
+
+    CHECK(LayerMask::NameToLayer("Player") == 8);
+    CHECK(LayerMask::LayerToName(9) == "Enemy");
+    CHECK(LayerMask::LayerToName(3).empty());
+    CHECK(LayerMask::GetMask({ "Player", "Enemy", "Nope" }).m_Value == ((1u << 8) | (1u << 9)));
+    CHECK(LayerMask::DefaultRaycastLayers().m_Value == quark::physics::DEFAULT_RAYCAST_LAYERS);
+    CHECK((~LayerMask::FromLayer(0)).Contains(1) && !(~LayerMask::FromLayer(0)).Contains(0));
+    CHECK(Physics::GetIgnoreLayerCollision(8, 9));
+    Physics::IgnoreLayerCollision(8, 9, false);
+    CHECK(!Physics::GetIgnoreLayerCollision(9, 8));
+
+    CScene scene;
+    AddBoxEntity(scene, "Enemy", { 0.0f, 0.0f, -3.0f }, { 2.0f, 2.0f, 2.0f }).m_Layer = 9;
+    AddBoxEntity(scene, "Wall", { 0.0f, 0.0f, -8.0f }, { 2.0f, 2.0f, 2.0f });
+    engine.StartPlay(scene, "");
+    CHECK(Physics::GetIgnoreLayerCollision(8, 9));
+
+    CScriptEntity* pEnemy = Scene::FindEntityByName("Enemy");
+    CHECK(pEnemy && pEnemy->GetLayer() == 9);
+    SRaycastHit hit;
+    CHECK(Physics::Raycast({ 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, LayerMask::GetMask({ "Enemy" })));
+    CHECK(hit.m_pEntity == pEnemy);
+    CHECK(Physics::Raycast({ 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, hit, ~LayerMask::FromLayer(9)));
+    CHECK(hit.m_pEntity && hit.m_pEntity->GetName() == "Wall");
+    CHECK(Physics::RaycastAll({ 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 50.0f, LayerMask::FromLayer(0)).size() == 1);
+    CHECK(Physics::OverlapSphere({ 0.0f, 0.0f, -3.0f }, 10.0f, LayerMask::FromLayer(9)).size() == 1);
+    CHECK(Physics::OverlapBox({ 0.0f, 0.0f, -5.0f }, { 5.0f, 5.0f, 5.0f }, LayerMask::Nothing()).empty());
+    pEnemy->SetLayer(40);
+    CHECK(pEnemy->GetLayer() == 31);
+    engine.StopPlay(scene);
+    engine.SetPhysicsLayers({});
+}

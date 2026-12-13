@@ -18,6 +18,7 @@ namespace quark::ui
     {
         Vec2 m_WindowPos = { 0.0f, 0.0f };
         Vec2 m_WindowSize = { 0.0f, 0.0f };
+        Vec2 m_PointerScale = { 1.0f, 1.0f };
 
         SUiViewport() = default;
         SUiViewport(const Vec2& pos, const Vec2& size) : m_WindowPos(pos), m_WindowSize(size)
@@ -27,6 +28,12 @@ namespace quark::ui
         {
         }
         SUiViewport(const CViewportState& viewport);
+
+        Vec2 ToViewportSpace(const Vec2& screenPoint) const
+        {
+            return { m_WindowPos.x + (screenPoint.x - m_WindowPos.x) * m_PointerScale.x,
+                     m_WindowPos.y + (screenPoint.y - m_WindowPos.y) * m_PointerScale.y };
+        }
     };
 
     struct SCanvasHitResult

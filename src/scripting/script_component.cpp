@@ -80,6 +80,19 @@ namespace quark::script
         return m_pEntity ? m_pEntity->m_vTags : std::vector<std::string>{};
     }
 
+    int CScriptEntity::GetLayer() const
+    {
+        return m_pEntity ? m_pEntity->m_Layer : 0;
+    }
+
+    void CScriptEntity::SetLayer(int layer)
+    {
+        if (m_pEntity)
+        {
+            m_pEntity->m_Layer = std::clamp(layer, 0, 31);
+        }
+    }
+
     Color CScriptEntity::GetMaterialColor() const
     {
         if (m_pEntity)
@@ -538,6 +551,7 @@ namespace quark::script
             if (pExisting && pExisting->m_Type == headerField.m_Type)
             {
                 vUpdated.push_back(*pExisting);
+                vUpdated.back().m_AssetFilter = headerField.m_AssetFilter;
             }
             else
             {

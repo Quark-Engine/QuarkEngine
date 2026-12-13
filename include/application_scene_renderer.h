@@ -97,7 +97,7 @@ public:
     void EnsureLightingShader(CMeshComponent* pMesh);
 
     void RenderSceneMeshes(CScene& scene, const Camera3D& camera, float aspectRatio, const CPreferences* pPreferences,
-                           bool drawEditorOverlays);
+                           bool drawEditorOverlays, std::uint32_t visibleLayers = 0xFFFFFFFFu);
 
     void ApplyBloom(RenderTexture2D& target, const CPreferences* pPreferences);
 
@@ -160,9 +160,11 @@ private:
     void WriteVulkanGlobals(CScene& scene, bool shadowsEnabled, int shadowFilterQuality);
     bool NeedsRenderStateRefresh(const CMeshComponent& mesh) const;
     void CollectRenderCommands(const CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
-                               int beginIndex, int endIndex, bool deferRefresh, SCollectChunk& chunk) const;
+                               int beginIndex, int endIndex, bool deferRefresh, std::uint32_t visibleLayers,
+                               SCollectChunk& chunk) const;
     void AppendCollectChunk(const SCollectChunk& chunk, std::uint64_t& orderSignature, bool& hasTransparent);
-    void BuildRenderCommands(CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum);
+    void BuildRenderCommands(CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum,
+                             std::uint32_t visibleLayers);
     void SortRenderCommands(std::uint64_t orderSignature, bool hasTransparent);
     void OrderOpaqueGroupsFrontToBack();
 

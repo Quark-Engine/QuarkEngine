@@ -92,9 +92,15 @@ public:
     RenderTexture2D m_RenderTexture = { 0 };
     ImVec2 m_WindowPos = { 0, 0 };
     ImVec2 m_WindowSize = { 0, 0 };
+    ImVec2 m_RenderSize = { 0, 0 };
     bool m_Hovered = false;
     bool m_Focused = false;
     bool m_Visible = false;
+
+    ImVec2 GetRenderSize() const
+    {
+        return m_RenderSize.x > 0.0f && m_RenderSize.y > 0.0f ? m_RenderSize : m_WindowSize;
+    }
 
     void Release();
     void Unload();
@@ -142,6 +148,7 @@ struct SHierarchyUiState
 struct SInspectorUiState
 {
     char m_aTagBuffer[128] = {};
+    int m_PendingLayer = -1;
 
     int m_ComponentToRemove = -1;
     int m_ComponentToReset = -1;
@@ -391,6 +398,7 @@ public:
 
     CViewportState m_Viewport;
     CViewportState m_GameViewport;
+    CViewportState m_CameraPreview;
     CModelViewerState m_ModelViewer;
     CMaterialViewerState m_MaterialViewer;
 };

@@ -22,6 +22,7 @@ void CEditorUiState::Unload()
 {
     m_Viewport.Unload();
     m_GameViewport.Unload();
+    m_CameraPreview.Unload();
     m_ModelViewer.Unload();
     m_MaterialViewer.Unload();
 }

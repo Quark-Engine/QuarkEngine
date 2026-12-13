@@ -53,6 +53,7 @@
 #include "qcImGui.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cfloat>
 #include <cmath>
@@ -71,6 +72,124 @@ namespace
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
         return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
+    }
+
+    enum class EGameViewSize
+    {
+        FREE,
+        ASPECT,
+        RESOLUTION,
+        BUILD_WINDOW
+    };
+
+    struct SGameViewAspect
+    {
+        const char* m_pLabel;
+        float m_Width;
+        float m_Height;
+        EGameViewSize m_Kind;
+    };
+
+    constexpr std::array<SGameViewAspect, 10> GAME_VIEW_ASPECTS = {
+        { { "Free Aspect", 0.0f, 0.0f, EGameViewSize::FREE },
+          { "16:9", 16.0f, 9.0f, EGameViewSize::ASPECT },
+          { "16:10", 16.0f, 10.0f, EGameViewSize::ASPECT },
+          { "4:3", 4.0f, 3.0f, EGameViewSize::ASPECT },
+          { "5:4", 5.0f, 4.0f, EGameViewSize::ASPECT },
+          { "21:9", 21.0f, 9.0f, EGameViewSize::ASPECT },
+          { "9:16", 9.0f, 16.0f, EGameViewSize::ASPECT },
+          { "1920x1080", 1920.0f, 1080.0f, EGameViewSize::RESOLUTION },
+          { "1280x720", 1280.0f, 720.0f, EGameViewSize::RESOLUTION },
+          { "Build Window", 0.0f, 0.0f, EGameViewSize::BUILD_WINDOW } }
+    };
+
+    SGameViewAspect ResolveGameViewAspect(int index, const SProjectBuildSettings& buildSettings)
+    {
+        SGameViewAspect aspect = GAME_VIEW_ASPECTS[static_cast<size_t>(
+            std::clamp(index, 0, static_cast<int>(GAME_VIEW_ASPECTS.size()) - 1))];
+        if (aspect.m_Kind == EGameViewSize::BUILD_WINDOW)
+        {
+            aspect.m_Width = static_cast<float>(std::clamp(buildSettings.m_WindowWidth, 320, 7680));
+            aspect.m_Height = static_cast<float>(std::clamp(buildSettings.m_WindowHeight, 240, 4320));
+        }
+        return aspect;
+    }
+
+    std::string GameViewAspectLabel(const SGameViewAspect& aspect)
+    {
+        if (aspect.m_Kind != EGameViewSize::BUILD_WINDOW)
+        {
+            return aspect.m_pLabel;
+        }
+        return std::string(aspect.m_pLabel) + " (" + std::to_string(static_cast<int>(aspect.m_Width)) + "x" +
+            std::to_string(static_cast<int>(aspect.m_Height)) + ")";
+    }
+
+    std::vector<int> CollectLayerTargets(const CScene& scene, int inspectedIndex)
+    {
+        std::vector<int> vTargets;
+        if (scene.IsSelected(inspectedIndex))
+        {
+            for (int selectedIndex : scene.m_vSelectedEntities)
+            {
+                if (selectedIndex >= 0 && selectedIndex < static_cast<int>(scene.m_vEntities.size()))
+                {
+                    vTargets.push_back(selectedIndex);
+                }
+            }
+        }
+        if (std::find(vTargets.begin(), vTargets.end(), inspectedIndex) == vTargets.end())
+        {
+            vTargets.push_back(inspectedIndex);
+        }
+        return vTargets;
+    }
+
+    bool LayerTargetsHaveChildren(const CScene& scene, const std::vector<int>& vTargets)
+    {
+        for (int targetIndex : vTargets)
+        {
+            if (!GetEntityChildren(scene, scene.m_vEntities[static_cast<size_t>(targetIndex)].m_Id).empty())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void ApplyEntityLayer(CScene& scene, const std::vector<int>& vTargets, int layer, bool includeChildren)
+    {
+        for (int targetIndex : vTargets)
+        {
+            CEntity& target = scene.m_vEntities[static_cast<size_t>(targetIndex)];
+            target.m_Layer = layer;
+            if (!includeChildren)
+            {
+                continue;
+            }
+            for (int descendantId : GetEntityDescendants(scene, target.m_Id))
+            {
+                const int descendantIndex = scene.FindEntityIndexById(descendantId);
+                if (descendantIndex >= 0)
+                {
+                    scene.m_vEntities[static_cast<size_t>(descendantIndex)].m_Layer = layer;
+                }
+            }
+        }
+    }
+
+    ImVec2 FitAspect(const ImVec2& available, const SGameViewAspect& aspect)
+    {
+        if (aspect.m_Width <= 0.0f || aspect.m_Height <= 0.0f || available.x <= 0.0f || available.y <= 0.0f)
+        {
+            return available;
+        }
+        const float ratio = aspect.m_Width / aspect.m_Height;
+        if (available.x / available.y > ratio)
+        {
+            return ImVec2(std::floor(available.y * ratio), std::floor(available.y));
+        }
+        return ImVec2(std::floor(available.x), std::floor(available.x / ratio));
     }
 } // anonymous
 
@@ -1845,6 +1964,94 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
             ImGui::EndPopup();
         }
 
+        const quark::physics::SPhysicsLayerSettings& layers = quark::script::CScriptEngine::Get().GetPhysicsLayers();
+        const std::string currentLayerName = layers.LayerToName(pEntity->m_Layer);
+        const std::string currentLayerLabel =
+            std::to_string(pEntity->m_Layer) + ": " + (currentLayerName.empty() ? "-" : currentLayerName);
+        bool openLayerSettings = false;
+        bool openChangeLayerPopup = false;
+        const int inspectedIndex = static_cast<int>(pEntity - m_Scene.m_vEntities.data());
+        if (ImGui::BeginCombo(lang.Word("layer"), currentLayerLabel.c_str()))
+        {
+            for (int layer = 0; layer < quark::physics::LAYER_COUNT; ++layer)
+            {
+                const std::string layerName = layers.LayerToName(layer);
+                if (layerName.empty() && layer != pEntity->m_Layer)
+                {
+                    continue;
+                }
+                const std::string layerLabel = std::to_string(layer) + ": " + (layerName.empty() ? "-" : layerName);
+                if (ImGui::Selectable(layerLabel.c_str(), layer == pEntity->m_Layer))
+                {
+                    const std::vector<int> vTargets = CollectLayerTargets(m_Scene, inspectedIndex);
+                    if (LayerTargetsHaveChildren(m_Scene, vTargets))
+                    {
+                        inspector.m_PendingLayer = layer;
+                        openChangeLayerPopup = true;
+                    }
+                    else
+                    {
+                        SaveState();
+                        ApplyEntityLayer(m_Scene, vTargets, layer, false);
+                    }
+                }
+            }
+            ImGui::Separator();
+            if (ImGui::Selectable(lang.Word("add_layer")))
+            {
+                openLayerSettings = true;
+            }
+            ImGui::EndCombo();
+        }
+        if (openLayerSettings)
+        {
+            m_ProjectSettingsError.clear();
+            if (!CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings))
+            {
+                m_ProjectSettingsError = lang.Word("project_settings_load_error");
+            }
+            m_ProjectSettingsTab = 2;
+            m_ShowProjectSettings = true;
+        }
+        const std::string changeLayerTitle = std::string(lang.Word("change_layer")) + "###ChangeLayerPopup";
+        if (openChangeLayerPopup)
+        {
+            ImGui::OpenPopup(changeLayerTitle.c_str());
+        }
+        if (ImGui::BeginPopupModal(changeLayerTitle.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            const int pendingLayer = inspector.m_PendingLayer;
+            const std::string pendingName = layers.LayerToName(pendingLayer);
+            ImGui::Text(lang.Word("change_layer_children"), pendingName.empty() ? "-" : pendingName.c_str());
+            ImGui::Spacing();
+            int choice = 0;
+            if (ImGui::Button(lang.Word("yes_change_children")))
+            {
+                choice = 1;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(lang.Word("no_this_object_only")))
+            {
+                choice = 2;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(lang.Word("cancel")))
+            {
+                choice = 3;
+            }
+            if (choice != 0)
+            {
+                if (choice != 3 && quark::physics::SPhysicsLayerSettings::IsValidLayer(pendingLayer))
+                {
+                    SaveState();
+                    ApplyEntityLayer(m_Scene, CollectLayerTargets(m_Scene, inspectedIndex), pendingLayer, choice == 1);
+                }
+                inspector.m_PendingLayer = -1;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
         ImGui::Spacing();
         CComponentUIHelper::DrawEntityInspector(*this, *pEntity, shader);
 
@@ -1967,6 +2174,28 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
         {
             camera.ReleaseCapture();
         }
+        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPosX() + 6.0f, ImGui::GetCursorPosY() + 3.0f));
+        ImGui::SetNextItemWidth(190.0f);
+        const int aspectIndex =
+            std::clamp(m_Preferences.m_GameViewAspect, 0, static_cast<int>(GAME_VIEW_ASPECTS.size()) - 1);
+        const std::string currentAspectLabel = GameViewAspectLabel(ResolveGameViewAspect(aspectIndex, m_BuildSettings));
+        if (ImGui::BeginCombo("##game_view_aspect", currentAspectLabel.c_str(), ImGuiComboFlags_HeightLargest))
+        {
+            for (int i = 0; i < static_cast<int>(GAME_VIEW_ASPECTS.size()); ++i)
+            {
+                if (i == static_cast<int>(GAME_VIEW_ASPECTS.size()) - 3)
+                {
+                    ImGui::Separator();
+                }
+                const std::string aspectLabel = GameViewAspectLabel(ResolveGameViewAspect(i, m_BuildSettings));
+                if (ImGui::Selectable(aspectLabel.c_str(), i == aspectIndex) && i != aspectIndex)
+                {
+                    m_Preferences.m_GameViewAspect = i;
+                    m_Preferences.Save();
+                }
+            }
+            ImGui::EndCombo();
+        }
         DrawSceneViewport(m_Ui.m_GameViewport, camera, false);
     }
     else
@@ -1981,16 +2210,36 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
 {
     viewport.m_WindowPos = ImGui::GetCursorScreenPos();
     viewport.m_WindowSize = ImGui::GetContentRegionAvail();
+    if (!sceneView)
+    {
+        const ImVec2 available = viewport.m_WindowSize;
+        const SGameViewAspect aspect = ResolveGameViewAspect(m_Preferences.m_GameViewAspect, m_BuildSettings);
+        const bool fixedResolution =
+            aspect.m_Kind == EGameViewSize::RESOLUTION || aspect.m_Kind == EGameViewSize::BUILD_WINDOW;
+        viewport.m_RenderSize = fixedResolution ? ImVec2(aspect.m_Width, aspect.m_Height) : ImVec2(0.0f, 0.0f);
+        const ImVec2 fitted = FitAspect(available, aspect);
+        if (fitted.x < available.x || fitted.y < available.y)
+        {
+            ImGui::GetWindowDrawList()->AddRectFilled(
+                viewport.m_WindowPos,
+                ImVec2(viewport.m_WindowPos.x + available.x, viewport.m_WindowPos.y + available.y),
+                IM_COL32(16, 17, 20, 255));
+            viewport.m_WindowPos.x += std::floor((available.x - fitted.x) * 0.5f);
+            viewport.m_WindowPos.y += std::floor((available.y - fitted.y) * 0.5f);
+            viewport.m_WindowSize = fitted;
+        }
+    }
 
     if (viewport.m_WindowSize.x > 0 && viewport.m_WindowSize.y > 0)
     {
+        const ImVec2 renderSize = viewport.GetRenderSize();
         if (viewport.m_RenderTexture.id == 0 ||
-            viewport.m_RenderTexture.texture.width != static_cast<int>(viewport.m_WindowSize.x) ||
-            viewport.m_RenderTexture.texture.height != static_cast<int>(viewport.m_WindowSize.y))
+            viewport.m_RenderTexture.texture.width != static_cast<int>(renderSize.x) ||
+            viewport.m_RenderTexture.texture.height != static_cast<int>(renderSize.y))
         {
             viewport.Release();
             viewport.m_RenderTexture =
-                LoadRenderTexture(static_cast<int>(viewport.m_WindowSize.x), static_cast<int>(viewport.m_WindowSize.y));
+                LoadRenderTexture(static_cast<int>(renderSize.x), static_cast<int>(renderSize.y));
         }
 
         if (viewport.m_RenderTexture.id > 0)
@@ -2075,6 +2324,28 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
                         }
                     }
                 }
+            }
+            const CViewportState& preview = m_Ui.m_CameraPreview;
+            const CEntity* pPreviewEntity = m_Scene.GetSelected();
+            if (!m_IsPlaying && preview.m_Visible && preview.m_RenderTexture.id > 0 && pPreviewEntity)
+            {
+                const RendererType backend = GetCurrentBackend();
+                const bool topLeftTextureBackend =
+                    backend == RendererType::D3D11 || backend == RendererType::D3D12 || backend == RendererType::Vulkan;
+                const float titleHeight = ImGui::GetTextLineHeight() + 6.0f;
+                const ImVec2 imageMax(viewport.m_WindowPos.x + viewport.m_WindowSize.x - 10.0f,
+                                      viewport.m_WindowPos.y + viewport.m_WindowSize.y - 10.0f);
+                const ImVec2 imageMin(imageMax.x - preview.m_WindowSize.x, imageMax.y - preview.m_WindowSize.y);
+                const ImVec2 frameMin(imageMin.x - 1.0f, imageMin.y - titleHeight);
+                const ImVec2 frameMax(imageMax.x + 1.0f, imageMax.y + 1.0f);
+                ImDrawList* pDraw = ImGui::GetWindowDrawList();
+                pDraw->AddRectFilled(frameMin, frameMax, IM_COL32(18, 20, 26, 235), 4.0f);
+                pDraw->AddText(ImVec2(imageMin.x + 6.0f, frameMin.y + 3.0f), IM_COL32(220, 224, 232, 255),
+                               pPreviewEntity->m_Name.c_str());
+                QcImGuiAddImage(pDraw, &preview.m_RenderTexture.texture, imageMin, imageMax,
+                                topLeftTextureBackend ? ImVec2(0, 0) : ImVec2(0, 1),
+                                topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
+                pDraw->AddRect(frameMin, frameMax, IM_COL32(70, 76, 90, 255), 4.0f);
             }
             if (!m_IsPlaying)
             {
@@ -2882,6 +3153,94 @@ void CEditor::DrawBuildSettingsModal()
     ImGui::EndPopup();
 }
 
+void CEditor::DrawPhysicsLayerSettings()
+{
+    quark::physics::SPhysicsLayerSettings& layers = m_BuildSettings.m_PhysicsLayers;
+
+    ImGui::Spacing();
+    ImGui::SeparatorText(lang.Word("layers"));
+    for (int layer = 0; layer < quark::physics::LAYER_COUNT; ++layer)
+    {
+        ImGui::PushID(layer);
+        const std::string label = (layer < 10 ? " " : "") + std::to_string(layer);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(label.c_str());
+        ImGui::SameLine(40.0f);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        std::string& name = layers.m_aNames[static_cast<size_t>(layer)];
+        if (quark::physics::SPhysicsLayerSettings::IsBuiltinLayer(layer))
+        {
+            ImGui::BeginDisabled();
+            std::array<char, 64> aBuffer = {};
+            name.copy(aBuffer.data(), aBuffer.size() - 1);
+            ImGui::InputText("##layer_name", aBuffer.data(), aBuffer.size(), ImGuiInputTextFlags_ReadOnly);
+            ImGui::EndDisabled();
+        }
+        else
+        {
+            std::array<char, 64> aBuffer = {};
+            name.copy(aBuffer.data(), aBuffer.size() - 1);
+            if (ImGui::InputText("##layer_name", aBuffer.data(), aBuffer.size()))
+            {
+                name = aBuffer.data();
+            }
+        }
+        ImGui::PopID();
+    }
+
+    std::vector<int> vNamedLayers;
+    for (int layer = 0; layer < quark::physics::LAYER_COUNT; ++layer)
+    {
+        if (!layers.m_aNames[static_cast<size_t>(layer)].empty())
+        {
+            vNamedLayers.push_back(layer);
+        }
+    }
+
+    ImGui::Spacing();
+    ImGui::SeparatorText(lang.Word("layer_collision_matrix"));
+    const int columnCount = static_cast<int>(vNamedLayers.size()) + 1;
+    const ImGuiTableFlags tableFlags =
+        ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_HighlightHoveredColumn;
+    if (vNamedLayers.empty() || !ImGui::BeginTable("##layer_matrix", columnCount, tableFlags))
+    {
+        return;
+    }
+    ImGui::TableSetupColumn("##layer_row_names", ImGuiTableColumnFlags_NoHide);
+    for (auto it = vNamedLayers.rbegin(); it != vNamedLayers.rend(); ++it)
+    {
+        ImGui::TableSetupColumn(layers.m_aNames[static_cast<size_t>(*it)].c_str(),
+                                ImGuiTableColumnFlags_AngledHeader | ImGuiTableColumnFlags_WidthFixed);
+    }
+    ImGui::TableAngledHeadersRow();
+    for (size_t row = 0; row < vNamedLayers.size(); ++row)
+    {
+        const int rowLayer = vNamedLayers[row];
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(layers.m_aNames[static_cast<size_t>(rowLayer)].c_str());
+        for (size_t column = 0; column + row < vNamedLayers.size(); ++column)
+        {
+            const int columnLayer = vNamedLayers[vNamedLayers.size() - 1 - column];
+            ImGui::TableSetColumnIndex(static_cast<int>(column) + 1);
+            ImGui::PushID(rowLayer * quark::physics::LAYER_COUNT + columnLayer);
+            bool collide = layers.CanCollide(rowLayer, columnLayer);
+            if (ImGui::Checkbox("##collide", &collide))
+            {
+                layers.SetCollision(rowLayer, columnLayer, collide);
+            }
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("%s / %s", layers.m_aNames[static_cast<size_t>(rowLayer)].c_str(),
+                                  layers.m_aNames[static_cast<size_t>(columnLayer)].c_str());
+            }
+            ImGui::PopID();
+        }
+    }
+    ImGui::EndTable();
+}
+
 void CEditor::DrawProjectSettingsModal()
 {
     const std::string modalId = std::string(lang.Word("project_settings")) + "###ProjectSettingsModal";
@@ -3039,6 +3398,7 @@ void CEditor::DrawProjectSettingsModal()
             m_BuildSettings.m_Gravity = { aGravity[0], aGravity[1], aGravity[2] };
         }
         ImGui::SliderFloat(lang.Word("fixed_timestep"), &m_BuildSettings.m_FixedTimestep, 0.005f, 0.05f, "%.4f s");
+        DrawPhysicsLayerSettings();
     }
     else if (m_ProjectSettingsTab == 3)
     {
@@ -3304,6 +3664,7 @@ void CEditor::DrawProjectSettingsModal()
         {
             quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity,
                                                                    m_BuildSettings.m_FixedTimestep);
+            quark::script::CScriptEngine::Get().SetPhysicsLayers(m_BuildSettings.m_PhysicsLayers);
             quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
             m_ProjectSettingsError.clear();
             SetStatusMessage(lang.Word("project_settings_saved"));

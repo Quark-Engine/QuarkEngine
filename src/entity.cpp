@@ -108,8 +108,9 @@ CEntity::CEntity(int entityId) : m_Id(entityId), m_Name(ObjectTypeName(OBJECT_CU
 CEntity::~CEntity() = default;
 
 CEntity::CEntity(const CEntity& other)
-    : m_Id(other.m_Id), m_Name(other.m_Name), m_vTags(other.m_vTags), m_ParentId(other.m_ParentId),
-      m_IsGroup(other.m_IsGroup), m_PrefabPath(other.m_PrefabPath), m_pComponents(std::make_unique<CComponentManager>())
+    : m_Id(other.m_Id), m_Name(other.m_Name), m_vTags(other.m_vTags), m_Layer(other.m_Layer),
+      m_ParentId(other.m_ParentId), m_IsGroup(other.m_IsGroup), m_PrefabPath(other.m_PrefabPath),
+      m_pComponents(std::make_unique<CComponentManager>())
 {
     if (other.m_pComponents)
     {
@@ -127,6 +128,7 @@ CEntity& CEntity::operator=(const CEntity& other)
     m_Id = other.m_Id;
     m_Name = other.m_Name;
     m_vTags = other.m_vTags;
+    m_Layer = other.m_Layer;
     m_ParentId = other.m_ParentId;
     m_IsGroup = other.m_IsGroup;
     m_PrefabPath = other.m_PrefabPath;

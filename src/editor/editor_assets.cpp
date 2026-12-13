@@ -1460,7 +1460,8 @@ void DrawAssetsUi(CEditor& editor)
                 {
                     ImGui::SetTooltip("%s", entryFullPath.generic_string().c_str());
                 }
-                if (ImGui::IsItemClicked() && !ImGui::IsMouseDragging(0))
+                if (itemHovered && ImGui::IsMouseReleased(ImGuiMouseButton_Left) &&
+                    !ImGui::IsMouseDragPastThreshold(ImGuiMouseButton_Left, 5.0f))
                 {
                     editor.m_SelectedAssetIndex = i;
                     editor.m_SelectedAssetName = entry.m_FileName;

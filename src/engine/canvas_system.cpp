@@ -1354,8 +1354,12 @@ namespace quark::ui
 {
     SUiViewport::SUiViewport(const CViewportState& viewport)
         : m_WindowPos{ viewport.m_WindowPos.x, viewport.m_WindowPos.y },
-          m_WindowSize{ viewport.m_WindowSize.x, viewport.m_WindowSize.y }
+          m_WindowSize{ viewport.GetRenderSize().x, viewport.GetRenderSize().y }
     {
+        if (viewport.m_WindowSize.x > 0.0f && viewport.m_WindowSize.y > 0.0f)
+        {
+            m_PointerScale = { m_WindowSize.x / viewport.m_WindowSize.x, m_WindowSize.y / viewport.m_WindowSize.y };
+        }
     }
 
     CCanvasSystem& CCanvasSystem::Get()
@@ -2480,7 +2484,7 @@ namespace quark::ui
             m_PressedEntityIndex = -1;
         }
 
-        const Vec2 rawMouse = GetMousePosition();
+        const Vec2 rawMouse = viewport.ToViewportSpace(GetMousePosition());
         const bool mouseInside = rawMouse.x >= viewport.m_WindowPos.x &&
             rawMouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x && rawMouse.y >= viewport.m_WindowPos.y &&
             rawMouse.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
