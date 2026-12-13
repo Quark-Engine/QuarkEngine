@@ -148,6 +148,16 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CRectMask2DComponent>();
          });
+    seed("Pixel Perfect Camera",
+         []()
+         {
+             return std::make_shared<CPixelPerfectCameraComponent>();
+         });
+    seed("Audio Source",
+         []()
+         {
+             return std::make_shared<CAudioSourceComponent>();
+         });
     seed("Aspect Ratio Fitter",
          []()
          {

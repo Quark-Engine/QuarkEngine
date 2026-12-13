@@ -81,6 +81,8 @@ enum EComponentType
     COMPONENT_TOGGLE_GROUP,
     COMPONENT_EVENT_TRIGGER,
     COMPONENT_RECT_MASK_2D,
+    COMPONENT_PIXEL_PERFECT_CAMERA,
+    COMPONENT_AUDIO_SOURCE,
     COMPONENT_COUNT
 };
 
@@ -1077,6 +1079,87 @@ public:
         return SCameraBackground{ m_ClearFlags == ECameraClearFlags::SOLID_COLOR, m_BackgroundColor };
     }
 
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+enum class EPixelPerfectCropFrame : int
+{
+    NONE = 0,
+    PILLARBOX = 1,
+    LETTERBOX = 2,
+    WINDOWBOX = 3,
+    STRETCH_FILL = 4
+};
+
+struct SPixelPerfectFrame
+{
+    int m_TargetWidth = 0;
+    int m_TargetHeight = 0;
+    float m_Zoom = 1.0f;
+    Rectangle m_Destination = { 0.0f, 0.0f, 0.0f, 0.0f };
+};
+
+class CPixelPerfectCameraComponent : public IComponent
+{
+public:
+    int m_ReferenceResolutionX = 320;
+    int m_ReferenceResolutionY = 180;
+    EPixelPerfectCropFrame m_CropFrame = EPixelPerfectCropFrame::NONE;
+
+    CPixelPerfectCameraComponent() : IComponent(COMPONENT_PIXEL_PERFECT_CAMERA, "Pixel Perfect Camera")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_PIXEL_PERFECT_CAMERA;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Pixel Perfect Camera";
+    }
+
+    SPixelPerfectFrame ComputeFrame(int screenWidth, int screenHeight) const;
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CAudioSourceComponent : public IComponent
+{
+public:
+    std::string m_Clip;
+    float m_Volume = 1.0f;
+    float m_Pitch = 1.0f;
+    bool m_Mute = false;
+    bool m_Loop = false;
+    bool m_PlayOnAwake = true;
+
+    Sound m_RuntimeSound = {};
+    std::string m_LoadedClip;
+    bool m_Awake = false;
+    bool m_Playing = false;
+
+    CAudioSourceComponent() : IComponent(COMPONENT_AUDIO_SOURCE, "Audio Source")
+    {
+    }
+
+    CAudioSourceComponent(const CAudioSourceComponent& other);
+    CAudioSourceComponent& operator=(const CAudioSourceComponent& other);
+    ~CAudioSourceComponent() override;
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_AUDIO_SOURCE;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Audio Source";
+    }
+
+    void ReleaseOwnedResources();
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
 };
@@ -2155,6 +2238,14 @@ private:
         else if constexpr (std::is_same_v<T, CRectMask2DComponent>)
         {
             return COMPONENT_RECT_MASK_2D;
+        }
+        else if constexpr (std::is_same_v<T, CPixelPerfectCameraComponent>)
+        {
+            return COMPONENT_PIXEL_PERFECT_CAMERA;
+        }
+        else if constexpr (std::is_same_v<T, CAudioSourceComponent>)
+        {
+            return COMPONENT_AUDIO_SOURCE;
         }
         else
         {

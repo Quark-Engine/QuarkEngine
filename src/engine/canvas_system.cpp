@@ -1,7 +1,10 @@
 #include "engine/canvas_system.h"
 
+#include "assets/texture_metadata_store.h"
 #include "editor/editor_state.h"
 #include "editor/editor_utils.h"
+#include "engine/asset_paths.h"
+#include "engine/bitmap_font.h"
 #include "engine/transform.h"
 #include "engine/ui_layout.h"
 #include "gui/gui_renderer_bridge.h"
@@ -11,7 +14,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <limits>
+#include <sstream>
 
 namespace
 {
@@ -733,6 +738,11 @@ namespace
                      TextFormat("[Canvas UI] Failed to load image texture: %s", texturePath.c_str()));
             return false;
         }
+        STextureMeta meta;
+        if (CTextureMetadataStore::Load(texturePath, meta))
+        {
+            CTextureMetadataStore::ApplyToTexture(runtimeTexture, meta);
+        }
 
         textureLoaded = true;
         return true;
@@ -1183,10 +1193,122 @@ namespace
                                 originY, texture, source, tint, pixelPerfect);
     }
 
-    void DrawCanvasText(const CEntity& entity, const CTextComponent& text, const Mat4& transform, const Rectangle& rect,
-                        float canvasHeight, float originX, float originY, Color color, float opacity,
-                        const Rectangle& clipRect, bool hasClip, bool pixelPerfect)
+    std::vector<std::string> LayoutBitmapTextLines(const quark::CBitmapFont& font, const CTextComponent& text,
+                                                   float scale, float boxWidth)
     {
+        std::vector<std::string> vLines;
+        std::string paragraph;
+        std::istringstream paragraphs(text.m_Text);
+        while (std::getline(paragraphs, paragraph))
+        {
+            if (!paragraph.empty() && paragraph.back() == '\r')
+            {
+                paragraph.pop_back();
+            }
+            if (text.m_HorizontalOverflow != EUiTextOverflow::WRAP)
+            {
+                vLines.push_back(paragraph);
+                continue;
+            }
+            std::istringstream words(paragraph);
+            std::string word;
+            std::string line;
+            while (words >> word)
+            {
+                const std::string candidate = line.empty() ? word : line + " " + word;
+                if (!line.empty() && font.MeasureLine(candidate, scale) > boxWidth)
+                {
+                    vLines.push_back(line);
+                    line = word;
+                }
+                else
+                {
+                    line = candidate;
+                }
+            }
+            vLines.push_back(line);
+        }
+        return vLines;
+    }
+
+    void DrawBitmapCanvasText(const quark::CBitmapFont& font, const CTextComponent& text, const Mat4& transform,
+                              const Rectangle& rect, float canvasHeight, float originX, float originY, Color color,
+                              float opacity, const Rectangle& clipRect, bool hasClip, bool pixelPerfect)
+    {
+        if (font.GetLineHeight() <= 0.0f || !IsCanvasAxisAligned(transform))
+        {
+            return;
+        }
+        Vec2 topLeft = TransformCanvasPointToScreen(transform, { 0.0f, rect.height }, canvasHeight, originX, originY);
+        if (pixelPerfect)
+        {
+            topLeft.x = std::round(topLeft.x);
+            topLeft.y = std::round(topLeft.y);
+        }
+        const float boxWidth = rect.width * transform.m[0];
+        const float boxHeight = rect.height * transform.m[5];
+        const float scale = (text.m_FontSize / font.GetLineHeight()) * transform.m[5];
+        const float lineAdvance = font.GetLineHeight() * scale * text.m_LineSpacing;
+        std::vector<std::string> vLines = LayoutBitmapTextLines(font, text, scale, boxWidth);
+        if (text.m_VerticalOverflow == EUiTextOverflow::TRUNCATE)
+        {
+            size_t visibleLines = 0;
+            while (visibleLines < vLines.size() && (visibleLines + 1) * lineAdvance <= boxHeight + 0.001f)
+            {
+                ++visibleLines;
+            }
+            vLines.resize(visibleLines);
+        }
+        if (vLines.empty())
+        {
+            return;
+        }
+
+        const float blockHeight = lineAdvance * static_cast<float>(vLines.size() - 1) + font.GetLineHeight() * scale;
+        float top = topLeft.y;
+        if (text.m_VerticalAlignment == EUiTextVerticalAlignment::MIDDLE)
+        {
+            top += (boxHeight - blockHeight) * 0.5f;
+        }
+        else if (text.m_VerticalAlignment == EUiTextVerticalAlignment::BOTTOM)
+        {
+            top += boxHeight - blockHeight;
+        }
+        color.a = static_cast<unsigned char>(std::lround(static_cast<float>(color.a) * std::clamp(opacity, 0.0f, 1.0f)));
+        if (hasClip)
+        {
+            quark::gui::BeginGuiScissorRect(clipRect);
+        }
+        for (size_t lineIndex = 0; lineIndex < vLines.size(); ++lineIndex)
+        {
+            const std::string& line = vLines[lineIndex];
+            float x = topLeft.x;
+            if (text.m_HorizontalAlignment == EUiTextAlignment::CENTER)
+            {
+                x = (topLeft.x + boxWidth * 0.5f) - font.MeasureLine(line, scale) * 0.5f;
+            }
+            else if (text.m_HorizontalAlignment == EUiTextAlignment::RIGHT)
+            {
+                x = topLeft.x + boxWidth - font.MeasureLine(line, scale);
+            }
+            font.DrawLine(line, { x, top + static_cast<float>(lineIndex) * lineAdvance }, scale, color);
+        }
+        if (hasClip)
+        {
+            EndScissorMode();
+        }
+    }
+
+    void DrawCanvasText(const CEntity& entity, const CTextComponent& text, const quark::CBitmapFont* pBitmapFont,
+                        const Mat4& transform, const Rectangle& rect, float canvasHeight, float originX, float originY,
+                        Color color, float opacity, const Rectangle& clipRect, bool hasClip, bool pixelPerfect)
+    {
+        if (pBitmapFont)
+        {
+            DrawBitmapCanvasText(*pBitmapFont, text, transform, rect, canvasHeight, originX, originY, color, opacity,
+                                 clipRect, hasClip, pixelPerfect);
+            return;
+        }
         SGuiWidgetDesc textWidget;
         textWidget.m_WidgetId = static_cast<uint64_t>(entity.m_Id);
         textWidget.m_WidgetType = EGuiWidgetType::TEXT;
@@ -2804,6 +2926,32 @@ namespace quark::ui
             }
         }
         m_SharedSprites.clear();
+        for (auto& [fontPath, font] : m_BitmapFonts)
+        {
+            font.Unload();
+        }
+        m_BitmapFonts.clear();
+    }
+
+    std::string CCanvasSystem::ResolveAssetPath(const std::string& path)
+    {
+        return IsBuiltinSpriteName(path) ? path : quark::CAssetPaths::Get().Resolve(path);
+    }
+
+    const quark::CBitmapFont* CCanvasSystem::AcquireBitmapFont(const std::string& fontPath)
+    {
+        if (!quark::CBitmapFont::IsBitmapFontPath(fontPath))
+        {
+            return nullptr;
+        }
+        const std::string resolvedPath = ResolveAssetPath(fontPath);
+        auto it = m_BitmapFonts.find(resolvedPath);
+        if (it == m_BitmapFonts.end())
+        {
+            it = m_BitmapFonts.emplace(resolvedPath, quark::CBitmapFont{}).first;
+            it->second.Load(resolvedPath);
+        }
+        return it->second.IsLoaded() ? &it->second : nullptr;
     }
 
     void CCanvasSystem::RenderCanvasElements(CScene& scene, int canvasEntityIndex, CCanvasComponent& canvas,
@@ -3003,7 +3151,7 @@ namespace quark::ui
                 desc.m_aBorder = BuiltinSpriteBorder(pPanel->m_BackgroundImage);
             }
             else if (EnsureUiTexture(pPanel->m_RuntimeTexture, pPanel->m_TextureLoaded, pPanel->m_LoadedTexturePath,
-                                     pPanel->m_BackgroundImage))
+                                     ResolveAssetPath(pPanel->m_BackgroundImage)))
             {
                 pTexture = &pPanel->m_RuntimeTexture;
             }
@@ -3025,7 +3173,7 @@ namespace quark::ui
             if (spritePath == pImage->m_SourceTexture && !IsBuiltinSpriteName(spritePath))
             {
                 if (EnsureUiTexture(pImage->m_RuntimeTexture, pImage->m_TextureLoaded, pImage->m_LoadedTexturePath,
-                                    pImage->m_SourceTexture))
+                                    ResolveAssetPath(pImage->m_SourceTexture)))
                 {
                     pTexture = &pImage->m_RuntimeTexture;
                 }
@@ -3194,7 +3342,8 @@ namespace quark::ui
                     continue;
                 }
                 const Mat4 transform = OffsetTextPassInScreenPixels(elementTransform, pass.m_Offset);
-                DrawCanvasText(entity, *pText, transform, rect, renderedCanvasHeight, originX, originY, pass.m_Color,
+                DrawCanvasText(entity, *pText, AcquireBitmapFont(pText->m_Font), transform, rect,
+                               renderedCanvasHeight, originX, originY, pass.m_Color,
                                groupState.m_Alpha, clipRect, textClip, canvas.m_PixelPerfect);
             }
             if (textSoftClip)

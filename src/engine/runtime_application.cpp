@@ -1,9 +1,12 @@
 #include "application_scene_renderer.h"
 #include "assets/asset_library.h"
 #include "editor/editor_preferences.h"
+#include "engine/asset_paths.h"
+#include "engine/audio_system.h"
 #include "engine/canvas_system.h"
 #include "engine/cpu_task_pool.h"
 #include "engine/log_level.h"
+#include "engine/pixel_perfect_renderer.h"
 #include "engine/runtime_console.h"
 #include "engine/scene_package.h"
 #include "engine/scene_runtime.h"
@@ -155,6 +158,7 @@ extern "C"
         std::error_code error;
         const fs::path resourcePath = projectPath / "resources";
         fs::create_directories(resourcePath, error);
+        quark::CAssetPaths::Get().SetProjectRoot(projectPath.string());
         if (error)
         {
             std::cerr << "Could not prepare project resources\n";
@@ -491,6 +495,7 @@ extern "C"
         quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(scene));
 
         RenderTexture2D runtimeTarget{};
+        quark::CPixelPerfectRenderer pixelPerfectRenderer;
 
         while (!WindowShouldClose())
         {
@@ -536,8 +541,14 @@ extern "C"
                             preferences.m_ShadowFilterQuality);
             quark::ui::CCanvasSystem::Get().UpdateCanvasTextures(scene);
 
-            const int screenWidth = std::max(1, GetScreenWidth());
-            const int screenHeight = std::max(1, GetScreenHeight());
+            const int windowWidth = std::max(1, GetScreenWidth());
+            const int windowHeight = std::max(1, GetScreenHeight());
+            const CPixelPerfectCameraComponent* pPixelPerfect = quark::CPixelPerfectRenderer::FindActiveCamera(scene);
+            const SPixelPerfectFrame pixelFrame =
+                pPixelPerfect ? pPixelPerfect->ComputeFrame(windowWidth, windowHeight) : SPixelPerfectFrame{};
+            const bool pixelPerfectActive = pPixelPerfect != nullptr;
+            const int screenWidth = pixelPerfectActive ? pixelFrame.m_TargetWidth : windowWidth;
+            const int screenHeight = pixelPerfectActive ? pixelFrame.m_TargetHeight : windowHeight;
             const float runtimeAspect = static_cast<float>(screenWidth) / static_cast<float>(screenHeight);
             const Color clearColor = cameraBackground.m_SolidColor
                 ? cameraBackground.m_Color
@@ -573,6 +584,10 @@ extern "C"
 
                 renderer.ApplyBloom(runtimeTarget, &preferences);
 
+                if (pixelPerfectActive)
+                {
+                    pixelPerfectRenderer.BeginFrame(pixelFrame);
+                }
                 ClearBackground(BLACK);
                 DrawTexturePro(
                     runtimeTarget.texture,
@@ -584,6 +599,10 @@ extern "C"
             }
             else
             {
+                if (pixelPerfectActive)
+                {
+                    pixelPerfectRenderer.BeginFrame(pixelFrame);
+                }
                 ClearBackground(clearColor);
                 BeginMode3D(camera);
                 renderer.RenderSceneMeshes(scene, camera, runtimeAspect, &preferences, false);
@@ -594,13 +613,22 @@ extern "C"
 
             preferences.m_SkyboxEnabled = skyboxPreference;
 
-            quark::gui::RenderSceneGui(scene, GetMousePosition(), true);
+            const Vec2 targetMouse = pixelPerfectActive
+                ? quark::CPixelPerfectRenderer::ScreenToTarget(pixelFrame, GetMousePosition())
+                : GetMousePosition();
+            quark::gui::RenderSceneGui(scene, targetMouse, true);
             {
-                quark::ui::SUiViewport runtimeViewport(
+                const quark::ui::SUiViewport renderViewport(
                     { 0.0f, 0.0f }, { static_cast<float>(screenWidth), static_cast<float>(screenHeight) });
-                quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(scene, runtimeViewport, GetMousePosition(),
-                                                                          true, camera, EUiCanvasViewport::RUNTIME);
-                quark::ui::CCanvasSystem::Get().UpdateInteraction(scene, runtimeViewport, camera, true);
+                quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(scene, renderViewport, targetMouse, true,
+                                                                          camera, EUiCanvasViewport::RUNTIME);
+                if (pixelPerfectActive)
+                {
+                    pixelPerfectRenderer.EndFrame(pixelFrame);
+                }
+                const quark::ui::SUiViewport interactionViewport =
+                    pixelPerfectActive ? quark::CPixelPerfectRenderer::MakeUiViewport(pixelFrame) : renderViewport;
+                quark::ui::CCanvasSystem::Get().UpdateInteraction(scene, interactionViewport, camera, true);
                 if (runtimeConsole.IsOpen())
                 {
                     runtimeConsole.Draw();
@@ -617,8 +645,10 @@ extern "C"
             UnloadRenderTexture(runtimeTarget);
             runtimeTarget = RenderTexture2D{};
         }
+        pixelPerfectRenderer.Unload();
         renderer.Unload();
         scene.ReleaseResources();
+        quark::CAudioSystem::Get().Shutdown();
         assets.Unload();
         textMesh.Unload();
         quark::gui::ShutdownGuiBackend();

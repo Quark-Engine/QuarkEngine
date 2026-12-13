@@ -443,6 +443,129 @@ void CCameraComponent::Deserialize(const nlohmann::json& json)
     DeserializeGuiColor(json, "background_color", m_BackgroundColor);
 }
 
+SPixelPerfectFrame CPixelPerfectCameraComponent::ComputeFrame(int screenWidth, int screenHeight) const
+{
+    const int referenceWidth = std::max(1, m_ReferenceResolutionX);
+    const int referenceHeight = std::max(1, m_ReferenceResolutionY);
+    screenWidth = std::max(1, screenWidth);
+    screenHeight = std::max(1, screenHeight);
+
+    SPixelPerfectFrame frame;
+    if (m_CropFrame == EPixelPerfectCropFrame::STRETCH_FILL)
+    {
+        const float scaleX = screenWidth / static_cast<float>(referenceWidth);
+        const float scaleY = screenHeight / static_cast<float>(referenceHeight);
+        frame.m_Zoom = std::min(scaleX, scaleY);
+        frame.m_TargetWidth = referenceWidth;
+        frame.m_TargetHeight = referenceHeight;
+    }
+    else
+    {
+        const int zoom = std::max(1, std::min(screenWidth / referenceWidth, screenHeight / referenceHeight));
+        const int uncroppedWidth = (screenWidth + zoom - 1) / zoom;
+        const int uncroppedHeight = (screenHeight + zoom - 1) / zoom;
+        const bool cropX =
+            m_CropFrame == EPixelPerfectCropFrame::PILLARBOX || m_CropFrame == EPixelPerfectCropFrame::WINDOWBOX;
+        const bool cropY =
+            m_CropFrame == EPixelPerfectCropFrame::LETTERBOX || m_CropFrame == EPixelPerfectCropFrame::WINDOWBOX;
+        frame.m_Zoom = static_cast<float>(zoom);
+        frame.m_TargetWidth = cropX ? referenceWidth : uncroppedWidth;
+        frame.m_TargetHeight = cropY ? referenceHeight : uncroppedHeight;
+    }
+
+    frame.m_Destination.width = frame.m_TargetWidth * frame.m_Zoom;
+    frame.m_Destination.height = frame.m_TargetHeight * frame.m_Zoom;
+    frame.m_Destination.x = (screenWidth - frame.m_Destination.width) / 2.0f;
+    frame.m_Destination.y = (screenHeight - frame.m_Destination.height) / 2.0f;
+    return frame;
+}
+
+void CPixelPerfectCameraComponent::Serialize(nlohmann::json& json) const
+{
+    json["reference_resolution"] = { m_ReferenceResolutionX, m_ReferenceResolutionY };
+    json["crop_frame"] = static_cast<int>(m_CropFrame);
+}
+
+void CPixelPerfectCameraComponent::Deserialize(const nlohmann::json& json)
+{
+    if (json.contains("reference_resolution") && json["reference_resolution"].is_array() &&
+        json["reference_resolution"].size() >= 2)
+    {
+        m_ReferenceResolutionX = std::max(1, json["reference_resolution"][0].get<int>());
+        m_ReferenceResolutionY = std::max(1, json["reference_resolution"][1].get<int>());
+    }
+    DeserializeEnum(json, "crop_frame", EPixelPerfectCropFrame::NONE, EPixelPerfectCropFrame::STRETCH_FILL,
+                    m_CropFrame);
+}
+
+CAudioSourceComponent::CAudioSourceComponent(const CAudioSourceComponent& other)
+    : IComponent(other), m_Clip(other.m_Clip), m_Volume(other.m_Volume), m_Pitch(other.m_Pitch), m_Mute(other.m_Mute),
+      m_Loop(other.m_Loop), m_PlayOnAwake(other.m_PlayOnAwake)
+{
+}
+
+CAudioSourceComponent& CAudioSourceComponent::operator=(const CAudioSourceComponent& other)
+{
+    if (this == &other)
+    {
+        return *this;
+    }
+
+    ReleaseOwnedResources();
+    IComponent::operator=(other);
+    m_Clip = other.m_Clip;
+    m_Volume = other.m_Volume;
+    m_Pitch = other.m_Pitch;
+    m_Mute = other.m_Mute;
+    m_Loop = other.m_Loop;
+    m_PlayOnAwake = other.m_PlayOnAwake;
+    return *this;
+}
+
+CAudioSourceComponent::~CAudioSourceComponent()
+{
+    ReleaseOwnedResources();
+}
+
+void CAudioSourceComponent::ReleaseOwnedResources()
+{
+    if (m_RuntimeSound.frameCount > 0)
+    {
+        StopSound(m_RuntimeSound);
+        UnloadSound(m_RuntimeSound);
+    }
+    m_RuntimeSound = {};
+    m_LoadedClip.clear();
+    m_Awake = false;
+    m_Playing = false;
+}
+
+void CAudioSourceComponent::Serialize(nlohmann::json& json) const
+{
+    json["clip"] = m_Clip;
+    json["volume"] = m_Volume;
+    json["pitch"] = m_Pitch;
+    json["mute"] = m_Mute;
+    json["loop"] = m_Loop;
+    json["play_on_awake"] = m_PlayOnAwake;
+}
+
+void CAudioSourceComponent::Deserialize(const nlohmann::json& json)
+{
+    m_Clip = json.value("clip", m_Clip);
+    if (json.contains("volume") && json["volume"].is_number())
+    {
+        m_Volume = std::clamp(json["volume"].get<float>(), 0.0f, 1.0f);
+    }
+    if (json.contains("pitch") && json["pitch"].is_number())
+    {
+        m_Pitch = std::clamp(json["pitch"].get<float>(), -3.0f, 3.0f);
+    }
+    m_Mute = json.value("mute", m_Mute);
+    m_Loop = json.value("loop", m_Loop);
+    m_PlayOnAwake = json.value("play_on_awake", m_PlayOnAwake);
+}
+
 Color SUiColorTween::Evaluate(double now) const
 {
     if (m_Duration <= 0.0f)
@@ -1942,6 +2065,15 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
 
         case COMPONENT_RECT_MASK_2D:
             pCloned = std::make_shared<CRectMask2DComponent>(*static_cast<const CRectMask2DComponent*>(&component));
+            break;
+
+        case COMPONENT_PIXEL_PERFECT_CAMERA:
+            pCloned = std::make_shared<CPixelPerfectCameraComponent>(
+                *static_cast<const CPixelPerfectCameraComponent*>(&component));
+            break;
+
+        case COMPONENT_AUDIO_SOURCE:
+            pCloned = std::make_shared<CAudioSourceComponent>(*static_cast<const CAudioSourceComponent*>(&component));
             break;
 
         default:

@@ -40,6 +40,9 @@ public:
     static void DrawCanvasGroupComponent(CEditor& editor, CEntity& entity, CCanvasGroupComponent* pGroup);
     static void DrawMaskComponent(CEditor& editor, CEntity& entity, CMaskComponent* pMask);
     static void DrawRectMask2DComponent(CEditor& editor, CEntity& entity, CRectMask2DComponent* pRectMask);
+    static void DrawPixelPerfectCameraComponent(CEditor& editor, CEntity& entity,
+                                                CPixelPerfectCameraComponent* pPixelPerfect);
+    static void DrawAudioSourceComponent(CEditor& editor, CEntity& entity, CAudioSourceComponent* pAudio);
     static void DrawAspectRatioFitterComponent(CEditor& editor, CEntity& entity, CAspectRatioFitterComponent* pFitter);
     static void DrawContentSizeFitterComponent(CEditor& editor, CEntity& entity, CContentSizeFitterComponent* pFitter);
     static void DrawLayoutElementComponent(CEditor& editor, CEntity& entity, CLayoutElementComponent* pElement);

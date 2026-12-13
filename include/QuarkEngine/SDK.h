@@ -3646,6 +3646,55 @@ namespace quark::script
          * @return Stop count; 0 when it never ran.
          */
         std::uint64_t (*pfnGetCoroutineEpoch)(IScript* pOwner) = nullptr;
+        /**
+         * @brief Implements Application::GetDataPath().
+         *
+         * @param pOutBuffer Buffer for the path; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the path without the terminating zero.
+         */
+        int (*pfnApplicationGetDataPath)(char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements Application::GetSystemLanguage().
+         *
+         * @param pOutBuffer Buffer for the code; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the code without the terminating zero.
+         */
+        int (*pfnApplicationGetSystemLanguage)(char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements AudioSource::SetClip().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @param pClip Clip path.
+         */
+        void (*pfnAudioSetClip)(CScriptEntity* pEntity, const char* pClip) = nullptr;
+        /**
+         * @brief Implements AudioSource::Play().
+         *
+         * @param pEntity Entity with an Audio Source.
+         */
+        void (*pfnAudioPlay)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements AudioSource::Stop().
+         *
+         * @param pEntity Entity with an Audio Source.
+         */
+        void (*pfnAudioStop)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements AudioSource::IsPlaying().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @return True while the clip plays.
+         */
+        bool (*pfnAudioIsPlaying)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements AudioSource::SetVolume().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @param volume Volume from 0 to 1.
+         */
+        void (*pfnAudioSetVolume)(CScriptEntity* pEntity, float volume) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -7335,6 +7384,137 @@ namespace quark::script
             g_SceneCallbacks.pfnApplicationGetPersistentDataPath(path.data(), length + 1);
             path.resize(static_cast<size_t>(length));
             return path;
+        }
+
+        /**
+         * @brief Returns the folder that holds the game's assets, like Application.dataPath in Unity.
+         *
+         * Paths used by components, such as Image sprites or Audio Source clips, are relative to
+         * this folder. Read game data files from here.
+         *
+         * @code
+         * std::ifstream lines(Application::GetDataPath() + "/lang/en.json");
+         * @endcode
+         *
+         * @return Folder path with forward slashes and no trailing slash; empty without the
+         *         engine.
+         */
+        static std::string GetDataPath()
+        {
+            if (!g_SceneCallbacks.pfnApplicationGetDataPath)
+            {
+                return {};
+            }
+            const int length = g_SceneCallbacks.pfnApplicationGetDataPath(nullptr, 0);
+            if (length <= 0)
+            {
+                return {};
+            }
+            std::string path(static_cast<size_t>(length) + 1, '\0');
+            g_SceneCallbacks.pfnApplicationGetDataPath(path.data(), length + 1);
+            path.resize(static_cast<size_t>(length));
+            return path;
+        }
+
+        /**
+         * @brief Returns the language of the operating system, like Application.systemLanguage in
+         *        Unity.
+         *
+         * @return Two-letter ISO 639-1 code in lower case, such as "en" or "ru"; "en" when the
+         *         language is unknown.
+         */
+        static std::string GetSystemLanguage()
+        {
+            if (!g_SceneCallbacks.pfnApplicationGetSystemLanguage)
+            {
+                return "en";
+            }
+            const int length = g_SceneCallbacks.pfnApplicationGetSystemLanguage(nullptr, 0);
+            if (length <= 0)
+            {
+                return "en";
+            }
+            std::string language(static_cast<size_t>(length) + 1, '\0');
+            g_SceneCallbacks.pfnApplicationGetSystemLanguage(language.data(), length + 1);
+            language.resize(static_cast<size_t>(length));
+            return language;
+        }
+    };
+
+    /**
+     * @brief Plays sounds through an entity's Audio Source, like AudioSource in Unity.
+     *
+     * @code
+     * AudioSource::SetClip(m_pSfx, "sound/click.wav");
+     * AudioSource::Play(m_pSfx);
+     * @endcode
+     */
+    class AudioSource
+    {
+    public:
+        /**
+         * @brief Changes the clip. A playing clip stops.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param clip Clip path, relative to Application::GetDataPath() or absolute.
+         */
+        static void SetClip(CScriptEntity* pEntity, const std::string& clip)
+        {
+            if (g_SceneCallbacks.pfnAudioSetClip && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioSetClip(pEntity, clip.c_str());
+            }
+        }
+
+        /**
+         * @brief Plays the clip from the start.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         */
+        static void Play(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnAudioPlay && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioPlay(pEntity);
+            }
+        }
+
+        /**
+         * @brief Stops the clip.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         */
+        static void Stop(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnAudioStop && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioStop(pEntity);
+            }
+        }
+
+        /**
+         * @brief Checks whether the clip plays.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True while the clip plays.
+         */
+        static bool IsPlaying(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnAudioIsPlaying && pEntity && g_SceneCallbacks.pfnAudioIsPlaying(pEntity);
+        }
+
+        /**
+         * @brief Sets the volume.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param volume Volume from 0 to 1.
+         */
+        static void SetVolume(CScriptEntity* pEntity, float volume)
+        {
+            if (g_SceneCallbacks.pfnAudioSetVolume && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioSetVolume(pEntity, volume);
+            }
         }
     };
 

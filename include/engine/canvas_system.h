@@ -3,6 +3,7 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "component.h"
+#include "engine/bitmap_font.h"
 #include "scene.h"
 
 #include <cfloat>
@@ -105,6 +106,9 @@ namespace quark::ui
         Vec3 CanvasToWorld(const CCanvasComponent& canvas, const Mat4& canvasWorldMatrix, const Vec2& canvasPoint);
         Vec2 WorldToCanvas(const CCanvasComponent& canvas, const Mat4& canvasWorldMatrix, const Vec3& worldPoint);
 
+        std::string ResolveAssetPath(const std::string& path);
+        const quark::CBitmapFont* AcquireBitmapFont(const std::string& fontPath);
+
     private:
         CCanvasSystem() = default;
         ~CCanvasSystem() = default;
@@ -155,6 +159,7 @@ namespace quark::ui
         Rectangle m_SoftClipRect = {};
         Vec2 m_SoftClipSoftness = { 0.0f, 0.0f };
         std::unordered_map<std::string, Texture2D> m_SharedSprites;
+        std::unordered_map<std::string, quark::CBitmapFont> m_BitmapFonts;
         RendererType m_SharedSpriteBackend = RendererType::Auto;
     };
 } // quark::ui

@@ -128,7 +128,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::PopStyleColor();
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
-                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_RECT_MASK_2D &&
+                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_AUDIO_SOURCE &&
                     componentType != COMPONENT_UI;
                 if (ImGui::MenuItem("Reset", nullptr, false, canReset))
                 {
@@ -244,6 +244,13 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         break;
                     case COMPONENT_RECT_MASK_2D:
                         DrawRectMask2DComponent(editor, entity, static_cast<CRectMask2DComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_PIXEL_PERFECT_CAMERA:
+                        DrawPixelPerfectCameraComponent(editor, entity,
+                                                        static_cast<CPixelPerfectCameraComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_AUDIO_SOURCE:
+                        DrawAudioSourceComponent(editor, entity, static_cast<CAudioSourceComponent*>(pComp.get()));
                         break;
                     case COMPONENT_ASPECT_RATIO_FITTER:
                         DrawAspectRatioFitterComponent(editor, entity,
@@ -510,6 +517,8 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                 { "Layout", "Aspect Ratio Fitter", true },
                 { "Event", "Graphic Raycaster", false },
                 { "Event", "Event Trigger", false },
+                { "Rendering", "Pixel Perfect Camera", false },
+                { "Audio", "Audio Source", false },
             };
             const auto drawUiMenu = [&](const char* pMenu)
             {
@@ -539,6 +548,16 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             if (ImGui::BeginMenu("Event"))
             {
                 drawUiMenu("Event");
+                ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu("Rendering"))
+            {
+                drawUiMenu("Rendering");
+                ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu("Audio"))
+            {
+                drawUiMenu("Audio");
                 ImGui::EndMenu();
             }
             if (ImGui::MenuItem("Legacy UI"))
@@ -4359,6 +4378,54 @@ void CComponentUIHelper::DrawRectMask2DComponent(CEditor& editor, CEntity& entit
     }
     TrackActivation(grid);
     ImGui::PopID();
+    ImGui::EndTable();
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawPixelPerfectCameraComponent(CEditor& editor, CEntity& entity,
+                                                         CPixelPerfectCameraComponent* pPixelPerfect)
+{
+    if (!pPixelPerfect || !BeginPropertyGrid("##PixelPerfectCamera"))
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    PropertyLabel("Reference Resolution", 0);
+    ImGui::PushID("ReferenceResolution");
+    int aResolution[2] = { pPixelPerfect->m_ReferenceResolutionX, pPixelPerfect->m_ReferenceResolutionY };
+    if (ImGui::DragInt2("##reference_resolution", aResolution, 1.0f, 1, 16384))
+    {
+        pPixelPerfect->m_ReferenceResolutionX = std::max(1, aResolution[0]);
+        pPixelPerfect->m_ReferenceResolutionY = std::max(1, aResolution[1]);
+        grid.m_Changed = true;
+    }
+    TrackActivation(grid);
+    ImGui::PopID();
+    const char* const apCropFrames[] = { "None", "Pillarbox", "Letterbox", "Windowbox", "Stretch Fill" };
+    PropertyEnum(grid, "Crop Frame", pPixelPerfect->m_CropFrame, apCropFrames, IM_ARRAYSIZE(apCropFrames));
+    ImGui::EndTable();
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawAudioSourceComponent(CEditor& editor, CEntity& entity, CAudioSourceComponent* pAudio)
+{
+    if (!pAudio || !BeginPropertyGrid("##AudioSource"))
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    PropertyText(grid, "AudioClip", pAudio->m_Clip);
+    PropertyCheckbox(grid, "Mute", pAudio->m_Mute);
+    PropertyCheckbox(grid, "Play On Awake", pAudio->m_PlayOnAwake);
+    PropertyCheckbox(grid, "Loop", pAudio->m_Loop);
+    PropertySlider(grid, "Volume", pAudio->m_Volume, 0.0f, 1.0f);
+    PropertySlider(grid, "Pitch", pAudio->m_Pitch, -3.0f, 3.0f);
     ImGui::EndTable();
     if (grid.m_Changed)
     {

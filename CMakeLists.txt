@@ -131,6 +131,7 @@ add_library(QuarkEngineRuntime SHARED
     src/assets/asset_library.cpp
     src/assets/preview_cache.cpp
     src/assets/texture_cache.cpp
+    src/assets/texture_metadata_store.cpp
     src/component.cpp
     src/editable_mesh.cpp
     src/engine/component_factory_registry.cpp
@@ -150,6 +151,10 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/transform.cpp
     src/engine/canvas_system.cpp
     src/engine/ui_layout.cpp
+    src/engine/asset_paths.cpp
+    src/engine/pixel_perfect_renderer.cpp
+    src/engine/audio_system.cpp
+    src/engine/bitmap_font.cpp
     src/entity.cpp
     src/lighting.cpp
     src/models.cpp
@@ -420,6 +425,11 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/transform.cpp
         src/engine/canvas_system.cpp
         src/engine/ui_layout.cpp
+        src/engine/asset_paths.cpp
+    src/engine/pixel_perfect_renderer.cpp
+        src/engine/audio_system.cpp
+        src/engine/bitmap_font.cpp
+        src/assets/texture_metadata_store.cpp
         src/engine/component_factory_registry.cpp
         src/entity.cpp
         src/editor/editor_hierarchy_utils.cpp

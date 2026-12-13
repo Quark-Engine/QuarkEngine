@@ -1,6 +1,8 @@
 #include "scripting/script_engine.h"
 #include "QuarkEngine/SDK.h"
 #include "editor/editor_hierarchy_utils.h"
+#include "engine/asset_paths.h"
+#include "engine/audio_system.h"
 #include "engine/bundled_devkit.h"
 #include "engine/canvas_system.h"
 #include "engine/component_factory_registry.h"
@@ -376,6 +378,42 @@ namespace quark::script
             errorMessage =
                 fullOutput.empty() ? ("Build command failed with exit code " + std::to_string(result)) : fullOutput;
             return false;
+        }
+
+        CAudioSourceComponent* FindAudioSource(CScriptEntity* pEntity)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            return pRaw ? pRaw->Get<CAudioSourceComponent>() : nullptr;
+        }
+
+        std::string GetSystemLanguageCode()
+        {
+            std::string locale;
+#ifdef _WIN32
+            wchar_t aLocaleName[LOCALE_NAME_MAX_LENGTH] = {};
+            if (GetUserDefaultLocaleName(aLocaleName, LOCALE_NAME_MAX_LENGTH) > 0)
+            {
+                for (const wchar_t* pChar = aLocaleName; *pChar && *pChar < 128; ++pChar)
+                {
+                    locale.push_back(static_cast<char>(*pChar));
+                }
+            }
+#else
+            if (const char* pLocale = std::getenv("LANG"))
+            {
+                locale = pLocale;
+            }
+#endif
+            std::string language;
+            for (char character : locale)
+            {
+                if (!std::isalpha(static_cast<unsigned char>(character)))
+                {
+                    break;
+                }
+                language.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(character))));
+            }
+            return language.size() >= 2 ? language.substr(0, 2) : std::string("en");
         }
     } // anonymous
 
@@ -3530,6 +3568,68 @@ namespace quark::script
             return CScriptEngine::Get().GetCoroutineEpoch(pOwner);
         };
 
+        g_SceneCallbacks.pfnApplicationGetDataPath = [](char* pOutBuffer, int bufferSize) -> int
+        {
+            const std::string root = CScriptEngine::Get().GetActiveProjectPath();
+            const std::string path =
+                root.empty() ? std::string() : (fs::path(root) / "resources").lexically_normal().generic_string();
+            if (pOutBuffer && bufferSize > 0)
+            {
+                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", path.c_str());
+            }
+            return static_cast<int>(path.size());
+        };
+
+        g_SceneCallbacks.pfnApplicationGetSystemLanguage = [](char* pOutBuffer, int bufferSize) -> int
+        {
+            const std::string language = GetSystemLanguageCode();
+            if (pOutBuffer && bufferSize > 0)
+            {
+                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", language.c_str());
+            }
+            return static_cast<int>(language.size());
+        };
+
+        g_SceneCallbacks.pfnAudioSetClip = [](CScriptEntity* pEntity, const char* pClip)
+        {
+            if (CAudioSourceComponent* pSource = FindAudioSource(pEntity); pSource && pClip)
+            {
+                quark::CAudioSystem::Get().Stop(*pSource);
+                pSource->m_Clip = pClip;
+            }
+        };
+
+        g_SceneCallbacks.pfnAudioPlay = [](CScriptEntity* pEntity)
+        {
+            if (CAudioSourceComponent* pSource = FindAudioSource(pEntity))
+            {
+                pSource->m_Awake = true;
+                quark::CAudioSystem::Get().Play(*pSource);
+            }
+        };
+
+        g_SceneCallbacks.pfnAudioStop = [](CScriptEntity* pEntity)
+        {
+            if (CAudioSourceComponent* pSource = FindAudioSource(pEntity))
+            {
+                quark::CAudioSystem::Get().Stop(*pSource);
+            }
+        };
+
+        g_SceneCallbacks.pfnAudioIsPlaying = [](CScriptEntity* pEntity) -> bool
+        {
+            const CAudioSourceComponent* pSource = FindAudioSource(pEntity);
+            return pSource && quark::CAudioSystem::Get().IsPlaying(*pSource);
+        };
+
+        g_SceneCallbacks.pfnAudioSetVolume = [](CScriptEntity* pEntity, float volume)
+        {
+            if (CAudioSourceComponent* pSource = FindAudioSource(pEntity))
+            {
+                pSource->m_Volume = std::clamp(volume, 0.0f, 1.0f);
+            }
+        };
+
         m_pActiveDll = &m_Dll;
     }
 
@@ -4403,6 +4503,10 @@ namespace quark::script
         }
         m_pActiveScene = &scene;
         m_ActiveProjectPath = projectPath;
+        if (!projectPath.empty())
+        {
+            quark::CAssetPaths::Get().SetProjectRoot(projectPath);
+        }
         if (!activeScenePath.empty())
         {
             UpdateActiveSceneIdentity(activeScenePath);
@@ -4796,6 +4900,7 @@ namespace quark::script
         {
             --s_DiscardMouseDeltaFrames;
         }
+        quark::CAudioSystem::Get().Update(scene);
         FlushPendingDestroys(scene);
         FlushPendingSceneLoad(scene);
         scene.BumpTransformRevision();
@@ -4822,6 +4927,7 @@ namespace quark::script
         }
 
         SetCursorLocked(false);
+        quark::CAudioSystem::Get().StopAll(scene);
         m_PhysicsWorld.Reset();
         for (auto& entity : scene.m_vEntities)
         {

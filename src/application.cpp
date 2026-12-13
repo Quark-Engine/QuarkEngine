@@ -20,6 +20,8 @@
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "editor/runtime_builder.h"
+#include "engine/asset_paths.h"
+#include "engine/audio_system.h"
 #include "engine/canvas_system.h"
 #include "engine/log_level.h"
 #include "engine/bundled_devkit.h"
@@ -456,6 +458,7 @@ void CApplication::Initialize()
     fs::create_directories(fs::path(m_ProjectPath) / "resources");
 
     m_Editor.m_ProjectPath = m_ProjectPath;
+    quark::CAssetPaths::Get().SetProjectRoot(m_ProjectPath);
     m_Camera.m_Speed = m_Editor.m_Preferences.m_CameraSpeed;
     m_Camera.m_ZoomSensitivity = m_Editor.m_Preferences.m_CameraZoomSensitivity;
     m_Camera.m_Cam.fovy = m_Editor.m_Preferences.m_CameraFov;
@@ -1517,6 +1520,7 @@ void CApplication::Unload()
     m_PluginManager.UnloadAll();
     m_Editor.Unload();
     m_SceneRenderer.Unload();
+    quark::CAudioSystem::Get().Shutdown();
     quark::gui::ShutdownGuiBackend();
     QcImGuiShutdown();
 
