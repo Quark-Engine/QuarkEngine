@@ -661,7 +661,7 @@ void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled, float sh
     const std::filesystem::path shaderRoot =
         shaderDirectory.empty() ? std::filesystem::path("assets/shader") : shaderDirectory;
     m_VulkanBackend = GetCurrentBackend() == RendererType::Vulkan;
-    const bool d3d11Backend = GetCurrentBackend() == RendererType::D3D11;
+    const bool d3d11Backend = GetCurrentBackend() == RendererType::D3D11 || GetCurrentBackend() == RendererType::D3D12;
     const std::string lightingVertex =
         m_VulkanBackend ? "lighting_vulkan.vs" : (d3d11Backend ? "lighting_d3d11.vs" : "lighting.vs");
     const std::string lightingFragment =
@@ -1097,7 +1097,7 @@ void CSceneRenderer::RenderSkybox(const Camera3D& camera, const CPreferences* pP
 
     if (m_SkyboxSunDirLoc >= 0)
     {
-        if (m_VulkanBackend || GetCurrentBackend() == RendererType::D3D11)
+        if (m_VulkanBackend || GetCurrentBackend() == RendererType::D3D11 || GetCurrentBackend() == RendererType::D3D12)
         {
             SetShaderValue(m_SkyboxShader, m_SkyboxSunDirLoc,
                            Vec4{ m_SunDirection.x, m_SunDirection.y, m_SunDirection.z, 0.0f });
@@ -1385,6 +1385,7 @@ void CSceneRenderer::BuildRenderCommands(CScene& scene, const Camera3D& camera, 
     HashValue(orderSignature, m_vRenderCommands.size());
 
     SortRenderCommands(orderSignature, hasTransparent);
+    OrderOpaqueGroupsFrontToBack();
 }
 
 void CSceneRenderer::AppendCollectChunk(const SCollectChunk& chunk, std::uint64_t& orderSignature, bool& hasTransparent)
@@ -1453,6 +1454,59 @@ void CSceneRenderer::SortRenderCommands(std::uint64_t orderSignature, bool hasTr
                   return isDrawnBefore(m_vRenderCommands[a], m_vRenderCommands[b]);
               });
     m_DrawOrderSignature = hasTransparent ? 0 : orderSignature;
+}
+
+void CSceneRenderer::OrderOpaqueGroupsFrontToBack()
+{
+    const auto isSameGroup = [](const SRenderCommand& a, const SRenderCommand& b)
+    {
+        return a.m_ShaderId == b.m_ShaderId && a.m_MaterialId == b.m_MaterialId && a.m_TextureId == b.m_TextureId &&
+            a.m_MeshId == b.m_MeshId && a.m_DisableBackfaceCulling == b.m_DisableBackfaceCulling;
+    };
+
+    m_vOpaqueGroups.clear();
+    const std::uint32_t commandCount = static_cast<std::uint32_t>(m_vDrawOrder.size());
+    std::uint32_t begin = 0;
+    while (begin < commandCount)
+    {
+        const SRenderCommand& first = m_vRenderCommands[m_vDrawOrder[begin]];
+        if (first.m_IsTransparent)
+        {
+            break;
+        }
+
+        SRenderCommandGroup group{ begin, begin + 1, first.m_DistanceSq };
+        while (group.m_End < commandCount)
+        {
+            const SRenderCommand& next = m_vRenderCommands[m_vDrawOrder[group.m_End]];
+            if (next.m_IsTransparent || !isSameGroup(first, next))
+            {
+                break;
+            }
+            group.m_NearestDistanceSq = std::min(group.m_NearestDistanceSq, next.m_DistanceSq);
+            ++group.m_End;
+        }
+        m_vOpaqueGroups.push_back(group);
+        begin = group.m_End;
+    }
+
+    const auto isNearer = [](const SRenderCommandGroup& a, const SRenderCommandGroup& b)
+    {
+        return a.m_NearestDistanceSq < b.m_NearestDistanceSq;
+    };
+    if (m_vOpaqueGroups.size() < 2 || std::is_sorted(m_vOpaqueGroups.begin(), m_vOpaqueGroups.end(), isNearer))
+    {
+        return;
+    }
+
+    std::stable_sort(m_vOpaqueGroups.begin(), m_vOpaqueGroups.end(), isNearer);
+    m_vGroupedDrawOrder.clear();
+    for (const SRenderCommandGroup& group : m_vOpaqueGroups)
+    {
+        m_vGroupedDrawOrder.insert(m_vGroupedDrawOrder.end(), m_vDrawOrder.begin() + group.m_Begin,
+                                   m_vDrawOrder.begin() + group.m_End);
+    }
+    std::copy(m_vGroupedDrawOrder.begin(), m_vGroupedDrawOrder.end(), m_vDrawOrder.begin());
 }
 
 void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, float aspectRatio,

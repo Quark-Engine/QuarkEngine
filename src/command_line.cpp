@@ -32,7 +32,7 @@ void CCommandLineParser::PrintUsage(const char* pProgramName)
                  "  --version                 Show the engine version and exit\n"
                  "\n"
                  "Rendering:\n"
-                 "  --renderer <opengl|vulkan|d3d11> Override the renderer backend from preferences\n"
+                 "  --renderer <opengl|vulkan|d3d11|d3d12> Override the renderer backend from preferences\n"
                  "  --vsync <on|off>           Override vsync from preferences\n"
                  "  --fps <n>                  Override target FPS (0 = unlimited)\n"
                  "\n"
@@ -110,6 +110,10 @@ SCommandLineOptions CCommandLineParser::Parse(int argc, char** ppArgv)
                 else if (value == "d3d11" || value == "dx11" || value == "direct3d11")
                 {
                     options.m_RendererOverride = ERendererOverride::D3D11;
+                }
+                else if (value == "d3d12" || value == "dx12" || value == "direct3d12")
+                {
+                    options.m_RendererOverride = ERendererOverride::D3D12;
                 }
                 else
                 {

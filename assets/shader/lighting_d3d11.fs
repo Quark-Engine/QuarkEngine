@@ -232,7 +232,11 @@ float shadow_factor(int index, float3 fragPosition, float3 normal, float3 lightD
         float s = sin(angle);
         float c = cos(angle);
 
+#if defined(QC_D3D12)
+        [unroll(16)]
+#else
         [loop]
+#endif
         for (int t = 0; t < tapCount; ++t)
         {
             float2 d = POISSON_DISK[t];

@@ -385,7 +385,7 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     }
     if (manifest.contains("graphics_backend") && manifest["graphics_backend"].is_number_integer())
     {
-        settings.m_RendererBackend = std::clamp(manifest["graphics_backend"].get<int>(), 0, 3);
+        settings.m_RendererBackend = std::clamp(manifest["graphics_backend"].get<int>(), 0, 4);
     }
     if (manifest.contains("runtime_console_enabled") && manifest["runtime_console_enabled"].is_boolean())
     {
@@ -517,7 +517,7 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     manifest["graphics_shadow_bias"] = std::clamp(settings.m_ShadowBias, 0.0001f, 0.05f);
     manifest["graphics_shadow_filter_quality"] = std::clamp(settings.m_ShadowFilterQuality, 0, 2);
     manifest["graphics_vsync_enabled"] = settings.m_VsyncEnabled;
-    manifest["graphics_backend"] = std::clamp(settings.m_RendererBackend, 0, 3);
+    manifest["graphics_backend"] = std::clamp(settings.m_RendererBackend, 0, 4);
     manifest["runtime_console_enabled"] = settings.m_ConsoleEnabled;
 
     Json inputActionsArr = Json::array();

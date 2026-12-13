@@ -295,7 +295,7 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     preferences.m_CameraZoomSensitivity = std::clamp(preferences.m_CameraZoomSensitivity, 0.1f, 5.0f);
     preferences.m_CameraFov = std::clamp(preferences.m_CameraFov, 20.0f, 120.0f);
     if (preferences.m_RendererBackend != 0 && preferences.m_RendererBackend != 1 &&
-        preferences.m_RendererBackend != 2 && preferences.m_RendererBackend != 3)
+        preferences.m_RendererBackend != 2 && preferences.m_RendererBackend != 3 && preferences.m_RendererBackend != 4)
     {
         preferences.m_RendererBackend = 1;
     }

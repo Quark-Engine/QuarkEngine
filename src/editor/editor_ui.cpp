@@ -1996,7 +1996,8 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
         if (viewport.m_RenderTexture.id > 0)
         {
             const RendererType backend = GetCurrentBackend();
-            const bool topLeftTextureBackend = backend == RendererType::D3D11 || backend == RendererType::Vulkan;
+            const bool topLeftTextureBackend =
+                backend == RendererType::D3D11 || backend == RendererType::D3D12 || backend == RendererType::Vulkan;
             QcImGuiAddImage(ImGui::GetWindowDrawList(), &viewport.m_RenderTexture.texture, viewport.m_WindowPos,
                             ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
                                    viewport.m_WindowPos.y + viewport.m_WindowSize.y),
@@ -2148,6 +2149,7 @@ void CEditor::DrawAboutModal()
                     backend == RendererType::OpenGL       ? "OpenGL"
                         : backend == RendererType::Vulkan ? "Vulkan"
                         : backend == RendererType::D3D11  ? "Direct3D 11"
+                        : backend == RendererType::D3D12  ? "Direct3D 12"
                         : backend == RendererType::Auto   ? "Auto"
                                                           : "Unknown");
         ImGui::Separator();
@@ -2514,10 +2516,10 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
     changed |= ImGui::SliderInt(lang.Word("undo_history_limit"), &m_Preferences.m_UndoHistoryLimit, 10, 500);
     camera.m_Cam.fovy = m_Preferences.m_CameraFov;
 
-    const char* apBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11" };
-    const int aBackendValues[] = { 0, 1, 2, 3 };
+    const char* apBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11", "Direct3D 12" };
+    const int aBackendValues[] = { 0, 1, 2, 3, 4 };
     int backendIndex = 1;
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 5; ++i)
     {
         if (m_Preferences.m_RendererBackend == aBackendValues[i])
         {
@@ -2526,7 +2528,7 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
         }
     }
     ImGui::TextUnformatted(lang.Word("renderer_backend_restart"));
-    if (ImGui::Combo("##renderer_backend", &backendIndex, apBackendNames, 4))
+    if (ImGui::Combo("##renderer_backend", &backendIndex, apBackendNames, 5))
     {
         m_Preferences.m_RendererBackend = aBackendValues[backendIndex];
         changed = true;
@@ -3007,9 +3009,9 @@ void CEditor::DrawProjectSettingsModal()
         ImGui::Separator();
         ImGui::Spacing();
 
-        const char* apProjectBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11" };
-        m_BuildSettings.m_RendererBackend = std::clamp(m_BuildSettings.m_RendererBackend, 0, 3);
-        ImGui::Combo(lang.Word("renderer_backend"), &m_BuildSettings.m_RendererBackend, apProjectBackendNames, 4);
+        const char* apProjectBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11", "Direct3D 12" };
+        m_BuildSettings.m_RendererBackend = std::clamp(m_BuildSettings.m_RendererBackend, 0, 4);
+        ImGui::Combo(lang.Word("renderer_backend"), &m_BuildSettings.m_RendererBackend, apProjectBackendNames, 5);
         ImGui::Checkbox(lang.Word("runtime_console"), &m_BuildSettings.m_ConsoleEnabled);
         ImGui::Spacing();
 

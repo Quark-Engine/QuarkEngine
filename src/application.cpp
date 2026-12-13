@@ -70,6 +70,8 @@ namespace
                 return "OpenGL";
             case RendererType::D3D11:
                 return "Direct3D 11";
+            case RendererType::D3D12:
+                return "Direct3D 12";
             case RendererType::Vulkan:
                 return "Vulkan";
             default:
@@ -308,6 +310,10 @@ void CApplication::Initialize()
     {
         rendererType = RendererType::D3D11;
     }
+    else if (m_Editor.m_Preferences.m_RendererBackend == 4)
+    {
+        rendererType = RendererType::D3D12;
+    }
     if (m_Options.m_RendererOverride == ERendererOverride::OPENGL)
     {
         rendererType = RendererType::OpenGL;
@@ -319,6 +325,10 @@ void CApplication::Initialize()
     else if (m_Options.m_RendererOverride == ERendererOverride::D3D11)
     {
         rendererType = RendererType::D3D11;
+    }
+    else if (m_Options.m_RendererOverride == ERendererOverride::D3D12)
+    {
+        rendererType = RendererType::D3D12;
     }
 
     SetMSAASamples(m_Editor.m_Preferences.m_MsaaSamples);

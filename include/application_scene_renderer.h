@@ -62,6 +62,13 @@ struct SRenderCommand
     Material m_Material{};
 };
 
+struct SRenderCommandGroup
+{
+    std::uint32_t m_Begin = 0;
+    std::uint32_t m_End = 0;
+    float m_NearestDistanceSq = 0.0f;
+};
+
 struct SSceneEntityFrameData
 {
     Mat4 m_WorldTransform{};
@@ -157,6 +164,7 @@ private:
     void AppendCollectChunk(const SCollectChunk& chunk, std::uint64_t& orderSignature, bool& hasTransparent);
     void BuildRenderCommands(CScene& scene, const Camera3D& camera, const quark::SFrustum* pFrustum);
     void SortRenderCommands(std::uint64_t orderSignature, bool hasTransparent);
+    void OrderOpaqueGroupsFrontToBack();
 
     Shader m_LightingShader{};
     Shader m_ShadowShader{};
@@ -204,6 +212,8 @@ private:
     SCollectChunk m_DeferredChunk;
     std::vector<std::uint32_t> m_vDrawOrder;
     std::uint64_t m_DrawOrderSignature = 0;
+    std::vector<SRenderCommandGroup> m_vOpaqueGroups;
+    std::vector<std::uint32_t> m_vGroupedDrawOrder;
     std::vector<Matrix> m_vInstanceTransforms;
     SSceneRendererTimings m_Timings{};
     SRenderBatchStats m_LastBatchStats{};

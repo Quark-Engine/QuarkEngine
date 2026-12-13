@@ -202,11 +202,11 @@ elseif(UNIX)
 endif()
 
 if(WIN32)
-    target_sources(QuarkEngineRuntime PRIVATE imgui/imgui_impl_dx11.cpp)
+    target_sources(QuarkEngineRuntime PRIVATE imgui/imgui_impl_dx11.cpp imgui/imgui_impl_dx12.cpp)
     if(MINGW)
-        target_link_libraries(QuarkEngineRuntime PRIVATE MinGW::d3d11 MinGW::d3dcompiler)
+        target_link_libraries(QuarkEngineRuntime PRIVATE MinGW::d3d11 MinGW::dxgi MinGW::d3dcompiler)
     else()
-        target_link_libraries(QuarkEngineRuntime PRIVATE d3d11 d3dcompiler)
+        target_link_libraries(QuarkEngineRuntime PRIVATE d3d11 dxgi d3dcompiler)
     endif()
 endif()
 target_include_directories(QuarkEngineRuntime PRIVATE
@@ -224,7 +224,7 @@ target_compile_definitions(QuarkEngineRuntime PRIVATE
     $<$<CONFIG:Debug>:QUARK_ENGINE_DEBUG_BUILD>
 )
 if(WIN32)
-    target_compile_definitions(QuarkEngineRuntime PRIVATE QC_ENABLE_D3D11)
+    target_compile_definitions(QuarkEngineRuntime PRIVATE QC_ENABLE_D3D11 QC_ENABLE_D3D12)
 endif()
 target_link_libraries(QuarkEngineRuntime PRIVATE
     QuarkCoreRuntime
@@ -260,6 +260,7 @@ set_source_files_properties(
     imgui/imgui_impl_sdl3.cpp
     imgui/imgui_impl_opengl3.cpp
     imgui/imgui_impl_dx11.cpp
+    imgui/imgui_impl_dx12.cpp
     src/ImGuizmo.cpp
     PROPERTIES SKIP_PRECOMPILE_HEADERS ON
 )
@@ -293,6 +294,7 @@ add_library(imgui-opengl SHARED imgui/imgui_impl_opengl3.cpp)
 add_library(imgui-vulkan SHARED imgui/imgui_impl_vulkan.cpp)
 if(WIN32)
     add_library(imgui-direct3d11 SHARED imgui/imgui_impl_dx11.cpp)
+    add_library(imgui-direct3d12 SHARED imgui/imgui_impl_dx12.cpp)
 endif()
 
 target_include_directories(imgui PUBLIC
@@ -340,6 +342,19 @@ if(WIN32)
         IMGUI_API=__declspec\(dllimport\)
         IMGUI_IMPL_API=__declspec\(dllexport\)
     )
+    target_include_directories(imgui-direct3d12 PUBLIC
+        ${CMAKE_SOURCE_DIR}/quark-libs/imgui/include
+        ${CMAKE_SOURCE_DIR}/imgui
+    )
+    if(MINGW)
+        target_link_libraries(imgui-direct3d12 PUBLIC imgui MinGW::dxgi MinGW::d3dcompiler)
+    else()
+        target_link_libraries(imgui-direct3d12 PUBLIC imgui dxgi d3dcompiler)
+    endif()
+    target_compile_definitions(imgui-direct3d12 PRIVATE
+        IMGUI_API=__declspec\(dllimport\)
+        IMGUI_IMPL_API=__declspec\(dllexport\)
+    )
 endif()
 
 if(WIN32)
@@ -374,7 +389,7 @@ if(APPLE)
         ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
     )
     if(WIN32)
-        set_target_properties(imgui-direct3d11 PROPERTIES
+        set_target_properties(imgui-direct3d11 imgui-direct3d12 PROPERTIES
             PREFIX ""
             RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
             LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
@@ -600,7 +615,7 @@ if(BUILD_ENGINE)
         <QuarkCore/QuarkCore.hpp>
     )
     if(WIN32)
-        target_link_libraries(${PROJECT_NAME} PRIVATE imgui-direct3d11)
+        target_link_libraries(${PROJECT_NAME} PRIVATE imgui-direct3d11 imgui-direct3d12)
     endif()
 
     if(WIN32)
@@ -743,6 +758,7 @@ if(BUILD_ENGINE)
                 $<TARGET_FILE:imgui-opengl>
                 $<TARGET_FILE:imgui-vulkan>
                 $<$<BOOL:${WIN32}>:$<TARGET_FILE:imgui-direct3d11>>
+                $<$<BOOL:${WIN32}>:$<TARGET_FILE:imgui-direct3d12>>
                 $<TARGET_FILE:SDL3::SDL3>
                 $<TARGET_FILE:assimp::assimp>
                 $<TARGET_FILE:ZLIB::ZLIB>

@@ -252,7 +252,7 @@ extern "C"
             const auto& proj = runtimeSettings["project_settings"];
             if (proj.contains("renderer_backend") && proj["renderer_backend"].is_number_integer())
             {
-                projectBackend = std::clamp(proj["renderer_backend"].get<int>(), 0, 3);
+                projectBackend = std::clamp(proj["renderer_backend"].get<int>(), 0, 4);
             }
             if (proj.contains("console_enabled") && proj["console_enabled"].is_boolean())
             {
@@ -275,6 +275,10 @@ extern "C"
         if (projectBackend == 3)
         {
             rendererType = RendererType::D3D11;
+        }
+        else if (projectBackend == 4)
+        {
+            rendererType = RendererType::D3D12;
         }
 #endif
         std::string windowTitle = dataPath.parent_path().filename().string();

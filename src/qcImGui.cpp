@@ -4,6 +4,7 @@
 #include "imgui.h"
 #if defined(_WIN32)
 #include "imgui_impl_dx11.h"
+#include "imgui_impl_dx12.h"
 #endif
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_vulkan.h"
@@ -21,7 +22,8 @@ namespace
             NONE,
             OPENGL,
             VULKAN,
-            D3D11
+            D3D11,
+            D3D12
         };
 
         bool Setup(bool darkTheme);
@@ -50,6 +52,11 @@ namespace
         bool IsD3D11() const
         {
             return m_IsInitialized && m_Backend == EBackend::D3D11;
+        }
+
+        bool IsD3D12() const
+        {
+            return m_IsInitialized && m_Backend == EBackend::D3D12;
         }
 
     private:
@@ -84,6 +91,57 @@ namespace
 
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
     }
+
+    void QcImGuiD3D12RenderCallback(ID3D12GraphicsCommandList* pCommandList)
+    {
+        if (!s_Host.IsD3D12() || pCommandList == nullptr)
+        {
+            return;
+        }
+
+        ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), pCommandList);
+    }
+
+    void QcImGuiD3D12AllocateDescriptor(ImGui_ImplDX12_InitInfo*, D3D12_CPU_DESCRIPTOR_HANDLE* pCpuHandle,
+                                        D3D12_GPU_DESCRIPTOR_HANDLE* pGpuHandle)
+    {
+        uint64_t cpu = 0;
+        uint64_t gpu = 0;
+        AllocateD3D12ShaderResourceDescriptor(&cpu, &gpu);
+        pCpuHandle->ptr = static_cast<SIZE_T>(cpu);
+        pGpuHandle->ptr = gpu;
+    }
+
+    void QcImGuiD3D12FreeDescriptor(ImGui_ImplDX12_InitInfo*, D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
+                                    D3D12_GPU_DESCRIPTOR_HANDLE)
+    {
+        FreeD3D12ShaderResourceDescriptor(static_cast<uint64_t>(cpuHandle.ptr));
+    }
+
+    void WaitForD3D12QueueIdle()
+    {
+        ID3D12Device* pDevice = GetD3D12Device();
+        ID3D12CommandQueue* pQueue = GetD3D12CommandQueue();
+        if (pDevice == nullptr || pQueue == nullptr)
+        {
+            return;
+        }
+        ID3D12Fence* pFence = nullptr;
+        if (FAILED(pDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&pFence))))
+        {
+            return;
+        }
+        HANDLE pEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        if (pEvent != nullptr)
+        {
+            if (SUCCEEDED(pQueue->Signal(pFence, 1)) && SUCCEEDED(pFence->SetEventOnCompletion(1, pEvent)))
+            {
+                WaitForSingleObject(pEvent, INFINITE);
+            }
+            CloseHandle(pEvent);
+        }
+        pFence->Release();
+    }
 #endif
 
     ImTextureID QcImGuiTextureIdFor(const Texture2D* pTexture)
@@ -108,6 +166,10 @@ namespace
         {
             ID3D11ShaderResourceView* pShaderResourceView = GetD3D11TextureShaderResourceView(pTexture->id);
             return static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(pShaderResourceView));
+        }
+        if (GetCurrentBackend() == RendererType::D3D12)
+        {
+            return static_cast<ImTextureID>(GetD3D12TextureGpuDescriptor(pTexture->id));
         }
 #endif
 
@@ -247,6 +309,35 @@ namespace
             SetD3D11RenderCallback(QcImGuiD3D11RenderCallback);
             m_Backend = EBackend::D3D11;
             initOk = true;
+        }
+        else if (backend == RendererType::D3D12)
+        {
+            if (!ImGui_ImplSDL3_InitForD3D(pWindow))
+            {
+                ImGui::DestroyContext();
+                return false;
+            }
+
+            ImGui_ImplDX12_InitInfo initInfo;
+            initInfo.Device = GetD3D12Device();
+            initInfo.CommandQueue = GetD3D12CommandQueue();
+            initInfo.NumFramesInFlight = GetD3D12FramesInFlight();
+            initInfo.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+            initInfo.DSVFormat = DXGI_FORMAT_UNKNOWN;
+            initInfo.SrvDescriptorHeap = GetD3D12ShaderResourceHeap();
+            initInfo.SrvDescriptorAllocFn = QcImGuiD3D12AllocateDescriptor;
+            initInfo.SrvDescriptorFreeFn = QcImGuiD3D12FreeDescriptor;
+            if (initInfo.Device == nullptr || initInfo.CommandQueue == nullptr ||
+                initInfo.SrvDescriptorHeap == nullptr || !ImGui_ImplDX12_Init(&initInfo))
+            {
+                ImGui_ImplSDL3_Shutdown();
+                ImGui::DestroyContext();
+                return false;
+            }
+
+            SetD3D12RenderCallback(QcImGuiD3D12RenderCallback);
+            m_Backend = EBackend::D3D12;
+            initOk = true;
 #endif
         }
 
@@ -272,6 +363,7 @@ namespace
         SetVulkanRenderCallback(nullptr);
 #if defined(_WIN32)
         SetD3D11RenderCallback(nullptr);
+        SetD3D12RenderCallback(nullptr);
 #endif
 
         if (m_Backend == EBackend::OPENGL)
@@ -288,6 +380,12 @@ namespace
         else if (m_Backend == EBackend::D3D11)
         {
             ImGui_ImplDX11_Shutdown();
+            ImGui_ImplSDL3_Shutdown();
+        }
+        else if (m_Backend == EBackend::D3D12)
+        {
+            WaitForD3D12QueueIdle();
+            ImGui_ImplDX12_Shutdown();
             ImGui_ImplSDL3_Shutdown();
 #endif
         }
@@ -317,6 +415,10 @@ namespace
         else if (m_Backend == EBackend::D3D11)
         {
             ImGui_ImplDX11_NewFrame();
+        }
+        else if (m_Backend == EBackend::D3D12)
+        {
+            ImGui_ImplDX12_NewFrame();
 #endif
         }
         ImGui::NewFrame();
@@ -428,7 +530,8 @@ void QcImGuiImageRect(const Texture2D* pTexture, int width, int height, Rectangl
         std::swap(u0, u1);
     }
     const RendererType backend = GetCurrentBackend();
-    const bool topLeftTextureBackend = backend == RendererType::D3D11 || backend == RendererType::Vulkan;
+    const bool topLeftTextureBackend =
+        backend == RendererType::D3D11 || backend == RendererType::D3D12 || backend == RendererType::Vulkan;
     if (sourceRect.height < 0.0f && !topLeftTextureBackend)
     {
         std::swap(v0, v1);
