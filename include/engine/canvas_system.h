@@ -89,6 +89,8 @@ namespace quark::ui
 
         void DrawCanvasGizmos(CScene& scene, int selectedEntityIndex, const Camera3D& camera);
         int FindCanvasForEntity(const CScene& scene, int entityIndex) const;
+        void SetScrollPosition(CScene& scene, int entityIndex, const Vec2& normalizedPosition,
+                               const Vec2& viewportSize);
         SCanvasGroupState ResolveCanvasGroup(const CScene& scene, int entityIndex) const;
 
         Vec2 ScreenToCanvas(const CCanvasComponent& canvas, const Mat4& canvasWorldMatrix, const Camera3D& camera,

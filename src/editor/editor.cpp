@@ -202,6 +202,9 @@ bool CEditor::BeginPlayMode()
     quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
     quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
     quark::script::CScriptEngine::Get().SetViewportHovered(true);
+    quark::script::CScriptEngine::Get().SetRuntimeHost(false, "");
+    quark::script::CScriptEngine::Get().SetDisplaySettings(
+        m_Preferences.m_LimitFps ? m_Preferences.ResolveTargetFps() : 0, m_Preferences.m_VsyncEnabled);
     const std::string activeScenePath =
         m_ActiveScenePath.empty() ? CProjectService::GetActiveScenePath(m_ProjectPath) : m_ActiveScenePath.string();
     quark::script::CScriptEngine::Get().StartPlay(

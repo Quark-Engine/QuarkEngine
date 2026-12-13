@@ -1021,10 +1021,32 @@ public:
     void Deserialize(const nlohmann::json& json) override;
 };
 
+enum class ECameraProjection : int
+{
+    PERSPECTIVE = 0,
+    ORTHOGRAPHIC = 1
+};
+
+enum class ECameraClearFlags : int
+{
+    SKYBOX = 0,
+    SOLID_COLOR = 1
+};
+
+struct SCameraBackground
+{
+    bool m_SolidColor = false;
+    Color m_Color = { 49, 77, 121, 255 };
+};
+
 class CCameraComponent : public IComponent
 {
 public:
     float m_FieldOfView = 60.0f;
+    ECameraProjection m_Projection = ECameraProjection::PERSPECTIVE;
+    float m_OrthographicSize = 5.0f;
+    ECameraClearFlags m_ClearFlags = ECameraClearFlags::SKYBOX;
+    Color m_BackgroundColor = { 49, 77, 121, 255 };
 
     CCameraComponent() : IComponent(COMPONENT_CAMERA, "Camera")
     {
@@ -1039,18 +1061,24 @@ public:
         return "Camera";
     }
 
-    void Serialize(nlohmann::json& json) const override
+    bool IsOrthographic() const
     {
-        json["field_of_view"] = m_FieldOfView;
+        return m_Projection == ECameraProjection::ORTHOGRAPHIC;
     }
 
-    void Deserialize(const nlohmann::json& json) override
+    void ApplyProjection(Camera3D& camera) const
     {
-        if (json.contains("field_of_view") && json["field_of_view"].is_number())
-        {
-            m_FieldOfView = json["field_of_view"].get<float>();
-        }
+        camera.projection = IsOrthographic() ? CAMERA_ORTHOGRAPHIC : CAMERA_PERSPECTIVE;
+        camera.fovy = IsOrthographic() ? std::max(m_OrthographicSize, 0.01f) * 2.0f : m_FieldOfView;
     }
+
+    SCameraBackground GetBackground() const
+    {
+        return SCameraBackground{ m_ClearFlags == ECameraClearFlags::SOLID_COLOR, m_BackgroundColor };
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
 };
 
 enum class EUiTextFontStyle : int

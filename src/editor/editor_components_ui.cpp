@@ -179,21 +179,8 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         DrawRigidbodyComponent(editor, entity, static_cast<CRigidbodyComponent*>(pComp.get()));
                         break;
                     case COMPONENT_CAMERA:
-                    {
-                        auto* pCamera = static_cast<CCameraComponent*>(pComp.get());
-                        float fieldOfView = pCamera->m_FieldOfView;
-                        const bool fieldOfViewChanged =
-                            ImGui::SliderFloat("Field of View", &fieldOfView, 20.0f, 120.0f, "%.0f deg");
-                        if (ImGui::IsItemActivated())
-                        {
-                            editor.SaveState();
-                        }
-                        if (fieldOfViewChanged)
-                        {
-                            pCamera->m_FieldOfView = fieldOfView;
-                        }
+                        DrawCameraComponent(editor, entity, static_cast<CCameraComponent*>(pComp.get()));
                         break;
-                    }
                     case COMPONENT_CUSTOM:
                         if (auto pText = std::dynamic_pointer_cast<CText3DComponent>(pComp))
                         {
@@ -3589,6 +3576,37 @@ void CComponentUIHelper::DrawUiRectTransformComponent(CEditor& editor, CEntity& 
     if (drivenByCanvas)
     {
         ImGui::EndDisabled();
+    }
+}
+
+void CComponentUIHelper::DrawCameraComponent(CEditor& editor, CEntity& entity, CCameraComponent* pCamera)
+{
+    if (!pCamera || !BeginPropertyGrid("##Camera"))
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    const char* const apClearFlags[] = { "Skybox", "Solid Color" };
+    PropertyEnum(grid, "Clear Flags", pCamera->m_ClearFlags, apClearFlags, IM_ARRAYSIZE(apClearFlags));
+    if (pCamera->m_ClearFlags == ECameraClearFlags::SOLID_COLOR)
+    {
+        PropertyColor(grid, "Background", pCamera->m_BackgroundColor);
+    }
+    PropertySpacer();
+    const char* const apProjections[] = { "Perspective", "Orthographic" };
+    PropertyEnum(grid, "Projection", pCamera->m_Projection, apProjections, IM_ARRAYSIZE(apProjections));
+    if (pCamera->IsOrthographic())
+    {
+        PropertyFloat(grid, "Size", pCamera->m_OrthographicSize, 0.05f, 0.01f, 100000.0f, 1);
+    }
+    else
+    {
+        PropertySlider(grid, "Field of View", pCamera->m_FieldOfView, 1.0f, 179.0f, 1);
+    }
+    ImGui::EndTable();
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
     }
 }
 

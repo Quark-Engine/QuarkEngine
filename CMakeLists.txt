@@ -890,6 +890,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_editable_mesh.cpp
         tests/test_component_properties.cpp
         tests/test_script_lifecycle.cpp
+        tests/test_sdk_api.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE

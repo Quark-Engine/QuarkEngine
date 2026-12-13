@@ -21,6 +21,7 @@ public:
     static void Draw3dTextComponent(CEditor& editor, CEntity& entity, CText3DComponent* pText);
     static void DrawUiRectTransformComponent(CEditor& editor, CEntity& entity,
                                              CUiRectTransformComponent* pRectTransform);
+    static void DrawCameraComponent(CEditor& editor, CEntity& entity, CCameraComponent* pCamera);
     static void DrawCanvasComponent(CEditor& editor, CEntity& entity, CCanvasComponent* pCanvas);
     static void DrawCanvasScalerComponent(CEditor& editor, CEntity& entity, CCanvasScalerComponent* pScaler);
     static void DrawGraphicRaycasterComponent(CEditor& editor, CEntity& entity, CGraphicRaycasterComponent* pRaycaster);

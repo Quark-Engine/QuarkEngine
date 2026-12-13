@@ -2,6 +2,7 @@
 #include "QuarkEngine/SDK.h"
 #include "editor/editor_hierarchy_utils.h"
 #include "engine/bundled_devkit.h"
+#include "engine/canvas_system.h"
 #include "engine/component_factory_registry.h"
 #include "engine/entity_resources.h"
 #include "engine/scene_document.h"
@@ -1030,6 +1031,64 @@ namespace quark::script
                     it = s_EntityWrappers.erase(it);
                 }
             }
+        }
+
+        struct SScriptCameraView
+        {
+            Vec3 m_Position = { 0.0f, 0.0f, 0.0f };
+            Vec3 m_Right = { 1.0f, 0.0f, 0.0f };
+            Vec3 m_Up = { 0.0f, 1.0f, 0.0f };
+            Vec3 m_Forward = { 0.0f, 0.0f, -1.0f };
+            Vec2 m_ViewportPos = { 0.0f, 0.0f };
+            Vec2 m_ViewportSize = { 1.0f, 1.0f };
+            float m_Aspect = 1.0f;
+            bool m_Orthographic = false;
+            float m_HalfHeight = 1.0f;
+        };
+
+        bool ResolveMainCameraView(SScriptCameraView& outView)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene)
+            {
+                return false;
+            }
+            for (int i = 0; i < static_cast<int>(pScene->m_vEntities.size()); ++i)
+            {
+                const CCameraComponent* pCamera = pScene->m_vEntities[static_cast<size_t>(i)].GetCameraComponent();
+                if (!pCamera || !pCamera->m_Enabled)
+                {
+                    continue;
+                }
+                const Mat4 world = quark::ComposeWorld(*pScene, i);
+                outView.m_Position = { world.m[12], world.m[13], world.m[14] };
+                outView.m_Right = Vec3{ world.m[0], world.m[1], world.m[2] }.normalized();
+                outView.m_Up = Vec3{ world.m[4], world.m[5], world.m[6] }.normalized();
+                outView.m_Forward = Vec3{ -world.m[8], -world.m[9], -world.m[10] }.normalized();
+                outView.m_ViewportPos = CScriptEngine::Get().GetActiveViewportPos();
+                const Vec2 viewportSize = CScriptEngine::Get().GetActiveViewportSize();
+                outView.m_ViewportSize = { std::max(1.0f, viewportSize.x), std::max(1.0f, viewportSize.y) };
+                outView.m_Aspect = outView.m_ViewportSize.x / outView.m_ViewportSize.y;
+                outView.m_Orthographic = pCamera->IsOrthographic();
+                outView.m_HalfHeight = outView.m_Orthographic
+                    ? std::max(pCamera->m_OrthographicSize, 0.01f)
+                    : std::tan(std::clamp(pCamera->m_FieldOfView, 1.0f, 179.0f) * DEG2RAD * 0.5f);
+                return true;
+            }
+            return false;
+        }
+
+        Vec2 ScreenToNdc(const SScriptCameraView& view, Vec2 screenPoint)
+        {
+            const float localX = screenPoint.x - view.m_ViewportPos.x;
+            const float localY = screenPoint.y - view.m_ViewportPos.y;
+            return { (localX / view.m_ViewportSize.x) * 2.0f - 1.0f, 1.0f - (localY / view.m_ViewportSize.y) * 2.0f };
+        }
+
+        CCameraComponent* GetScriptCameraComponent(CScriptEntity* pCamera)
+        {
+            CEntity* pRaw = pCamera ? pCamera->GetRawEntity() : nullptr;
+            return pRaw ? pRaw->GetCameraComponent() : nullptr;
         }
     } // anonymous
 
@@ -2754,51 +2813,113 @@ namespace quark::script
         g_SceneCallbacks.pfnScreenPointToRay = [](Vec2 screenPos) -> SRay
         {
             SRay ray{};
-            CScene* pScene = CScriptEngine::Get().GetActiveScene();
-            if (!pScene)
+            SScriptCameraView view;
+            if (!ResolveMainCameraView(view))
             {
                 return ray;
             }
-            int camIdx = -1;
-            float fovDeg = 60.0f;
-            for (int i = 0; i < static_cast<int>(pScene->m_vEntities.size()); ++i)
+            const Vec2 ndc = ScreenToNdc(view, screenPos);
+            const Vec3 offset =
+                view.m_Right * (ndc.x * view.m_Aspect * view.m_HalfHeight) + view.m_Up * (ndc.y * view.m_HalfHeight);
+            if (view.m_Orthographic)
             {
-                if (CCameraComponent* pCam = pScene->m_vEntities[static_cast<size_t>(i)].GetCameraComponent())
-                {
-                    if (pCam->m_Enabled)
-                    {
-                        camIdx = i;
-                        fovDeg = std::clamp(pCam->m_FieldOfView, 1.0f, 179.0f);
-                        break;
-                    }
-                }
-            }
-            if (camIdx < 0)
-            {
+                ray.m_Origin = view.m_Position + offset;
+                ray.m_Direction = view.m_Forward;
                 return ray;
             }
-
-            const Mat4 world = quark::ComposeWorld(*pScene, camIdx);
-            const Vec3 camPos = { world.m[12], world.m[13], world.m[14] };
-            const Vec3 right = Vec3{ world.m[0], world.m[1], world.m[2] }.normalized();
-            const Vec3 up = Vec3{ world.m[4], world.m[5], world.m[6] }.normalized();
-            const Vec3 forward = Vec3{ -world.m[8], -world.m[9], -world.m[10] }.normalized();
-
-            const Vec2 vpPos = CScriptEngine::Get().GetActiveViewportPos();
-            const Vec2 vpSize = CScriptEngine::Get().GetActiveViewportSize();
-            const float width = std::max(1.0f, vpSize.x);
-            const float height = std::max(1.0f, vpSize.y);
-            const float aspect = width / height;
-
-            const float localX = screenPos.x - vpPos.x;
-            const float localY = screenPos.y - vpPos.y;
-            const float ndcX = (localX / width) * 2.0f - 1.0f;
-            const float ndcY = 1.0f - (localY / height) * 2.0f;
-            const float tanHalfFov = std::tan(fovDeg * DEG2RAD * 0.5f);
-
-            ray.m_Origin = camPos;
-            ray.m_Direction = (forward + right * (ndcX * aspect * tanHalfFov) + up * (ndcY * tanHalfFov)).normalized();
+            ray.m_Origin = view.m_Position;
+            ray.m_Direction = (view.m_Forward + offset).normalized();
             return ray;
+        };
+
+        g_SceneCallbacks.pfnCameraWorldToScreenPoint = [](Vec3 worldPoint) -> Vec3
+        {
+            SScriptCameraView view;
+            if (!ResolveMainCameraView(view))
+            {
+                return Vec3{ 0.0f, 0.0f, 0.0f };
+            }
+            const Vec3 relative = worldPoint - view.m_Position;
+            const float depth = relative.dot(view.m_Forward);
+            float extent = view.m_HalfHeight;
+            if (!view.m_Orthographic)
+            {
+                const float safeDepth = std::fabs(depth) < 1e-6f ? (depth < 0.0f ? -1e-6f : 1e-6f) : depth;
+                extent = view.m_HalfHeight * safeDepth;
+            }
+            const float ndcX = relative.dot(view.m_Right) / (extent * view.m_Aspect);
+            const float ndcY = relative.dot(view.m_Up) / extent;
+            return Vec3{ view.m_ViewportPos.x + (ndcX + 1.0f) * 0.5f * view.m_ViewportSize.x,
+                         view.m_ViewportPos.y + (1.0f - ndcY) * 0.5f * view.m_ViewportSize.y, depth };
+        };
+
+        g_SceneCallbacks.pfnCameraScreenToWorldPoint = [](Vec3 screenPoint) -> Vec3
+        {
+            SScriptCameraView view;
+            if (!ResolveMainCameraView(view))
+            {
+                return Vec3{ 0.0f, 0.0f, 0.0f };
+            }
+            const Vec2 ndc = ScreenToNdc(view, Vec2{ screenPoint.x, screenPoint.y });
+            const float extent = view.m_Orthographic ? view.m_HalfHeight : view.m_HalfHeight * screenPoint.z;
+            return view.m_Position + view.m_Forward * screenPoint.z + view.m_Right * (ndc.x * view.m_Aspect * extent) +
+                view.m_Up * (ndc.y * extent);
+        };
+
+        g_SceneCallbacks.pfnSetCameraOrthographic = [](CScriptEntity* pCamera, bool orthographic)
+        {
+            if (CCameraComponent* pCam = GetScriptCameraComponent(pCamera))
+            {
+                pCam->m_Projection = orthographic ? ECameraProjection::ORTHOGRAPHIC : ECameraProjection::PERSPECTIVE;
+            }
+        };
+
+        g_SceneCallbacks.pfnIsCameraOrthographic = [](CScriptEntity* pCamera) -> bool
+        {
+            const CCameraComponent* pCam = GetScriptCameraComponent(pCamera);
+            return pCam && pCam->IsOrthographic();
+        };
+
+        g_SceneCallbacks.pfnSetCameraOrthographicSize = [](CScriptEntity* pCamera, float size)
+        {
+            if (CCameraComponent* pCam = GetScriptCameraComponent(pCamera))
+            {
+                pCam->m_OrthographicSize = std::max(size, 0.01f);
+            }
+        };
+
+        g_SceneCallbacks.pfnGetCameraOrthographicSize = [](CScriptEntity* pCamera) -> float
+        {
+            const CCameraComponent* pCam = GetScriptCameraComponent(pCamera);
+            return pCam ? pCam->m_OrthographicSize : 5.0f;
+        };
+
+        g_SceneCallbacks.pfnSetCameraBackgroundColor = [](CScriptEntity* pCamera, Color color)
+        {
+            if (CCameraComponent* pCam = GetScriptCameraComponent(pCamera))
+            {
+                pCam->m_BackgroundColor = color;
+            }
+        };
+
+        g_SceneCallbacks.pfnGetCameraBackgroundColor = [](CScriptEntity* pCamera) -> Color
+        {
+            const CCameraComponent* pCam = GetScriptCameraComponent(pCamera);
+            return pCam ? pCam->m_BackgroundColor : Color{ 0, 0, 0, 255 };
+        };
+
+        g_SceneCallbacks.pfnSetCameraSolidColor = [](CScriptEntity* pCamera, bool solidColor)
+        {
+            if (CCameraComponent* pCam = GetScriptCameraComponent(pCamera))
+            {
+                pCam->m_ClearFlags = solidColor ? ECameraClearFlags::SOLID_COLOR : ECameraClearFlags::SKYBOX;
+            }
+        };
+
+        g_SceneCallbacks.pfnIsCameraSolidColor = [](CScriptEntity* pCamera) -> bool
+        {
+            const CCameraComponent* pCam = GetScriptCameraComponent(pCamera);
+            return pCam && pCam->m_ClearFlags == ECameraClearFlags::SOLID_COLOR;
         };
 
         g_SceneCallbacks.pfnGetCameraFov = [](CScriptEntity* pCamera) -> float
@@ -3056,6 +3177,170 @@ namespace quark::script
             }
             return quark::gui::MeasureUiText(pText->m_Text.c_str(), std::max(1.0f, pText->m_FontSize),
                                              pText->m_Font.c_str(), static_cast<int>(pText->m_FontStyle));
+        };
+
+        g_SceneCallbacks.pfnUiAddClickListener = [](CScriptEntity* pEntity, void (*pfnInvoke)(void*),
+                                                    void (*pfnDestroy)(void*), void* pUserData) -> std::uint64_t
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const int entityId = pRaw && pRaw->GetButtonComponent() ? pRaw->m_Id : -1;
+            return CScriptEngine::Get().AddUiClickListener(entityId, pfnInvoke, pfnDestroy, pUserData);
+        };
+
+        g_SceneCallbacks.pfnUiRemoveClickListener = [](std::uint64_t listenerId)
+        {
+            CScriptEngine::Get().RemoveUiClickListener(listenerId);
+        };
+
+        g_SceneCallbacks.pfnUiSetSizeDelta = [](CScriptEntity* pEntity, Vec2 sizeDelta)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            if (CUiRectTransformComponent* pRect = pRaw ? pRaw->GetRectTransformComponent() : nullptr)
+            {
+                pRect->m_Size = sizeDelta;
+            }
+        };
+
+        g_SceneCallbacks.pfnUiGetSizeDelta = [](CScriptEntity* pEntity) -> Vec2
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CUiRectTransformComponent* pRect = pRaw ? pRaw->GetRectTransformComponent() : nullptr;
+            return pRect ? pRect->m_Size : Vec2{ 0.0f, 0.0f };
+        };
+
+        g_SceneCallbacks.pfnUiSetImage = [](CScriptEntity* pEntity, const char* pSprite)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            CImageComponent* pImage = pRaw ? pRaw->GetImageComponent() : nullptr;
+            if (!pImage)
+            {
+                return;
+            }
+            std::string sprite = pSprite ? pSprite : "";
+            const std::string& projectPath = CScriptEngine::Get().GetActiveProjectPath();
+            if (!sprite.empty() && !projectPath.empty() && fs::path(sprite).is_relative())
+            {
+                std::error_code error;
+                const fs::path projectFile = fs::path(projectPath) / fs::path(sprite);
+                if (fs::is_regular_file(projectFile, error))
+                {
+                    sprite = projectFile.lexically_normal().generic_string();
+                }
+            }
+            pImage->m_SourceTexture = sprite;
+        };
+
+        g_SceneCallbacks.pfnUiGetImage = [](CScriptEntity* pEntity) -> const char*
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CImageComponent* pImage = pRaw ? pRaw->GetImageComponent() : nullptr;
+            return pImage ? pImage->m_SourceTexture.c_str() : nullptr;
+        };
+
+        g_SceneCallbacks.pfnUiSetFontSize = [](CScriptEntity* pEntity, float fontSize)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            if (CTextComponent* pText = pRaw ? pRaw->GetTextComponent() : nullptr)
+            {
+                pText->m_FontSize = std::max(1.0f, fontSize);
+            }
+        };
+
+        g_SceneCallbacks.pfnUiGetFontSize = [](CScriptEntity* pEntity) -> float
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CTextComponent* pText = pRaw ? pRaw->GetTextComponent() : nullptr;
+            return pText ? pText->m_FontSize : 0.0f;
+        };
+
+        g_SceneCallbacks.pfnUiSetScrollPosition = [](CScriptEntity* pEntity, Vec2 normalizedPosition)
+        {
+            CScriptEngine& engine = CScriptEngine::Get();
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            CScene* pScene = engine.GetActiveScene();
+            if (!pRaw || !pScene || !pRaw->GetScrollViewComponent())
+            {
+                return;
+            }
+            const int entityIndex = pScene->FindEntityIndexById(pRaw->m_Id);
+            quark::ui::CCanvasSystem::Get().SetScrollPosition(*pScene, entityIndex, normalizedPosition,
+                                                              engine.GetActiveViewportSize());
+        };
+
+        g_SceneCallbacks.pfnUiGetScrollPosition = [](CScriptEntity* pEntity) -> Vec2
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CScrollViewComponent* pScroll = pRaw ? pRaw->GetScrollViewComponent() : nullptr;
+            return pScroll ? pScroll->m_NormalizedPosition : Vec2{ 0.0f, 1.0f };
+        };
+
+        g_SceneCallbacks.pfnUiSetDropdownValue = [](CScriptEntity* pEntity, int index)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            CUiComponent* pUi = pRaw ? pRaw->GetUiComponent() : nullptr;
+            if (!pUi || pUi->m_WidgetType != EGuiWidgetType::COMBO)
+            {
+                return;
+            }
+            const int lastIndex = static_cast<int>(pUi->m_vItems.size()) - 1;
+            pUi->m_SelectedIndex = lastIndex < 0 ? -1 : std::clamp(index, 0, lastIndex);
+        };
+
+        g_SceneCallbacks.pfnUiGetDropdownValue = [](CScriptEntity* pEntity) -> int
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const CUiComponent* pUi = pRaw ? pRaw->GetUiComponent() : nullptr;
+            return pUi && pUi->m_WidgetType == EGuiWidgetType::COMBO ? pUi->m_SelectedIndex : -1;
+        };
+
+        g_SceneCallbacks.pfnScreenGetSize = []() -> Vec2
+        {
+            return CScriptEngine::Get().GetActiveViewportSize();
+        };
+
+        g_SceneCallbacks.pfnScreenSetFullscreen = [](bool fullscreen)
+        {
+            CScriptEngine::Get().SetFullscreen(fullscreen);
+        };
+
+        g_SceneCallbacks.pfnScreenIsFullscreen = []() -> bool
+        {
+            return CScriptEngine::Get().IsFullscreen();
+        };
+
+        g_SceneCallbacks.pfnApplicationIsEditor = []() -> bool
+        {
+            return !CScriptEngine::Get().IsStandaloneRuntime();
+        };
+
+        g_SceneCallbacks.pfnApplicationSetTargetFrameRate = [](int framesPerSecond)
+        {
+            CScriptEngine::Get().SetTargetFrameRate(framesPerSecond);
+        };
+
+        g_SceneCallbacks.pfnApplicationGetTargetFrameRate = []() -> int
+        {
+            return CScriptEngine::Get().GetTargetFrameRate();
+        };
+
+        g_SceneCallbacks.pfnApplicationSetVSync = [](bool enabled)
+        {
+            CScriptEngine::Get().SetVSyncEnabled(enabled);
+        };
+
+        g_SceneCallbacks.pfnApplicationIsVSyncEnabled = []() -> bool
+        {
+            return CScriptEngine::Get().IsVSyncEnabled();
+        };
+
+        g_SceneCallbacks.pfnApplicationGetPersistentDataPath = [](char* pOutBuffer, int bufferSize) -> int
+        {
+            const std::string path = CScriptEngine::Get().GetPersistentDataPath();
+            if (pOutBuffer && bufferSize > 0)
+            {
+                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", path.c_str());
+            }
+            return static_cast<int>(path.size());
         };
 
         m_pActiveDll = &m_Dll;
@@ -3622,6 +3907,10 @@ namespace quark::script
 
     std::string CScriptEngine::GetInputBindingsFilePath() const
     {
+        if (m_StandaloneRuntime)
+        {
+            return (fs::path(GetPersistentDataPath()) / "input_bindings.json").string();
+        }
         if (!m_ActiveProjectPath.empty())
         {
             return (fs::path(m_ActiveProjectPath) / "input_bindings.json").string();
@@ -3773,6 +4062,7 @@ namespace quark::script
         }
         CancelOwnerTimers(pScript);
         UnsubscribeOwnerEvents(pScript);
+        RemoveOwnerUiClickListeners(pScript);
         m_PendingDestroyScripts.erase(pScript);
         if (m_pCurrentScript == pScript)
         {
@@ -3903,10 +4193,13 @@ namespace quark::script
         m_PendingDestroyScripts.clear();
         m_pCurrentScript = nullptr;
         m_EventDispatchDepth = 0;
+        m_UiClickDispatchDepth = 0;
         ClearAllTimers();
         ClearEvents();
+        ClearUiClickListeners();
         ClearDebugDraw();
         m_QuitRequested = false;
+        m_FullscreenRequested = false;
         m_PendingLoadScenePath.clear();
         m_DontDestroyEntityIds.clear();
         ClearPersistentData();
@@ -4355,8 +4648,10 @@ namespace quark::script
         m_pCurrentScript = nullptr;
         ClearAllTimers();
         ClearEvents();
+        ClearUiClickListeners();
         ClearDebugDraw();
         m_QuitRequested = false;
+        m_FullscreenRequested = false;
         m_PendingLoadScenePath.clear();
         m_DontDestroyEntityIds.clear();
         ClearPersistentData();
@@ -4692,6 +4987,7 @@ namespace quark::script
 
         m_PhysicsWorld.RemapEntityIds(oldIdToNewId);
         RemapEntityWrappers(oldIdToNewId);
+        RemapUiClickListeners(oldIdToNewId);
         RefreshSceneScriptEntityPointers(scene);
         scene.m_Selected = -1;
         scene.m_vSelectedEntities.clear();
@@ -4856,6 +5152,7 @@ namespace quark::script
             oldIdToNewId[vSurvivingOldIds[k]] = oldIndexToNewIndex[vSurvivingOldIndices[k]];
         }
         RemapEntityWrappers(oldIdToNewId);
+        RemapUiClickListeners(oldIdToNewId);
         RefreshSceneScriptEntityPointers(scene);
 
         for (size_t i = 0; i < newSceneEntityCount; ++i)
@@ -5253,5 +5550,237 @@ namespace quark::script
             }
         }
         return count;
+    }
+
+    std::uint64_t CScriptEngine::AddUiClickListener(int entityId, void (*pfnInvoke)(void*), void (*pfnDestroy)(void*),
+                                                    void* pUserData)
+    {
+        if (entityId < 0 || !pfnInvoke)
+        {
+            if (pfnDestroy && pUserData)
+            {
+                pfnDestroy(pUserData);
+            }
+            return 0;
+        }
+        SScriptUiClickListener listener{};
+        listener.m_Id = m_NextUiClickListenerId++;
+        listener.m_EntityId = entityId;
+        listener.m_pfnInvoke = pfnInvoke;
+        listener.m_pfnDestroy = pfnDestroy;
+        listener.m_pUserData = pUserData;
+        listener.m_pOwner = m_pCurrentScript;
+        m_vUiClickListeners.push_back(listener);
+        return listener.m_Id;
+    }
+
+    void CScriptEngine::RemoveUiClickListener(std::uint64_t listenerId)
+    {
+        for (SScriptUiClickListener& listener : m_vUiClickListeners)
+        {
+            if (listener.m_Id == listenerId)
+            {
+                listener.m_Removed = true;
+            }
+        }
+        PurgeRemovedUiClickListeners();
+    }
+
+    void CScriptEngine::RemoveOwnerUiClickListeners(IScript* pOwner)
+    {
+        if (!pOwner)
+        {
+            return;
+        }
+        for (SScriptUiClickListener& listener : m_vUiClickListeners)
+        {
+            if (listener.m_pOwner == pOwner)
+            {
+                listener.m_Removed = true;
+            }
+        }
+        PurgeRemovedUiClickListeners();
+    }
+
+    void CScriptEngine::ClearUiClickListeners()
+    {
+        for (SScriptUiClickListener& listener : m_vUiClickListeners)
+        {
+            listener.m_Removed = true;
+        }
+        PurgeRemovedUiClickListeners();
+    }
+
+    void CScriptEngine::DispatchUiClick(int entityId)
+    {
+        std::vector<std::uint64_t> vMatchIds;
+        for (const SScriptUiClickListener& listener : m_vUiClickListeners)
+        {
+            if (!listener.m_Removed && listener.m_EntityId == entityId)
+            {
+                vMatchIds.push_back(listener.m_Id);
+            }
+        }
+        ++m_UiClickDispatchDepth;
+        for (std::uint64_t listenerId : vMatchIds)
+        {
+            const SScriptUiClickListener* pListener = nullptr;
+            for (const SScriptUiClickListener& listener : m_vUiClickListeners)
+            {
+                if (listener.m_Id == listenerId && !listener.m_Removed)
+                {
+                    pListener = &listener;
+                    break;
+                }
+            }
+            if (!pListener || m_PendingDestroyScripts.count(pListener->m_pOwner) > 0)
+            {
+                continue;
+            }
+            void (*pfnInvoke)(void*) = pListener->m_pfnInvoke;
+            void* pUserData = pListener->m_pUserData;
+            CScriptCallScope scope(pListener->m_pOwner);
+            pfnInvoke(pUserData);
+        }
+        --m_UiClickDispatchDepth;
+        PurgeRemovedUiClickListeners();
+    }
+
+    size_t CScriptEngine::GetUiClickListenerCount() const
+    {
+        size_t count = 0;
+        for (const SScriptUiClickListener& listener : m_vUiClickListeners)
+        {
+            if (!listener.m_Removed)
+            {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    void CScriptEngine::PurgeRemovedUiClickListeners()
+    {
+        if (m_UiClickDispatchDepth > 0)
+        {
+            return;
+        }
+        std::vector<SScriptUiClickListener> vRemoved;
+        for (size_t i = 0; i < m_vUiClickListeners.size();)
+        {
+            if (m_vUiClickListeners[i].m_Removed)
+            {
+                vRemoved.push_back(m_vUiClickListeners[i]);
+                m_vUiClickListeners.erase(m_vUiClickListeners.begin() + static_cast<std::ptrdiff_t>(i));
+            }
+            else
+            {
+                ++i;
+            }
+        }
+        for (const SScriptUiClickListener& listener : vRemoved)
+        {
+            if (listener.m_pfnDestroy && listener.m_pUserData)
+            {
+                listener.m_pfnDestroy(listener.m_pUserData);
+            }
+        }
+    }
+
+    void CScriptEngine::RemapUiClickListeners(const std::unordered_map<int, int>& oldIdToNewId)
+    {
+        for (SScriptUiClickListener& listener : m_vUiClickListeners)
+        {
+            const auto it = oldIdToNewId.find(listener.m_EntityId);
+            if (it != oldIdToNewId.end())
+            {
+                listener.m_EntityId = it->second;
+            }
+            else
+            {
+                listener.m_Removed = true;
+            }
+        }
+        PurgeRemovedUiClickListeners();
+    }
+
+    void CScriptEngine::SetRuntimeHost(bool standalone, const std::string& productName)
+    {
+        m_StandaloneRuntime = standalone;
+        m_ProductName = productName;
+    }
+
+    void CScriptEngine::SetDisplaySettings(int targetFrameRate, bool vsyncEnabled)
+    {
+        m_TargetFrameRate = std::max(0, targetFrameRate);
+        m_VSyncEnabled = vsyncEnabled;
+    }
+
+    void CScriptEngine::SetTargetFrameRate(int targetFrameRate)
+    {
+        m_TargetFrameRate = std::max(0, targetFrameRate);
+        if (m_StandaloneRuntime)
+        {
+            ::SetTargetFPS(m_TargetFrameRate);
+        }
+    }
+
+    void CScriptEngine::SetVSyncEnabled(bool enabled)
+    {
+        m_VSyncEnabled = enabled;
+        if (m_StandaloneRuntime)
+        {
+            ::SetVSync(enabled);
+        }
+    }
+
+    void CScriptEngine::SetFullscreen(bool fullscreen)
+    {
+        if (m_StandaloneRuntime)
+        {
+            ::SetWindowFullscreen(fullscreen);
+            return;
+        }
+        m_FullscreenRequested = fullscreen;
+    }
+
+    bool CScriptEngine::IsFullscreen() const
+    {
+        return m_StandaloneRuntime ? ::IsWindowFullscreen() : m_FullscreenRequested;
+    }
+
+    std::string CScriptEngine::GetPersistentDataPath() const
+    {
+        std::string productName = m_ProductName;
+        if (productName.empty() && !m_ActiveProjectPath.empty())
+        {
+            fs::path projectPath = fs::path(m_ActiveProjectPath).lexically_normal();
+            if (!projectPath.has_filename())
+            {
+                projectPath = projectPath.parent_path();
+            }
+            productName = projectPath.filename().string();
+        }
+        if (productName.empty())
+        {
+            productName = "QuarkGame";
+        }
+
+        char* pPrefPath = SDL_GetPrefPath("QuarkEngine", productName.c_str());
+        if (pPrefPath)
+        {
+            std::string result = fs::path(pPrefPath).lexically_normal().generic_string();
+            SDL_free(pPrefPath);
+            while (result.size() > 1 && result.back() == '/')
+            {
+                result.pop_back();
+            }
+            return result;
+        }
+
+        std::error_code error;
+        const fs::path fallbackPath = fs::temp_directory_path(error) / "QuarkEngine" / productName;
+        fs::create_directories(fallbackPath, error);
+        return fallbackPath.generic_string();
     }
 } // quark::script

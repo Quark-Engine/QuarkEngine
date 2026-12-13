@@ -240,7 +240,7 @@ namespace
         return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     }
 
-    bool FindSceneCamera(const CScene& scene, Camera3D& camera)
+    bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraBackground* pOutBackground = nullptr)
     {
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
@@ -265,8 +265,11 @@ namespace
             camera.position = position;
             camera.target = position + forward;
             camera.up = up;
-            camera.fovy = pCamera->m_FieldOfView;
-            camera.projection = CAMERA_PERSPECTIVE;
+            pCamera->ApplyProjection(camera);
+            if (pOutBackground)
+            {
+                *pOutBackground = pCamera->GetBackground();
+            }
             return true;
         }
         return false;
@@ -738,7 +741,8 @@ void CApplication::RenderFrame()
     m_Editor.m_CpuTaskPool.SetMainThreadTask("Render editor and submit GPU work");
     const auto renderStart = CTaskPool::CurrentThreadCpuTime();
     Camera3D gameCamera = m_Camera.GetCamera();
-    m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera);
+    SCameraBackground gameBackground;
+    m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera, &gameBackground);
     const Camera3D& renderCamera = m_Camera.GetCamera();
     BeginDrawing();
     const Vec3& renderCameraPosition =
@@ -900,9 +904,10 @@ void CApplication::RenderFrame()
                     const float tanHalfFov = tanf(fovRad * 0.5f);
                     const float nearDist = 0.35f;
                     const float farDist = isSelected ? 5.0f : 2.5f;
-                    const float nearHalfH = tanHalfFov * nearDist;
+                    const float orthoHalfH = std::max(pCamComp->m_OrthographicSize, 0.01f);
+                    const float nearHalfH = pCamComp->IsOrthographic() ? orthoHalfH : tanHalfFov * nearDist;
                     const float nearHalfW = nearHalfH * frustumAspect;
-                    const float farHalfH = tanHalfFov * farDist;
+                    const float farHalfH = pCamComp->IsOrthographic() ? orthoHalfH : tanHalfFov * farDist;
                     const float farHalfW = farHalfH * frustumAspect;
 
                     const Vec3 nearCenter = camPos + forward * nearDist;
@@ -1128,15 +1133,20 @@ void CApplication::RenderFrame()
         }
         else
         {
-            ClearBackground(Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
-                                   static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
-                                   static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundBlue), 255 });
+            ClearBackground(gameBackground.m_SolidColor
+                                ? gameBackground.m_Color
+                                : Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
+                                         static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
+                                         static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundBlue), 255 });
             const float viewportWidth = gameViewport.m_WindowSize.x;
             const float viewportHeight = gameViewport.m_WindowSize.y;
             const float aspectRatio = viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
+            const bool skyboxPreference = m_Editor.m_Preferences.m_SkyboxEnabled;
+            m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference && !gameBackground.m_SolidColor;
             BeginMode3D(gameCamera);
             m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, gameCamera, aspectRatio, &m_Editor.m_Preferences,
                                               false);
+            m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference;
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, gameCamera);
             if (m_Editor.m_IsPlaying)
             {

@@ -1,6 +1,8 @@
 #include "scripting/script_component.h"
 #include "entity.h"
 
+#include <algorithm>
+
 namespace quark::script
 {
     SScriptTransform CScriptEntity::GetFallbackTransform()
@@ -61,6 +63,21 @@ namespace quark::script
         {
             m_pEntity->m_vTags.push_back(tag);
         }
+    }
+
+    void CScriptEntity::RemoveTag(const std::string& tag)
+    {
+        if (!m_pEntity)
+        {
+            return;
+        }
+        std::vector<std::string>& vTags = m_pEntity->m_vTags;
+        vTags.erase(std::remove(vTags.begin(), vTags.end(), tag), vTags.end());
+    }
+
+    std::vector<std::string> CScriptEntity::GetTags() const
+    {
+        return m_pEntity ? m_pEntity->m_vTags : std::vector<std::string>{};
     }
 
     Color CScriptEntity::GetMaterialColor() const

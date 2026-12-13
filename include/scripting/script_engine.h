@@ -53,6 +53,17 @@ namespace quark::script
         bool m_Removed = false;
     };
 
+    struct SScriptUiClickListener
+    {
+        std::uint64_t m_Id = 0;
+        int m_EntityId = -1;
+        void (*m_pfnInvoke)(void*) = nullptr;
+        void (*m_pfnDestroy)(void*) = nullptr;
+        void* m_pUserData = nullptr;
+        IScript* m_pOwner = nullptr;
+        bool m_Removed = false;
+    };
+
     struct SParsedScriptInfo
     {
         std::string m_ClassName;
@@ -196,6 +207,26 @@ namespace quark::script
             return m_ViewportSize;
         }
 
+        void SetRuntimeHost(bool standalone, const std::string& productName);
+        bool IsStandaloneRuntime() const
+        {
+            return m_StandaloneRuntime;
+        }
+        void SetDisplaySettings(int targetFrameRate, bool vsyncEnabled);
+        void SetTargetFrameRate(int targetFrameRate);
+        int GetTargetFrameRate() const
+        {
+            return m_TargetFrameRate;
+        }
+        void SetVSyncEnabled(bool enabled);
+        bool IsVSyncEnabled() const
+        {
+            return m_VSyncEnabled;
+        }
+        void SetFullscreen(bool fullscreen);
+        bool IsFullscreen() const;
+        std::string GetPersistentDataPath() const;
+
         void RenderDebugDraw();
         void AddDebugDrawShape(const quark::SSceneDebugShape& shape);
         void ClearDebugDraw();
@@ -217,6 +248,14 @@ namespace quark::script
         void EmitEvent(const char* pEventName, const char* pPayload);
         void ClearEvents();
         size_t GetEventSubscriptionCount() const;
+
+        std::uint64_t AddUiClickListener(int entityId, void (*pfnInvoke)(void*), void (*pfnDestroy)(void*),
+                                         void* pUserData);
+        void RemoveUiClickListener(std::uint64_t listenerId);
+        void RemoveOwnerUiClickListeners(IScript* pOwner);
+        void ClearUiClickListeners();
+        void DispatchUiClick(int entityId);
+        size_t GetUiClickListenerCount() const;
 
         void RequestApplicationQuit()
         {
@@ -257,6 +296,8 @@ namespace quark::script
         bool ExecuteLoadScene(CScene& scene, const std::string& resolvedScenePath);
         void DestroyEntitiesNow(CScene& scene, const std::vector<int>& vEntityIds);
         void PurgeRemovedEventSubscriptions();
+        void PurgeRemovedUiClickListeners();
+        void RemapUiClickListeners(const std::unordered_map<int, int>& oldIdToNewId);
         std::string ResolveSceneFilePath(const std::string& scenePath) const;
         void UpdateActiveSceneIdentity(const std::string& resolvedScenePath);
 
@@ -287,15 +328,23 @@ namespace quark::script
         std::vector<SScriptTimerEntry> m_vTimers;
         std::vector<SScriptEventSubscription> m_vEventSubscriptions;
         int m_EventDispatchDepth = 0;
+        std::vector<SScriptUiClickListener> m_vUiClickListeners;
+        int m_UiClickDispatchDepth = 0;
         IScript* m_pCurrentScript = nullptr;
         std::unordered_set<IScript*> m_PendingDestroyScripts;
         std::unordered_set<std::string> m_WarnedUnlistedFields;
         quark::CSceneDebugDraw m_DebugDraw;
         std::uint64_t m_NextTimerId = 1;
         std::uint64_t m_NextEventId = 1;
+        std::uint64_t m_NextUiClickListenerId = 1;
         Vec2 m_ViewportPos = { 0.0f, 0.0f };
         Vec2 m_ViewportSize = { 1280.0f, 720.0f };
         bool m_QuitRequested = false;
+        bool m_StandaloneRuntime = false;
+        std::string m_ProductName;
+        int m_TargetFrameRate = 0;
+        bool m_VSyncEnabled = false;
+        bool m_FullscreenRequested = false;
         CInputMap m_InputMap;
         std::string m_ShadowDllPath;
         std::uint64_t m_ShadowDllCounter = 0;

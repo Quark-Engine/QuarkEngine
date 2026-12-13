@@ -56,7 +56,7 @@ namespace fs = std::filesystem;
 
 namespace
 {
-    bool FindSceneCamera(const CScene& scene, Camera3D& camera)
+    bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraBackground* pOutBackground = nullptr)
     {
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
@@ -80,8 +80,11 @@ namespace
             camera.position = position;
             camera.target = position + forward;
             camera.up = up;
-            camera.fovy = pCamera->m_FieldOfView;
-            camera.projection = CAMERA_PERSPECTIVE;
+            pCamera->ApplyProjection(camera);
+            if (pOutBackground)
+            {
+                *pOutBackground = pCamera->GetBackground();
+            }
             return true;
         }
         return false;
@@ -466,6 +469,9 @@ extern "C"
                 quark::script::CScriptEngine::Get().SetInputActions(packagedInputMap.GetActions());
             }
         }
+        quark::script::CScriptEngine::Get().SetRuntimeHost(true, gameName);
+        quark::script::CScriptEngine::Get().SetDisplaySettings(
+            preferences.m_LimitFps ? preferences.ResolveTargetFps() : 0, preferences.m_VsyncEnabled);
         quark::script::CScriptEngine::Get().StartPlay(
             scene, projectPath.string(), nullptr, startScenePath.string(),
             [&assets, &lights](CScene& loadedScene)
@@ -515,7 +521,8 @@ extern "C"
                 RequestWindowClose();
             }
 
-            FindSceneCamera(scene, camera);
+            SCameraBackground cameraBackground;
+            FindSceneCamera(scene, camera, &cameraBackground);
             renderer.PrepareFrameCache(scene);
             BeginDrawing();
             renderer.Update(scene, lights, camera.position, preferences.m_ShadowsEnabled, preferences.m_ShadowBias,
@@ -525,9 +532,13 @@ extern "C"
             const int screenWidth = std::max(1, GetScreenWidth());
             const int screenHeight = std::max(1, GetScreenHeight());
             const float runtimeAspect = static_cast<float>(screenWidth) / static_cast<float>(screenHeight);
-            const Color clearColor = { static_cast<unsigned char>(preferences.m_BackgroundRed),
-                                       static_cast<unsigned char>(preferences.m_BackgroundGreen),
-                                       static_cast<unsigned char>(preferences.m_BackgroundBlue), 255 };
+            const Color clearColor = cameraBackground.m_SolidColor
+                ? cameraBackground.m_Color
+                : Color{ static_cast<unsigned char>(preferences.m_BackgroundRed),
+                         static_cast<unsigned char>(preferences.m_BackgroundGreen),
+                         static_cast<unsigned char>(preferences.m_BackgroundBlue), 255 };
+            const bool skyboxPreference = preferences.m_SkyboxEnabled;
+            preferences.m_SkyboxEnabled = skyboxPreference && !cameraBackground.m_SolidColor;
             const bool useBloom = preferences.m_BloomStrength > 0.001f;
             if (useBloom)
             {
@@ -573,6 +584,8 @@ extern "C"
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
                 EndMode3D();
             }
+
+            preferences.m_SkyboxEnabled = skyboxPreference;
 
             quark::gui::RenderSceneGui(scene, GetMousePosition(), true);
             {

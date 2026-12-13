@@ -2041,18 +2041,43 @@ namespace quark::ui
         CEntity& entity = scene.m_vEntities[entityIndex];
         if (CButtonComponent* pButton = entity.GetButtonComponent(); pButton && pButton->m_Enabled)
         {
+            const int entityId = entity.m_Id;
             const std::function<void()> fnOnClick = pButton->m_fnOnClick;
             InvokePersistentCalls(scene, entityIndex, pButton->m_vOnClick, "click");
             if (fnOnClick)
             {
                 fnOnClick();
             }
+            quark::script::CScriptEngine::Get().DispatchUiClick(entityId);
             return;
         }
         if (CToggleComponent* pToggle = entity.GetToggleComponent(); pToggle && pToggle->m_Enabled)
         {
             SetToggleValue(scene, entityIndex, !pToggle->m_IsOn);
         }
+    }
+
+    void CCanvasSystem::SetScrollPosition(CScene& scene, int entityIndex, const Vec2& normalizedPosition,
+                                          const Vec2& viewportSize)
+    {
+        if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
+        {
+            return;
+        }
+        CScrollViewComponent* pScroll = scene.m_vEntities[entityIndex].GetScrollViewComponent();
+        if (!pScroll)
+        {
+            return;
+        }
+        pScroll->m_NormalizedPosition = { std::clamp(normalizedPosition.x, 0.0f, 1.0f),
+                                          std::clamp(normalizedPosition.y, 0.0f, 1.0f) };
+        const int canvasIndex = FindCanvasForEntity(scene, entityIndex);
+        const Vec2 canvasSize = ResolveCanvasSize(scene, canvasIndex, viewportSize);
+        const Rectangle rect = ComputeElementCanvasRect(scene, entityIndex, canvasSize);
+        const float maxScrollX = std::max(0.0f, pScroll->m_ContentSize.x - rect.width);
+        const float maxScrollY = std::max(0.0f, pScroll->m_ContentSize.y - rect.height);
+        pScroll->m_ScrollOffset.x = pScroll->m_NormalizedPosition.x * maxScrollX;
+        pScroll->m_ScrollOffset.y = (1.0f - pScroll->m_NormalizedPosition.y) * maxScrollY;
     }
 
     void CCanvasSystem::SetToggleValue(CScene& scene, int entityIndex, bool isOn)

@@ -24,10 +24,12 @@
  * | LightAPI     | Light color, intensity, range, type                          |
  * | Debug        | Console logging and debug shapes                             |
  * | EventBus     | Named events between scripts                                 |
- * | UI           | Text, progress bars, sliders, toggles, visibility            |
- * | CameraAPI    | Main camera, field of view, screen-to-world rays             |
- * | Application  | Quitting the game                                            |
+ * | UI           | Text, images, sizes, buttons, sliders, scroll views          |
+ * | CameraAPI    | Main camera, projection, background, screen/world conversion |
+ * | Application  | Quitting, frame rate, VSync, editor check, save folder       |
+ * | Screen       | Game view size, fullscreen                                   |
  * | Math         | Small math helpers                                           |
+ * | Random       | Random numbers, points and directions                        |
  *
  * The helpers forward to callback tables (g_InputCallbacks, g_SceneCallbacks and
  * others) that the engine fills before any script runs. When a table entry is
@@ -60,12 +62,16 @@
  */
 #include "QuarkCore/QuarkCore.hpp"
 #include "QuarkEngine/Export.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <type_traits>
 #include <vector>
 #include <functional>
+#include <random>
 #include <unordered_map>
+#include <utility>
 
 /**
  * @def QUARK_SCRIPT_API
@@ -477,6 +483,18 @@ namespace quark::script
          * @param tag Tag to add. Empty tags and tags already present are ignored.
          */
         QUARK_ENGINE_API void AddTag(const std::string& tag);
+        /**
+         * @brief Removes a tag from the entity.
+         *
+         * @param tag Tag to remove; the comparison is case-sensitive. Missing tags are ignored.
+         */
+        QUARK_ENGINE_API void RemoveTag(const std::string& tag);
+        /**
+         * @brief Returns all tags of the entity.
+         *
+         * @return Tags in the order they were added; empty for an empty handle.
+         */
+        QUARK_ENGINE_API std::vector<std::string> GetTags() const;
 
         /**
          * @brief Returns the entity position in world space.
@@ -2918,6 +2936,200 @@ namespace quark::script
          * @return Size the text needs, or zero without a Text component.
          */
         Vec2 (*pfnUiGetPreferredSize)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::AddClickListener().
+         *
+         * @param pEntity Entity with a Button component.
+         * @param pfnInvoke Function called with pUserData on every click.
+         * @param pfnDestroy Function that releases pUserData when the listener is removed; may be
+         *                   null.
+         * @param pUserData Data passed to both functions.
+         * @return Listener id, or 0 when nothing was added. pUserData is released on failure.
+         */
+        std::uint64_t (*pfnUiAddClickListener)(CScriptEntity* pEntity, void (*pfnInvoke)(void*),
+                                               void (*pfnDestroy)(void*), void* pUserData) = nullptr;
+        /**
+         * @brief Implements UI::RemoveClickListener().
+         *
+         * @param listenerId Id returned by pfnUiAddClickListener.
+         */
+        void (*pfnUiRemoveClickListener)(std::uint64_t listenerId) = nullptr;
+        /**
+         * @brief Implements UI::SetSizeDelta().
+         *
+         * @param pEntity Entity handle.
+         * @param sizeDelta New size delta, in canvas units.
+         */
+        void (*pfnUiSetSizeDelta)(CScriptEntity* pEntity, Vec2 sizeDelta) = nullptr;
+        /**
+         * @brief Implements UI::GetSizeDelta().
+         *
+         * @param pEntity Entity handle.
+         * @return Size delta, or zero without a Rect Transform.
+         */
+        Vec2 (*pfnUiGetSizeDelta)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::SetImage().
+         *
+         * @param pEntity Entity handle.
+         * @param pSprite Built-in sprite name or image path; empty clears the image.
+         */
+        void (*pfnUiSetImage)(CScriptEntity* pEntity, const char* pSprite) = nullptr;
+        /**
+         * @brief Implements UI::GetImage().
+         *
+         * @param pEntity Entity handle.
+         * @return Engine-owned string, valid until the image changes; null without an Image.
+         */
+        const char* (*pfnUiGetImage)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::SetFontSize().
+         *
+         * @param pEntity Entity handle.
+         * @param fontSize New font size.
+         */
+        void (*pfnUiSetFontSize)(CScriptEntity* pEntity, float fontSize) = nullptr;
+        /**
+         * @brief Implements UI::GetFontSize().
+         *
+         * @param pEntity Entity handle.
+         * @return Font size, or 0 without a Text component.
+         */
+        float (*pfnUiGetFontSize)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::SetScrollPosition().
+         *
+         * @param pEntity Entity handle.
+         * @param normalizedPosition Scroll position, 0 to 1 on each axis.
+         */
+        void (*pfnUiSetScrollPosition)(CScriptEntity* pEntity, Vec2 normalizedPosition) = nullptr;
+        /**
+         * @brief Implements UI::GetScrollPosition().
+         *
+         * @param pEntity Entity handle.
+         * @return Scroll position, or (0, 1) without a Scroll View.
+         */
+        Vec2 (*pfnUiGetScrollPosition)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::SetDropdownValue().
+         *
+         * @param pEntity Entity handle.
+         * @param index Index of the option to select.
+         */
+        void (*pfnUiSetDropdownValue)(CScriptEntity* pEntity, int index) = nullptr;
+        /**
+         * @brief Implements UI::GetDropdownValue().
+         *
+         * @param pEntity Entity handle.
+         * @return Selected index, or -1 without a dropdown.
+         */
+        int (*pfnUiGetDropdownValue)(CScriptEntity* pEntity) = nullptr;
+        /** @brief Implements Screen::GetWidth() and Screen::GetHeight(). */
+        Vec2 (*pfnScreenGetSize)() = nullptr;
+        /**
+         * @brief Implements Screen::SetFullscreen().
+         *
+         * @param fullscreen True for fullscreen.
+         */
+        void (*pfnScreenSetFullscreen)(bool fullscreen) = nullptr;
+        /** @brief Implements Screen::IsFullscreen(). */
+        bool (*pfnScreenIsFullscreen)() = nullptr;
+        /** @brief Implements Application::IsEditor(). */
+        bool (*pfnApplicationIsEditor)() = nullptr;
+        /**
+         * @brief Implements Application::SetTargetFrameRate().
+         *
+         * @param framesPerSecond Frame rate limit; 0 removes the limit.
+         */
+        void (*pfnApplicationSetTargetFrameRate)(int framesPerSecond) = nullptr;
+        /** @brief Implements Application::GetTargetFrameRate(). */
+        int (*pfnApplicationGetTargetFrameRate)() = nullptr;
+        /**
+         * @brief Implements Application::SetVSync().
+         *
+         * @param enabled True to wait for the display refresh.
+         */
+        void (*pfnApplicationSetVSync)(bool enabled) = nullptr;
+        /** @brief Implements Application::IsVSyncEnabled(). */
+        bool (*pfnApplicationIsVSyncEnabled)() = nullptr;
+        /**
+         * @brief Implements Application::GetPersistentDataPath().
+         *
+         * @param pOutBuffer Buffer for the path; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the path without the terminating zero.
+         */
+        int (*pfnApplicationGetPersistentDataPath)(char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements CameraAPI::WorldToScreenPoint().
+         *
+         * @param worldPoint World-space position.
+         * @return Window pixel position in x and y, distance along the view direction in z.
+         */
+        Vec3 (*pfnCameraWorldToScreenPoint)(Vec3 worldPoint) = nullptr;
+        /**
+         * @brief Implements CameraAPI::ScreenToWorldPoint().
+         *
+         * @param screenPoint Window pixel position in x and y, distance from the camera in z.
+         * @return World-space position.
+         */
+        Vec3 (*pfnCameraScreenToWorldPoint)(Vec3 screenPoint) = nullptr;
+        /**
+         * @brief Implements CameraAPI::SetOrthographic().
+         *
+         * @param pCamera Camera entity.
+         * @param orthographic True for an orthographic projection.
+         */
+        void (*pfnSetCameraOrthographic)(CScriptEntity* pCamera, bool orthographic) = nullptr;
+        /**
+         * @brief Implements CameraAPI::IsOrthographic().
+         *
+         * @param pCamera Camera entity.
+         * @return True for an orthographic projection.
+         */
+        bool (*pfnIsCameraOrthographic)(CScriptEntity* pCamera) = nullptr;
+        /**
+         * @brief Implements CameraAPI::SetOrthographicSize().
+         *
+         * @param pCamera Camera entity.
+         * @param size Half of the view height in world units.
+         */
+        void (*pfnSetCameraOrthographicSize)(CScriptEntity* pCamera, float size) = nullptr;
+        /**
+         * @brief Implements CameraAPI::GetOrthographicSize().
+         *
+         * @param pCamera Camera entity.
+         * @return Half of the view height in world units.
+         */
+        float (*pfnGetCameraOrthographicSize)(CScriptEntity* pCamera) = nullptr;
+        /**
+         * @brief Implements CameraAPI::SetBackgroundColor().
+         *
+         * @param pCamera Camera entity.
+         * @param color Background color.
+         */
+        void (*pfnSetCameraBackgroundColor)(CScriptEntity* pCamera, Color color) = nullptr;
+        /**
+         * @brief Implements CameraAPI::GetBackgroundColor().
+         *
+         * @param pCamera Camera entity.
+         * @return Background color.
+         */
+        Color (*pfnGetCameraBackgroundColor)(CScriptEntity* pCamera) = nullptr;
+        /**
+         * @brief Implements CameraAPI::SetSolidColorBackground().
+         *
+         * @param pCamera Camera entity.
+         * @param solidColor True to clear with the background color, false for the skybox.
+         */
+        void (*pfnSetCameraSolidColor)(CScriptEntity* pCamera, bool solidColor) = nullptr;
+        /**
+         * @brief Implements CameraAPI::IsSolidColorBackground().
+         *
+         * @param pCamera Camera entity.
+         * @return True when the camera clears with the background color.
+         */
+        bool (*pfnIsCameraSolidColor)(CScriptEntity* pCamera) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -5519,6 +5731,223 @@ namespace quark::script
             }
             return Vec2{ 0.0f, 0.0f };
         }
+
+        /**
+         * @brief Calls a function when a button is clicked, like onClick.AddListener() in Unity.
+         *
+         * The function runs after the On Click () calls set in the inspector.
+         *
+         * @code
+         * UI::AddClickListener(Scene::FindEntityByName("Play"), []()
+         * {
+         *     SceneManager::LoadScene("level1.json");
+         * });
+         * @endcode
+         *
+         * @param pEntity Entity with a Button component. Null is ignored.
+         * @param callback Function to call. An empty function is ignored.
+         * @return Listener id for RemoveClickListener(), or 0 when nothing was added.
+         * @note A listener added from a script callback is removed when the script is destroyed,
+         *       and every listener is removed with its button.
+         */
+        static std::uint64_t AddClickListener(CScriptEntity* pEntity, std::function<void()> callback)
+        {
+            if (!g_SceneCallbacks.pfnUiAddClickListener || !pEntity || !callback)
+            {
+                return 0;
+            }
+            auto* pFn = new std::function<void()>(std::move(callback));
+            return g_SceneCallbacks.pfnUiAddClickListener(
+                pEntity,
+                [](void* pData)
+                {
+                    auto* pCallback = static_cast<std::function<void()>*>(pData);
+                    if (pCallback && *pCallback)
+                    {
+                        (*pCallback)();
+                    }
+                },
+                [](void* pData)
+                {
+                    delete static_cast<std::function<void()>*>(pData);
+                },
+                pFn);
+        }
+
+        /**
+         * @brief Removes a click listener.
+         *
+         * @param listenerId Id returned by AddClickListener(). 0 and unknown ids are ignored.
+         */
+        static void RemoveClickListener(std::uint64_t listenerId)
+        {
+            if (g_SceneCallbacks.pfnUiRemoveClickListener && listenerId != 0)
+            {
+                g_SceneCallbacks.pfnUiRemoveClickListener(listenerId);
+            }
+        }
+
+        /**
+         * @brief Resizes a UI element, like RectTransform.sizeDelta in Unity.
+         *
+         * With both anchors at the same point this is the size of the element. With stretched
+         * anchors it is added to the distance between the anchors.
+         *
+         * @param pEntity Entity with a Rect Transform. Null is ignored.
+         * @param sizeDelta New size delta, in canvas units.
+         */
+        static void SetSizeDelta(CScriptEntity* pEntity, Vec2 sizeDelta)
+        {
+            if (g_SceneCallbacks.pfnUiSetSizeDelta && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetSizeDelta(pEntity, sizeDelta);
+            }
+        }
+
+        /**
+         * @brief Returns the size delta of a UI element.
+         *
+         * @param pEntity Entity with a Rect Transform.
+         * @return Size delta in canvas units; zero without a Rect Transform or for null.
+         * @see SetSizeDelta()
+         */
+        static Vec2 GetSizeDelta(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetSizeDelta && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiGetSizeDelta(pEntity);
+            }
+            return Vec2{ 0.0f, 0.0f };
+        }
+
+        /**
+         * @brief Changes the picture of an Image, like Image.sprite in Unity.
+         *
+         * @code
+         * UI::SetImage(m_pIcon, "Textures/sword.png");
+         * @endcode
+         *
+         * @param pEntity Entity with an Image component. Null is ignored.
+         * @param sprite Built-in sprite name such as "UISprite", an image path relative to the
+         *               project folder, or an absolute path. Empty removes the picture.
+         */
+        static void SetImage(CScriptEntity* pEntity, const std::string& sprite)
+        {
+            if (g_SceneCallbacks.pfnUiSetImage && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetImage(pEntity, sprite.c_str());
+            }
+        }
+
+        /**
+         * @brief Returns the picture of an Image.
+         *
+         * @param pEntity Entity with an Image component.
+         * @return Sprite name or path as stored in the component; empty without an Image or for
+         *         null.
+         */
+        static std::string GetImage(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetImage && pEntity)
+            {
+                const char* pSprite = g_SceneCallbacks.pfnUiGetImage(pEntity);
+                return pSprite ? std::string(pSprite) : std::string();
+            }
+            return {};
+        }
+
+        /**
+         * @brief Changes the font size of a text, like Text.fontSize in Unity.
+         *
+         * @param pEntity Entity with a Text component. Null is ignored.
+         * @param fontSize New size, at least 1.
+         */
+        static void SetFontSize(CScriptEntity* pEntity, float fontSize)
+        {
+            if (g_SceneCallbacks.pfnUiSetFontSize && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetFontSize(pEntity, fontSize);
+            }
+        }
+
+        /**
+         * @brief Returns the font size of a text.
+         *
+         * @param pEntity Entity with a Text component.
+         * @return Font size; 0 without a Text component or for null.
+         */
+        static float GetFontSize(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetFontSize && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiGetFontSize(pEntity);
+            }
+            return 0.0f;
+        }
+
+        /**
+         * @brief Scrolls a Scroll View, like ScrollRect.normalizedPosition in Unity.
+         *
+         * @code
+         * UI::SetScrollPosition(m_pChatLog, Vec2{ 0.0f, 0.0f });
+         * @endcode
+         *
+         * @param pEntity Entity with a Scroll View. Null is ignored.
+         * @param normalizedPosition Position from 0 to 1 on each axis. x = 0 is the left edge;
+         *                           y = 1 is the top and y = 0 the bottom.
+         */
+        static void SetScrollPosition(CScriptEntity* pEntity, Vec2 normalizedPosition)
+        {
+            if (g_SceneCallbacks.pfnUiSetScrollPosition && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetScrollPosition(pEntity, normalizedPosition);
+            }
+        }
+
+        /**
+         * @brief Returns the scroll position of a Scroll View.
+         *
+         * @param pEntity Entity with a Scroll View.
+         * @return Position from 0 to 1 on each axis; (0, 1) without a Scroll View or for null.
+         * @see SetScrollPosition()
+         */
+        static Vec2 GetScrollPosition(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetScrollPosition && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiGetScrollPosition(pEntity);
+            }
+            return Vec2{ 0.0f, 1.0f };
+        }
+
+        /**
+         * @brief Selects an option of a dropdown, like Dropdown.value in Unity.
+         *
+         * @param pEntity Entity with a dropdown. Null is ignored.
+         * @param index Index of the option; clamped to the option list.
+         */
+        static void SetDropdownValue(CScriptEntity* pEntity, int index)
+        {
+            if (g_SceneCallbacks.pfnUiSetDropdownValue && pEntity)
+            {
+                g_SceneCallbacks.pfnUiSetDropdownValue(pEntity, index);
+            }
+        }
+
+        /**
+         * @brief Returns the selected option of a dropdown.
+         *
+         * @param pEntity Entity with a dropdown.
+         * @return Selected index; -1 without a dropdown or for null.
+         */
+        static int GetDropdownValue(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiGetDropdownValue && pEntity)
+            {
+                return g_SceneCallbacks.pfnUiGetDropdownValue(pEntity);
+            }
+            return -1;
+        }
     };
 
     /**
@@ -5598,9 +6027,183 @@ namespace quark::script
                 g_SceneCallbacks.pfnSetCameraFov(pCamera, fov);
             }
         }
+
+        /**
+         * @brief Converts a world position to a game view position, like Camera.WorldToScreenPoint
+         *        in Unity.
+         *
+         * @code
+         * const Vec3 screen = CameraAPI::WorldToScreenPoint(m_pEnemy->GetWorldPosition() + Vec3{ 0.0f, 2.0f, 0.0f });
+         * if (screen.z > 0.0f)
+         * {
+         *     UI::SetAnchoredPosition(m_pHealthBar, Vec2{ screen.x, screen.y });
+         * }
+         * @endcode
+         *
+         * @param worldPoint World-space position.
+         * @return Window pixel position in x and y, in the same space as Input::GetMousePosition(),
+         *         and the distance in front of the main camera in z. z is negative for points
+         *         behind the camera. Zero when no camera is enabled.
+         */
+        static Vec3 WorldToScreenPoint(const Vec3& worldPoint)
+        {
+            if (g_SceneCallbacks.pfnCameraWorldToScreenPoint)
+            {
+                return g_SceneCallbacks.pfnCameraWorldToScreenPoint(worldPoint);
+            }
+            return Vec3{ 0.0f, 0.0f, 0.0f };
+        }
+
+        /**
+         * @brief Converts a game view position to a world position, like Camera.ScreenToWorldPoint
+         *        in Unity.
+         *
+         * @code
+         * const Vec2 mouse = Input::GetMousePosition();
+         * const Vec3 target = CameraAPI::ScreenToWorldPoint(Vec3{ mouse.x, mouse.y, 10.0f });
+         * @endcode
+         *
+         * @param screenPoint Window pixel position in x and y, in the same space as
+         *                    Input::GetMousePosition(), and the distance in front of the main
+         *                    camera in z.
+         * @return World-space position; zero when no camera is enabled.
+         */
+        static Vec3 ScreenToWorldPoint(const Vec3& screenPoint)
+        {
+            if (g_SceneCallbacks.pfnCameraScreenToWorldPoint)
+            {
+                return g_SceneCallbacks.pfnCameraScreenToWorldPoint(screenPoint);
+            }
+            return Vec3{ 0.0f, 0.0f, 0.0f };
+        }
+
+        /**
+         * @brief Switches a camera between perspective and orthographic projection, like
+         *        Camera.orthographic in Unity.
+         *
+         * @param pCamera Entity with a camera. Null is ignored.
+         * @param orthographic True for orthographic, false for perspective.
+         */
+        static void SetOrthographic(CScriptEntity* pCamera, bool orthographic)
+        {
+            if (g_SceneCallbacks.pfnSetCameraOrthographic && pCamera)
+            {
+                g_SceneCallbacks.pfnSetCameraOrthographic(pCamera, orthographic);
+            }
+        }
+
+        /**
+         * @brief Checks whether a camera uses orthographic projection.
+         *
+         * @param pCamera Entity with a camera.
+         * @return True for orthographic; false for perspective, null or no camera.
+         */
+        static bool IsOrthographic(CScriptEntity* pCamera)
+        {
+            if (g_SceneCallbacks.pfnIsCameraOrthographic && pCamera)
+            {
+                return g_SceneCallbacks.pfnIsCameraOrthographic(pCamera);
+            }
+            return false;
+        }
+
+        /**
+         * @brief Sets the size of an orthographic camera, like Camera.orthographicSize in Unity.
+         *
+         * @param pCamera Entity with a camera. Null is ignored.
+         * @param size Half of the visible height in world units; at least 0.01.
+         */
+        static void SetOrthographicSize(CScriptEntity* pCamera, float size)
+        {
+            if (g_SceneCallbacks.pfnSetCameraOrthographicSize && pCamera)
+            {
+                g_SceneCallbacks.pfnSetCameraOrthographicSize(pCamera, size);
+            }
+        }
+
+        /**
+         * @brief Returns the size of an orthographic camera.
+         *
+         * @param pCamera Entity with a camera.
+         * @return Half of the visible height in world units, or 5.
+         */
+        static float GetOrthographicSize(CScriptEntity* pCamera)
+        {
+            if (g_SceneCallbacks.pfnGetCameraOrthographicSize && pCamera)
+            {
+                return g_SceneCallbacks.pfnGetCameraOrthographicSize(pCamera);
+            }
+            return 5.0f;
+        }
+
+        /**
+         * @brief Sets the background color of a camera, like Camera.backgroundColor in Unity.
+         *
+         * The color is used when the camera clears with a solid color; see
+         * SetSolidColorBackground().
+         *
+         * @param pCamera Entity with a camera. Null is ignored.
+         * @param color Background color.
+         */
+        static void SetBackgroundColor(CScriptEntity* pCamera, const Color& color)
+        {
+            if (g_SceneCallbacks.pfnSetCameraBackgroundColor && pCamera)
+            {
+                g_SceneCallbacks.pfnSetCameraBackgroundColor(pCamera, color);
+            }
+        }
+
+        /**
+         * @brief Returns the background color of a camera.
+         *
+         * @param pCamera Entity with a camera.
+         * @return Background color; black for null or no camera.
+         */
+        static Color GetBackgroundColor(CScriptEntity* pCamera)
+        {
+            if (g_SceneCallbacks.pfnGetCameraBackgroundColor && pCamera)
+            {
+                return g_SceneCallbacks.pfnGetCameraBackgroundColor(pCamera);
+            }
+            return Color{ 0, 0, 0, 255 };
+        }
+
+        /**
+         * @brief Chooses what a camera draws behind the scene, like Camera.clearFlags in Unity.
+         *
+         * @param pCamera Entity with a camera. Null is ignored.
+         * @param solidColor True to fill with the background color, false to draw the skybox.
+         */
+        static void SetSolidColorBackground(CScriptEntity* pCamera, bool solidColor)
+        {
+            if (g_SceneCallbacks.pfnSetCameraSolidColor && pCamera)
+            {
+                g_SceneCallbacks.pfnSetCameraSolidColor(pCamera, solidColor);
+            }
+        }
+
+        /**
+         * @brief Checks whether a camera fills the background with a solid color.
+         *
+         * @param pCamera Entity with a camera.
+         * @return True for a solid color; false for the skybox, null or no camera.
+         */
+        static bool IsSolidColorBackground(CScriptEntity* pCamera)
+        {
+            if (g_SceneCallbacks.pfnIsCameraSolidColor && pCamera)
+            {
+                return g_SceneCallbacks.pfnIsCameraSolidColor(pCamera);
+            }
+            return false;
+        }
     };
 
-    /** @brief Application control. */
+    /**
+     * @brief Application control, like Application in Unity.
+     *
+     * Frame rate and VSync change the game window only in a built game. In the editor the
+     * values are kept, so the getters return them, but the editor keeps its own settings.
+     */
     class Application
     {
     public:
@@ -5616,6 +6219,151 @@ namespace quark::script
             {
                 g_SceneCallbacks.pfnApplicationQuit();
             }
+        }
+
+        /**
+         * @brief Checks whether the game runs inside the editor.
+         *
+         * @return True in the editor's play mode, false in a built game. True without the engine.
+         */
+        static bool IsEditor()
+        {
+            return g_SceneCallbacks.pfnApplicationIsEditor ? g_SceneCallbacks.pfnApplicationIsEditor() : true;
+        }
+
+        /**
+         * @brief Limits the frame rate, like Application.targetFrameRate in Unity.
+         *
+         * @param framesPerSecond Frames per second; 0 or less removes the limit.
+         */
+        static void SetTargetFrameRate(int framesPerSecond)
+        {
+            if (g_SceneCallbacks.pfnApplicationSetTargetFrameRate)
+            {
+                g_SceneCallbacks.pfnApplicationSetTargetFrameRate(framesPerSecond < 0 ? 0 : framesPerSecond);
+            }
+        }
+
+        /**
+         * @brief Returns the frame rate limit.
+         *
+         * @return Frames per second, or 0 when the frame rate is not limited.
+         */
+        static int GetTargetFrameRate()
+        {
+            return g_SceneCallbacks.pfnApplicationGetTargetFrameRate
+                ? g_SceneCallbacks.pfnApplicationGetTargetFrameRate()
+                : 0;
+        }
+
+        /**
+         * @brief Turns VSync on or off, like QualitySettings.vSyncCount in Unity.
+         *
+         * @param enabled True to wait for the display refresh before showing a frame.
+         */
+        static void SetVSync(bool enabled)
+        {
+            if (g_SceneCallbacks.pfnApplicationSetVSync)
+            {
+                g_SceneCallbacks.pfnApplicationSetVSync(enabled);
+            }
+        }
+
+        /**
+         * @brief Checks whether VSync is on.
+         *
+         * @return True when frames wait for the display refresh.
+         */
+        static bool IsVSyncEnabled()
+        {
+            return g_SceneCallbacks.pfnApplicationIsVSyncEnabled ? g_SceneCallbacks.pfnApplicationIsVSyncEnabled()
+                                                                 : false;
+        }
+
+        /**
+         * @brief Returns a folder for save files, like Application.persistentDataPath in Unity.
+         *
+         * The folder belongs to the current user, survives game updates and is created when
+         * needed. On Windows it is %APPDATA%/QuarkEngine/GameName, where GameName is the name of
+         * the game executable, or of the project folder in the editor.
+         *
+         * @code
+         * std::ofstream save(Application::GetPersistentDataPath() + "/save.json");
+         * @endcode
+         *
+         * @return Folder path with forward slashes and no trailing slash; empty without the
+         *         engine.
+         */
+        static std::string GetPersistentDataPath()
+        {
+            if (!g_SceneCallbacks.pfnApplicationGetPersistentDataPath)
+            {
+                return {};
+            }
+            const int length = g_SceneCallbacks.pfnApplicationGetPersistentDataPath(nullptr, 0);
+            if (length <= 0)
+            {
+                return {};
+            }
+            std::string path(static_cast<size_t>(length) + 1, '\0');
+            g_SceneCallbacks.pfnApplicationGetPersistentDataPath(path.data(), length + 1);
+            path.resize(static_cast<size_t>(length));
+            return path;
+        }
+    };
+
+    /**
+     * @brief Size and mode of the game screen, like Screen in Unity.
+     *
+     * In the editor the screen is the Game view.
+     */
+    class Screen
+    {
+    public:
+        /**
+         * @brief Returns the width of the game screen.
+         *
+         * @return Width in pixels; 1280 without the engine.
+         */
+        static int GetWidth()
+        {
+            return g_SceneCallbacks.pfnScreenGetSize ? static_cast<int>(g_SceneCallbacks.pfnScreenGetSize().x) : 1280;
+        }
+
+        /**
+         * @brief Returns the height of the game screen.
+         *
+         * @return Height in pixels; 720 without the engine.
+         */
+        static int GetHeight()
+        {
+            return g_SceneCallbacks.pfnScreenGetSize ? static_cast<int>(g_SceneCallbacks.pfnScreenGetSize().y) : 720;
+        }
+
+        /**
+         * @brief Switches the game window to fullscreen or back, like Screen.fullScreen in Unity.
+         *
+         * Works in a built game. In the editor the value is kept for IsFullscreen() and the
+         * editor window does not change.
+         *
+         * @param fullscreen True for fullscreen, false for a window.
+         */
+        static void SetFullscreen(bool fullscreen)
+        {
+            if (g_SceneCallbacks.pfnScreenSetFullscreen)
+            {
+                g_SceneCallbacks.pfnScreenSetFullscreen(fullscreen);
+            }
+        }
+
+        /**
+         * @brief Checks whether the game runs fullscreen.
+         *
+         * @return True in fullscreen.
+         */
+        static bool IsFullscreen()
+        {
+            return g_SceneCallbacks.pfnScreenIsFullscreen ? g_SceneCallbacks.pfnScreenIsFullscreen() : false;
         }
     };
 
@@ -5954,6 +6702,115 @@ namespace quark::script
         }
     };
 
+    /**
+     * @brief Random numbers, like Random in Unity.
+     *
+     * Every script DLL has one generator, seeded from the system at the first call. Call
+     * InitState() with a fixed seed to get the same sequence on every run.
+     *
+     * @code
+     * const Vec3 spawn = m_Center + Random::InsideUnitSphere() * m_Radius;
+     * const int lootIndex = Random::Range(0, lootCount);
+     * @endcode
+     */
+    class Random
+    {
+    public:
+        /**
+         * @brief Restarts the generator with a seed.
+         *
+         * @param seed Seed; the same seed gives the same sequence.
+         */
+        static void InitState(std::uint32_t seed)
+        {
+            Generator().seed(seed);
+        }
+
+        /**
+         * @brief Returns a random number between 0 and 1.
+         *
+         * @return Value in [0, 1], both ends included.
+         */
+        static float Value()
+        {
+            return std::uniform_real_distribution<float>(0.0f, std::nextafter(1.0f, 2.0f))(Generator());
+        }
+
+        /**
+         * @brief Returns a random float in a range.
+         *
+         * @param min Lower bound, included.
+         * @param max Upper bound, included. When max is less than min the bounds are swapped.
+         * @return Value in [min, max].
+         */
+        static float Range(float min, float max)
+        {
+            if (max < min)
+            {
+                std::swap(min, max);
+            }
+            return min + (max - min) * Value();
+        }
+
+        /**
+         * @brief Returns a random integer in a range, like Random.Range(int, int) in Unity.
+         *
+         * @param min Lower bound, included.
+         * @param max Upper bound, excluded.
+         * @return Value in [min, max), or min when max is not greater than min.
+         */
+        static int Range(int min, int max)
+        {
+            if (max <= min)
+            {
+                return min;
+            }
+            return std::uniform_int_distribution<int>(min, max - 1)(Generator());
+        }
+
+        /**
+         * @brief Returns a random point inside a circle of radius 1.
+         *
+         * @return Point with length at most 1; the points are spread evenly over the area.
+         */
+        static Vec2 InsideUnitCircle()
+        {
+            const float angle = Range(0.0f, 2.0f * Math::Pi);
+            const float radius = std::sqrt(Value());
+            return Vec2{ std::cos(angle) * radius, std::sin(angle) * radius };
+        }
+
+        /**
+         * @brief Returns a random point on the surface of a sphere of radius 1.
+         *
+         * @return Unit vector; every direction is equally likely.
+         */
+        static Vec3 OnUnitSphere()
+        {
+            const float z = Range(-1.0f, 1.0f);
+            const float angle = Range(0.0f, 2.0f * Math::Pi);
+            const float ring = std::sqrt(std::max(0.0f, 1.0f - z * z));
+            return Vec3{ std::cos(angle) * ring, std::sin(angle) * ring, z };
+        }
+
+        /**
+         * @brief Returns a random point inside a sphere of radius 1.
+         *
+         * @return Point with length at most 1; the points are spread evenly over the volume.
+         */
+        static Vec3 InsideUnitSphere()
+        {
+            return OnUnitSphere() * std::cbrt(Value());
+        }
+
+    private:
+        static std::mt19937& Generator()
+        {
+            static std::mt19937 s_Generator(std::random_device{}());
+            return s_Generator;
+        }
+    };
+
     /** @brief Factory that creates a script instance. */
     using FScriptCreator = IScript* (*)();
     /** @brief Deleter that destroys a script created by the matching FScriptCreator. */
@@ -6068,6 +6925,8 @@ using EventBus = ::quark::script::EventBus;             ///< Global alias of qua
 using UI = ::quark::script::UI;                         ///< Global alias of quark::script::UI.
 using CameraAPI = ::quark::script::CameraAPI;           ///< Global alias of quark::script::CameraAPI.
 using Application = ::quark::script::Application;       ///< Global alias of quark::script::Application.
+using Screen = ::quark::script::Screen;                 ///< Global alias of quark::script::Screen.
+using Random = ::quark::script::Random;                 ///< Global alias of quark::script::Random.
 using SRay = ::quark::script::SRay;                     ///< Global alias of quark::script::SRay.
 using ScriptRay = ::quark::script::SRay;                ///< Global alias of quark::script::SRay.
 using SCollisionInfo = ::quark::script::SCollisionInfo; ///< Global alias of quark::script::SCollisionInfo.

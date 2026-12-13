@@ -419,6 +419,30 @@ namespace
     }
 } // anonymous
 
+void CCameraComponent::Serialize(nlohmann::json& json) const
+{
+    json["field_of_view"] = m_FieldOfView;
+    json["projection"] = static_cast<int>(m_Projection);
+    json["orthographic_size"] = m_OrthographicSize;
+    json["clear_flags"] = static_cast<int>(m_ClearFlags);
+    json["background_color"] = SerializeGuiColor(m_BackgroundColor);
+}
+
+void CCameraComponent::Deserialize(const nlohmann::json& json)
+{
+    if (json.contains("field_of_view") && json["field_of_view"].is_number())
+    {
+        m_FieldOfView = json["field_of_view"].get<float>();
+    }
+    DeserializeEnum(json, "projection", ECameraProjection::PERSPECTIVE, ECameraProjection::ORTHOGRAPHIC, m_Projection);
+    if (json.contains("orthographic_size") && json["orthographic_size"].is_number())
+    {
+        m_OrthographicSize = std::max(json["orthographic_size"].get<float>(), 0.01f);
+    }
+    DeserializeEnum(json, "clear_flags", ECameraClearFlags::SKYBOX, ECameraClearFlags::SOLID_COLOR, m_ClearFlags);
+    DeserializeGuiColor(json, "background_color", m_BackgroundColor);
+}
+
 Color SUiColorTween::Evaluate(double now) const
 {
     if (m_Duration <= 0.0f)
