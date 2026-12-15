@@ -2483,14 +2483,29 @@ void CEditor::DrawAboutModal()
 
         const auto backend = GetCurrentBackend();
 
-        ImGui::Text("Quark Engine %s (Build %s | %s) using %s", QUARK_ENGINE_VERSION, QUARK_ENGINE_BUILD_NUMBER,
+#if defined(__MINGW32__) || defined(__MINGW64__)
+        constexpr const char* compilerName = "MinGW";
+#elif defined(__clang__)
+        constexpr const char* compilerName = "Clang";
+#elif defined(_MSC_VER)
+        constexpr const char* compilerName = "MSVC";
+#elif defined(__GNUC__)
+        constexpr const char* compilerName = "GCC";
+#else
+        constexpr const char* compilerName = "Unknown";
+#endif
+
+        ImGui::Text("Quark Engine %s (Build %s | %s) using %s and %s", QUARK_ENGINE_VERSION, QUARK_ENGINE_BUILD_NUMBER,
                     QUARK_ENGINE_BUILD_DATE_STRING,
                     backend == RendererType::OpenGL       ? "OpenGL"
                         : backend == RendererType::Vulkan ? "Vulkan"
                         : backend == RendererType::D3D11  ? "Direct3D 11"
                         : backend == RendererType::D3D12  ? "Direct3D 12"
                         : backend == RendererType::Auto   ? "Auto"
-                                                          : "Unknown");
+                                                          : "Unknown",
+                    compilerName);
+
+        ImGui::Text("Copyright (c) 2026 valme Pty Ltd");
         ImGui::Separator();
         ImGui::Text(lang.Word("quarkcore_version"), QC_VERSION_STRING, "stable");
         ImGui::Text(lang.Word("imgui_version"), IMGUI_VERSION);
