@@ -32,6 +32,8 @@
  * | Math         | Small math helpers                                           |
  * | Random       | Random numbers, points and directions                        |
  * | PlayerPrefs  | Values saved between game runs                               |
+ * | AudioSource  | Play, pause and position sounds; 2D and 3D audio             |
+ * | AudioListener | Master volume and global audio pause                        |
  * | CCoroutine   | Coroutines with co_await WaitForSeconds() and others         |
  *
  * The helpers forward to callback tables (g_InputCallbacks, g_SceneCallbacks and
@@ -2881,6 +2883,37 @@ namespace quark::script
     };
 
     /**
+     * @brief How an Audio Source fades with distance in 3D, like AudioRolloffMode in Unity.
+     *
+     * @see AudioSource::SetRolloffMode()
+     */
+    enum class EAudioRolloffMode
+    {
+        LOGARITHMIC = 0, ///< Loud near the source, then fades quickly: minDistance / distance.
+        LINEAR = 1       ///< Fades evenly from the min distance to silence at the max distance.
+    };
+
+    /**
+     * @brief Audio Source settings read and written through SSceneCallbacks::pfnAudioSetProperty().
+     *
+     * Boolean settings use 0 and 1.
+     */
+    enum class EAudioSourceProperty
+    {
+        VOLUME = 0,        ///< Volume from 0 to 1.
+        PITCH = 1,         ///< Playback speed from 0.01 to 3.
+        STEREO_PAN = 2,    ///< Stereo pan from -1 (left) to 1 (right).
+        SPATIAL_BLEND = 3, ///< 0 for 2D, 1 for full 3D.
+        MIN_DISTANCE = 4,  ///< Distance within which the 3D sound stays at full volume.
+        MAX_DISTANCE = 5,  ///< Distance at which the 3D sound stops fading.
+        ROLLOFF_MODE = 6,  ///< EAudioRolloffMode as a number.
+        LOOP = 7,          ///< Whether the clip repeats.
+        MUTE = 8,          ///< Whether the source is silent.
+        PLAY_ON_AWAKE = 9, ///< Whether the clip starts when the source becomes active.
+        TIME = 10          ///< Playback position in seconds.
+    };
+
+    /**
      * @brief Scene, timer, event, camera and UI callback table filled by the engine.
      *
      * Scripts call Scene, SceneManager, IScript::Invoke(), EventBus, CameraAPI, UI and
@@ -3695,6 +3728,104 @@ namespace quark::script
          * @param volume Volume from 0 to 1.
          */
         void (*pfnAudioSetVolume)(CScriptEntity* pEntity, float volume) = nullptr;
+        /**
+         * @brief Implements the AudioSource setters.
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @param property Setting to change, an EAudioSourceProperty value.
+         * @param value New value; booleans use 0 and 1.
+         */
+        void (*pfnAudioSetProperty)(CScriptEntity* pEntity, int property, float value) = nullptr;
+        /**
+         * @brief Implements the AudioSource getters.
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @param property Setting to read, an EAudioSourceProperty value.
+         * @return Current value; booleans use 0 and 1.
+         */
+        float (*pfnAudioGetProperty)(CScriptEntity* pEntity, int property) = nullptr;
+        /**
+         * @brief Implements AudioSource::GetClip().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @param pOutBuffer Buffer for the clip path, or null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the clip path without the terminator.
+         */
+        int (*pfnAudioGetClip)(CScriptEntity* pEntity, char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements AudioSource::Pause().
+         *
+         * @param pEntity Entity with an Audio Source.
+         */
+        void (*pfnAudioPause)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements AudioSource::UnPause().
+         *
+         * @param pEntity Entity with an Audio Source.
+         */
+        void (*pfnAudioUnPause)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements AudioSource::PlayDelayed().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @param delay Delay in unscaled seconds.
+         */
+        void (*pfnAudioPlayDelayed)(CScriptEntity* pEntity, float delay) = nullptr;
+        /**
+         * @brief Implements AudioSource::PlayOneShot().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @param pClip Clip path; null or empty plays the source's clip.
+         * @param volumeScale Multiplier for the source volume.
+         */
+        void (*pfnAudioPlayOneShot)(CScriptEntity* pEntity, const char* pClip, float volumeScale) = nullptr;
+        /**
+         * @brief Implements AudioSource::PlayClipAtPoint().
+         *
+         * @param pClip Clip path.
+         * @param position World position of the sound.
+         * @param volume Volume from 0 to 1.
+         */
+        void (*pfnAudioPlayClipAtPoint)(const char* pClip, Vec3 position, float volume) = nullptr;
+        /**
+         * @brief Implements AudioSource::GetClipLength().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @return Clip length in seconds, or 0 when no clip loads.
+         */
+        float (*pfnAudioGetClipLength)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements AudioSource::IsPaused().
+         *
+         * @param pEntity Entity with an Audio Source.
+         * @return True while the source is paused by AudioSource::Pause().
+         */
+        bool (*pfnAudioIsPaused)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements AudioListener::SetVolume().
+         *
+         * @param volume Master volume from 0 to 1.
+         */
+        void (*pfnAudioListenerSetVolume)(float volume) = nullptr;
+        /**
+         * @brief Implements AudioListener::GetVolume().
+         *
+         * @return Master volume from 0 to 1.
+         */
+        float (*pfnAudioListenerGetVolume)() = nullptr;
+        /**
+         * @brief Implements AudioListener::SetPause().
+         *
+         * @param paused True pauses every sound.
+         */
+        void (*pfnAudioListenerSetPause)(bool paused) = nullptr;
+        /**
+         * @brief Implements AudioListener::GetPause().
+         *
+         * @return True while every sound is paused.
+         */
+        bool (*pfnAudioListenerGetPause)() = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -7444,9 +7575,13 @@ namespace quark::script
     /**
      * @brief Plays sounds through an entity's Audio Source, like AudioSource in Unity.
      *
+     * A source with a spatial blend above 0 is heard in 3D from the entity's position, relative
+     * to the first enabled Audio Listener, or to the main camera when the scene has none.
+     *
      * @code
      * AudioSource::SetClip(m_pSfx, "sound/click.wav");
      * AudioSource::Play(m_pSfx);
+     * AudioSource::PlayOneShot(m_pSfx, "sound/hit.wav", 0.5f);
      * @endcode
      */
     class AudioSource
@@ -7467,6 +7602,29 @@ namespace quark::script
         }
 
         /**
+         * @brief Gets the clip path.
+         *
+         * @param pEntity Entity to query. Null returns an empty string.
+         * @return Clip path as stored in the Audio Source.
+         */
+        static std::string GetClip(CScriptEntity* pEntity)
+        {
+            if (!g_SceneCallbacks.pfnAudioGetClip || !pEntity)
+            {
+                return {};
+            }
+            const int length = g_SceneCallbacks.pfnAudioGetClip(pEntity, nullptr, 0);
+            if (length <= 0)
+            {
+                return {};
+            }
+            std::string clip(static_cast<size_t>(length) + 1, '\0');
+            g_SceneCallbacks.pfnAudioGetClip(pEntity, clip.data(), length + 1);
+            clip.resize(static_cast<size_t>(length));
+            return clip;
+        }
+
+        /**
          * @brief Plays the clip from the start.
          *
          * @param pEntity Entity with an Audio Source. Null is ignored.
@@ -7480,7 +7638,53 @@ namespace quark::script
         }
 
         /**
-         * @brief Stops the clip.
+         * @brief Plays the clip from the start after a delay.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param delay Delay in seconds; the time scale does not affect it.
+         */
+        static void PlayDelayed(CScriptEntity* pEntity, float delay)
+        {
+            if (g_SceneCallbacks.pfnAudioPlayDelayed && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioPlayDelayed(pEntity, delay);
+            }
+        }
+
+        /**
+         * @brief Plays a clip once on top of whatever the source plays.
+         *
+         * The sound uses the source's volume, pitch, pan and 3D settings. Stop() also stops it.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param clip Clip path; empty plays the source's own clip.
+         * @param volumeScale Multiplier for the source volume.
+         */
+        static void PlayOneShot(CScriptEntity* pEntity, const std::string& clip, float volumeScale = 1.0f)
+        {
+            if (g_SceneCallbacks.pfnAudioPlayOneShot && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioPlayOneShot(pEntity, clip.c_str(), volumeScale);
+            }
+        }
+
+        /**
+         * @brief Plays a clip once in 3D at a world position, without an Audio Source.
+         *
+         * @param clip Clip path, relative to Application::GetDataPath() or absolute.
+         * @param position World position of the sound.
+         * @param volume Volume from 0 to 1.
+         */
+        static void PlayClipAtPoint(const std::string& clip, const Vec3& position, float volume = 1.0f)
+        {
+            if (g_SceneCallbacks.pfnAudioPlayClipAtPoint)
+            {
+                g_SceneCallbacks.pfnAudioPlayClipAtPoint(clip.c_str(), position, volume);
+            }
+        }
+
+        /**
+         * @brief Stops the clip and the source's one-shot sounds.
          *
          * @param pEntity Entity with an Audio Source. Null is ignored.
          */
@@ -7493,14 +7697,51 @@ namespace quark::script
         }
 
         /**
-         * @brief Checks whether the clip plays.
+         * @brief Pauses the clip; UnPause() continues it from the same position.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         */
+        static void Pause(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnAudioPause && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioPause(pEntity);
+            }
+        }
+
+        /**
+         * @brief Continues a clip paused by Pause().
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         */
+        static void UnPause(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnAudioUnPause && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioUnPause(pEntity);
+            }
+        }
+
+        /**
+         * @brief Checks whether the clip plays or waits for PlayDelayed().
          *
          * @param pEntity Entity to query. Null returns false.
-         * @return True while the clip plays.
+         * @return True while the clip plays; false when stopped, finished or paused.
          */
         static bool IsPlaying(CScriptEntity* pEntity)
         {
             return g_SceneCallbacks.pfnAudioIsPlaying && pEntity && g_SceneCallbacks.pfnAudioIsPlaying(pEntity);
+        }
+
+        /**
+         * @brief Checks whether the clip is paused by Pause().
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True while paused.
+         */
+        static bool IsPaused(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnAudioIsPaused && pEntity && g_SceneCallbacks.pfnAudioIsPaused(pEntity);
         }
 
         /**
@@ -7515,6 +7756,339 @@ namespace quark::script
             {
                 g_SceneCallbacks.pfnAudioSetVolume(pEntity, volume);
             }
+        }
+
+        /**
+         * @brief Gets the volume.
+         *
+         * @param pEntity Entity to query. Null returns 0.
+         * @return Volume from 0 to 1.
+         */
+        static float GetVolume(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::VOLUME, 0.0f);
+        }
+
+        /**
+         * @brief Sets the playback speed; it also changes the tone.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param pitch Pitch from 0.01 to 3; 1 is normal speed.
+         */
+        static void SetPitch(CScriptEntity* pEntity, float pitch)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::PITCH, pitch);
+        }
+
+        /**
+         * @brief Gets the playback speed.
+         *
+         * @param pEntity Entity to query. Null returns 1.
+         * @return Pitch from 0.01 to 3.
+         */
+        static float GetPitch(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::PITCH, 1.0f);
+        }
+
+        /**
+         * @brief Pans a 2D sound between the left and right speakers.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param pan Pan from -1 (left) to 1 (right).
+         */
+        static void SetPanStereo(CScriptEntity* pEntity, float pan)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::STEREO_PAN, pan);
+        }
+
+        /**
+         * @brief Gets the stereo pan.
+         *
+         * @param pEntity Entity to query. Null returns 0.
+         * @return Pan from -1 (left) to 1 (right).
+         */
+        static float GetPanStereo(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::STEREO_PAN, 0.0f);
+        }
+
+        /**
+         * @brief Blends between 2D and 3D sound.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param blend 0 for 2D, 1 for full 3D.
+         */
+        static void SetSpatialBlend(CScriptEntity* pEntity, float blend)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::SPATIAL_BLEND, blend);
+        }
+
+        /**
+         * @brief Gets the 2D/3D blend.
+         *
+         * @param pEntity Entity to query. Null returns 0.
+         * @return 0 for 2D, 1 for full 3D.
+         */
+        static float GetSpatialBlend(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::SPATIAL_BLEND, 0.0f);
+        }
+
+        /**
+         * @brief Sets the distance within which a 3D sound stays at full volume.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param distance Distance in world units.
+         */
+        static void SetMinDistance(CScriptEntity* pEntity, float distance)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::MIN_DISTANCE, distance);
+        }
+
+        /**
+         * @brief Gets the min distance.
+         *
+         * @param pEntity Entity to query. Null returns 1.
+         * @return Distance in world units.
+         */
+        static float GetMinDistance(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::MIN_DISTANCE, 1.0f);
+        }
+
+        /**
+         * @brief Sets the distance at which a 3D sound stops fading.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param distance Distance in world units; at least the min distance.
+         */
+        static void SetMaxDistance(CScriptEntity* pEntity, float distance)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::MAX_DISTANCE, distance);
+        }
+
+        /**
+         * @brief Gets the max distance.
+         *
+         * @param pEntity Entity to query. Null returns 500.
+         * @return Distance in world units.
+         */
+        static float GetMaxDistance(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::MAX_DISTANCE, 500.0f);
+        }
+
+        /**
+         * @brief Sets how a 3D sound fades with distance.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param mode Rolloff mode.
+         */
+        static void SetRolloffMode(CScriptEntity* pEntity, EAudioRolloffMode mode)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::ROLLOFF_MODE, static_cast<float>(mode));
+        }
+
+        /**
+         * @brief Gets how a 3D sound fades with distance.
+         *
+         * @param pEntity Entity to query. Null returns EAudioRolloffMode::LOGARITHMIC.
+         * @return Rolloff mode.
+         */
+        static EAudioRolloffMode GetRolloffMode(CScriptEntity* pEntity)
+        {
+            const int mode = static_cast<int>(GetProperty(pEntity, EAudioSourceProperty::ROLLOFF_MODE, 0.0f));
+            return mode == 1 ? EAudioRolloffMode::LINEAR : EAudioRolloffMode::LOGARITHMIC;
+        }
+
+        /**
+         * @brief Makes the clip repeat without a gap.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param loop True repeats the clip.
+         */
+        static void SetLoop(CScriptEntity* pEntity, bool loop)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::LOOP, loop ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Checks whether the clip repeats.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True when the clip repeats.
+         */
+        static bool GetLoop(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::LOOP, 0.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Silences the source without stopping it.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param mute True silences the source.
+         */
+        static void SetMute(CScriptEntity* pEntity, bool mute)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::MUTE, mute ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Checks whether the source is silenced.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True when muted.
+         */
+        static bool GetMute(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::MUTE, 0.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Sets whether the clip starts when the source becomes active.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param playOnAwake True starts the clip on activation.
+         */
+        static void SetPlayOnAwake(CScriptEntity* pEntity, bool playOnAwake)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::PLAY_ON_AWAKE, playOnAwake ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Checks whether the clip starts when the source becomes active.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True when the clip starts on activation.
+         */
+        static bool GetPlayOnAwake(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::PLAY_ON_AWAKE, 0.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Moves the playback position.
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param seconds Position in seconds, clamped to the clip length.
+         */
+        static void SetTime(CScriptEntity* pEntity, float seconds)
+        {
+            SetProperty(pEntity, EAudioSourceProperty::TIME, seconds);
+        }
+
+        /**
+         * @brief Gets the playback position.
+         *
+         * @param pEntity Entity to query. Null returns 0.
+         * @return Position in seconds; 0 when stopped.
+         */
+        static float GetTime(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAudioSourceProperty::TIME, 0.0f);
+        }
+
+        /**
+         * @brief Gets the length of the source's clip.
+         *
+         * @param pEntity Entity to query. Null returns 0.
+         * @return Length in seconds, or 0 when the clip does not load.
+         */
+        static float GetClipLength(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnAudioGetClipLength && pEntity ? g_SceneCallbacks.pfnAudioGetClipLength(pEntity)
+                                                                     : 0.0f;
+        }
+
+    private:
+        /**
+         * @brief Forwards a setter to SSceneCallbacks::pfnAudioSetProperty().
+         *
+         * @param pEntity Entity with an Audio Source. Null is ignored.
+         * @param property Setting to change.
+         * @param value New value; booleans use 0 and 1.
+         */
+        static void SetProperty(CScriptEntity* pEntity, EAudioSourceProperty property, float value)
+        {
+            if (g_SceneCallbacks.pfnAudioSetProperty && pEntity)
+            {
+                g_SceneCallbacks.pfnAudioSetProperty(pEntity, static_cast<int>(property), value);
+            }
+        }
+
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnAudioGetProperty().
+         *
+         * @param pEntity Entity to query.
+         * @param property Setting to read.
+         * @param fallback Value returned without the engine or for a null entity.
+         * @return Current value; booleans use 0 and 1.
+         */
+        static float GetProperty(CScriptEntity* pEntity, EAudioSourceProperty property, float fallback)
+        {
+            if (!g_SceneCallbacks.pfnAudioGetProperty || !pEntity)
+            {
+                return fallback;
+            }
+            return g_SceneCallbacks.pfnAudioGetProperty(pEntity, static_cast<int>(property));
+        }
+    };
+
+    /**
+     * @brief Global audio settings, like AudioListener in Unity.
+     *
+     * Add an Audio Listener component to the entity that "hears" 3D sounds, usually the player
+     * camera. Without one the main camera is used.
+     */
+    class AudioListener
+    {
+    public:
+        /**
+         * @brief Sets the master volume of every sound.
+         *
+         * @param volume Volume from 0 to 1.
+         */
+        static void SetVolume(float volume)
+        {
+            if (g_SceneCallbacks.pfnAudioListenerSetVolume)
+            {
+                g_SceneCallbacks.pfnAudioListenerSetVolume(volume);
+            }
+        }
+
+        /**
+         * @brief Gets the master volume.
+         *
+         * @return Volume from 0 to 1; 1 without the engine.
+         */
+        static float GetVolume()
+        {
+            return g_SceneCallbacks.pfnAudioListenerGetVolume ? g_SceneCallbacks.pfnAudioListenerGetVolume() : 1.0f;
+        }
+
+        /**
+         * @brief Pauses or resumes every sound, for example for a pause menu.
+         *
+         * @param paused True pauses every sound.
+         */
+        static void SetPause(bool paused)
+        {
+            if (g_SceneCallbacks.pfnAudioListenerSetPause)
+            {
+                g_SceneCallbacks.pfnAudioListenerSetPause(paused);
+            }
+        }
+
+        /**
+         * @brief Checks whether every sound is paused by SetPause().
+         *
+         * @return True while paused.
+         */
+        static bool GetPause()
+        {
+            return g_SceneCallbacks.pfnAudioListenerGetPause && g_SceneCallbacks.pfnAudioListenerGetPause();
         }
     };
 
@@ -8503,6 +9077,8 @@ using Random = ::quark::script::Random;                 ///< Global alias of qua
 using LayerMask = ::quark::script::LayerMask;           ///< Global alias of quark::script::LayerMask.
 using SLayerMask = ::quark::script::SLayerMask;         ///< Global alias of quark::script::SLayerMask.
 using PlayerPrefs = ::quark::script::PlayerPrefs;       ///< Global alias of quark::script::PlayerPrefs.
+using AudioSource = ::quark::script::AudioSource;       ///< Global alias of quark::script::AudioSource.
+using AudioListener = ::quark::script::AudioListener;   ///< Global alias of quark::script::AudioListener.
 using CCoroutine = ::quark::script::CCoroutine;         ///< Global alias of quark::script::CCoroutine.
 using SCoroutineHandle = ::quark::script::SCoroutineHandle; ///< Global alias of quark::script::SCoroutineHandle.
 using ::quark::script::WaitForNextFrame;                    ///< Global alias of quark::script::WaitForNextFrame().

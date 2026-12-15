@@ -155,6 +155,7 @@ struct SInspectorUiState
     int m_ComponentToMove = -1;
     int m_ComponentMoveDirection = 0;
     std::vector<std::string> m_vSpritePaths;
+    std::vector<std::string> m_vAudioClipPaths;
     int m_SelectedTextureIndex = 0;
     int m_SelectedNormalIndex = 0;
 };

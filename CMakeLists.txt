@@ -777,7 +777,7 @@ if(BUILD_ENGINE)
                 $<TARGET_FILE:assimp::assimp>
                 $<TARGET_FILE:ZLIB::ZLIB>
                 $<TARGET_FILE:freetype>
-                $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/OpenAL/lib/debug/OpenAL32.dll,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/OpenAL/lib/release/OpenAL32.dll>
+                $<TARGET_FILE:OpenAL::OpenAL>
                 "${VULKAN_RUNTIME_DLL}"
                 ${QUARK_D3DCOMPILER_DLL}
                 ${MINGW_RUNTIME_DLLS}
@@ -793,7 +793,7 @@ if(BUILD_ENGINE)
             add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
                     "$<TARGET_FILE:freetype>"
-                    "$<TARGET_FILE_DIR:${PROJECT_NAME}>/$<IF:$<CONFIG:Debug>,libfreetyped.dll,libfreetype.dll>"
+                    "$<TARGET_FILE_DIR:${PROJECT_NAME}>/libfreetype.dll"
                 VERBATIM
             )
         endif()
@@ -905,6 +905,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_component_properties.cpp
         tests/test_script_lifecycle.cpp
         tests/test_sdk_api.cpp
+        tests/test_audio.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE
@@ -969,15 +970,16 @@ if(QUARK_BUILD_TESTS)
                 $<TARGET_FILE:SDL3::SDL3>
                 $<TARGET_FILE:assimp::assimp>
                 $<TARGET_FILE:freetype>
-                $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/OpenAL/lib/debug/OpenAL32.dll,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/OpenAL/lib/release/OpenAL32.dll>
+                $<TARGET_FILE:OpenAL::OpenAL>
                 "${VULKAN_RUNTIME_DLL}"
+                ${MINGW_RUNTIME_DLLS}
                 $<TARGET_FILE_DIR:QuarkEngineTests>
         )
         if(MINGW)
             add_custom_command(TARGET QuarkEngineTests POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
                     "$<TARGET_FILE:freetype>"
-                    "$<TARGET_FILE_DIR:QuarkEngineTests>/$<IF:$<CONFIG:Debug>,libfreetyped.dll,libfreetype.dll>"
+                    "$<TARGET_FILE_DIR:QuarkEngineTests>/libfreetype.dll"
                 VERBATIM
             )
         endif()

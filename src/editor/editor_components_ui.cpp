@@ -10,6 +10,7 @@
 #include "text_mesh.h"
 #include "models.h"
 #include "entity.h"
+#include "engine/audio_system.h"
 #include "engine/physics_world.h"
 #include "engine/transform.h"
 #include "engine/scene_runtime.h"
@@ -128,7 +129,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::PopStyleColor();
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
-                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_AUDIO_SOURCE &&
+                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_AUDIO_LISTENER &&
                     componentType != COMPONENT_UI;
                 if (ImGui::MenuItem("Reset", nullptr, false, canReset))
                 {
@@ -251,6 +252,8 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         break;
                     case COMPONENT_AUDIO_SOURCE:
                         DrawAudioSourceComponent(editor, entity, static_cast<CAudioSourceComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_AUDIO_LISTENER:
                         break;
                     case COMPONENT_ASPECT_RATIO_FITTER:
                         DrawAspectRatioFitterComponent(editor, entity,
@@ -519,6 +522,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                 { "Event", "Event Trigger", false },
                 { "Rendering", "Pixel Perfect Camera", false },
                 { "Audio", "Audio Source", false },
+                { "Audio", "Audio Listener", false },
             };
             const auto drawUiMenu = [&](const char* pMenu)
             {
@@ -2809,9 +2813,9 @@ namespace
         return changed;
     }
 
-    void RefreshSpritePaths(CEditor& editor)
+    void RefreshProjectFiles(CEditor& editor, std::vector<std::string>& vPaths,
+                             bool (*pfnAccept)(const std::string& extension))
     {
-        std::vector<std::string>& vPaths = editor.m_Ui.m_Inspector.m_vSpritePaths;
         vPaths.clear();
         std::error_code error;
         const std::filesystem::path projectPath(editor.m_ProjectPath);
@@ -2832,13 +2836,138 @@ namespace
                            {
                                return static_cast<char>(std::tolower(character));
                            });
-            if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" ||
-                extension == ".tga")
+            if (pfnAccept(extension))
             {
                 vPaths.push_back(it->path().generic_string());
             }
         }
         std::sort(vPaths.begin(), vPaths.end());
+    }
+
+    void RefreshSpritePaths(CEditor& editor)
+    {
+        RefreshProjectFiles(editor, editor.m_Ui.m_Inspector.m_vSpritePaths,
+                            [](const std::string& extension)
+                            {
+                                return extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
+                                    extension == ".bmp" || extension == ".tga";
+                            });
+    }
+
+    std::string ToResourceRelativePath(const CEditor& editor, const std::filesystem::path& path)
+    {
+        const std::filesystem::path resourceDir = std::filesystem::path(editor.m_ProjectPath) / "resources";
+        const std::string relative =
+            path.lexically_normal().lexically_relative(resourceDir.lexically_normal()).generic_string();
+        return relative.empty() || relative.rfind("..", 0) == 0 ? path.generic_string() : relative;
+    }
+
+    bool PropertyAudioClip(SPropertyGrid& grid, const char* pLabel, std::string& clipPath, int indentLevel = 0)
+    {
+        PropertyLabel(pLabel, indentLevel);
+        ImGui::PushID(pLabel);
+        CEditor& editor = *grid.m_pEditor;
+        quark::CAudioSystem& audio = quark::CAudioSystem::Get();
+        const bool previewing = audio.IsPreviewPlaying(clipPath);
+        const std::string preview =
+            clipPath.empty() ? std::string("None (Audio Clip)") : std::filesystem::path(clipPath).stem().string();
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float spacing = style.ItemInnerSpacing.x;
+        const float browseWidth = ImGui::CalcTextSize("...").x + style.FramePadding.x * 2.0f;
+        const float previewWidth = ImGui::CalcTextSize("Stop").x + style.FramePadding.x * 2.0f;
+        ImGui::SetNextItemWidth(
+            std::max(40.0f, ImGui::GetContentRegionAvail().x - browseWidth - previewWidth - spacing * 2.0f));
+        bool changed = false;
+        const auto assign = [&](const std::string& newPath)
+        {
+            if (newPath != clipPath)
+            {
+                editor.SaveState();
+                audio.StopPreview();
+                clipPath = newPath;
+                changed = true;
+            }
+        };
+        if (ImGui::BeginCombo("##clip", preview.c_str(), ImGuiComboFlags_HeightLarge))
+        {
+            std::vector<std::string>& vClips = editor.m_Ui.m_Inspector.m_vAudioClipPaths;
+            if (ImGui::IsWindowAppearing())
+            {
+                RefreshProjectFiles(editor, vClips, &quark::audio::IsSupportedClipExtension);
+            }
+            if (ImGui::Selectable("None (Audio Clip)", clipPath.empty()))
+            {
+                assign("");
+            }
+            if (!vClips.empty())
+            {
+                ImGui::Separator();
+            }
+            for (const std::string& path : vClips)
+            {
+                const std::string relative = ToResourceRelativePath(editor, path);
+                const std::string itemLabel = std::filesystem::path(path).filename().string() + "##" + path;
+                if (ImGui::Selectable(itemLabel.c_str(), clipPath == relative))
+                {
+                    assign(relative);
+                }
+                if (ImGui::IsItemHovered())
+                {
+                    ImGui::SetTooltip("%s", relative.c_str());
+                }
+            }
+            ImGui::EndCombo();
+        }
+        const std::filesystem::path& draggedAsset = editor.m_Ui.m_AssetBrowser.m_Drag.m_FilePath;
+        const bool canDrop = editor.m_Ui.m_Layout.m_FileDragging && !draggedAsset.empty() &&
+            quark::audio::IsSupportedClipExtension(draggedAsset.extension().string());
+        if (canDrop && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        {
+            ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                ImGui::GetColorU32(ImGuiCol_DragDropTarget), style.FrameRounding, 2.0f);
+            if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+            {
+                assign(ToResourceRelativePath(editor, draggedAsset));
+            }
+        }
+        if (ImGui::IsItemHovered() && !clipPath.empty())
+        {
+            ImGui::SetTooltip("%s", clipPath.c_str());
+        }
+        ImGui::SameLine(0.0f, spacing);
+        if (ImGui::Button("..."))
+        {
+            const std::string browsed =
+                BrowseForFileDialog("Audio Files (*.wav)", "Audio Files (*.wav)\0*.wav\0All Files (*.*)\0*.*\0");
+            if (!browsed.empty())
+            {
+                assign(ToResourceRelativePath(editor, browsed));
+            }
+        }
+        ImGui::SameLine(0.0f, spacing);
+        ImGui::BeginDisabled(clipPath.empty());
+        if (ImGui::Button(previewing ? "Stop" : "Play", ImVec2(previewWidth, 0.0f)))
+        {
+            if (previewing)
+            {
+                audio.StopPreview();
+            }
+            else
+            {
+                audio.PlayPreview(clipPath);
+            }
+        }
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        {
+            ImGui::SetTooltip("Preview the clip");
+        }
+        ImGui::PopID();
+        if (changed)
+        {
+            grid.m_Changed = true;
+        }
+        return changed;
     }
 
     bool PropertySprite(SPropertyGrid& grid, const char* pLabel, std::string& spritePath, int indentLevel = 0)
@@ -4420,13 +4549,34 @@ void CComponentUIHelper::DrawAudioSourceComponent(CEditor& editor, CEntity& enti
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyText(grid, "AudioClip", pAudio->m_Clip);
+    PropertyAudioClip(grid, "AudioClip", pAudio->m_Clip);
     PropertyCheckbox(grid, "Mute", pAudio->m_Mute);
     PropertyCheckbox(grid, "Play On Awake", pAudio->m_PlayOnAwake);
     PropertyCheckbox(grid, "Loop", pAudio->m_Loop);
     PropertySlider(grid, "Volume", pAudio->m_Volume, 0.0f, 1.0f);
-    PropertySlider(grid, "Pitch", pAudio->m_Pitch, -3.0f, 3.0f);
+    PropertySlider(grid, "Pitch", pAudio->m_Pitch, CAudioSourceComponent::MIN_PITCH, CAudioSourceComponent::MAX_PITCH);
+    PropertySlider(grid, "Stereo Pan", pAudio->m_StereoPan, -1.0f, 1.0f);
+    PropertySlider(grid, "Spatial Blend", pAudio->m_SpatialBlend, 0.0f, 1.0f);
     ImGui::EndTable();
+
+    if (ImGui::TreeNodeEx("3D Sound Settings", ImGuiTreeNodeFlags_SpanAvailWidth))
+    {
+        if (BeginPropertyGrid("##AudioSource3D"))
+        {
+            const char* const apRolloffModes[] = { "Logarithmic Rolloff", "Linear Rolloff" };
+            PropertyEnum(grid, "Volume Rolloff", pAudio->m_RolloffMode, apRolloffModes, IM_ARRAYSIZE(apRolloffModes));
+            if (PropertyFloat(grid, "Min Distance", pAudio->m_MinDistance, 0.1f, 0.0f, 1000000.0f))
+            {
+                pAudio->m_MaxDistance = std::max(pAudio->m_MaxDistance, pAudio->m_MinDistance);
+            }
+            if (PropertyFloat(grid, "Max Distance", pAudio->m_MaxDistance, 0.5f, 0.0f, 1000000.0f))
+            {
+                pAudio->m_MaxDistance = std::max(pAudio->m_MaxDistance, pAudio->m_MinDistance);
+            }
+            ImGui::EndTable();
+        }
+        ImGui::TreePop();
+    }
     if (grid.m_Changed)
     {
         editor.m_SceneDirty = true;

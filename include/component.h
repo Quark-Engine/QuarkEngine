@@ -9,6 +9,7 @@
 #include "shared_model_cache.h"
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <memory>
@@ -83,6 +84,7 @@ enum EComponentType
     COMPONENT_RECT_MASK_2D,
     COMPONENT_PIXEL_PERFECT_CAMERA,
     COMPONENT_AUDIO_SOURCE,
+    COMPONENT_AUDIO_LISTENER,
     COMPONENT_COUNT
 };
 
@@ -1126,20 +1128,31 @@ public:
     void Deserialize(const nlohmann::json& json) override;
 };
 
+enum class EAudioRolloffMode : int
+{
+    LOGARITHMIC = 0,
+    LINEAR = 1
+};
+
 class CAudioSourceComponent : public IComponent
 {
 public:
+    static constexpr float MIN_PITCH = 0.01f;
+    static constexpr float MAX_PITCH = 3.0f;
+
     std::string m_Clip;
     float m_Volume = 1.0f;
     float m_Pitch = 1.0f;
+    float m_StereoPan = 0.0f;
+    float m_SpatialBlend = 0.0f;
+    float m_MinDistance = 1.0f;
+    float m_MaxDistance = 500.0f;
+    EAudioRolloffMode m_RolloffMode = EAudioRolloffMode::LOGARITHMIC;
     bool m_Mute = false;
     bool m_Loop = false;
     bool m_PlayOnAwake = true;
 
-    Sound m_RuntimeSound = {};
-    std::string m_LoadedClip;
-    bool m_Awake = false;
-    bool m_Playing = false;
+    std::uint64_t m_VoiceId = 0;
 
     CAudioSourceComponent() : IComponent(COMPONENT_AUDIO_SOURCE, "Audio Source")
     {
@@ -1159,7 +1172,28 @@ public:
         return "Audio Source";
     }
 
-    void ReleaseOwnedResources();
+    void ReleaseVoice();
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CAudioListenerComponent : public IComponent
+{
+public:
+    CAudioListenerComponent() : IComponent(COMPONENT_AUDIO_LISTENER, "Audio Listener")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_AUDIO_LISTENER;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Audio Listener";
+    }
+
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
 };
@@ -2246,6 +2280,10 @@ private:
         else if constexpr (std::is_same_v<T, CAudioSourceComponent>)
         {
             return COMPONENT_AUDIO_SOURCE;
+        }
+        else if constexpr (std::is_same_v<T, CAudioListenerComponent>)
+        {
+            return COMPONENT_AUDIO_LISTENER;
         }
         else
         {

@@ -158,6 +158,11 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CAudioSourceComponent>();
          });
+    seed("Audio Listener",
+         []()
+         {
+             return std::make_shared<CAudioListenerComponent>();
+         });
     seed("Aspect Ratio Fitter",
          []()
          {

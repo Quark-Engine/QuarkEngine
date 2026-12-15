@@ -636,6 +636,7 @@ void CApplication::UpdateFrame()
             gameUiViewport.m_WindowPos, gameUiViewport.m_WindowSize, gameUiViewport.m_PointerScale);
     }
 
+    quark::CAudioSystem::Get().SetEditorPaused(m_Editor.m_IsPlaying && m_Editor.m_IsPaused);
     if (m_Editor.m_IsPlaying)
     {
         const bool shouldAdvance = !m_Editor.m_IsPaused || m_Editor.m_StepFrameRequested;

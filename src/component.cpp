@@ -2,6 +2,7 @@
 #include "scripting/script_component.h"
 #define _CRT_SECURE_NO_WARNINGS
 
+#include "engine/audio_system.h"
 #include "engine/component_factory_registry.h"
 #include "entity.h"
 #include "nlohmann/json.hpp"
@@ -499,7 +500,9 @@ void CPixelPerfectCameraComponent::Deserialize(const nlohmann::json& json)
 }
 
 CAudioSourceComponent::CAudioSourceComponent(const CAudioSourceComponent& other)
-    : IComponent(other), m_Clip(other.m_Clip), m_Volume(other.m_Volume), m_Pitch(other.m_Pitch), m_Mute(other.m_Mute),
+    : IComponent(other), m_Clip(other.m_Clip), m_Volume(other.m_Volume), m_Pitch(other.m_Pitch),
+      m_StereoPan(other.m_StereoPan), m_SpatialBlend(other.m_SpatialBlend), m_MinDistance(other.m_MinDistance),
+      m_MaxDistance(other.m_MaxDistance), m_RolloffMode(other.m_RolloffMode), m_Mute(other.m_Mute),
       m_Loop(other.m_Loop), m_PlayOnAwake(other.m_PlayOnAwake)
 {
 }
@@ -511,11 +514,16 @@ CAudioSourceComponent& CAudioSourceComponent::operator=(const CAudioSourceCompon
         return *this;
     }
 
-    ReleaseOwnedResources();
+    ReleaseVoice();
     IComponent::operator=(other);
     m_Clip = other.m_Clip;
     m_Volume = other.m_Volume;
     m_Pitch = other.m_Pitch;
+    m_StereoPan = other.m_StereoPan;
+    m_SpatialBlend = other.m_SpatialBlend;
+    m_MinDistance = other.m_MinDistance;
+    m_MaxDistance = other.m_MaxDistance;
+    m_RolloffMode = other.m_RolloffMode;
     m_Mute = other.m_Mute;
     m_Loop = other.m_Loop;
     m_PlayOnAwake = other.m_PlayOnAwake;
@@ -524,20 +532,16 @@ CAudioSourceComponent& CAudioSourceComponent::operator=(const CAudioSourceCompon
 
 CAudioSourceComponent::~CAudioSourceComponent()
 {
-    ReleaseOwnedResources();
+    ReleaseVoice();
 }
 
-void CAudioSourceComponent::ReleaseOwnedResources()
+void CAudioSourceComponent::ReleaseVoice()
 {
-    if (m_RuntimeSound.frameCount > 0)
+    if (m_VoiceId != 0)
     {
-        StopSound(m_RuntimeSound);
-        UnloadSound(m_RuntimeSound);
+        quark::CAudioSystem::Get().ReleaseVoice(m_VoiceId);
+        m_VoiceId = 0;
     }
-    m_RuntimeSound = {};
-    m_LoadedClip.clear();
-    m_Awake = false;
-    m_Playing = false;
 }
 
 void CAudioSourceComponent::Serialize(nlohmann::json& json) const
@@ -545,6 +549,11 @@ void CAudioSourceComponent::Serialize(nlohmann::json& json) const
     json["clip"] = m_Clip;
     json["volume"] = m_Volume;
     json["pitch"] = m_Pitch;
+    json["stereo_pan"] = m_StereoPan;
+    json["spatial_blend"] = m_SpatialBlend;
+    json["min_distance"] = m_MinDistance;
+    json["max_distance"] = m_MaxDistance;
+    json["rolloff_mode"] = static_cast<int>(m_RolloffMode);
     json["mute"] = m_Mute;
     json["loop"] = m_Loop;
     json["play_on_awake"] = m_PlayOnAwake;
@@ -553,17 +562,32 @@ void CAudioSourceComponent::Serialize(nlohmann::json& json) const
 void CAudioSourceComponent::Deserialize(const nlohmann::json& json)
 {
     m_Clip = json.value("clip", m_Clip);
-    if (json.contains("volume") && json["volume"].is_number())
+    const auto readFloat = [&json](const char* pKey, float minValue, float maxValue, float& outValue)
     {
-        m_Volume = std::clamp(json["volume"].get<float>(), 0.0f, 1.0f);
-    }
-    if (json.contains("pitch") && json["pitch"].is_number())
-    {
-        m_Pitch = std::clamp(json["pitch"].get<float>(), -3.0f, 3.0f);
-    }
+        if (json.contains(pKey) && json[pKey].is_number())
+        {
+            outValue = std::clamp(json[pKey].get<float>(), minValue, maxValue);
+        }
+    };
+    readFloat("volume", 0.0f, 1.0f, m_Volume);
+    readFloat("pitch", MIN_PITCH, MAX_PITCH, m_Pitch);
+    readFloat("stereo_pan", -1.0f, 1.0f, m_StereoPan);
+    readFloat("spatial_blend", 0.0f, 1.0f, m_SpatialBlend);
+    readFloat("min_distance", 0.0f, 1000000.0f, m_MinDistance);
+    readFloat("max_distance", 0.0f, 1000000.0f, m_MaxDistance);
+    m_MaxDistance = std::max(m_MaxDistance, m_MinDistance);
+    DeserializeEnum(json, "rolloff_mode", EAudioRolloffMode::LOGARITHMIC, EAudioRolloffMode::LINEAR, m_RolloffMode);
     m_Mute = json.value("mute", m_Mute);
     m_Loop = json.value("loop", m_Loop);
     m_PlayOnAwake = json.value("play_on_awake", m_PlayOnAwake);
+}
+
+void CAudioListenerComponent::Serialize(nlohmann::json&) const
+{
+}
+
+void CAudioListenerComponent::Deserialize(const nlohmann::json&)
+{
 }
 
 Color SUiColorTween::Evaluate(double now) const
@@ -2074,6 +2098,11 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
 
         case COMPONENT_AUDIO_SOURCE:
             pCloned = std::make_shared<CAudioSourceComponent>(*static_cast<const CAudioSourceComponent*>(&component));
+            break;
+
+        case COMPONENT_AUDIO_LISTENER:
+            pCloned =
+                std::make_shared<CAudioListenerComponent>(*static_cast<const CAudioListenerComponent*>(&component));
             break;
 
         default:

@@ -30,18 +30,17 @@ namespace quark
         {
             return it->second;
         }
-        std::string resolved = path;
         const std::filesystem::path root(m_ProjectRoot);
         std::error_code error;
         for (const std::filesystem::path& candidate : { root / path, root / "resources" / path })
         {
             if (std::filesystem::is_regular_file(candidate, error))
             {
-                resolved = candidate.lexically_normal().generic_string();
-                break;
+                const std::string resolved = candidate.lexically_normal().generic_string();
+                m_ResolvedPaths.emplace(path, resolved);
+                return resolved;
             }
         }
-        m_ResolvedPaths.emplace(path, resolved);
-        return resolved;
+        return path;
     }
 } // quark
