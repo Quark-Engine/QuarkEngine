@@ -190,6 +190,9 @@ struct SLayoutState
 
     ImGuiDockNodeFlags m_DockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
     bool m_LayoutChecked = false;
+    ImGuiID m_BottomDockId = 0;
+    int m_DefaultTabFocusFrames = 0;
+    std::vector<std::string> m_vPluginWindows;
 };
 
 struct SAssetBrowserMarquee

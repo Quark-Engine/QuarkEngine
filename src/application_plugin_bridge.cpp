@@ -17,6 +17,8 @@
 #include "qcImGui.h"
 
 #include "imgui.h"
+#include "imgui_internal.h"
+#include "language_manager.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -29,6 +31,32 @@ namespace
     CFlyCamera* s_pCamera = nullptr;
     SPluginContext* s_pPluginContext = nullptr;
     quark::CSceneDebugDraw s_SceneDebugDraw;
+
+    bool BeginPluginWindow(const char* pTitle, bool* pOpen, ImGuiWindowFlags flags)
+    {
+        if (s_pEditor && (flags & ImGuiWindowFlags_NoSavedSettings) == 0)
+        {
+            SLayoutState& layout = s_pEditor->m_Ui.m_Layout;
+            const std::string title = pTitle;
+            if (std::find(layout.m_vPluginWindows.begin(), layout.m_vPluginWindows.end(), title) ==
+                layout.m_vPluginWindows.end())
+            {
+                layout.m_vPluginWindows.push_back(title);
+            }
+            const ImGuiID windowId = ImHashStr(pTitle);
+            if (ImGui::FindWindowByID(windowId) == nullptr && ImGui::FindWindowSettingsByID(windowId) == nullptr)
+            {
+                const ImGuiWindow* pConsole = ImGui::FindWindowByName(CLanguageManager::Get().Word("console"));
+                const ImGuiID dockId = pConsole && pConsole->DockId != 0 ? pConsole->DockId : layout.m_BottomDockId;
+                if (dockId != 0)
+                {
+                    ImGui::SetNextWindowDockID(dockId, ImGuiCond_FirstUseEver);
+                    flags |= ImGuiWindowFlags_NoFocusOnAppearing;
+                }
+            }
+        }
+        return ImGui::Begin(pTitle, pOpen, flags);
+    }
 
     bool TryGetImGuiCondition(EPluginUiCondition condition, ImGuiCond* pCondition)
     {
@@ -296,7 +324,7 @@ namespace
     {
         pCtx->pfnUiBegin = [](const char* pTitle)
         {
-            return ImGui::Begin(pTitle);
+            return pTitle ? BeginPluginWindow(pTitle, nullptr, ImGuiWindowFlags_None) : false;
         };
         pCtx->pfnUiEnd = []()
         {
@@ -1107,7 +1135,7 @@ namespace
             {
                 flags |= ImGuiWindowFlags_NoBringToFrontOnFocus;
             }
-            return ImGui::Begin(pTitle, pOpen, flags);
+            return BeginPluginWindow(pTitle, pOpen, flags);
         };
         pCtx->pfnUiBeginChildEx = [](const char* pId, float width, float height, bool border)
         {

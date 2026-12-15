@@ -4,12 +4,11 @@
 #include "imgui.h"
 
 class CEditor;
-class CPreferences;
 
 class CEditorLayout
 {
 public:
-    static void Reset(ImGuiID dockspaceId, CPreferences& preferences);
+    static void Reset(ImGuiID dockspaceId, CEditor& editor);
     static void EnsureInitialized(CEditor& editor, ImGuiID dockspaceId);
 };
 

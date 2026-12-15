@@ -600,7 +600,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
         {
             if (ImGui::MenuItem(lang.Word("reset_layout")))
             {
-                CEditorLayout::Reset(dockspaceId, m_Preferences);
+                CEditorLayout::Reset(dockspaceId, *this);
             }
             ImGui::Separator();
             ImGui::MenuItem(lang.Word("hierarchy"), nullptr, &m_Preferences.m_ShowHierarchy);
