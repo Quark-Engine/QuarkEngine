@@ -294,28 +294,31 @@ namespace
         return nullptr;
     }
 
-    bool IsRaycastGraphic(const CEntity& entity, std::array<float, 4>& outPadding)
+    bool IsRaycastGraphic(const CEntity& entity, std::array<float, 4>& aOutPadding)
     {
-        outPadding = {};
+        aOutPadding = {};
         if (const CImageComponent* pImage = entity.GetImageComponent();
             pImage && pImage->m_Enabled && pImage->m_RaycastTarget)
         {
-            outPadding = pImage->m_aRaycastPadding;
+            aOutPadding = pImage->m_aRaycastPadding;
             return true;
         }
         if (const CPanelComponent* pPanel = entity.GetPanelComponent();
             pPanel && pPanel->m_Enabled && pPanel->m_RaycastTarget)
         {
+            aOutPadding = pPanel->m_aRaycastPadding;
             return true;
         }
         if (const CTextComponent* pText = entity.GetTextComponent();
             pText && pText->m_Enabled && pText->m_RaycastTarget)
         {
+            aOutPadding = pText->m_aRaycastPadding;
             return true;
         }
         if (const CScrollViewComponent* pScroll = entity.GetScrollViewComponent();
             pScroll && pScroll->m_Enabled && pScroll->m_RaycastTarget)
         {
+            aOutPadding = pScroll->m_aRaycastPadding;
             return true;
         }
         const CProgressBarComponent* pProgress = entity.GetProgressBarComponent();
