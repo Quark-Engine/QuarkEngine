@@ -31,6 +31,11 @@ public:
         return m_FocusAnimating;
     }
     Camera3D& GetCamera();
+    void SetCursorWrapBounds(const Vec2& boundsMin, const Vec2& boundsMax)
+    {
+        m_CursorWrapMin = boundsMin;
+        m_CursorWrapMax = boundsMax;
+    }
 
 private:
     enum class EMouseControl
@@ -46,6 +51,8 @@ private:
     EMouseControl m_ActiveMouseControl = EMouseControl::NONE;
     float m_LastMouseX = 0.0f;
     float m_LastMouseY = 0.0f;
+    Vec2 m_CursorWrapMin = { 0.0f, 0.0f };
+    Vec2 m_CursorWrapMax = { 0.0f, 0.0f };
     bool m_ImGuiCursorOverride = false;
     bool m_PreviousImGuiCursorChangeDisabled = false;
     bool m_PreviousImGuiMouseDisabled = false;

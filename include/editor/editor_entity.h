@@ -31,6 +31,7 @@ public:
 
     static CEntity Light(CScene& scene, int parentIndex);
     static CEntity Camera(CScene& scene, int parentIndex);
+    static CEntity Empty(CScene& scene, int parentIndex);
     static CEntity UiWidget(CScene& scene, EGuiWidgetType widgetType, int parentIndex = -1);
     static CEntity Canvas(CScene& scene, ECanvasRenderMode mode = ECanvasRenderMode::WORLD_SPACE, int parentIndex = -1);
     static int CreateUiObject(CScene& scene, EUiObjectKind kind, int parentId);

@@ -4,6 +4,7 @@
 #include "../scene.h"
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class CEditor;
@@ -14,6 +15,8 @@ public:
     static CEntity CloneInstance(const CEntity& source, CScene& scene);
     static std::string MakeDuplicateName(const CScene& scene, const std::string& name);
     static std::vector<int> GetRootSelectedIndices(const CScene& scene);
+    static void RemapClonedReferences(CScene& scene, const std::vector<int>& vAllCreated,
+                                      const std::unordered_map<int, int>& sourceToClone);
 
     static void Duplicate(CEditor& editor, CEntity* pEntity);
     static void DuplicateSelection(CEditor& editor);

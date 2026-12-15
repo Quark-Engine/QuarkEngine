@@ -632,6 +632,17 @@ void CEditor::HandleInput()
         SaveActiveScene();
     }
 
+    if (ctrl && shiftDown && IsKeyPressed(KEY_N))
+    {
+        CreateEmptyEntity(-1);
+    }
+
+    if (keyboardAvailable && IsKeyPressed(KEY_F2) && m_Scene.m_Selected >= 0 &&
+        m_Scene.m_vSelectedEntities.size() <= 1 && !m_Ui.m_AssetBrowser.m_WindowFocused)
+    {
+        BeginEntityRename(m_Scene.m_Selected);
+    }
+
     const float now = static_cast<float>(GetTime());
 
     if (ctrl && IsKeyDown(KEY_Z))
@@ -664,7 +675,7 @@ void CEditor::HandleInput()
     {
         if (m_Ui.m_MeshEdit.m_Copy.ShouldFire(now))
         {
-            CEntityClipboard::Copy(*this, pEntity);
+            CEntityClipboard::Copy(*this);
         }
     }
     else

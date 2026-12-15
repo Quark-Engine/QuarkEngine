@@ -47,13 +47,22 @@ struct SKeyRepeat
     }
 };
 
+struct SEntityClipboardItem
+{
+    CEntity m_Entity;
+    int m_SourceIndex = -1;
+    int m_LocalParent = -1;
+};
+
 struct SMeshEditState
 {
     ImGuizmo::OPERATION m_GizmoMode = ImGuizmo::TRANSLATE;
     int m_RenamingIndex = -1;
+    bool m_RenameFocusPending = false;
+    bool m_RenameActivated = false;
+    int m_RenameWaitFrames = 0;
     char m_aRenameBuffer[128] = "";
-    bool m_HasClipboard = false;
-    CEntity m_ClipboardData;
+    std::vector<SEntityClipboardItem> m_vClipboard;
 
     SKeyRepeat m_Undo;
     SKeyRepeat m_Redo;
@@ -154,6 +163,8 @@ struct SInspectorUiState
     int m_ComponentToReset = -1;
     int m_ComponentToMove = -1;
     int m_ComponentMoveDirection = 0;
+    char m_aComponentSearch[128] = {};
+    int m_ComponentSearchSelection = 0;
     std::vector<std::string> m_vSpritePaths;
     std::vector<std::string> m_vAudioClipPaths;
     int m_SelectedTextureIndex = 0;
@@ -178,7 +189,7 @@ struct SLayoutState
     int m_DraggedTargetFolderIndex = -1;
 
     ImGuiDockNodeFlags m_DockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
-    bool m_LayoutMarkerChecked = false;
+    bool m_LayoutChecked = false;
 };
 
 struct SAssetBrowserMarquee
@@ -238,6 +249,7 @@ struct SAssetBrowserState
     SAssetBrowserDrag m_Drag;
 
     char m_aSearchBuffer[128] = "";
+    bool m_WindowFocused = false;
     std::string m_DependencyCachePath;
     std::string m_CachedDependencyRelativePath;
     bool m_CachedSelectedIsRegularFile = false;
@@ -245,7 +257,9 @@ struct SAssetBrowserState
     std::vector<std::string> m_vCachedFileDependencies;
     bool m_DependencyCacheReady = false;
     int m_RenameTarget = -1;
-    std::string m_LastAppliedRename;
+    bool m_RenameFocusPending = false;
+    bool m_RenameActivated = false;
+    int m_RenameWaitFrames = 0;
 
     bool m_DuplicatePopupOpen = false;
     std::string m_DuplicateName;

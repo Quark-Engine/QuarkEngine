@@ -50,6 +50,7 @@ public:
                                     bool& useGraphicAlpha);
     static void DrawEventTriggerComponent(CEditor& editor, CEntity& entity, CEventTriggerComponent* pTrigger);
     static void PrepareAddedUiComponent(CEntity& entity, IComponent& component);
+    static void DrawAddComponentPopup(CEditor& editor, CEntity& entity);
     static void DrawScriptComponent(CEditor& editor, CEntity& entity, CScriptComponent* pScript);
     static void DrawUiComponent(CEditor& editor, CEntity& entity, CUiComponent* pUi);
 };

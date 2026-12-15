@@ -710,7 +710,17 @@ void CApplication::UpdateFrame()
          (!ImGuizmo::IsOver() && !ImGuizmo::IsUsing() && !CGizmoController::IsCustomGizmoOver() &&
           !CGizmoController::IsCustomGizmoUsing() && cursorOverSceneViewport)))
     {
+        const float previousSpeed = m_Editor.m_Preferences.m_CameraSpeed;
+        const ImVec2 mainViewportPos = ImGui::GetMainViewport()->Pos;
+        const ImVec2 sceneViewPos = m_Editor.m_Ui.m_Viewport.m_WindowPos;
+        const ImVec2 sceneViewSize = m_Editor.m_Ui.m_Viewport.m_WindowSize;
+        const Vec2 wrapMin = { sceneViewPos.x - mainViewportPos.x, sceneViewPos.y - mainViewportPos.y };
+        m_Camera.SetCursorWrapBounds(wrapMin, { wrapMin.x + sceneViewSize.x, wrapMin.y + sceneViewSize.y });
         m_Camera.Update(m_Editor.m_Scene, m_Editor.m_Preferences);
+        if (m_Editor.m_Preferences.m_CameraSpeed != previousSpeed)
+        {
+            m_Editor.SetStatusMessage(TextFormat("Camera speed: %.2f", m_Editor.m_Preferences.m_CameraSpeed));
+        }
     }
 
     if (!m_Editor.m_Scene2DMode && !m_Editor.m_GameViewActive && m_Camera.UpdateFocusTransition(GetDeltaTime()))
@@ -1319,7 +1329,7 @@ void CApplication::RenderFrame()
         io.ConfigFlags &= ~(ImGuiConfigFlags_NoMouseCursorChange | ImGuiConfigFlags_NoMouse);
     }
 
-    if (!scriptCursorCaptured && !m_Camera.m_Active)
+    if (!scriptCursorCaptured && (!m_Camera.m_Active || m_Editor.m_Preferences.m_OrbitCamera))
     {
         if (SDL_Window* pWindow = GetNativeWindow())
         {
@@ -1347,7 +1357,8 @@ void CApplication::RenderFrame()
 
     if (SDL_Window* pWindow = GetNativeWindow())
     {
-        const bool editorCameraCaptured = !m_Editor.m_IsPlaying && !m_Editor.m_GameViewActive && m_Camera.m_Active;
+        const bool editorCameraCaptured = !m_Editor.m_IsPlaying && !m_Editor.m_GameViewActive && m_Camera.m_Active &&
+            !m_Editor.m_Preferences.m_OrbitCamera;
         if (scriptCursorCaptured || editorCameraCaptured)
         {
             const CViewportState& viewport = (m_Editor.m_IsPlaying && !m_Editor.m_GameViewActive)

@@ -6,10 +6,6 @@
 #include "language_manager.h"
 #include "imgui_internal.h"
 
-#include <filesystem>
-#include <fstream>
-#include <string>
-
 #define lang CLanguageManager::Get()
 
 void CEditorLayout::Reset(ImGuiID dockspaceId, CPreferences& preferences)
@@ -42,16 +38,11 @@ void CEditorLayout::Reset(ImGuiID dockspaceId, CPreferences& preferences)
 
 void CEditorLayout::EnsureInitialized(CEditor& editor, ImGuiID dockspaceId)
 {
-    const char* pIniFilename = ImGui::GetIO().IniFilename;
-    const std::filesystem::path iniPath = pIniFilename ? pIniFilename : "imgui.ini";
-    const std::filesystem::path layoutMarker = iniPath.parent_path() / ".quark_layout_initialized";
-    if (!editor.m_Ui.m_Layout.m_LayoutMarkerChecked && !std::filesystem::exists(layoutMarker))
+    if (editor.m_Ui.m_Layout.m_LayoutChecked)
     {
-        Reset(dockspaceId, editor.m_Preferences);
-        std::ofstream(layoutMarker).close();
+        return;
     }
-    editor.m_Ui.m_Layout.m_LayoutMarkerChecked = true;
-
+    editor.m_Ui.m_Layout.m_LayoutChecked = true;
     if (ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
     {
         Reset(dockspaceId, editor.m_Preferences);

@@ -533,16 +533,9 @@ namespace quark
                 {
                     entity.GetComponents()->AddComponent(std::make_shared<CTransformComponent>());
                 }
-                if (!entity.m_IsGroup && !entity.GetLightComponent() && !entity.GetCameraComponent())
+                if (entity.GetMeshComponent() && !entity.GetMaterialComponent())
                 {
-                    if (!entity.GetMeshComponent())
-                    {
-                        entity.GetComponents()->AddComponent(std::make_shared<CMeshComponent>());
-                    }
-                    if (!entity.GetMaterialComponent())
-                    {
-                        entity.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
-                    }
+                    entity.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
                 }
             }
 

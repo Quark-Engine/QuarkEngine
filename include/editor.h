@@ -226,7 +226,8 @@ private:
     void DrawScenePanel(CFlyCamera& camera, SPluginContext* pCtx);
     void DrawGamePanel(CFlyCamera& camera);
     void DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bool sceneView);
-    void DrawRenameModal();
+    void BeginEntityRename(int entityIndex);
+    void HierarchyDrawRenameField(int entityIndex);
     void DrawAboutModal();
     void DrawPreferencesUi(CFlyCamera& camera, SPluginContext* pPluginCtx);
     void DrawConfirmationModals();
@@ -241,6 +242,7 @@ private:
 
     void HierarchyAcceptEntityDrop(int targetIndex);
     void HierarchyDrawCreateMenu(int parentIndex);
+    void CreateEmptyEntity(int parentIndex);
     void HierarchyDrawEntityItem(int entityIndex, bool dimText);
     void HierarchyDrawEntityTree(int parentId);
     const std::vector<int>& HierarchyChildren(int parentId) const;

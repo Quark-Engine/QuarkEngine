@@ -769,15 +769,7 @@ bool CProjectService::Load(const std::string& folderPath, CScene& scene, CAssetL
         {
             e.GetComponents()->AddComponent(std::make_shared<CTransformComponent>());
         }
-        if (e.GetLightComponent() || e.GetCameraComponent())
-        {
-            continue;
-        }
-        if (!e.GetMeshComponent())
-        {
-            e.GetComponents()->AddComponent(std::make_shared<CMeshComponent>());
-        }
-        if (!e.GetMaterialComponent())
+        if (e.GetMeshComponent() && !e.GetMaterialComponent())
         {
             e.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
         }
@@ -841,15 +833,7 @@ bool CProjectService::LoadSceneFile(const std::string& projectPath, const std::s
         {
             entity.GetComponents()->AddComponent(std::make_shared<CTransformComponent>());
         }
-        if (entity.GetLightComponent() || entity.GetCameraComponent())
-        {
-            continue;
-        }
-        if (!entity.GetMeshComponent())
-        {
-            entity.GetComponents()->AddComponent(std::make_shared<CMeshComponent>());
-        }
-        if (!entity.GetMaterialComponent())
+        if (entity.GetMeshComponent() && !entity.GetMaterialComponent())
         {
             entity.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
         }

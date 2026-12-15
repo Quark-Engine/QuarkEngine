@@ -180,6 +180,23 @@ CEntity CEntityFactory::Camera(CScene& scene, int parentIndex)
     return entity;
 }
 
+CEntity CEntityFactory::Empty(CScene& scene, int parentIndex)
+{
+    CEntity entity;
+    entity.m_Name = scene.MakeUniqueName("GameObject");
+    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
+    entity.m_ParentId = parentIndex;
+    CComponentManager* pCm = entity.GetComponents();
+    for (size_t componentIndex = pCm->GetComponentCount(); componentIndex > 0; --componentIndex)
+    {
+        if (pCm->GetComponent(componentIndex - 1)->GetType() != COMPONENT_TRANSFORM)
+        {
+            pCm->RemoveComponent(componentIndex - 1);
+        }
+    }
+    return entity;
+}
+
 CEntity CEntityFactory::UiWidget(CScene& scene, EGuiWidgetType widgetType, int parentIndex)
 {
     const char* baseName = "Ui Button";

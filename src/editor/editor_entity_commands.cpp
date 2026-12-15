@@ -178,8 +178,8 @@ namespace
         return createdIndex;
     }
 
-    void RemapClonedReferences(CScene& scene, const std::vector<int>& vAllCreated,
-                               const std::unordered_map<int, int>& sourceToClone)
+    void RemapReferences(CScene& scene, const std::vector<int>& vAllCreated,
+                         const std::unordered_map<int, int>& sourceToClone)
     {
         for (int createdIndex : vAllCreated)
         {
@@ -200,6 +200,12 @@ namespace
         }
     }
 } // anonymous
+
+void CSceneEntityCommands::RemapClonedReferences(CScene& scene, const std::vector<int>& vAllCreated,
+                                                 const std::unordered_map<int, int>& sourceToClone)
+{
+    RemapReferences(scene, vAllCreated, sourceToClone);
+}
 
 void CSceneEntityCommands::Duplicate(CEditor& editor, CEntity* pEntity)
 {

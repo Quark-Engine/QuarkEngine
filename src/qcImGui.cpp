@@ -11,7 +11,10 @@
 #include "imgui_impl_sdl3.h"
 
 #include <cmath>
+#include <cstdint>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 namespace
 {
     class CImGuiHost
@@ -59,9 +62,30 @@ namespace
             return m_IsInitialized && m_Backend == EBackend::D3D12;
         }
 
+        ImTextureID ResolveVulkanTexture(uint32_t textureId);
+
     private:
+        struct SVulkanTexture
+        {
+            VkImageView m_View = VK_NULL_HANDLE;
+            VkDescriptorSet m_DescriptorSet = VK_NULL_HANDLE;
+        };
+
+        struct SRetiredVulkanTexture
+        {
+            VkDescriptorSet m_DescriptorSet = VK_NULL_HANDLE;
+            uint64_t m_ReleaseFrame = 0;
+        };
+
+        void RetireVulkanTexture(VkDescriptorSet descriptorSet);
+        void CollectVulkanTextures();
+        void ReleaseVulkanTextures();
+
         bool m_IsInitialized = false;
         EBackend m_Backend = EBackend::NONE;
+        std::unordered_map<uint32_t, SVulkanTexture> m_VulkanTextures;
+        std::vector<SRetiredVulkanTexture> m_vRetiredVulkanTextures;
+        uint64_t m_FrameIndex = 0;
     };
 
     CImGuiHost s_Host;
@@ -153,12 +177,7 @@ namespace
 
         if (GetCurrentBackend() == RendererType::Vulkan)
         {
-            const VkDescriptorSet pDescriptor = GetVulkanTextureDescriptorSet(pTexture->id);
-            if (pDescriptor == VK_NULL_HANDLE)
-            {
-                return 0;
-            }
-            return static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(pDescriptor));
+            return s_Host.ResolveVulkanTexture(pTexture->id);
         }
 
 #if defined(_WIN32)
@@ -373,6 +392,7 @@ namespace
         }
         else if (m_Backend == EBackend::VULKAN)
         {
+            ReleaseVulkanTextures();
             ImGui_ImplVulkan_Shutdown();
             ImGui_ImplSDL3_Shutdown();
 #if defined(_WIN32)
@@ -409,6 +429,7 @@ namespace
         }
         else if (m_Backend == EBackend::VULKAN)
         {
+            CollectVulkanTextures();
             ImGui_ImplVulkan_NewFrame();
 #if defined(_WIN32)
         }
@@ -446,6 +467,98 @@ namespace
         }
 
         ImGui_ImplSDL3_ProcessEvent(pEvent);
+    }
+
+    ImTextureID CImGuiHost::ResolveVulkanTexture(uint32_t textureId)
+    {
+        if (!IsVulkan())
+        {
+            return 0;
+        }
+        const VkImageView view = GetVulkanTextureImageView(textureId);
+        const auto it = m_VulkanTextures.find(textureId);
+        if (it != m_VulkanTextures.end())
+        {
+            if (it->second.m_View == view)
+            {
+                return static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(it->second.m_DescriptorSet));
+            }
+            RetireVulkanTexture(it->second.m_DescriptorSet);
+            m_VulkanTextures.erase(it);
+        }
+        if (view == VK_NULL_HANDLE)
+        {
+            return 0;
+        }
+        const VkDescriptorSet descriptorSet =
+            ImGui_ImplVulkan_AddTexture(view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        if (descriptorSet == VK_NULL_HANDLE)
+        {
+            return 0;
+        }
+        m_VulkanTextures[textureId] = { view, descriptorSet };
+        return static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(descriptorSet));
+    }
+
+    void CImGuiHost::RetireVulkanTexture(VkDescriptorSet descriptorSet)
+    {
+        if (descriptorSet == VK_NULL_HANDLE)
+        {
+            return;
+        }
+        const uint64_t framesInFlight = static_cast<uint64_t>(GetVulkanImageCount()) + 1u;
+        m_vRetiredVulkanTextures.push_back({ descriptorSet, m_FrameIndex + framesInFlight });
+    }
+
+    void CImGuiHost::CollectVulkanTextures()
+    {
+        ++m_FrameIndex;
+        for (auto it = m_VulkanTextures.begin(); it != m_VulkanTextures.end();)
+        {
+            if (GetVulkanTextureImageView(it->first) != it->second.m_View)
+            {
+                RetireVulkanTexture(it->second.m_DescriptorSet);
+                it = m_VulkanTextures.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+        for (auto it = m_vRetiredVulkanTextures.begin(); it != m_vRetiredVulkanTextures.end();)
+        {
+            if (it->m_ReleaseFrame <= m_FrameIndex)
+            {
+                ImGui_ImplVulkan_RemoveTexture(it->m_DescriptorSet);
+                it = m_vRetiredVulkanTextures.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+    }
+
+    void CImGuiHost::ReleaseVulkanTextures()
+    {
+        if (m_VulkanTextures.empty() && m_vRetiredVulkanTextures.empty())
+        {
+            return;
+        }
+        if (const VkDevice device = GetVulkanDevice())
+        {
+            vkDeviceWaitIdle(device);
+        }
+        for (const auto& [textureId, texture] : m_VulkanTextures)
+        {
+            ImGui_ImplVulkan_RemoveTexture(texture.m_DescriptorSet);
+        }
+        for (const SRetiredVulkanTexture& retired : m_vRetiredVulkanTextures)
+        {
+            ImGui_ImplVulkan_RemoveTexture(retired.m_DescriptorSet);
+        }
+        m_VulkanTextures.clear();
+        m_vRetiredVulkanTextures.clear();
     }
 } // anonymous
 

@@ -310,276 +310,9 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::OpenPopup("AddComponentPopup");
         }
 
-        if (ImGui::BeginPopup("AddComponentPopup"))
+        if (ImGui::BeginPopup("AddComponentPopup", ImGuiWindowFlags_NoNavInputs))
         {
-            auto pComponentsManager = entity.GetComponents();
-
-            const bool hasMaterial = [&]()
-            {
-                for (size_t j = 0; j < pComponentsManager->GetComponentCount(); ++j)
-                {
-                    auto pExisting = pComponentsManager->GetComponent(j);
-                    if (pExisting && pExisting->GetType() == COMPONENT_MATERIAL)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }();
-            if (ImGui::MenuItem(lang.Word("material")))
-            {
-                if (!hasMaterial)
-                {
-                    editor.SaveState();
-                    pComponentsManager->AddComponent(std::make_shared<CMaterialComponent>());
-                }
-            }
-
-            const bool hasCollision = [&]()
-            {
-                for (size_t j = 0; j < pComponentsManager->GetComponentCount(); ++j)
-                {
-                    auto pExisting = pComponentsManager->GetComponent(j);
-                    if (pExisting && pExisting->GetType() == COMPONENT_COLLISION)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }();
-            if (ImGui::MenuItem(lang.Word("collision")))
-            {
-                if (!hasCollision)
-                {
-                    editor.SaveState();
-                    pComponentsManager->AddComponent(std::make_shared<CCollisionComponent>());
-                }
-            }
-
-            const bool hasRigidbody = (pComponentsManager->GetRigidbody() != nullptr);
-            if (ImGui::MenuItem("Rigidbody"))
-            {
-                if (!hasRigidbody)
-                {
-                    editor.SaveState();
-                    pComponentsManager->AddComponent(std::make_shared<CRigidbodyComponent>());
-                }
-            }
-
-            const bool hasLight = [&]()
-            {
-                for (size_t j = 0; j < pComponentsManager->GetComponentCount(); ++j)
-                {
-                    auto pExisting = pComponentsManager->GetComponent(j);
-                    if (pExisting && pExisting->GetType() == COMPONENT_LIGHT)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }();
-            const bool hasCamera = [&]()
-            {
-                for (size_t j = 0; j < pComponentsManager->GetComponentCount(); ++j)
-                {
-                    auto pExisting = pComponentsManager->GetComponent(j);
-                    if (pExisting && pExisting->GetType() == COMPONENT_CAMERA)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }();
-            if (ImGui::MenuItem("Camera"))
-            {
-                if (!hasCamera)
-                {
-                    editor.SaveState();
-                    pComponentsManager->AddComponent(std::make_shared<CCameraComponent>());
-                }
-            }
-
-            if (ImGui::MenuItem(lang.Word("light")))
-            {
-                if (!hasLight)
-                {
-                    editor.SaveState();
-                    auto pLight = std::make_shared<CLightComponent>();
-                    if (auto pTransform = entity.GetTransformComponent())
-                    {
-                        pLight->m_Light.m_Position = pTransform->m_Position;
-                    }
-                    pComponentsManager->AddComponent(pLight);
-                }
-            }
-
-            const bool hasText = [&]()
-            {
-                for (size_t j = 0; j < pComponentsManager->GetComponentCount(); ++j)
-                {
-                    auto pExisting = pComponentsManager->GetComponent(j);
-                    if (pExisting && pExisting->GetType() == COMPONENT_CUSTOM)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }();
-            const bool hasScript = [&]()
-            {
-                for (size_t j = 0; j < pComponentsManager->GetComponentCount(); ++j)
-                {
-                    auto pExisting = pComponentsManager->GetComponent(j);
-                    if (pExisting && pExisting->GetType() == COMPONENT_SCRIPT)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }();
-            if (ImGui::MenuItem(lang.Word("script")))
-            {
-                if (!hasScript)
-                {
-                    editor.SaveState();
-                    pComponentsManager->AddComponent(std::make_shared<CScriptComponent>());
-                }
-            }
-
-            if (ImGui::MenuItem(lang.Word("text")))
-            {
-                if (!hasText)
-                {
-                    editor.SaveState();
-                    pComponentsManager->AddComponent(std::make_shared<CText3DComponent>());
-                }
-            }
-
-            const bool hasUi = [&]()
-            {
-                for (size_t j = 0; j < pComponentsManager->GetComponentCount(); ++j)
-                {
-                    auto pExisting = pComponentsManager->GetComponent(j);
-                    if (pExisting && pExisting->GetType() == COMPONENT_UI)
-                    {
-                        return true;
-                    }
-                }
-                return false;
-            }();
-            const auto addUiComponent = [&](const char* pTypeName, bool requiresRect)
-            {
-                std::shared_ptr<IComponent> pCreated = editor.m_ComponentFactories.Create(pTypeName);
-                if (!pCreated || pComponentsManager->HasComponentOfType(pCreated->GetType()))
-                {
-                    return;
-                }
-                editor.SaveState();
-                const bool isCanvas = pCreated->GetType() == COMPONENT_CANVAS;
-                if (requiresRect || isCanvas)
-                {
-                    pComponentsManager->RemoveMeshAndMaterialForUi(isCanvas);
-                }
-                if (requiresRect && !pComponentsManager->GetComponentOfType<CUiRectTransformComponent>())
-                {
-                    pComponentsManager->AddComponent(std::make_shared<CUiRectTransformComponent>());
-                }
-                PrepareAddedUiComponent(entity, *pCreated);
-                pComponentsManager->AddComponent(pCreated);
-                editor.m_SceneDirty = true;
-            };
-            struct SUiMenuEntry
-            {
-                const char* m_pMenu;
-                const char* m_pTypeName;
-                bool m_RequiresRect;
-            };
-            static const SUiMenuEntry s_aUiMenuEntries[] = {
-                { "UI", "Canvas", false },
-                { "UI", "Canvas Scaler", false },
-                { "UI", "Rect Transform", true },
-                { "UI", "Image", true },
-                { "UI", "Panel", true },
-                { "UI", "Text", true },
-                { "UI", "Button", true },
-                { "UI", "Toggle", true },
-                { "UI", "Toggle Group", false },
-                { "UI", "Slider", true },
-                { "UI", "Scroll View", true },
-                { "UI", "Progress Bar", true },
-                { "UI", "Mask", true },
-                { "UI", "Rect Mask 2D", true },
-                { "UI", "Canvas Group", false },
-                { "UI/Effects", "Shadow", true },
-                { "UI/Effects", "Outline", true },
-                { "Layout", "Horizontal Layout Group", true },
-                { "Layout", "Vertical Layout Group", true },
-                { "Layout", "Grid Layout Group", true },
-                { "Layout", "Layout Element", true },
-                { "Layout", "Content Size Fitter", true },
-                { "Layout", "Aspect Ratio Fitter", true },
-                { "Event", "Graphic Raycaster", false },
-                { "Event", "Event Trigger", false },
-                { "Rendering", "Pixel Perfect Camera", false },
-                { "Audio", "Audio Source", false },
-                { "Audio", "Audio Listener", false },
-            };
-            const auto drawUiMenu = [&](const char* pMenu)
-            {
-                for (const SUiMenuEntry& menuEntry : s_aUiMenuEntries)
-                {
-                    if (std::strcmp(menuEntry.m_pMenu, pMenu) == 0 && ImGui::MenuItem(menuEntry.m_pTypeName))
-                    {
-                        addUiComponent(menuEntry.m_pTypeName, menuEntry.m_RequiresRect);
-                    }
-                }
-            };
-            if (ImGui::BeginMenu("UI"))
-            {
-                drawUiMenu("UI");
-                if (ImGui::BeginMenu("Effects"))
-                {
-                    drawUiMenu("UI/Effects");
-                    ImGui::EndMenu();
-                }
-                ImGui::EndMenu();
-            }
-            if (ImGui::BeginMenu("Layout"))
-            {
-                drawUiMenu("Layout");
-                ImGui::EndMenu();
-            }
-            if (ImGui::BeginMenu("Event"))
-            {
-                drawUiMenu("Event");
-                ImGui::EndMenu();
-            }
-            if (ImGui::BeginMenu("Rendering"))
-            {
-                drawUiMenu("Rendering");
-                ImGui::EndMenu();
-            }
-            if (ImGui::BeginMenu("Audio"))
-            {
-                drawUiMenu("Audio");
-                ImGui::EndMenu();
-            }
-            if (ImGui::MenuItem("Legacy UI"))
-            {
-                if (!hasUi)
-                {
-                    editor.SaveState();
-                    pComponentsManager->RemoveMeshAndMaterialForUi();
-                    auto pUi = std::make_shared<CUiComponent>();
-                    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-                    auto pText = std::make_shared<CTextComponent>();
-                    pText->m_Text = "Button";
-                    pComponentsManager->AddComponent(pRectTransform);
-                    pComponentsManager->AddComponent(pUi);
-                    pComponentsManager->AddComponent(pText);
-                    pComponentsManager->RemoveMeshAndMaterialForUi();
-                }
-            }
+            DrawAddComponentPopup(editor, entity);
             ImGui::EndPopup();
         }
 
@@ -5289,4 +5022,376 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
     {
         editor.m_SceneDirty = true;
     }
+}
+
+namespace
+{
+    struct SAddComponentEntry
+    {
+        std::string m_Category;
+        std::string m_Label;
+        std::string m_TypeName;
+        std::string m_ScriptClass;
+        bool m_RequiresRect = false;
+        bool m_Available = true;
+    };
+
+    std::string ToLowerAscii(const std::string& text)
+    {
+        std::string lower = text;
+        std::transform(lower.begin(), lower.end(), lower.begin(),
+                       [](unsigned char character)
+                       {
+                           return static_cast<char>(std::tolower(character));
+                       });
+        return lower;
+    }
+
+    std::vector<SAddComponentEntry> BuildAddComponentEntries(CEditor& editor, CComponentManager& components)
+    {
+        struct SBuiltInEntry
+        {
+            const char* m_pCategory;
+            const char* m_pLabel;
+            const char* m_pTypeName;
+            bool m_RequiresRect;
+        };
+        const SBuiltInEntry aBuiltIns[] = {
+            { "", "Mesh", "Mesh", false },
+            { "", lang.Word("material"), "Material", false },
+            { "Physics", lang.Word("collision"), "Collision", false },
+            { "Physics", "Rigidbody", "Rigidbody", false },
+            { "Rendering", "Camera", "Camera", false },
+            { "Rendering", lang.Word("light"), "Light", false },
+            { "Rendering", lang.Word("text"), "3D Text", false },
+            { "Rendering", "Pixel Perfect Camera", "Pixel Perfect Camera", false },
+            { "Audio", "Audio Source", "Audio Source", false },
+            { "Audio", "Audio Listener", "Audio Listener", false },
+            { "UI", "Canvas", "Canvas", false },
+            { "UI", "Canvas Scaler", "Canvas Scaler", false },
+            { "UI", "Rect Transform", "Rect Transform", true },
+            { "UI", "Image", "Image", true },
+            { "UI", "Panel", "Panel", true },
+            { "UI", "Text", "Text", true },
+            { "UI", "Button", "Button", true },
+            { "UI", "Toggle", "Toggle", true },
+            { "UI", "Toggle Group", "Toggle Group", false },
+            { "UI", "Slider", "Slider", true },
+            { "UI", "Scroll View", "Scroll View", true },
+            { "UI", "Progress Bar", "Progress Bar", true },
+            { "UI", "Mask", "Mask", true },
+            { "UI", "Rect Mask 2D", "Rect Mask 2D", true },
+            { "UI", "Canvas Group", "Canvas Group", false },
+            { "UI", "Legacy UI", "UI", false },
+            { "UI/Effects", "Shadow", "Shadow", true },
+            { "UI/Effects", "Outline", "Outline", true },
+            { "Layout", "Horizontal Layout Group", "Horizontal Layout Group", true },
+            { "Layout", "Vertical Layout Group", "Vertical Layout Group", true },
+            { "Layout", "Grid Layout Group", "Grid Layout Group", true },
+            { "Layout", "Layout Element", "Layout Element", true },
+            { "Layout", "Content Size Fitter", "Content Size Fitter", true },
+            { "Layout", "Aspect Ratio Fitter", "Aspect Ratio Fitter", true },
+            { "Event", "Graphic Raycaster", "Graphic Raycaster", false },
+            { "Event", "Event Trigger", "Event Trigger", false },
+        };
+        std::vector<SAddComponentEntry> vEntries;
+        for (const SBuiltInEntry& builtIn : aBuiltIns)
+        {
+            SAddComponentEntry entry;
+            entry.m_Category = builtIn.m_pCategory;
+            entry.m_Label = builtIn.m_pLabel;
+            entry.m_TypeName = builtIn.m_pTypeName;
+            entry.m_RequiresRect = builtIn.m_RequiresRect;
+            const std::shared_ptr<IComponent> pProbe = editor.m_ComponentFactories.Create(builtIn.m_pTypeName);
+            entry.m_Available = pProbe && !components.HasComponentOfType(pProbe->GetType());
+            vEntries.push_back(entry);
+        }
+        const CScriptComponent* pScript = components.GetScript();
+        const bool canAddScript = !pScript || pScript->m_ScriptName.empty();
+        for (const quark::script::SParsedScriptInfo& info : quark::script::CScriptEngine::Get().GetAvailableScripts())
+        {
+            SAddComponentEntry entry;
+            entry.m_Category = "Scripts";
+            entry.m_Label = info.m_ClassName;
+            entry.m_TypeName = "Script";
+            entry.m_ScriptClass = info.m_ClassName;
+            entry.m_Available = canAddScript;
+            vEntries.push_back(entry);
+        }
+        return vEntries;
+    }
+
+    void AddComponentFromEntry(CEditor& editor, CEntity& entity, const SAddComponentEntry& entry)
+    {
+        CComponentManager* pComponents = entity.GetComponents();
+        if (!pComponents || !entry.m_Available)
+        {
+            return;
+        }
+        editor.SaveState();
+        if (!entry.m_ScriptClass.empty())
+        {
+            const auto& vScripts = quark::script::CScriptEngine::Get().GetAvailableScripts();
+            const auto it = std::find_if(vScripts.begin(), vScripts.end(),
+                                         [&entry](const quark::script::SParsedScriptInfo& info)
+                                         {
+                                             return info.m_ClassName == entry.m_ScriptClass;
+                                         });
+            CScriptComponent* pScript = pComponents->GetScript();
+            if (!pScript)
+            {
+                pComponents->AddComponent(std::make_shared<CScriptComponent>());
+                pScript = pComponents->GetScript();
+            }
+            if (pScript && it != vScripts.end())
+            {
+                pScript->m_ScriptName = it->m_ClassName;
+                pScript->m_ScriptPath = it->m_HeaderPath;
+                pScript->SyncWithHeaderFields(it->m_vFields);
+            }
+        }
+        else if (entry.m_TypeName == "Mesh")
+        {
+            auto pMesh = std::make_shared<CMeshComponent>();
+            pComponents->AddComponent(pMesh);
+            if (!pComponents->HasComponentOfType(COMPONENT_MATERIAL))
+            {
+                pComponents->AddComponent(std::make_shared<CMaterialComponent>());
+            }
+            for (CModelAsset& asset : editor.m_Assets.Models())
+            {
+                if (asset.m_IsProcedural && asset.m_Type == OBJECT_CUBE)
+                {
+                    CMeshComponent* pAdded = entity.GetMeshComponent();
+                    pAdded->m_Type = OBJECT_CUBE;
+                    pAdded->m_pAsset = &asset;
+                    pAdded->m_AssetName = asset.m_Name;
+                    CModelService::UpdateModel(&entity, editor.m_Text);
+                    CEntityTextureService::MarkEntityBoundsDirty(&entity);
+                    CEntityTextureService::MarkEntityUVDirty(&entity);
+                    CEntityTextureService::StoreUV(&entity);
+                    CEntityTextureService::StoreMaterialTextures(&entity);
+                    break;
+                }
+            }
+        }
+        else if (entry.m_TypeName == "Light")
+        {
+            auto pLight = std::make_shared<CLightComponent>();
+            if (const CTransformComponent* pTransform = entity.GetTransformComponent())
+            {
+                pLight->m_Light.m_Position = pTransform->m_Position;
+            }
+            pComponents->AddComponent(pLight);
+        }
+        else if (entry.m_TypeName == "UI")
+        {
+            pComponents->RemoveMeshAndMaterialForUi();
+            auto pText = std::make_shared<CTextComponent>();
+            pText->m_Text = "Button";
+            pComponents->AddComponent(std::make_shared<CUiRectTransformComponent>());
+            pComponents->AddComponent(std::make_shared<CUiComponent>());
+            pComponents->AddComponent(pText);
+            pComponents->RemoveMeshAndMaterialForUi();
+        }
+        else
+        {
+            std::shared_ptr<IComponent> pCreated = editor.m_ComponentFactories.Create(entry.m_TypeName);
+            if (!pCreated)
+            {
+                return;
+            }
+            const bool isCanvas = pCreated->GetType() == COMPONENT_CANVAS;
+            if (entry.m_RequiresRect || isCanvas)
+            {
+                pComponents->RemoveMeshAndMaterialForUi(isCanvas);
+            }
+            if (entry.m_RequiresRect && !pComponents->GetComponentOfType<CUiRectTransformComponent>())
+            {
+                pComponents->AddComponent(std::make_shared<CUiRectTransformComponent>());
+            }
+            CComponentUIHelper::PrepareAddedUiComponent(entity, *pCreated);
+            pComponents->AddComponent(pCreated);
+        }
+        editor.m_SceneDirty = true;
+    }
+
+    bool DrawAddComponentItem(const SAddComponentEntry& entry, bool selected)
+    {
+        ImGui::BeginDisabled(!entry.m_Available);
+        const bool clicked = ImGui::Selectable(entry.m_Label.c_str(), selected);
+        ImGui::EndDisabled();
+        return clicked && entry.m_Available;
+    }
+} // anonymous
+
+void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
+{
+    CComponentManager* pComponents = entity.GetComponents();
+    if (!pComponents)
+    {
+        return;
+    }
+    SInspectorUiState& state = editor.m_Ui.m_Inspector;
+    if (ImGui::IsWindowAppearing())
+    {
+        state.m_aComponentSearch[0] = '\0';
+        state.m_ComponentSearchSelection = 0;
+        quark::script::CScriptEngine::Get().RefreshAvailableScripts(editor.m_ProjectPath);
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::SetNavCursorVisible(false);
+    ImGui::SetNextItemWidth(260.0f);
+    if (ImGui::InputTextWithHint("##ComponentSearch", "Search...", state.m_aComponentSearch,
+                                 sizeof(state.m_aComponentSearch)))
+    {
+        state.m_ComponentSearchSelection = 0;
+    }
+    ImGui::Separator();
+
+    const std::vector<SAddComponentEntry> vEntries = BuildAddComponentEntries(editor, *pComponents);
+    const std::string query = ToLowerAscii(state.m_aComponentSearch);
+    if (query.empty())
+    {
+        std::vector<std::string> vCategories;
+        for (const SAddComponentEntry& entry : vEntries)
+        {
+            if (entry.m_Category.empty())
+            {
+                if (DrawAddComponentItem(entry, false))
+                {
+                    AddComponentFromEntry(editor, entity, entry);
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            else
+            {
+                const std::string root = entry.m_Category.substr(0, entry.m_Category.find('/'));
+                if (std::find(vCategories.begin(), vCategories.end(), root) == vCategories.end())
+                {
+                    vCategories.push_back(root);
+                }
+            }
+        }
+        for (const std::string& category : vCategories)
+        {
+            if (!ImGui::BeginMenu(category.c_str()))
+            {
+                continue;
+            }
+            std::vector<std::string> vSubMenus;
+            for (const SAddComponentEntry& entry : vEntries)
+            {
+                if (entry.m_Category == category)
+                {
+                    if (DrawAddComponentItem(entry, false))
+                    {
+                        AddComponentFromEntry(editor, entity, entry);
+                        ImGui::CloseCurrentPopup();
+                    }
+                }
+                else if (entry.m_Category.rfind(category + "/", 0) == 0)
+                {
+                    const std::string subMenu = entry.m_Category.substr(category.size() + 1);
+                    if (std::find(vSubMenus.begin(), vSubMenus.end(), subMenu) == vSubMenus.end())
+                    {
+                        vSubMenus.push_back(subMenu);
+                    }
+                }
+            }
+            for (const std::string& subMenu : vSubMenus)
+            {
+                if (!ImGui::BeginMenu(subMenu.c_str()))
+                {
+                    continue;
+                }
+                for (const SAddComponentEntry& entry : vEntries)
+                {
+                    if (entry.m_Category == category + "/" + subMenu && DrawAddComponentItem(entry, false))
+                    {
+                        AddComponentFromEntry(editor, entity, entry);
+                        ImGui::CloseCurrentPopup();
+                    }
+                }
+                ImGui::EndMenu();
+            }
+            if (category == "Scripts" && quark::script::CScriptEngine::Get().GetAvailableScripts().empty())
+            {
+                ImGui::TextDisabled("No scripts");
+            }
+            ImGui::EndMenu();
+        }
+        return;
+    }
+
+    std::vector<const SAddComponentEntry*> vMatches;
+    std::vector<const SAddComponentEntry*> vContains;
+    for (const SAddComponentEntry& entry : vEntries)
+    {
+        const std::string label = ToLowerAscii(entry.m_Label);
+        const size_t found = label.find(query);
+        if (found == 0)
+        {
+            vMatches.push_back(&entry);
+        }
+        else if (found != std::string::npos)
+        {
+            vContains.push_back(&entry);
+        }
+    }
+    vMatches.insert(vMatches.end(), vContains.begin(), vContains.end());
+    std::stable_partition(vMatches.begin(), vMatches.end(),
+                          [](const SAddComponentEntry* pEntry)
+                          {
+                              return pEntry->m_Available;
+                          });
+    if (vMatches.empty())
+    {
+        ImGui::TextDisabled("No results");
+        return;
+    }
+    const int lastIndex = static_cast<int>(vMatches.size()) - 1;
+    bool selectionMoved = false;
+    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow))
+    {
+        ++state.m_ComponentSearchSelection;
+        selectionMoved = true;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))
+    {
+        --state.m_ComponentSearchSelection;
+        selectionMoved = true;
+    }
+    state.m_ComponentSearchSelection = std::clamp(state.m_ComponentSearchSelection, 0, lastIndex);
+    if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter))
+    {
+        AddComponentFromEntry(editor, entity, *vMatches[static_cast<size_t>(state.m_ComponentSearchSelection)]);
+        ImGui::CloseCurrentPopup();
+        return;
+    }
+    const float resultsHeight =
+        std::min(320.0f, ImGui::GetFrameHeightWithSpacing() * static_cast<float>(vMatches.size()));
+    ImGui::BeginChild("##ComponentResults", ImVec2(260.0f, resultsHeight));
+    for (int i = 0; i <= lastIndex; ++i)
+    {
+        const SAddComponentEntry& entry = *vMatches[static_cast<size_t>(i)];
+        ImGui::PushID(i);
+        const bool selected = i == state.m_ComponentSearchSelection;
+        if (DrawAddComponentItem(entry, selected))
+        {
+            AddComponentFromEntry(editor, entity, entry);
+            ImGui::CloseCurrentPopup();
+        }
+        if (selected && selectionMoved)
+        {
+            ImGui::SetScrollHereY(0.5f);
+        }
+        if (!entry.m_Category.empty())
+        {
+            ImGui::SameLine(180.0f);
+            ImGui::TextDisabled("%s", entry.m_Category.c_str());
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
 }

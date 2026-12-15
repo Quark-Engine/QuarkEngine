@@ -348,9 +348,8 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     CStatusBar::Draw(*this);
     ImGui::EndDisabled();
 
-    ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(), m_Ui.m_Layout.m_DockspaceFlags);
-
     CEditorLayout::EnsureInitialized(*this, dockspaceId);
+    ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(), m_Ui.m_Layout.m_DockspaceFlags);
 
     ImGui::BeginDisabled(IsHistoryRestorePending());
 
@@ -383,7 +382,6 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
         m_GameViewActive = false;
     }
 
-    DrawRenameModal();
 
     if (m_Preferences.m_ShowAssets)
     {
@@ -553,10 +551,10 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             CEntity* pEntity = m_Scene.GetSelected();
             if (ImGui::MenuItem(lang.Word("copy"), "Ctrl+C", false, pEntity != nullptr))
             {
-                CEntityClipboard::Copy(*this, pEntity);
+                CEntityClipboard::Copy(*this);
             }
 
-            if (ImGui::MenuItem(lang.Word("paste"), "Ctrl+V", false, m_Ui.m_MeshEdit.m_HasClipboard))
+            if (ImGui::MenuItem(lang.Word("paste"), "Ctrl+V", false, CEntityClipboard::HasContent(*this)))
             {
                 CEntityClipboard::Paste(*this);
             }
@@ -618,6 +616,11 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
 
         if (ImGui::BeginMenu(lang.Word("create")))
         {
+            if (ImGui::MenuItem("Create Empty", "Ctrl+Shift+N"))
+            {
+                CreateEmptyEntity(-1);
+            }
+            ImGui::Separator();
             for (auto& asset : m_Assets.Models())
             {
                 if (!asset.m_IsProcedural)
@@ -1120,8 +1123,24 @@ void CEditor::HierarchyAcceptEntityDrop(int targetIndex)
     ImGui::EndDragDropTarget();
 }
 
+void CEditor::CreateEmptyEntity(int parentIndex)
+{
+    SaveState();
+    CEntity entity = CEntityFactory::Empty(m_Scene, parentIndex);
+    m_Scene.m_vEntities.push_back(std::move(entity));
+    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
+    m_Scene.MarkHierarchyDirty();
+    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
+    m_Scene.SelectEntity(entityIndex, false);
+    m_SceneDirty = true;
+}
+
 void CEditor::HierarchyDrawCreateMenu(int parentIndex)
 {
+    if (ImGui::MenuItem("Create Empty"))
+    {
+        CreateEmptyEntity(parentIndex);
+    }
     if (ImGui::BeginMenu(lang.Word("create")))
     {
         for (int assetIndex = 0; assetIndex < static_cast<int>(m_Assets.ModelCount()); assetIndex++)
@@ -1450,6 +1469,17 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
         pushedTextColor = true;
     }
 
+    if (m_Ui.m_MeshEdit.m_RenamingIndex == entityIndex)
+    {
+        if (pushedTextColor)
+        {
+            ImGui::PopStyleColor();
+        }
+        HierarchyDrawRenameField(entityIndex);
+        ImGui::PopID();
+        return;
+    }
+
     if (ImGui::Selectable(entity.m_Name.c_str(), selected))
     {
         HierarchyHandleItemClick(entityIndex);
@@ -1498,13 +1528,9 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
             return;
         }
 
-        if (!multiSelected && ImGui::MenuItem(lang.Word("rename")))
+        if (!multiSelected && ImGui::MenuItem(lang.Word("rename"), "F2"))
         {
-            SaveState();
-            m_Ui.m_MeshEdit.m_RenamingIndex = entityIndex;
-            const size_t copied =
-                entity.m_Name.copy(m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
-            m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
+            BeginEntityRename(entityIndex);
         }
 
         if (ImGui::MenuItem(lang.Word("duplicate")))
@@ -1595,10 +1621,25 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.78f, 1.0f, 1.0f));
                 pushedTextColor = true;
             }
-            const bool open = ImGui::TreeNodeEx(child.m_Name.c_str(), flags);
+            const bool renaming = m_Ui.m_MeshEdit.m_RenamingIndex == childIndex;
+            const std::string nodeLabel = renaming ? std::string("##GroupRename") : child.m_Name;
+            const bool open = ImGui::TreeNodeEx(nodeLabel.c_str(), flags);
             if (pushedTextColor)
             {
                 ImGui::PopStyleColor();
+            }
+            if (renaming)
+            {
+                ImGui::SameLine();
+                ImGui::PushID(childIndex);
+                HierarchyDrawRenameField(childIndex);
+                ImGui::PopID();
+                if (open)
+                {
+                    HierarchyDrawEntityTree(childIndex);
+                    ImGui::TreePop();
+                }
+                continue;
             }
 
             if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && !m_Scene.IsSelected(childIndex))
@@ -1641,13 +1682,9 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
                     return;
                 }
 
-                if (!multiSelected && ImGui::MenuItem(lang.Word("rename")))
+                if (!multiSelected && ImGui::MenuItem(lang.Word("rename"), "F2"))
                 {
-                    SaveState();
-                    m_Ui.m_MeshEdit.m_RenamingIndex = childIndex;
-                    const size_t copied =
-                        child.m_Name.copy(m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
-                    m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
+                    BeginEntityRename(childIndex);
                 }
 
                 if (ImGui::MenuItem(lang.Word("duplicate")))
@@ -2356,35 +2393,66 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
     }
 }
 
-void CEditor::DrawRenameModal()
+void CEditor::BeginEntityRename(int entityIndex)
 {
-    if (m_Ui.m_MeshEdit.m_RenamingIndex != -1)
+    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_Scene.m_vEntities.size()))
     {
-        ImGui::OpenPopup(lang.Word("rename"));
+        return;
     }
+    SMeshEditState& edit = m_Ui.m_MeshEdit;
+    edit.m_RenamingIndex = entityIndex;
+    edit.m_RenameFocusPending = true;
+    edit.m_RenameActivated = false;
+    edit.m_RenameWaitFrames = 0;
+    const size_t copied = m_Scene.m_vEntities[static_cast<size_t>(entityIndex)].m_Name.copy(
+        edit.m_aRenameBuffer, sizeof(edit.m_aRenameBuffer) - 1);
+    edit.m_aRenameBuffer[copied] = '\0';
+}
 
-    if (ImGui::BeginPopupModal(lang.Word("rename"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+void CEditor::HierarchyDrawRenameField(int entityIndex)
+{
+    SMeshEditState& edit = m_Ui.m_MeshEdit;
+    const bool focusPending = edit.m_RenameFocusPending;
+    if (focusPending)
     {
-        ImGui::InputText("##rename", m_Ui.m_MeshEdit.m_aRenameBuffer, IM_ARRAYSIZE(m_Ui.m_MeshEdit.m_aRenameBuffer));
-        if (ImGui::Button(lang.Word("ok")))
+        ImGui::SetKeyboardFocusHere();
+        ImGui::SetScrollHereY(0.5f);
+        edit.m_RenameFocusPending = false;
+    }
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    const bool submitted = ImGui::InputText("##HierarchyRename", edit.m_aRenameBuffer, sizeof(edit.m_aRenameBuffer),
+                                            ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+    if (ImGui::IsItemActive())
+    {
+        edit.m_RenameActivated = true;
+    }
+    if (focusPending)
+    {
+        return;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape))
+    {
+        edit.m_RenamingIndex = -1;
+        return;
+    }
+    if (!edit.m_RenameActivated)
+    {
+        if (++edit.m_RenameWaitFrames > 5)
         {
-            if (m_Ui.m_MeshEdit.m_RenamingIndex >= 0 &&
-                m_Ui.m_MeshEdit.m_RenamingIndex < static_cast<int>(m_Scene.m_vEntities.size()))
-            {
-                SaveState();
-                CEntityFactory::AssignName(m_Scene.m_vEntities[m_Ui.m_MeshEdit.m_RenamingIndex],
-                                           m_Ui.m_MeshEdit.m_aRenameBuffer);
-            }
-            m_Ui.m_MeshEdit.m_RenamingIndex = -1;
-            ImGui::CloseCurrentPopup();
+            edit.m_RenamingIndex = -1;
         }
-        ImGui::SameLine();
-        if (ImGui::Button(lang.Word("cancel")))
+        return;
+    }
+    if (submitted || !ImGui::IsItemActive())
+    {
+        CEntity& entity = m_Scene.m_vEntities[static_cast<size_t>(entityIndex)];
+        if (edit.m_aRenameBuffer[0] != '\0' && entity.m_Name != edit.m_aRenameBuffer)
         {
-            m_Ui.m_MeshEdit.m_RenamingIndex = -1;
-            ImGui::CloseCurrentPopup();
+            SaveState();
+            CEntityFactory::AssignName(entity, edit.m_aRenameBuffer);
+            m_SceneDirty = true;
         }
-        ImGui::EndPopup();
+        edit.m_RenamingIndex = -1;
     }
 }
 

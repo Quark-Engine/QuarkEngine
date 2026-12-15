@@ -3,6 +3,7 @@
 #include "editor/editor_hierarchy_utils.h"
 #include "engine/asset_paths.h"
 #include "engine/audio_system.h"
+#include "engine/process_runner.h"
 #include "engine/bundled_devkit.h"
 #include "engine/canvas_system.h"
 #include "engine/component_factory_registry.h"
@@ -104,21 +105,6 @@ namespace quark::script
                 directoryName == "Build" || directoryName == "cmake-build" || directoryName == "build-mingw" ||
                 directoryName == "build-msvc";
         }
-
-#ifdef _WIN32
-        std::wstring Utf8ToWide(const std::string& str)
-        {
-            if (str.empty())
-            {
-                return L"";
-            }
-            const int sizeNeeded =
-                MultiByteToWideChar(CP_UTF8, 0, str.c_str(), static_cast<int>(str.size()), nullptr, 0);
-            std::wstring wstr(sizeNeeded, 0);
-            MultiByteToWideChar(CP_UTF8, 0, str.c_str(), static_cast<int>(str.size()), &wstr[0], sizeNeeded);
-            return wstr;
-        }
-#endif
 
         std::string Trim(const std::string& str)
         {
@@ -327,50 +313,25 @@ namespace quark::script
             {
                 progressCallback("> " + command);
             }
-#ifdef _WIN32
-            std::string commandToRun = command;
-            if (!commandToRun.empty() && commandToRun.front() == '"')
-            {
-                commandToRun = "call " + commandToRun;
-            }
-            std::wstring wideCommand = Utf8ToWide(commandToRun + " 2>&1");
-            FILE* pPipe = _wpopen(wideCommand.c_str(), L"rt");
-#else
-            FILE* pPipe = popen((command + " 2>&1").c_str(), "r");
-#endif
-            if (pPipe == nullptr)
+            std::string fullOutput;
+            int result = -1;
+            const bool started = quark::CProcessRunner::Run(
+                command,
+                [&](const std::string& line)
+                {
+                    fullOutput += line;
+                    fullOutput += '\n';
+                    if (progressCallback)
+                    {
+                        progressCallback(line);
+                    }
+                },
+                result);
+            if (!started)
             {
                 errorMessage = "Failed to start command: " + command;
                 return false;
             }
-
-            char aLine[1024];
-            std::string pendingLine;
-            std::string fullOutput;
-            while (fgets(aLine, sizeof(aLine), pPipe) != nullptr)
-            {
-                fullOutput += aLine;
-                pendingLine += aLine;
-                size_t newlinePosition = pendingLine.find('\n');
-                while (newlinePosition != std::string::npos)
-                {
-                    if (progressCallback)
-                    {
-                        progressCallback(pendingLine.substr(0, newlinePosition));
-                    }
-                    pendingLine.erase(0, newlinePosition + 1);
-                    newlinePosition = pendingLine.find('\n');
-                }
-            }
-            if (!pendingLine.empty() && progressCallback)
-            {
-                progressCallback(pendingLine);
-            }
-#ifdef _WIN32
-            const int result = _pclose(pPipe);
-#else
-            const int result = pclose(pPipe);
-#endif
             if (result == 0)
             {
                 return true;

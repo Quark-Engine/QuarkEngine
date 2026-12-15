@@ -11,6 +11,61 @@
 namespace
 {
     constexpr int CAMERA_CURSOR_SIZE = 32;
+    constexpr float MIN_FLY_SPEED = 0.1f;
+    constexpr float MAX_FLY_SPEED = 20.0f;
+    constexpr float FLY_SPEED_WHEEL_STEP = 1.2f;
+    constexpr float FAST_FLY_MULTIPLIER = 2.0f;
+    constexpr float CURSOR_WRAP_MARGIN = 2.0f;
+
+    bool WrapCursor(float& mouseX, float& mouseY, Vec2 boundsMin, Vec2 boundsMax)
+    {
+        SDL_Window* pWindow = GetNativeWindow();
+        if (!pWindow)
+        {
+            return false;
+        }
+        if (boundsMax.x - boundsMin.x <= 16.0f || boundsMax.y - boundsMin.y <= 16.0f)
+        {
+            int width = 0;
+            int height = 0;
+            if (!SDL_GetWindowSize(pWindow, &width, &height) || width <= 16 || height <= 16)
+            {
+                return false;
+            }
+            boundsMin = { 0.0f, 0.0f };
+            boundsMax = { static_cast<float>(width), static_cast<float>(height) };
+        }
+        const float minX = boundsMin.x + CURSOR_WRAP_MARGIN;
+        const float minY = boundsMin.y + CURSOR_WRAP_MARGIN;
+        const float maxX = boundsMax.x - CURSOR_WRAP_MARGIN - 1.0f;
+        const float maxY = boundsMax.y - CURSOR_WRAP_MARGIN - 1.0f;
+        float wrappedX = mouseX;
+        float wrappedY = mouseY;
+        if (mouseX <= minX)
+        {
+            wrappedX = maxX - 1.0f;
+        }
+        else if (mouseX >= maxX)
+        {
+            wrappedX = minX + 1.0f;
+        }
+        if (mouseY <= minY)
+        {
+            wrappedY = maxY - 1.0f;
+        }
+        else if (mouseY >= maxY)
+        {
+            wrappedY = minY + 1.0f;
+        }
+        if (wrappedX == mouseX && wrappedY == mouseY)
+        {
+            return false;
+        }
+        SDL_WarpMouseInWindow(pWindow, wrappedX, wrappedY);
+        mouseX = wrappedX;
+        mouseY = wrappedY;
+        return true;
+    }
 
     void SetCameraCapture(bool enabled)
     {
@@ -150,6 +205,11 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
     {
         UpdateOrbitCamera(wheel);
     }
+    else if (fabsf(wheel) > 0.001f && m_Active)
+    {
+        m_Speed = std::clamp(m_Speed * powf(FLY_SPEED_WHEEL_STEP, wheel), MIN_FLY_SPEED, MAX_FLY_SPEED);
+        preferences.m_CameraSpeed = m_Speed;
+    }
     else if (fabsf(wheel) > 0.001f)
     {
         m_Cam.fovy -= wheel * m_ZoomSensitivity;
@@ -235,8 +295,11 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
         const float mouseY = relativeY;
         relativeX = mouseX - m_LastMouseX;
         relativeY = mouseY - m_LastMouseY;
-        m_LastMouseX = mouseX;
-        m_LastMouseY = mouseY;
+        float nextX = mouseX;
+        float nextY = mouseY;
+        WrapCursor(nextX, nextY, m_CursorWrapMin, m_CursorWrapMax);
+        m_LastMouseX = nextX;
+        m_LastMouseY = nextY;
     }
     else if (m_Active)
     {
@@ -301,21 +364,32 @@ void CFlyCamera::Update(CScene& scene, CPreferences& preferences)
         forward.normalized();
 
         const Vec3 right = { sinf(m_Yaw - PI / 2), 0, cosf(m_Yaw - PI / 2) };
+        const Vec3 worldUp = { 0.0f, 1.0f, 0.0f };
+        const bool fast = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+        const float step = m_Speed * (fast ? FAST_FLY_MULTIPLIER : 1.0f) * deltaTime;
         if (IsKeyDown(KEY_W))
         {
-            m_Cam.position = m_Cam.position + (forward * (m_Speed * deltaTime));
+            m_Cam.position = m_Cam.position + (forward * step);
         }
         if (IsKeyDown(KEY_S))
         {
-            m_Cam.position = m_Cam.position - (forward * (m_Speed * deltaTime));
+            m_Cam.position = m_Cam.position - (forward * step);
         }
         if (IsKeyDown(KEY_A))
         {
-            m_Cam.position = m_Cam.position - (right * (m_Speed * deltaTime));
+            m_Cam.position = m_Cam.position - (right * step);
         }
         if (IsKeyDown(KEY_D))
         {
-            m_Cam.position = m_Cam.position + (right * (m_Speed * deltaTime));
+            m_Cam.position = m_Cam.position + (right * step);
+        }
+        if (IsKeyDown(KEY_E))
+        {
+            m_Cam.position = m_Cam.position + (worldUp * step);
+        }
+        if (IsKeyDown(KEY_Q))
+        {
+            m_Cam.position = m_Cam.position - (worldUp * step);
         }
 
         m_Cam.target = m_Cam.position + forward;

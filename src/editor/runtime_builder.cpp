@@ -2,6 +2,7 @@
 #include "scripting/script_engine.h"
 
 #include "engine/bundled_devkit.h"
+#include "engine/process_runner.h"
 #include "engine/scene_package.h"
 #include "input_map.h"
 #include "nlohmann/json.hpp"
@@ -86,47 +87,22 @@ namespace
         {
             progressCallback("> " + command);
         }
-#ifdef _WIN32
-        std::string windowsCommand = command;
-        if (!windowsCommand.empty() && windowsCommand.front() == '"')
-        {
-            windowsCommand = "call " + windowsCommand;
-        }
-        FILE* pPipe = _popen((windowsCommand + " 2>&1").c_str(), "rt");
-#else
-        FILE* pPipe = popen((command + " 2>&1").c_str(), "r");
-#endif
-        if (pPipe == nullptr)
+        int result = -1;
+        const bool started = quark::CProcessRunner::Run(
+            command,
+            [&progressCallback](const std::string& line)
+            {
+                if (progressCallback)
+                {
+                    progressCallback(line);
+                }
+            },
+            result);
+        if (!started)
         {
             errorMessage = "Failed to start runtime project build command";
             return false;
         }
-
-        char aLine[1024];
-        std::string pendingLine;
-        while (fgets(aLine, sizeof(aLine), pPipe) != nullptr)
-        {
-            pendingLine += aLine;
-            size_t newlinePosition = pendingLine.find('\n');
-            while (newlinePosition != std::string::npos)
-            {
-                if (progressCallback)
-                {
-                    progressCallback(pendingLine.substr(0, newlinePosition));
-                }
-                pendingLine.erase(0, newlinePosition + 1);
-                newlinePosition = pendingLine.find('\n');
-            }
-        }
-        if (!pendingLine.empty() && progressCallback)
-        {
-            progressCallback(pendingLine);
-        }
-#ifdef _WIN32
-        const int result = _pclose(pPipe);
-#else
-        const int result = pclose(pPipe);
-#endif
         if (result == 0)
         {
             return true;

@@ -538,6 +538,93 @@ namespace
         }
 #endif
     }
+
+    void BeginAssetRename(CEditor& editor, SAssetBrowserState& browser, int index, const std::string& fileName)
+    {
+        browser.m_RenameTarget = index;
+        browser.m_RenameFocusPending = true;
+        browser.m_RenameActivated = false;
+        browser.m_RenameWaitFrames = 0;
+        const size_t copied =
+            fileName.copy(editor.m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
+        editor.m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
+    }
+
+    void CommitAssetRename(CEditor& editor, SAssetBrowserState& browser, const std::vector<SLocalEntry>& vEntries)
+    {
+        const int index = browser.m_RenameTarget;
+        browser.m_RenameTarget = -1;
+        if (index < 0 || index >= static_cast<int>(vEntries.size()))
+        {
+            return;
+        }
+        const char* pNewName = editor.m_Ui.m_MeshEdit.m_aRenameBuffer;
+        const SLocalEntry& entry = vEntries[static_cast<size_t>(index)];
+        const fs::path oldPath =
+            !entry.m_FullPath.empty() ? entry.m_FullPath : (editor.m_CurrentAssetPath / entry.m_FileName);
+        const fs::path newPath = oldPath.parent_path() / pNewName;
+        std::error_code error;
+        if (pNewName[0] == '\0' || oldPath == newPath || !fs::exists(oldPath, error) || fs::exists(newPath, error))
+        {
+            return;
+        }
+        fs::rename(oldPath, newPath, error);
+        if (error)
+        {
+            editor.SetStatusMessage(TextFormat("Rename failed: %s", error.message().c_str()));
+            return;
+        }
+        const fs::path oldMeta = oldPath.string() + ".meta";
+        if (fs::exists(oldMeta, error))
+        {
+            fs::rename(oldMeta, newPath.string() + ".meta", error);
+        }
+        editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
+        browser.m_AssetListCacheDirty = true;
+        editor.m_SelectedAssetIndex = -1;
+        editor.m_SelectedAssetName.clear();
+    }
+
+    void DrawAssetRenameField(CEditor& editor, SAssetBrowserState& browser, const std::vector<SLocalEntry>& vEntries,
+                              const ImVec2& position, float width)
+    {
+        ImGui::SetCursorScreenPos(position);
+        const bool focusPending = browser.m_RenameFocusPending;
+        if (focusPending)
+        {
+            ImGui::SetKeyboardFocusHere();
+            browser.m_RenameFocusPending = false;
+        }
+        ImGui::SetNextItemWidth(width);
+        const bool submitted = ImGui::InputText(
+            "##AssetRename", editor.m_Ui.m_MeshEdit.m_aRenameBuffer, sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer),
+            ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+        if (ImGui::IsItemActive())
+        {
+            browser.m_RenameActivated = true;
+        }
+        if (focusPending)
+        {
+            return;
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape))
+        {
+            browser.m_RenameTarget = -1;
+            return;
+        }
+        if (!browser.m_RenameActivated)
+        {
+            if (++browser.m_RenameWaitFrames > 5)
+            {
+                browser.m_RenameTarget = -1;
+            }
+            return;
+        }
+        if (submitted || !ImGui::IsItemActive())
+        {
+            CommitAssetRename(editor, browser, vEntries);
+        }
+    }
 } // anonymous
 
 static RenderTexture2D CreateModelPreview(const CModelAsset& asset, int previewSize)
@@ -820,8 +907,7 @@ static Texture GetMaterialPreview(CEditor& editor, const std::string& mtlPath)
 
 void DrawAssetsUi(CEditor& editor)
 {
-    if (!ImGui::Begin(lang.Word("assets"), &editor.m_Preferences.m_ShowAssets,
-                      ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    if (!ImGui::Begin(lang.Word("assets"), &editor.m_Preferences.m_ShowAssets))
     {
         ImGui::End();
         return;
@@ -1419,6 +1505,11 @@ void DrawAssetsUi(CEditor& editor)
                 const ImVec2 size = isListMode
                     ? ImVec2(std::max(120.0f, ImGui::GetContentRegionAvail().x), listRowHeight)
                     : ImVec2(ICON_SIZE, ICON_SIZE + 20.0f);
+                const bool renamingEntry = browser.m_RenameTarget == i;
+                if (renamingEntry)
+                {
+                    ImGui::SetNextItemAllowOverlap();
+                }
                 ImGui::InvisibleButton("asset_btn", size);
 
                 if ((entry.m_IsDirectory || entry.m_IsPrefab) && ImGui::BeginDragDropTarget())
@@ -1591,13 +1682,9 @@ void DrawAssetsUi(CEditor& editor)
                         break;
                     }
 
-                    if (ImGui::MenuItem(lang.Word("rename")))
+                    if (ImGui::MenuItem(lang.Word("rename"), "F2"))
                     {
-                        browser.m_RenameTarget = i;
-                        const size_t copied = entry.m_FileName.copy(editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
-                                                                    sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
-                        editor.m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
-                        ImGui::OpenPopup(("%s##RenameAsset", lang.Word("rename_asset")));
+                        BeginAssetRename(editor, browser, i, entry.m_FileName);
                     }
 
                     ImGui::Separator();
@@ -1722,9 +1809,19 @@ void DrawAssetsUi(CEditor& editor)
 
                     const char* pDisplayLabel =
                         !entry.m_DisplayLabel.empty() ? entry.m_DisplayLabel.c_str() : entry.m_FileName.c_str();
-                    pDrawList->AddText(ImVec2(iconPos.x + listIconSize + 7.0f,
-                                              pos.y + (listRowHeight - ImGui::GetTextLineHeight()) * 0.5f),
-                                       ImGui::GetColorU32(ImGuiCol_Text), pDisplayLabel);
+                    if (renamingEntry)
+                    {
+                        const float fieldX = iconPos.x + listIconSize + 4.0f;
+                        DrawAssetRenameField(editor, browser, vEntries,
+                                             ImVec2(fieldX, pos.y + (listRowHeight - ImGui::GetFrameHeight()) * 0.5f),
+                                             std::max(80.0f, pos.x + size.x - fieldX));
+                    }
+                    else
+                    {
+                        pDrawList->AddText(ImVec2(iconPos.x + listIconSize + 7.0f,
+                                                  pos.y + (listRowHeight - ImGui::GetTextLineHeight()) * 0.5f),
+                                           ImGui::GetColorU32(ImGuiCol_Text), pDisplayLabel);
+                    }
                 }
                 else
                 {
@@ -1951,7 +2048,12 @@ void DrawAssetsUi(CEditor& editor)
                     }
                 }
 
-                if (!isListMode)
+                if (!isListMode && renamingEntry)
+                {
+                    DrawAssetRenameField(editor, browser, vEntries, ImVec2(pos.x - 8.0f, pos.y + ICON_SIZE),
+                                         ICON_SIZE + 16.0f);
+                }
+                else if (!isListMode)
                 {
                     std::string label = entry.m_FileName;
                     if (label.size() > 10)
@@ -2089,8 +2191,8 @@ void DrawAssetsUi(CEditor& editor)
             drag.m_StartPos = ImVec2(0, 0);
         }
 
-        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput &&
-            browser.m_RenameTarget == -1 && !create.m_Open)
+        browser.m_WindowFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+        if (browser.m_WindowFocused && !ImGui::GetIO().WantTextInput && browser.m_RenameTarget == -1 && !create.m_Open)
         {
             const bool hasValidSelection =
                 editor.m_SelectedAssetIndex >= 0 && editor.m_SelectedAssetIndex < static_cast<int>(vEntries.size());
@@ -2098,12 +2200,8 @@ void DrawAssetsUi(CEditor& editor)
 
             if (ImGui::IsKeyPressed(ImGuiKey_F2, false) && hasValidSelection)
             {
-                const auto& selEntry = vEntries[editor.m_SelectedAssetIndex];
-                browser.m_RenameTarget = editor.m_SelectedAssetIndex;
-                browser.m_LastAppliedRename.clear();
-                const size_t copied = selEntry.m_FileName.copy(editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
-                                                               sizeof(editor.m_Ui.m_MeshEdit.m_aRenameBuffer) - 1);
-                editor.m_Ui.m_MeshEdit.m_aRenameBuffer[copied] = '\0';
+                BeginAssetRename(editor, browser, editor.m_SelectedAssetIndex,
+                                 vEntries[editor.m_SelectedAssetIndex].m_FileName);
             }
             else if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) && hasValidSelection)
             {
@@ -2185,71 +2283,6 @@ void DrawAssetsUi(CEditor& editor)
                 editor.m_SelectedAssetName.clear();
                 browser.m_AssetListCacheDirty = true;
             }
-        }
-
-        if (browser.m_RenameTarget >= 0)
-        {
-            ImGui::OpenPopup(("%s##RenameAsset", lang.Word("rename_asset")));
-            browser.m_RenameTarget = -2;
-        }
-
-        if (browser.m_RenameTarget == -2 &&
-            ImGui::BeginPopupModal(("%s##RenameAsset", lang.Word("rename_asset")), nullptr,
-                                   ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            ImGui::InputText("##rename", editor.m_Ui.m_MeshEdit.m_aRenameBuffer,
-                             IM_ARRAYSIZE(editor.m_Ui.m_MeshEdit.m_aRenameBuffer));
-
-            if (ImGui::Button(lang.Word("ok")))
-            {
-                const std::string newFilename = editor.m_Ui.m_MeshEdit.m_aRenameBuffer;
-                if (browser.m_LastAppliedRename != newFilename)
-                {
-                    editor.SaveState();
-                    browser.m_LastAppliedRename = newFilename;
-
-                    if (editor.m_SelectedAssetIndex >= 0 &&
-                        editor.m_SelectedAssetIndex < static_cast<int>(vEntries.size()))
-                    {
-                        const fs::path oldPath =
-                            editor.m_CurrentAssetPath / vEntries[editor.m_SelectedAssetIndex].m_FileName;
-                        const fs::path newPath = editor.m_CurrentAssetPath / editor.m_Ui.m_MeshEdit.m_aRenameBuffer;
-
-                        if (editor.m_Ui.m_MeshEdit.m_aRenameBuffer[0] != '\0' && oldPath != newPath &&
-                            fs::exists(oldPath))
-                        {
-                            try
-                            {
-                                fs::rename(oldPath, newPath);
-                                if (CTextureMetadataStore::IsImageFile(oldPath) &&
-                                    fs::exists(oldPath.string() + ".meta"))
-                                {
-                                    fs::rename(oldPath.string() + ".meta", newPath.string() + ".meta");
-                                }
-                                editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
-                                browser.m_AssetListCacheDirty = true;
-                                editor.m_SelectedAssetIndex = -1;
-                                editor.m_SelectedAssetName.clear();
-                            }
-                            catch (...)
-                            {
-                            }
-                        }
-                    }
-                }
-
-                browser.m_RenameTarget = -1;
-                ImGui::CloseCurrentPopup();
-            }
-
-            ImGui::SameLine();
-            if (ImGui::Button(lang.Word("cancel")))
-            {
-                browser.m_RenameTarget = -1;
-                ImGui::CloseCurrentPopup();
-            }
-
-            ImGui::EndPopup();
         }
 
         if (ImGui::BeginPopupContextItem("AssetBgContext",

@@ -154,6 +154,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
     src/engine/audio_system.cpp
+    src/engine/process_runner.cpp
     src/engine/bitmap_font.cpp
     src/entity.cpp
     src/lighting.cpp
@@ -428,6 +429,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
         src/engine/audio_system.cpp
+        src/engine/process_runner.cpp
         src/engine/bitmap_font.cpp
         src/assets/texture_metadata_store.cpp
         src/engine/component_factory_registry.cpp
