@@ -384,7 +384,6 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
         m_GameViewActive = false;
     }
 
-
     if (m_Preferences.m_ShowAssets)
     {
         const auto panelStart = std::chrono::steady_clock::now();

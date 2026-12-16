@@ -1274,7 +1274,8 @@ namespace
         {
             top += boxHeight - blockHeight;
         }
-        color.a = static_cast<unsigned char>(std::lround(static_cast<float>(color.a) * std::clamp(opacity, 0.0f, 1.0f)));
+        color.a =
+            static_cast<unsigned char>(std::lround(static_cast<float>(color.a) * std::clamp(opacity, 0.0f, 1.0f)));
         if (hasClip)
         {
             quark::gui::BeginGuiScissorRect(clipRect);
@@ -3342,9 +3343,9 @@ namespace quark::ui
                     continue;
                 }
                 const Mat4 transform = OffsetTextPassInScreenPixels(elementTransform, pass.m_Offset);
-                DrawCanvasText(entity, *pText, AcquireBitmapFont(pText->m_Font), transform, rect,
-                               renderedCanvasHeight, originX, originY, pass.m_Color,
-                               groupState.m_Alpha, clipRect, textClip, canvas.m_PixelPerfect);
+                DrawCanvasText(entity, *pText, AcquireBitmapFont(pText->m_Font), transform, rect, renderedCanvasHeight,
+                               originX, originY, pass.m_Color, groupState.m_Alpha, clipRect, textClip,
+                               canvas.m_PixelPerfect);
             }
             if (textSoftClip)
             {

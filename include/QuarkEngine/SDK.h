@@ -9055,31 +9055,31 @@ namespace quark::script
     };
 } // quark::script
 
-using IScript = ::quark::script::IScript;               ///< Global alias of quark::script::IScript.
-using Input = ::quark::script::Input;                   ///< Global alias of quark::script::Input.
-using Key = ::quark::script::Key;                       ///< Global alias of quark::script::Key.
-using Mouse = ::quark::script::Mouse;                   ///< Global alias of quark::script::Mouse.
-using MouseBtn = ::quark::script::Mouse;                ///< Global alias of quark::script::Mouse.
-using GamepadBtn = ::quark::script::EGamepadButton;     ///< Global alias of quark::script::EGamepadButton.
-using GamepadAxisId = ::quark::script::EGamepadAxis;    ///< Global alias of quark::script::EGamepadAxis.
-using Time = ::quark::script::Time;                     ///< Global alias of quark::script::Time.
-using Math = ::quark::script::Math;                     ///< Global alias of quark::script::Math.
-using Scene = ::quark::script::Scene;                   ///< Global alias of quark::script::Scene.
-using SceneManager = ::quark::script::SceneManager;     ///< Global alias of quark::script::SceneManager.
-using Physics = ::quark::script::Physics;               ///< Global alias of quark::script::Physics.
-using Debug = ::quark::script::Debug;                   ///< Global alias of quark::script::Debug.
-using EventBus = ::quark::script::EventBus;             ///< Global alias of quark::script::EventBus.
-using UI = ::quark::script::UI;                         ///< Global alias of quark::script::UI.
-using CameraAPI = ::quark::script::CameraAPI;           ///< Global alias of quark::script::CameraAPI.
-using Application = ::quark::script::Application;       ///< Global alias of quark::script::Application.
-using Screen = ::quark::script::Screen;                 ///< Global alias of quark::script::Screen.
-using Random = ::quark::script::Random;                 ///< Global alias of quark::script::Random.
-using LayerMask = ::quark::script::LayerMask;           ///< Global alias of quark::script::LayerMask.
-using SLayerMask = ::quark::script::SLayerMask;         ///< Global alias of quark::script::SLayerMask.
-using PlayerPrefs = ::quark::script::PlayerPrefs;       ///< Global alias of quark::script::PlayerPrefs.
-using AudioSource = ::quark::script::AudioSource;       ///< Global alias of quark::script::AudioSource.
-using AudioListener = ::quark::script::AudioListener;   ///< Global alias of quark::script::AudioListener.
-using CCoroutine = ::quark::script::CCoroutine;         ///< Global alias of quark::script::CCoroutine.
+using IScript = ::quark::script::IScript;                   ///< Global alias of quark::script::IScript.
+using Input = ::quark::script::Input;                       ///< Global alias of quark::script::Input.
+using Key = ::quark::script::Key;                           ///< Global alias of quark::script::Key.
+using Mouse = ::quark::script::Mouse;                       ///< Global alias of quark::script::Mouse.
+using MouseBtn = ::quark::script::Mouse;                    ///< Global alias of quark::script::Mouse.
+using GamepadBtn = ::quark::script::EGamepadButton;         ///< Global alias of quark::script::EGamepadButton.
+using GamepadAxisId = ::quark::script::EGamepadAxis;        ///< Global alias of quark::script::EGamepadAxis.
+using Time = ::quark::script::Time;                         ///< Global alias of quark::script::Time.
+using Math = ::quark::script::Math;                         ///< Global alias of quark::script::Math.
+using Scene = ::quark::script::Scene;                       ///< Global alias of quark::script::Scene.
+using SceneManager = ::quark::script::SceneManager;         ///< Global alias of quark::script::SceneManager.
+using Physics = ::quark::script::Physics;                   ///< Global alias of quark::script::Physics.
+using Debug = ::quark::script::Debug;                       ///< Global alias of quark::script::Debug.
+using EventBus = ::quark::script::EventBus;                 ///< Global alias of quark::script::EventBus.
+using UI = ::quark::script::UI;                             ///< Global alias of quark::script::UI.
+using CameraAPI = ::quark::script::CameraAPI;               ///< Global alias of quark::script::CameraAPI.
+using Application = ::quark::script::Application;           ///< Global alias of quark::script::Application.
+using Screen = ::quark::script::Screen;                     ///< Global alias of quark::script::Screen.
+using Random = ::quark::script::Random;                     ///< Global alias of quark::script::Random.
+using LayerMask = ::quark::script::LayerMask;               ///< Global alias of quark::script::LayerMask.
+using SLayerMask = ::quark::script::SLayerMask;             ///< Global alias of quark::script::SLayerMask.
+using PlayerPrefs = ::quark::script::PlayerPrefs;           ///< Global alias of quark::script::PlayerPrefs.
+using AudioSource = ::quark::script::AudioSource;           ///< Global alias of quark::script::AudioSource.
+using AudioListener = ::quark::script::AudioListener;       ///< Global alias of quark::script::AudioListener.
+using CCoroutine = ::quark::script::CCoroutine;             ///< Global alias of quark::script::CCoroutine.
 using SCoroutineHandle = ::quark::script::SCoroutineHandle; ///< Global alias of quark::script::SCoroutineHandle.
 using ::quark::script::WaitForNextFrame;                    ///< Global alias of quark::script::WaitForNextFrame().
 using ::quark::script::WaitForSeconds;                      ///< Global alias of quark::script::WaitForSeconds().

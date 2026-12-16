@@ -64,8 +64,8 @@ namespace quark
             {
                 continue;
             }
-            m_Glyphs[codepoint] = Rectangle{ glyph.value("x", 0.0f), glyph.value("y", 0.0f),
-                                             glyph.value("width", 0.0f), glyph.value("height", 0.0f) };
+            m_Glyphs[codepoint] = Rectangle{ glyph.value("x", 0.0f), glyph.value("y", 0.0f), glyph.value("width", 0.0f),
+                                             glyph.value("height", 0.0f) };
         }
         return true;
     }
