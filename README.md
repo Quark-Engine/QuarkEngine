@@ -94,4 +94,4 @@ cmake --build build
 
 ## License
 
-This project is licensed under the MIT License - see the source headers for details. 
+Quark Engine is licensed under the MIT License, see [LICENSE](LICENSE). Third-party libraries, fonts and the bundled Windows toolchain keep their own licenses, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). 

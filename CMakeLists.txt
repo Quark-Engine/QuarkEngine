@@ -670,6 +670,13 @@ if(BUILD_ENGINE)
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_SOURCE_DIR}/assets
             $<TARGET_FILE_DIR:${PROJECT_NAME}>/assets
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/licenses
+            $<TARGET_FILE_DIR:${PROJECT_NAME}>/licenses
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_SOURCE_DIR}/LICENSE
+            ${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
+            $<TARGET_FILE_DIR:${PROJECT_NAME}>
     )
 
     if(WIN32)
@@ -682,8 +689,12 @@ if(BUILD_ENGINE)
             COMMAND ${CMAKE_COMMAND} -E copy
                 "${QUARK_RUNTIME_DEVKIT_ARCHIVE}"
                 "${QUARK_RUNTIME_DEVKIT_OUTPUT}/devkit.zip"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_SOURCE_DIR}/toolchain/windows/devkit/share/licenses"
+                "${QUARK_RUNTIME_DEVKIT_OUTPUT}/licenses"
             COMMAND ${CMAKE_COMMAND} -E touch "${QUARK_RUNTIME_DEVKIT_STAMP}"
             DEPENDS "${QUARK_RUNTIME_DEVKIT_ARCHIVE}"
+                "${CMAKE_SOURCE_DIR}/toolchain/windows/devkit/share/licenses/README.md"
             VERBATIM
         )
         add_custom_target(QuarkRuntimeDevkitPackage ALL

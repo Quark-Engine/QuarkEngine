@@ -50,6 +50,8 @@ try
         -Destination (Join-Path $stagedDevkit "include") -Recurse
     Copy-Item -LiteralPath (Join-Path $devkitSource "share\cmake-4.4") `
         -Destination (Join-Path $stagedDevkit "share\cmake-4.4") -Recurse
+    Copy-Item -LiteralPath (Join-Path $devkitSource "share\licenses") `
+        -Destination (Join-Path $stagedDevkit "share\licenses") -Recurse
 
     $gccVersion = "lib\gcc\x86_64-w64-mingw32\16.2.0"
     $gccSource = Join-Path $devkitSource $gccVersion

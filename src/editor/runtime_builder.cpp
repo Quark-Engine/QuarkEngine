@@ -166,6 +166,33 @@ namespace
         return true;
     }
 
+    bool CopyRuntimeLicenses(const fs::path& executableDirectory, const fs::path& outputDirectory,
+                             std::string& errorMessage)
+    {
+        for (const std::string& fileName : std::vector<std::string>{ "LICENSE", "THIRD_PARTY_NOTICES.md" })
+        {
+            if (!CopyRuntimeFile(executableDirectory, outputDirectory, fileName, errorMessage))
+            {
+                return false;
+            }
+        }
+        std::error_code error;
+        const fs::path licenseDirectory = executableDirectory / "licenses";
+        if (!fs::is_directory(licenseDirectory, error))
+        {
+            errorMessage = "The engine release is missing the licenses folder";
+            return false;
+        }
+        fs::copy(licenseDirectory, outputDirectory / "licenses",
+                 fs::copy_options::recursive | fs::copy_options::overwrite_existing, error);
+        if (error)
+        {
+            errorMessage = "Failed to copy third-party licenses: " + error.message();
+            return false;
+        }
+        return true;
+    }
+
     bool PackageRuntimeShaders(const fs::path& dataPath, const fs::path& executableDirectory, std::string& errorMessage)
     {
         const std::vector<std::string> vShaderNames = { "lighting.vs",
@@ -612,6 +639,10 @@ namespace
             CopyRuntimeFile(executableDirectory, buildRoot, fileName, errorMessage, false);
         }
 #endif
+        if (!CopyRuntimeLicenses(executableDirectory, buildRoot, errorMessage))
+        {
+            return false;
+        }
 
         quark::script::CScriptEngine& scriptEngine = quark::script::CScriptEngine::Get();
         if (scriptEngine.HasScriptSources(projectRoot.string()))
