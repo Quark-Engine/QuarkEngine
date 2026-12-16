@@ -359,27 +359,45 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
     pMatComp->m_TextureName = mtlPath.string();
 }
 
-std::vector<std::string> GetAllMaterialsInProject()
+std::vector<std::string> GetAllMaterialsInProject(const std::string& projectPath)
 {
+    namespace fs = std::filesystem;
     std::vector<std::string> vMaterials;
-    try
+    std::error_code ec;
+    const fs::path currentPath = fs::current_path(ec);
+    const fs::path root = projectPath.empty() ? currentPath : fs::path(projectPath);
+    if (ec || !fs::is_directory(root, ec))
     {
-        std::filesystem::path currentPath = std::filesystem::current_path();
-
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(currentPath))
-        {
-            if (entry.is_regular_file() && entry.path().extension() == ".mtl")
-            {
-                std::filesystem::path relPath = std::filesystem::relative(entry.path(), currentPath);
-                vMaterials.push_back(relPath.generic_string());
-            }
-        }
-
-        std::sort(vMaterials.begin(), vMaterials.end());
-    } catch (const std::exception&)
-    {
+        return vMaterials;
     }
 
+    for (fs::recursive_directory_iterator iterator(root, fs::directory_options::skip_permission_denied, ec), end;
+         !ec && iterator != end; iterator.increment(ec))
+    {
+        const fs::directory_entry& entry = *iterator;
+        if (entry.is_directory(ec))
+        {
+            const std::string directoryName = entry.path().filename().string();
+            if ((!directoryName.empty() && directoryName[0] == '.') || directoryName == "Build" ||
+                directoryName == "build")
+            {
+                iterator.disable_recursion_pending();
+            }
+            ec.clear();
+            continue;
+        }
+        if (ec || !entry.is_regular_file(ec) || entry.path().extension() != ".mtl")
+        {
+            ec.clear();
+            continue;
+        }
+        std::error_code relativeError;
+        const fs::path relPath = fs::relative(entry.path(), currentPath, relativeError);
+        vMaterials.push_back(relativeError || relPath.empty() ? entry.path().generic_string()
+                                                              : relPath.generic_string());
+    }
+
+    std::sort(vMaterials.begin(), vMaterials.end());
     return vMaterials;
 }
 

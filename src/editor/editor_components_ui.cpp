@@ -520,7 +520,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
 
     if (picker.NeedsUpdate)
     {
-        picker.vMaterialPaths = GetAllMaterialsInProject();
+        picker.vMaterialPaths = GetAllMaterialsInProject(editor.m_ProjectPath);
         picker.vMaterialPaths.insert(picker.vMaterialPaths.begin(), "None");
         picker.vDisplayNames.clear();
         picker.vMaterialNames.clear();

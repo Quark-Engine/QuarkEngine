@@ -86,6 +86,8 @@ void CViewportState::Unload()
 void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginCtx)
 {
     m_UiTimings = {};
+    m_Ui.m_Viewport.m_Hovered = false;
+    m_Ui.m_Viewport.m_Focused = false;
     const bool rtl = CLanguageManager::Get().m_Current == "arabic";
     if (rtl)
     {
@@ -815,7 +817,20 @@ void CEditor::DrawScenePanel(CFlyCamera& camera, SPluginContext* pPluginCtx)
                 );
             }
 
-            viewport.m_Hovered = ImGui::IsWindowHovered();
+            const ImVec2 mousePos = ImGui::GetIO().MousePos;
+            const bool mouseInsideViewportRect =
+                mousePos.x >= viewport.m_WindowPos.x &&
+                mousePos.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x &&
+                mousePos.y >= viewport.m_WindowPos.y &&
+                mousePos.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
+            const bool anyPopupOpen = ImGui::IsPopupOpen(
+                nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+            viewport.m_Hovered =
+                mouseInsideViewportRect &&
+                ImGui::IsWindowHovered() &&
+                !ImGui::IsAnyItemHovered() &&
+                !ImGui::IsAnyItemActive() &&
+                !anyPopupOpen;
             viewport.m_Focused  = ImGui::IsWindowFocused();
 
             CGizmoController::Draw(*this, camera);

@@ -550,7 +550,7 @@ public:
             nlohmann::json compJson;
             compJson["type"] = comp->GetTypeName();
             compJson["enabled"] = comp->m_Enabled;
-            nlohmann::json data;
+            nlohmann::json data = nlohmann::json::object();
             comp->Serialize(data);
             compJson["data"] = data;
             json["components"].push_back(compJson);
