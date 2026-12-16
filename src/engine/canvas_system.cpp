@@ -306,19 +306,16 @@ namespace
         if (const CPanelComponent* pPanel = entity.GetPanelComponent();
             pPanel && pPanel->m_Enabled && pPanel->m_RaycastTarget)
         {
-            aOutPadding = pPanel->m_aRaycastPadding;
             return true;
         }
         if (const CTextComponent* pText = entity.GetTextComponent();
             pText && pText->m_Enabled && pText->m_RaycastTarget)
         {
-            aOutPadding = pText->m_aRaycastPadding;
             return true;
         }
         if (const CScrollViewComponent* pScroll = entity.GetScrollViewComponent();
             pScroll && pScroll->m_Enabled && pScroll->m_RaycastTarget)
         {
-            aOutPadding = pScroll->m_aRaycastPadding;
             return true;
         }
         const CProgressBarComponent* pProgress = entity.GetProgressBarComponent();

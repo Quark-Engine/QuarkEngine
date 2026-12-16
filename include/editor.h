@@ -7,6 +7,7 @@
 #include "assets/preview_cache.h"
 #include "assets/texture_cache.h"
 #include "editor/editor_preferences.h"
+#include "editor/editor_prefab_stage.h"
 #include "editor/editor_state.h"
 #include "engine/component_factory_registry.h"
 #include "engine/cpu_task_pool.h"
@@ -172,6 +173,7 @@ public:
     std::optional<quark::SSceneSnapshot> m_PendingHistorySnapshot;
     std::optional<quark::SSceneSnapshot> m_PendingCurrentSnapshot;
     std::optional<quark::SSceneSnapshot> m_PlayModeSnapshot;
+    SPrefabStageState m_PrefabStage;
     bool m_PendingHistoryIsUndo = false;
     bool m_ShowBuildSettings = false;
     bool m_BuildSettingsModalOpen = false;

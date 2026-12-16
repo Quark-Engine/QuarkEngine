@@ -5,6 +5,7 @@
 #include "editor/editor_assets.h"
 #include "editor/editor_entity_clipboard.h"
 #include "editor/editor_entity_commands.h"
+#include "editor/editor_prefab_stage.h"
 #include "editor/editor_scene_file.h"
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
@@ -88,6 +89,7 @@ void CEditor::Unload()
     m_GameViewActive = false;
     m_SelectGameTab = false;
     m_PlayModeSnapshot.reset();
+    m_PrefabStage = SPrefabStageState{};
     if (m_HistoryRestoreFuture.valid())
     {
         m_HistoryRestoreFuture.wait();
@@ -180,6 +182,11 @@ bool CEditor::BeginPlayMode()
     {
         return false;
     }
+    if (CPrefabStage::IsActive(*this))
+    {
+        SetStatusMessage(CLanguageManager::Get().Word("prefab_mode_play_blocked"));
+        return false;
+    }
 
     if (m_ScriptHotReloadInProgress || m_ScriptHotReloadPending)
     {
@@ -224,6 +231,10 @@ bool CEditor::BeginPlayMode()
 bool CEditor::OpenScene(const std::filesystem::path& scenePath)
 {
     if (scenePath.empty() || IsHistoryRestorePending())
+    {
+        return false;
+    }
+    if (CPrefabStage::IsActive(*this) && !CPrefabStage::Close(*this, m_SceneDirty))
     {
         return false;
     }
@@ -305,6 +316,10 @@ bool CEditor::CreateNewScene(const std::filesystem::path& scenePath, bool openAf
 
 bool CEditor::SaveActiveScene()
 {
+    if (CPrefabStage::IsActive(*this))
+    {
+        return CPrefabStage::Save(*this);
+    }
     std::filesystem::path savePath = m_ActiveScenePath;
     if (savePath.empty())
     {

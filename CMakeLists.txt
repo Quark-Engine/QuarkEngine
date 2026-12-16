@@ -503,6 +503,8 @@ if(BUILD_ENGINE)
         src/editor/editor_desktop.cpp
         src/editor/editor_entity.cpp
         src/editor/editor_entity_clipboard.cpp
+        src/editor/editor_multi_edit.cpp
+        src/editor/editor_prefab_stage.cpp
         src/editor/editor_entity_commands.cpp
         src/editor/editor_gizmo.cpp
         src/editor/editor_grid.cpp

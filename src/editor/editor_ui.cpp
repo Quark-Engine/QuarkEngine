@@ -31,6 +31,8 @@
 #include "editor/editor_hierarchy_utils.h"
 #include "editor/editor_language_catalog.h"
 #include "editor/editor_layout.h"
+#include "editor/editor_multi_edit.h"
+#include "editor/editor_prefab_stage.h"
 #include "editor/editor_polygon_edit.h"
 #include "editor/editor_preferences.h"
 #include "editor/editor_scene_drop.h"
@@ -947,6 +949,7 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
     SHierarchyUiState& hierarchy = m_Ui.m_Hierarchy;
 
     ImGui::Begin(lang.Word("hierarchy"), &m_Preferences.m_ShowHierarchy);
+    CPrefabStage::DrawHeader(*this);
     m_pPluginManager->DrawUiRegion(UI_HIERARCHY, *pPluginCtx);
 
     if (m_Scene.m_vSelectedEntities.empty() && m_Scene.m_Selected >= 0)
@@ -1782,6 +1785,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.78f, 1.0f, 1.0f));
             ImGui::Text("%d %s", static_cast<int>(m_Scene.m_vSelectedEntities.size()), lang.Word("objects_selected"));
             ImGui::PopStyleColor();
+            ImGui::TextDisabled("%s", lang.Word("multi_edit_hint"));
 
             if (ImGui::SmallButton(lang.Word("group_selected")))
             {
@@ -1862,12 +1866,24 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
             cursorIndex = m_Scene.m_vEntities[cursorIndex].m_ParentId;
         }
 
+        if (prefabRootIndex >= 0 && CPrefabStage::IsActive(*this) &&
+            m_Scene.m_vEntities[prefabRootIndex].m_ParentId < 0)
+        {
+            prefabRootIndex = -1;
+        }
         if (prefabRootIndex >= 0)
         {
             CEntity& prefabRoot = m_Scene.m_vEntities[prefabRootIndex];
             const std::filesystem::path prefabFilePath(prefabRoot.m_PrefabPath);
             ImGui::TextColored(ImVec4(0.45f, 0.78f, 1.0f, 1.0f), "Prefab: %s",
                                prefabFilePath.filename().string().c_str());
+            if (ImGui::Button(lang.Word("open")))
+            {
+                CPrefabStage::Open(*this, prefabFilePath);
+                ImGui::End();
+                return;
+            }
+            ImGui::SameLine();
             if (ImGui::Button(lang.Word("apply")))
             {
                 if (CEntityFactory::SavePrefabToFile(m_Scene, prefabRootIndex, prefabFilePath))
@@ -2090,7 +2106,9 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
         }
 
         ImGui::Spacing();
+        const SMultiEditSnapshot multiEditBefore = CMultiEdit::Capture(*this);
         CComponentUIHelper::DrawEntityInspector(*this, *pEntity, shader);
+        CMultiEdit::Propagate(*this, multiEditBefore, shader);
 
         if (m_Ui.m_Layout.m_SceneAssetDragging)
         {
@@ -3133,6 +3151,10 @@ void CEditor::DrawConfirmationModals()
         ImGui::TextUnformatted(lang.Word("unsaved_scene_message"));
         if (ImGui::Button(lang.Word("save_and_exit")))
         {
+            if (CPrefabStage::IsActive(*this))
+            {
+                CPrefabStage::Close(*this, true);
+            }
             SaveActiveScene();
             m_ForceExit = true;
             RequestWindowClose();

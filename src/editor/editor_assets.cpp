@@ -3,6 +3,7 @@
 #include "application_plugin_bridge.h"
 #include "editor/editor.h"
 #include "editor/editor_entity.h"
+#include "editor/editor_prefab_stage.h"
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
 #include "engine/scene_document.h"
@@ -1591,7 +1592,7 @@ void DrawAssetsUi(CEditor& editor)
                     }
                     else if (entry.m_IsPrefab)
                     {
-                        SpawnPrefabInScene(editor, entryFullPath);
+                        CPrefabStage::Open(editor, entryFullPath);
                     }
                     else if (entry.m_IsScene)
                     {
@@ -1634,6 +1635,10 @@ void DrawAssetsUi(CEditor& editor)
 
                     if (entry.m_IsPrefab)
                     {
+                        if (ImGui::MenuItem(lang.Word("open_prefab")))
+                        {
+                            CPrefabStage::Open(editor, entryFullPath);
+                        }
                         if (ImGui::MenuItem(TextFormat(lang.Word("spawn"), entry.m_FileName.c_str())))
                         {
                             SpawnPrefabInScene(editor, entryFullPath);

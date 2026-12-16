@@ -2596,7 +2596,7 @@ public:
             nlohmann::json compJson;
             compJson["type"] = pComp->GetTypeName();
             compJson["enabled"] = pComp->m_Enabled;
-            nlohmann::json data;
+            nlohmann::json data = nlohmann::json::object();
             std::shared_ptr<IComponent> pRemapped =
                 fnRemapReference && CanReferenceEntities(pComp->GetType()) ? CloneComponent(*pComp) : nullptr;
             if (pRemapped)

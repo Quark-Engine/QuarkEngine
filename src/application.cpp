@@ -9,6 +9,7 @@
 #include "text_mesh.h"
 #include "editor/editor_theme.h"
 #include "editor/editor_entity.h"
+#include "editor/editor_prefab_stage.h"
 #include "editor/editor_gizmo.h"
 #include "editor/editor_grid.h"
 #include "editor/editor_viewers.h"
@@ -1477,7 +1478,8 @@ void CApplication::Run()
     {
         if (WindowShouldClose())
         {
-            if (!m_Editor.m_ForceExit && m_Editor.m_Preferences.m_ConfirmExit && m_Editor.m_SceneDirty)
+            if (!m_Editor.m_ForceExit && m_Editor.m_Preferences.m_ConfirmExit &&
+                (m_Editor.m_SceneDirty || CPrefabStage::HasUnsavedSceneChanges(m_Editor)))
             {
                 CancelWindowClose();
                 m_Editor.m_Ui.m_Modal.m_ShowExitConfirmation = true;

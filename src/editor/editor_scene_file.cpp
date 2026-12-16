@@ -2,6 +2,8 @@
 
 #include "editor/editor.h"
 #include "editor/editor_desktop.h"
+#include "editor/editor_prefab_stage.h"
+#include "language_manager.h"
 #include "project.h"
 
 #include <filesystem>
@@ -20,6 +22,11 @@ std::string CSceneFileService::BrowseSceneSavePath(const std::string& defaultNam
 
 void CSceneFileService::SaveAs(CEditor& editor)
 {
+    if (CPrefabStage::IsActive(editor))
+    {
+        editor.SetStatusMessage(CLanguageManager::Get().Word("prefab_mode_play_blocked"));
+        return;
+    }
     const std::string selectedFile = BrowseSceneSavePath("scene.json");
     if (selectedFile.empty())
     {
