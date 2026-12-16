@@ -95,4 +95,4 @@ cmake --build build
 
 ## License
 
-This project is licensed under the MIT License - see the source headers for details. 
+Quark Map Editor is licensed under the MIT License, see [LICENSE](LICENSE). Third-party libraries and fonts keep their own licenses, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). 

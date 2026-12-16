@@ -896,15 +896,28 @@ bool ParseThemeOverrides(const json& data, SThemeOverrides& overrides, std::stri
     return true;
 }
 
-bool LanguageUsesMsPgothic(const std::string& languageCode)
+std::string CjkFontPath(const std::string& languageCode)
 {
-    return languageCode == "japanese" ||
-        languageCode == "korean" ||
-        languageCode == "simplified_chinese" ||
-        languageCode == "traditional_chinese";
+    if (languageCode == "japanese")
+    {
+        return "assets/font/ipagp.ttf";
+    }
+    if (languageCode == "simplified_chinese")
+    {
+        return "assets/font/NotoSansSC-Regular.ttf";
+    }
+    if (languageCode == "traditional_chinese")
+    {
+        return "assets/font/NotoSansTC-Regular.ttf";
+    }
+    if (languageCode == "korean")
+    {
+        return "assets/font/NotoSansKR-Regular.ttf";
+    }
+    return "";
 }
 
-const ImWchar* GetMsPgothicGlyphRanges(ImGuiIO& io, const std::string& languageCode)
+const ImWchar* GetCjkGlyphRanges(ImGuiIO& io, const std::string& languageCode)
 {
     if (languageCode == "japanese")
     {
@@ -971,11 +984,10 @@ bool ReloadEditorFonts(const SThemeOverrides& overrides, std::string& error)
     {
         mergeFont(mergeFontPath, nullptr);
     }
-    if (LanguageUsesMsPgothic(languageCode) &&
-        fontPath != "assets/font/MS-Pgothic-Regular.ttf")
+    const std::string cjkFontPath = CjkFontPath(languageCode);
+    if (!cjkFontPath.empty() && fontPath != cjkFontPath)
     {
-        mergeFont("assets/font/MS-Pgothic-Regular.ttf",
-            GetMsPgothicGlyphRanges(io, languageCode));
+        mergeFont(cjkFontPath, GetCjkGlyphRanges(io, languageCode));
     }
 
     io.FontDefault = pDefaultFont;

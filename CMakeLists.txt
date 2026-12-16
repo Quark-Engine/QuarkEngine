@@ -316,6 +316,13 @@ if(BUILD_ENGINE)
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_SOURCE_DIR}/assets
             $<TARGET_FILE_DIR:${PROJECT_NAME}>/assets
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/licenses
+            $<TARGET_FILE_DIR:${PROJECT_NAME}>/licenses
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${CMAKE_SOURCE_DIR}/LICENSE
+            ${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
+            $<TARGET_FILE_DIR:${PROJECT_NAME}>
     )
 
     if(WIN32)
