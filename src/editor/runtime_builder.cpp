@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -248,9 +249,65 @@ namespace
         return quark::CScenePackage::WriteFiles(dataPath / "shaders.pak", vShaderEntries, errorMessage);
     }
 
-    bool PackageRuntimeFonts(const fs::path& dataPath, const fs::path& executableDirectory, std::string& errorMessage)
+    std::string ToLowerAscii(std::string text)
+    {
+        std::transform(text.begin(), text.end(), text.begin(),
+                       [](unsigned char c)
+                       {
+                           return static_cast<char>(std::tolower(c));
+                       });
+        return text;
+    }
+
+    bool IsProjectTextFile(const fs::path& filePath)
+    {
+        const std::string ext = ToLowerAscii(filePath.extension().string());
+        return ext == ".json" || ext == ".prefab" || ext == ".quarkproj" || ext == ".cpp" || ext == ".hpp" ||
+            ext == ".h" || ext == ".c" || ext == ".cc" || ext == ".cxx" || ext == ".hxx" || ext == ".inl";
+    }
+
+    std::string CollectProjectText(const fs::path& projectRoot)
+    {
+        constexpr std::uintmax_t MAX_TEXT_FILE_SIZE = 64ull * 1024ull * 1024ull;
+        std::string text;
+        std::error_code ec;
+        fs::recursive_directory_iterator iterator(projectRoot, fs::directory_options::skip_permission_denied, ec);
+        const fs::recursive_directory_iterator end;
+        while (!ec && iterator != end)
+        {
+            const fs::directory_entry& entry = *iterator;
+            const std::string name = entry.path().filename().string();
+            if (entry.is_directory(ec) && (name == ".script_build" || name == "cmake-build" || name == ".git"))
+            {
+                iterator.disable_recursion_pending();
+            }
+            else if (entry.is_regular_file(ec) && IsProjectTextFile(entry.path()) &&
+                     entry.file_size(ec) <= MAX_TEXT_FILE_SIZE)
+            {
+                std::ifstream file(entry.path(), std::ios::binary);
+                text += ToLowerAscii({ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} });
+                text += '\n';
+            }
+            iterator.increment(ec);
+        }
+        return text;
+    }
+
+    bool IsRuntimeFontNeeded(const fs::path& fontPath, const std::string& projectText)
+    {
+        const std::string fileName = ToLowerAscii(fontPath.filename().string());
+        if (fileName == "rubik-regular.ttf")
+        {
+            return true;
+        }
+        return projectText.find(ToLowerAscii(fontPath.stem().string())) != std::string::npos;
+    }
+
+    bool PackageRuntimeFonts(const fs::path& dataPath, const fs::path& executableDirectory, const fs::path& projectRoot,
+                             const std::string& sceneDocument, std::string& errorMessage)
     {
         const fs::path fontDirectory = executableDirectory / "assets" / "font";
+        const std::string projectText = CollectProjectText(projectRoot) + ToLowerAscii(sceneDocument);
         std::error_code ec;
         std::vector<std::pair<std::string, std::string>> vFontEntries;
         if (fs::is_directory(fontDirectory, ec) && !ec)
@@ -261,13 +318,8 @@ namespace
                 {
                     continue;
                 }
-                std::string ext = entry.path().extension().string();
-                std::transform(ext.begin(), ext.end(), ext.begin(),
-                               [](unsigned char c)
-                               {
-                                   return static_cast<char>(std::tolower(c));
-                               });
-                if (ext != ".ttf" && ext != ".otf")
+                const std::string ext = ToLowerAscii(entry.path().extension().string());
+                if ((ext != ".ttf" && ext != ".otf") || !IsRuntimeFontNeeded(entry.path(), projectText))
                 {
                     continue;
                 }
@@ -991,7 +1043,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
     {
         return false;
     }
-    if (!PackageRuntimeFonts(dataPath, GetExecutableDirectory(), errorMessage))
+    if (!PackageRuntimeFonts(dataPath, GetExecutableDirectory(), projectRoot, sceneDocument, errorMessage))
     {
         return false;
     }

@@ -47,6 +47,10 @@ Quark Engine is licensed under the MIT License (see [LICENSE](LICENSE)). It incl
 | --- | --- | --- | --- | --- |
 | Open Sans 1.10 | `assets/font/OpenSans-Regular.ttf` | Apache-2.0 | [Apache-2.0.txt](licenses/Apache-2.0.txt) | Digitized data copyright (c) 2010-2011, Google Corporation. |
 | Rubik 2.300 | `assets/font/Rubik-Regular.ttf` | SIL Open Font License 1.1 | [Rubik-OFL.txt](licenses/Rubik-OFL.txt) | Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik) |
+| IPAPGothic 003.03 | `assets/font/ipagp.ttf` (unmodified) | IPA Font License 1.0 | [IPA-Font-License-1.0.txt](licenses/IPA-Font-License-1.0.txt) | Copyright (c) Information-technology Promotion Agency, Japan (IPA), 2003-2011. |
+| Noto Sans SC, TC, KR (static Regular instances of the variable fonts) | `assets/font/NotoSansSC-Regular.ttf`, `assets/font/NotoSansTC-Regular.ttf`, `assets/font/NotoSansKR-Regular.ttf` | SIL Open Font License 1.1 | [NotoSansCJK-OFL.txt](licenses/NotoSansCJK-OFL.txt) | Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' |
+| Pixelify Sans 1.000 (embedded in QuarkCore `DefaultFont.h`) | `quark-libs/QuarkCore/src/Renderer/DefaultFont.h` | SIL Open Font License 1.1 | [PixelifySans-OFL.txt](licenses/PixelifySans-OFL.txt) | Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans) |
+| DejaVu Sans Condensed 2.37 (embedded in QuarkCore `DebugFont.h`) | `quark-libs/QuarkCore/src/Renderer/DebugFont.h` | Bitstream Vera Fonts License; DejaVu changes public domain | [DejaVu-LICENSE.txt](licenses/DejaVu-LICENSE.txt) | Copyright (c) 2003 Bitstream, Inc.; Arev glyphs copyright (c) 2006 Tavmjong Bah |
 | Font Awesome 6 Free (Solid) | `quark-libs/imgui/include/extras/FA6FreeSolidFontData.h` | SIL Open Font License 1.1 (font), MIT (code) | [FontAwesome-LICENSE.txt](licenses/FontAwesome-LICENSE.txt) | Copyright (c) Fonticons, Inc. |
 
 ## Required acknowledgements
