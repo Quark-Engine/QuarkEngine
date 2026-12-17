@@ -102,6 +102,7 @@ public:
     void BeginPluginCommand(const char* pDescription);
     void EndPluginCommand();
     void SetStatusMessage(const char* pMessage);
+    void OpenSortingLayerSettings();
     void RequestSceneRedraw();
     void PollHistoryRestore();
     void PollScriptHotReload();
@@ -155,6 +156,8 @@ public:
     bool m_Scene2DMode = false;
     float m_Scene2DZoom = 1.0f;
     Vec2 m_Scene2DPan = { 0.0f, 0.0f };
+    bool m_Scene2DFramePending = true;
+    Vec2 m_Scene2DFramedSize = { 0.0f, 0.0f };
     std::string m_StatusMessage;
     SEditorUiTimings m_UiTimings{};
 
@@ -236,6 +239,9 @@ private:
     void DrawBuildSettingsModal();
     void DrawProjectSettingsModal();
     void DrawPhysicsLayerSettings();
+    void DrawSortingLayerSettings();
+    void DrawCreate2DObjectMenu(int parentIndex);
+    void AddCreatedCamera(int parentIndex);
     void DrawBuildConsole();
     void DrawConsoleWindow();
     void DrawProfilerWindow();

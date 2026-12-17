@@ -1,6 +1,8 @@
 #include "editor/editor_scene_picker.h"
 
 #include "editor/editor_utils.h"
+#include "engine/sprite_geometry.h"
+#include "engine/sprite_system.h"
 #include "engine/transform.h"
 #include "models.h"
 Vec3 CScenePicker::RayPlaneHit(Ray ray)
@@ -23,10 +25,7 @@ namespace
     Vec4 WorldToClip(const CViewportState& viewport, const Vec3& world, const Camera3D& camera)
     {
         const Mat4 view = Mat4::lookAt(camera.position, camera.target, camera.up);
-        const Mat4 projection =
-            Mat4::perspective(camera.fovy * DEG2RAD, viewport.m_WindowSize.x / viewport.m_WindowSize.y,
-                              VIEWPORT_NEAR_PLANE, VIEWPORT_FAR_PLANE);
-        return projection * (view * Vec4{ world.x, world.y, world.z, 1.0f });
+        return CScenePicker::ProjectionMatrix(viewport, camera) * (view * Vec4{ world.x, world.y, world.z, 1.0f });
     }
 
     Vec2 ClipToScreen(const CViewportState& viewport, const Vec4& clip)
@@ -49,6 +48,18 @@ namespace
                      behind.z + (front.z - behind.z) * t, VIEWPORT_NEAR_PLANE };
     }
 } // anonymous
+
+Mat4 CScenePicker::ProjectionMatrix(const CViewportState& viewport, const Camera3D& camera)
+{
+    const float aspect = viewport.m_WindowSize.x / viewport.m_WindowSize.y;
+    if (camera.projection == CAMERA_ORTHOGRAPHIC)
+    {
+        const float halfHeight = camera.fovy * 0.5f;
+        return Mat4::ortho(-halfHeight * aspect, halfHeight * aspect, -halfHeight, halfHeight, VIEWPORT_NEAR_PLANE,
+                           VIEWPORT_FAR_PLANE);
+    }
+    return Mat4::perspective(camera.fovy * DEG2RAD, aspect, VIEWPORT_NEAR_PLANE, VIEWPORT_FAR_PLANE);
+}
 
 Vec2 CScenePicker::WorldToScreen(const CViewportState& viewport, const Vec3& world, const Camera3D& camera)
 {
@@ -172,18 +183,41 @@ bool CScenePicker::PickMeshTriangle(const CScene& scene, const CEntity& entity, 
     return true;
 }
 
+bool CScenePicker::RaycastSprite(const CScene& scene, const CEntity& entity, Ray ray, float& outDistance)
+{
+    const CSpriteRendererComponent* pRenderer = entity.Get<CSpriteRendererComponent>();
+    if (!pRenderer || !pRenderer->m_Enabled)
+    {
+        return false;
+    }
+    const quark::SSprite sprite = quark::CSpriteSystem::Get().GetSprite(*pRenderer);
+    if (!sprite.m_IsValid)
+    {
+        return false;
+    }
+    const auto aCorners = quark::sprites::WorldCorners(sprite, pRenderer->m_FlipX, pRenderer->m_FlipY,
+                                                       quark::ComposeWorld(scene, entity));
+    const RayCollision first = GetRayCollisionTriangle(ray, aCorners[0], aCorners[1], aCorners[2]);
+    const RayCollision second = GetRayCollisionTriangle(ray, aCorners[0], aCorners[2], aCorners[3]);
+    outDistance = first.hit ? first.distance : second.distance;
+    return first.hit || second.hit;
+}
+
 bool CScenePicker::RaycastEntity(const CScene& scene, const CEntity& entity, Ray ray, float& outDistance)
 {
+    float spriteDistance = FLT_MAX;
+    const bool hitSprite = RaycastSprite(scene, entity, ray, spriteDistance);
     const CMeshComponent* pMesh = entity.GetMeshComponent();
     if (!pMesh || !pMesh->m_Enabled || !HasValidModelData(pMesh->m_Model))
     {
-        return false;
+        outDistance = spriteDistance;
+        return hitSprite;
     }
 
     const Mat4 transform = quark::ComposeMeshWorld(scene, entity);
 
-    bool hitAny = false;
-    float bestDistance = FLT_MAX;
+    bool hitAny = hitSprite;
+    float bestDistance = hitSprite ? spriteDistance : FLT_MAX;
 
     for (int i = 0; i < pMesh->m_Model.meshCount; i++)
     {

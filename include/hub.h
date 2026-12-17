@@ -3,6 +3,7 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "editor/editor_preferences.h"
+#include "project.h"
 #include "qcImGui.h"
 
 #include "imgui.h"
@@ -34,6 +35,7 @@ struct SHubState
     bool m_ShowCreate = false;
     char m_aCreateName[256] = "";
     char m_aCreatePath[512] = "";
+    EProjectMode m_CreateMode = EProjectMode::MODE_3D;
 
     bool m_ShowRename = false;
     int m_RenameProjectIndex = -1;
@@ -83,7 +85,7 @@ private:
     void Refresh();
     void RefreshPlugins();
 
-    void CreateProject(const std::string& name, const std::string& base);
+    void CreateProject(const std::string& name, const std::string& base, EProjectMode mode);
     void DeleteProject(const std::string& path);
     void RenameProject(const std::string& oldPath, const std::string& newName);
     void ImportProject(const std::string& manifestOrPath);

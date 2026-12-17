@@ -1,6 +1,10 @@
 #include "assets/texture_metadata_store.h"
 
+#include <algorithm>
+#include <array>
+#include <atomic>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
@@ -8,6 +12,20 @@
 #include <sstream>
 
 namespace fs = std::filesystem;
+
+namespace
+{
+    std::atomic<int>& DefaultTextureType()
+    {
+        static std::atomic<int> s_TextureType = CTextureMetadataStore::TEXTURE_TYPE_SINGLE_CHANNEL;
+        return s_TextureType;
+    }
+} // anonymous
+
+void CTextureMetadataStore::SetDefaultTextureType(int textureType)
+{
+    DefaultTextureType() = textureType;
+}
 
 bool CTextureMetadataStore::IsImageFile(const fs::path& path)
 {
@@ -58,6 +76,35 @@ namespace
         }
         return false;
     }
+
+    struct SSliceField
+    {
+        const char* m_pKey;
+        int STextureMeta::* m_pField;
+        int m_Minimum;
+    };
+
+    constexpr std::array<SSliceField, 9> SLICE_FIELDS = { {
+        { "slice_type", &STextureMeta::m_SliceType, 0 },
+        { "cell_width", &STextureMeta::m_CellWidth, 1 },
+        { "cell_height", &STextureMeta::m_CellHeight, 1 },
+        { "slice_columns", &STextureMeta::m_SliceColumns, 1 },
+        { "slice_rows", &STextureMeta::m_SliceRows, 1 },
+        { "slice_offset_x", &STextureMeta::m_SliceOffsetX, 0 },
+        { "slice_offset_y", &STextureMeta::m_SliceOffsetY, 0 },
+        { "slice_padding_x", &STextureMeta::m_SlicePaddingX, 0 },
+        { "slice_padding_y", &STextureMeta::m_SlicePaddingY, 0 },
+    } };
+
+    void ParseMetaFloat(const fs::path& texturePath, const char* pKey, float& outValue)
+    {
+        std::string text;
+        if (ParseMetaValue(texturePath, pKey, text))
+        {
+            const float value = std::strtof(text.c_str(), nullptr);
+            outValue = std::isfinite(value) ? value : outValue;
+        }
+    }
 } // anonymous
 
 fs::path CTextureMetadataStore::PathFromMeta(const fs::path& path)
@@ -94,7 +141,14 @@ bool CTextureMetadataStore::Save(const fs::path& texturePath, const STextureMeta
          << "  compression: " << meta.m_CompressionQuality << "\n"
          << "sprite:\n"
          << "  mode: " << meta.m_SpriteMode << "\n"
-         << "  type: " << meta.m_TextureType << "\n";
+         << "  type: " << meta.m_TextureType << "\n"
+         << "  pixels_per_unit: " << meta.m_PixelsPerUnit << "\n"
+         << "  pivot_x: " << meta.m_PivotX << "\n"
+         << "  pivot_y: " << meta.m_PivotY << "\n";
+    for (const SSliceField& field : SLICE_FIELDS)
+    {
+        file << "  " << field.m_pKey << ": " << meta.*field.m_pField << "\n";
+    }
     return file.good();
 }
 
@@ -161,6 +215,17 @@ bool CTextureMetadataStore::Load(const fs::path& texturePath, STextureMeta& meta
     {
         meta.m_AlphaIsTransparency = value == "transparency";
     }
+    ParseMetaFloat(texturePath, "pixels_per_unit", meta.m_PixelsPerUnit);
+    ParseMetaFloat(texturePath, "pivot_x", meta.m_PivotX);
+    ParseMetaFloat(texturePath, "pivot_y", meta.m_PivotY);
+    meta.m_PixelsPerUnit = std::max(0.001f, meta.m_PixelsPerUnit);
+    for (const SSliceField& field : SLICE_FIELDS)
+    {
+        if (ParseMetaValue(texturePath, field.m_pKey, value))
+        {
+            meta.*field.m_pField = std::max(field.m_Minimum, std::atoi(value.c_str()));
+        }
+    }
     return true;
 }
 
@@ -174,6 +239,7 @@ bool CTextureMetadataStore::Ensure(const fs::path& texturePath)
     if (!Load(texturePath, meta))
     {
         meta.m_Guid = MakeTextureGuid();
+        meta.m_TextureType = DefaultTextureType();
         return Save(texturePath, meta);
     }
     return Save(texturePath, meta);

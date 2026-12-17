@@ -6,6 +6,7 @@
 #include "text_mesh.h"
 #include "engine/cpu_task_pool.h"
 #include "engine/scene_runtime.h"
+#include "engine/sprite_system.h"
 
 #include <algorithm>
 #include <cctype>
@@ -692,6 +693,7 @@ void CAssetLibrary::RefreshTextures(const std::string& projectPath, CScene* pSce
 
     m_vTextures = std::move(vNextOptions);
     m_TextureFingerprints = std::move(nextFingerprints);
+    quark::CSpriteSystem::Get().Invalidate();
 }
 
 bool CAssetLibrary::RefreshModels(const std::string& projectPath, CScene& scene)
@@ -1004,6 +1006,10 @@ bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan, const std::stri
     }
 
     m_vTextures = std::move(vNextTextures);
+    if (m_TextureFingerprints != nextFingerprints)
+    {
+        quark::CSpriteSystem::Get().Invalidate();
+    }
     m_TextureFingerprints = std::move(nextFingerprints);
     if (RefreshModels(projectPath, scene, scan.m_vModelPaths))
     {

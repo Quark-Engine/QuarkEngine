@@ -5,8 +5,10 @@
 #include "engine/audio_system.h"
 #include "engine/canvas_system.h"
 #include "engine/cpu_task_pool.h"
+#include "engine/json_fields.h"
 #include "engine/log_level.h"
 #include "engine/particle_system.h"
+#include "engine/sprite_system.h"
 #include "engine/pixel_perfect_renderer.h"
 #include "engine/runtime_console.h"
 #include "engine/scene_package.h"
@@ -339,6 +341,11 @@ extern "C"
             {
                 physicsLayers.FromJson(proj["physics_layers"]);
             }
+            std::string modeName;
+            quark::json_fields::Read(proj, "project_mode", modeName);
+            quark::SSortingLayerSettings sortingLayers;
+            sortingLayers.FromJson(proj.value("sorting_layers", nlohmann::json::array()));
+            CProjectService::ApplyAssetSettings(CProjectService::ParseMode(modeName), sortingLayers);
         }
         unsigned int configFlags = 0u;
         if (resizableWindow)
@@ -472,6 +479,7 @@ extern "C"
         {
             quark::script::CScriptEngine::Get().SetInputActions(runtimeInputSettings.m_vInputActions);
             quark::script::CScriptEngine::Get().SetPhysicsLayers(runtimeInputSettings.m_PhysicsLayers);
+            CProjectService::ApplyAssetSettings(runtimeInputSettings.m_Mode, runtimeInputSettings.m_SortingLayers);
         }
         else
         {
@@ -651,6 +659,7 @@ extern "C"
         scene.ReleaseResources();
         quark::CAudioSystem::Get().Shutdown();
         quark::CParticleSystem::Get().Shutdown();
+        quark::CSpriteSystem::Get().Shutdown();
         assets.Unload();
         textMesh.Unload();
         quark::gui::ShutdownGuiBackend();

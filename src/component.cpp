@@ -2110,6 +2110,25 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
                 std::make_shared<CParticleSystemComponent>(*static_cast<const CParticleSystemComponent*>(&component));
             break;
 
+        case COMPONENT_SPRITE_RENDERER:
+            pCloned =
+                std::make_shared<CSpriteRendererComponent>(*static_cast<const CSpriteRendererComponent*>(&component));
+            break;
+
+        case COMPONENT_RIGIDBODY_2D:
+            pCloned = std::make_shared<CRigidbody2DComponent>(*static_cast<const CRigidbody2DComponent*>(&component));
+            break;
+
+        case COMPONENT_BOX_COLLIDER_2D:
+            pCloned =
+                std::make_shared<CBoxCollider2DComponent>(*static_cast<const CBoxCollider2DComponent*>(&component));
+            break;
+
+        case COMPONENT_CIRCLE_COLLIDER_2D:
+            pCloned = std::make_shared<CCircleCollider2DComponent>(
+                *static_cast<const CCircleCollider2DComponent*>(&component));
+            break;
+
         default:
             break;
     }

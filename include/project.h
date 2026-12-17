@@ -6,6 +6,7 @@
 #include "scene.h"
 #include "assets/asset_library.h"
 #include "engine/physics_layers.h"
+#include "engine/sorting_layers.h"
 #include "engine/component_factory_registry.h"
 #include "input_map.h"
 #include "lighting.h"
@@ -16,8 +17,15 @@ enum class EProjectBuildProfile
     RELEASE
 };
 
+enum class EProjectMode
+{
+    MODE_3D,
+    MODE_2D
+};
+
 struct SProjectBuildSettings
 {
+    EProjectMode m_Mode = EProjectMode::MODE_3D;
     std::string m_StartScene = "scene.json";
     std::string m_IconPath;
     EProjectBuildProfile m_Profile = EProjectBuildProfile::RELEASE;
@@ -31,6 +39,7 @@ struct SProjectBuildSettings
     Vec3 m_Gravity = { 0.0f, -9.81f, 0.0f };
     float m_FixedTimestep = 0.02f;
     quark::physics::SPhysicsLayerSettings m_PhysicsLayers;
+    quark::SSortingLayerSettings m_SortingLayers;
     bool m_SkyboxEnabled = true;
     bool m_ToneMappingEnabled = true;
     float m_Exposure = 1.05f;
@@ -54,8 +63,12 @@ public:
     static std::vector<std::string> GetSceneFiles(const std::string& projectPath);
     static bool LoadBuildSettings(const std::string& projectPath, SProjectBuildSettings& settings);
     static bool SaveBuildSettings(const std::string& projectPath, const SProjectBuildSettings& settings);
-    static void CreateNew(const std::string& folderPath, CScene& scene);
-    static bool CreateEmptySceneFile(const std::string& sceneFilePath);
+    static const char* GetModeName(EProjectMode mode);
+    static EProjectMode ParseMode(const std::string& name);
+    static void ApplyAssetSettings(EProjectMode mode, const quark::SSortingLayerSettings& sortingLayers);
+    static void ApplyModeDefaults(EProjectMode mode, SProjectBuildSettings& settings);
+    static void CreateNew(const std::string& folderPath, CScene& scene, EProjectMode mode = EProjectMode::MODE_3D);
+    static bool CreateEmptySceneFile(const std::string& sceneFilePath, EProjectMode mode = EProjectMode::MODE_3D);
     static void Save(const std::string& folderPath, const CScene& scene);
     static bool SaveSceneDocument(const std::string& sceneFilePath, const CScene& scene);
     static void SaveScene(const std::string& sceneFilePath, const CScene& scene);

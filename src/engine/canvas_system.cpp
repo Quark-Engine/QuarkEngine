@@ -3478,7 +3478,6 @@ namespace quark::ui
             const float canvasX = (viewport.m_WindowSize.x - w) * 0.5f;
             const float canvasY = (viewport.m_WindowSize.y - h) * 0.5f;
 
-            DrawRectangleRec(Rectangle{ canvasX, canvasY, w, h }, Color{ 32, 34, 44, 230 });
             DrawRectangleLinesEx(Rectangle{ canvasX, canvasY, w, h }, 2.0f, Color{ 80, 160, 240, 255 });
             DrawText(TextFormat("Canvas (%dx%d)", static_cast<int>(w), static_cast<int>(h)),
                      static_cast<int>(canvasX + 8.0f), static_cast<int>(canvasY + 6.0f), 14,
@@ -3624,8 +3623,7 @@ namespace quark::ui
                     canvasCamera.position = renderCameraWorld * Vec3{ 0.0f, 0.0f, 0.0f };
                     canvasCamera.target = renderCameraWorld * Vec3{ 0.0f, 0.0f, -1.0f };
                     canvasCamera.up = renderCameraWorld * Vec3{ 0.0f, 1.0f, 0.0f } - canvasCamera.position;
-                    canvasCamera.fovy = pRenderCamera->m_FieldOfView;
-                    canvasCamera.projection = CAMERA_PERSPECTIVE;
+                    pRenderCamera->ApplyProjection(canvasCamera);
                 }
             }
 
@@ -3660,7 +3658,9 @@ namespace quark::ui
             cameraWorld.m[14] = canvasCamera.position.z;
 
             const float planeDistance = std::max(0.1f, pCanvas->m_PlaneDistance);
-            const float planeHeight = 2.0f * planeDistance * std::tan(canvasCamera.fovy * DEG2RAD * 0.5f);
+            const float planeHeight = canvasCamera.projection == CAMERA_ORTHOGRAPHIC
+                ? canvasCamera.fovy
+                : 2.0f * planeDistance * std::tan(canvasCamera.fovy * DEG2RAD * 0.5f);
             const float planeWidth = planeHeight * screenW / screenH;
             const Mat4 planeTransform = cameraWorld * Mat4::translation(0.0f, 0.0f, -planeDistance) *
                 Mat4::translation(-planeWidth * 0.5f, -planeHeight * 0.5f, 0.0f) *

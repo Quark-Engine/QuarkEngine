@@ -2,6 +2,7 @@
 #define __ENGINE_PARTICLE_SETTINGS_H__
 
 #include "QuarkCore/QuarkCore.hpp"
+#include "engine/sorting_layers.h"
 
 #include <string>
 #include <vector>
@@ -188,6 +189,8 @@ namespace quark
         EParticleSortMode m_SortMode = EParticleSortMode::BY_DISTANCE;
         float m_LengthScale = 2.0f;
         float m_SpeedScale = 0.0f;
+        std::string m_SortingLayer = DEFAULT_SORTING_LAYER;
+        int m_OrderInLayer = 0;
     };
 
     struct SParticleSettings

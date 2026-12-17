@@ -223,7 +223,9 @@ namespace
                  { "blend_mode", ToJsonEnum(renderer.m_BlendMode) },
                  { "sort_mode", ToJsonEnum(renderer.m_SortMode) },
                  { "length_scale", renderer.m_LengthScale },
-                 { "speed_scale", renderer.m_SpeedScale } };
+                 { "speed_scale", renderer.m_SpeedScale },
+                 { "sorting_layer", renderer.m_SortingLayer },
+                 { "order_in_layer", renderer.m_OrderInLayer } };
     }
 
     void ReadMain(const nlohmann::json& json, quark::SParticleMainModule& main)
@@ -285,6 +287,8 @@ namespace
         ReadEnum(json, "sort_mode", quark::EParticleSortMode::YOUNGEST_IN_FRONT, renderer.m_SortMode);
         Read(json, "length_scale", renderer.m_LengthScale);
         Read(json, "speed_scale", renderer.m_SpeedScale);
+        Read(json, "sorting_layer", renderer.m_SortingLayer);
+        Read(json, "order_in_layer", renderer.m_OrderInLayer);
     }
 } // anonymous
 

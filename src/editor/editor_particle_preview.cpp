@@ -139,7 +139,7 @@ void CParticlePreview::DrawOverlay(CEditor& editor, const CViewportState& viewpo
                                    {
                                        return FindParticleSystem(editor, entityIndex) != nullptr;
                                    });
-    if (editor.m_IsPlaying || editor.m_Scene2DMode || m_vEntities.empty() || !valid)
+    if (editor.m_IsPlaying || m_vEntities.empty() || !valid)
     {
         return;
     }

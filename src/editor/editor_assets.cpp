@@ -7,6 +7,8 @@
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
 #include "engine/scene_document.h"
+#include "engine/sprite_geometry.h"
+#include "engine/sprite_system.h"
 #include "qcImGui.h"
 #include "project.h"
 #include "tex.h"
@@ -2720,6 +2722,95 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
     }
 }
 
+namespace
+{
+    void DrawSlicePreview(const Texture2D& texture, const STextureMeta& meta)
+    {
+        constexpr float MAX_PREVIEW_HEIGHT = 260.0f;
+        constexpr int MAX_VISIBLE_CELLS = 4096;
+        const ImTextureID textureId = QcImGuiGetTextureId(&texture);
+        if (textureId == ImTextureID_Invalid || texture.width <= 0 || texture.height <= 0)
+        {
+            return;
+        }
+        const float scale = std::min(ImGui::GetContentRegionAvail().x / static_cast<float>(texture.width),
+                                     MAX_PREVIEW_HEIGHT / static_cast<float>(texture.height));
+        if (scale <= 0.0f)
+        {
+            return;
+        }
+        const ImVec2 origin = ImGui::GetCursorScreenPos();
+        const ImVec2 size(static_cast<float>(texture.width) * scale, static_cast<float>(texture.height) * scale);
+        ImDrawList* pDraw = ImGui::GetWindowDrawList();
+        pDraw->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(45, 45, 50, 255));
+        ImGui::Image(ImTextureRef(textureId), size);
+        const int spriteCount = quark::sprites::CountSprites(meta, texture.width, texture.height);
+        for (int index = 0; index < std::min(spriteCount, MAX_VISIBLE_CELLS); ++index)
+        {
+            const Rectangle source = quark::sprites::SpriteSource(meta, texture.width, texture.height, index);
+            const ImVec2 cellMin(origin.x + source.x * scale, origin.y + source.y * scale);
+            const ImVec2 cellMax(cellMin.x + source.width * scale, cellMin.y + source.height * scale);
+            pDraw->AddRect(cellMin, cellMax, IM_COL32(90, 220, 120, 200));
+        }
+        ImGui::TextDisabled("%d x %d, %s: %d", texture.width, texture.height, lang.Word("sprites"), spriteCount);
+    }
+
+    bool EditSliceSetting(const char* pLabel, int& first, int& second, int minValue)
+    {
+        int aValues[2] = { first, second };
+        if (!ImGui::DragInt2(pLabel, aValues, 0.25f, minValue, 16384))
+        {
+            return false;
+        }
+        first = std::max(minValue, aValues[0]);
+        second = std::max(minValue, aValues[1]);
+        return true;
+    }
+
+    bool DrawSpriteImportSettings(CEditor& editor, const std::string& textureName, STextureMeta& meta)
+    {
+        constexpr int SPRITE_MODE_MULTIPLE = 2;
+        constexpr int SLICE_BY_CELL_COUNT = 1;
+        const char* apSpriteModes[] = { lang.Word("none"), lang.Word("single"), lang.Word("multiple") };
+        const char* apSliceTypes[] = { lang.Word("slice_by_cell_size"), lang.Word("slice_by_cell_count") };
+        ImGui::SeparatorText(lang.Word("sprite"));
+        bool changed =
+            ImGui::Combo(lang.Word("sprite_mode"), &meta.m_SpriteMode, apSpriteModes, IM_ARRAYSIZE(apSpriteModes));
+        if (ImGui::DragFloat(lang.Word("pixels_per_unit"), &meta.m_PixelsPerUnit, 0.5f, 0.001f, 100000.0f, "%g"))
+        {
+            meta.m_PixelsPerUnit = std::max(0.001f, meta.m_PixelsPerUnit);
+            changed = true;
+        }
+        float aPivot[2] = { meta.m_PivotX, meta.m_PivotY };
+        if (ImGui::DragFloat2(lang.Word("pivot"), aPivot, 0.01f, 0.0f, 0.0f, "%g"))
+        {
+            meta.m_PivotX = aPivot[0];
+            meta.m_PivotY = aPivot[1];
+            changed = true;
+        }
+        if (meta.m_SpriteMode == SPRITE_MODE_MULTIPLE)
+        {
+            ImGui::SeparatorText(lang.Word("slicing"));
+            changed |=
+                ImGui::Combo(lang.Word("slice_type"), &meta.m_SliceType, apSliceTypes, IM_ARRAYSIZE(apSliceTypes));
+            changed |= meta.m_SliceType == SLICE_BY_CELL_COUNT
+                ? EditSliceSetting(lang.Word("slice_cell_count"), meta.m_SliceColumns, meta.m_SliceRows, 1)
+                : EditSliceSetting(lang.Word("slice_cell_size"), meta.m_CellWidth, meta.m_CellHeight, 1);
+            changed |= EditSliceSetting(lang.Word("slice_offset"), meta.m_SliceOffsetX, meta.m_SliceOffsetY, 0);
+            changed |= EditSliceSetting(lang.Word("slice_padding"), meta.m_SlicePaddingX, meta.m_SlicePaddingY, 0);
+        }
+        for (const STextureOption& option : editor.m_Assets.Textures())
+        {
+            if (option.m_Name == textureName && option.m_Texture.id != 0)
+            {
+                DrawSlicePreview(option.m_Texture, meta);
+                break;
+            }
+        }
+        return changed;
+    }
+} // anonymous
+
 void DrawSelectedTextureInspector(CEditor& editor)
 {
     if (editor.m_SelectedAssetName.empty())
@@ -2782,7 +2873,6 @@ void DrawSelectedTextureInspector(CEditor& editor)
     changed |= ImGui::Checkbox(lang.Word("alpha_transparency"), &meta.m_AlphaIsTransparency);
     const char* apFilterModes[] = { lang.Word("nearest"), lang.Word("linear") };
     const char* apWrapModes[] = { lang.Word("repeat"), lang.Word("clamp") };
-    const char* apSpriteModes[] = { lang.Word("none"), lang.Word("single"), lang.Word("multiple") };
     const char* apTextureTypes[] = { lang.Word("default"),    lang.Word("normal"),      lang.Word("sprite"),
                                      lang.Word("cursor"),     lang.Word("cookie"),      lang.Word("lightmap"),
                                      lang.Word("shadowmask"), lang.Word("directional"), lang.Word("single_channel") };
@@ -2791,15 +2881,18 @@ void DrawSelectedTextureInspector(CEditor& editor)
     changed |= ImGui::Combo(lang.Word("wrap_v"), &meta.m_WrapV, apWrapModes, IM_ARRAYSIZE(apWrapModes));
     changed |= ImGui::SliderInt(lang.Word("max_texture_size"), &meta.m_MaxTextureSize, 32, 8192);
     changed |= ImGui::SliderInt(lang.Word("compression_quality"), &meta.m_CompressionQuality, 0, 100);
-    changed |= ImGui::Combo(lang.Word("sprite_mode"), &meta.m_SpriteMode, apSpriteModes, IM_ARRAYSIZE(apSpriteModes));
     changed |=
         ImGui::Combo(lang.Word("texture_type"), &meta.m_TextureType, apTextureTypes, IM_ARRAYSIZE(apTextureTypes));
+    const std::string relativeName =
+        fs::relative(texturePath, fs::path(editor.m_ProjectPath) / "resources").generic_string();
+    if (meta.m_TextureType == CTextureMetadataStore::TEXTURE_TYPE_SPRITE)
+    {
+        changed |= DrawSpriteImportSettings(editor, relativeName, meta);
+    }
 
     if (changed)
     {
         CTextureMetadataStore::Save(texturePath, meta);
-        const std::string relativeName =
-            fs::relative(texturePath, fs::path(editor.m_ProjectPath) / "resources").generic_string();
         for (auto& option : editor.m_Assets.Textures())
         {
             if (option.m_Name == relativeName)
@@ -2807,6 +2900,8 @@ void DrawSelectedTextureInspector(CEditor& editor)
                 CTextureMetadataStore::ApplyToTexture(option.m_Texture, meta);
             }
         }
+        quark::CSpriteSystem::Get().Invalidate();
+        editor.RequestSceneRedraw();
     }
 }
 

@@ -159,6 +159,14 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/particle_geometry.cpp
     src/engine/particle_settings.cpp
     src/engine/particle_system.cpp
+    src/engine/physics2d_components.cpp
+    src/engine/physics2d_geometry.cpp
+    src/engine/physics2d_world.cpp
+    src/engine/sorted_renderer.cpp
+    src/engine/sorting_layers.cpp
+    src/engine/sprite_component.cpp
+    src/engine/sprite_geometry.cpp
+    src/engine/sprite_system.cpp
     src/engine/process_runner.cpp
     src/engine/bitmap_font.cpp
     src/entity.cpp
@@ -439,6 +447,14 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/particle_geometry.cpp
         src/engine/particle_settings.cpp
         src/engine/particle_system.cpp
+        src/engine/physics2d_components.cpp
+        src/engine/physics2d_geometry.cpp
+        src/engine/physics2d_world.cpp
+        src/engine/sorted_renderer.cpp
+        src/engine/sorting_layers.cpp
+        src/engine/sprite_component.cpp
+        src/engine/sprite_geometry.cpp
+        src/engine/sprite_system.cpp
         src/engine/process_runner.cpp
         src/engine/bitmap_font.cpp
         src/assets/texture_metadata_store.cpp
@@ -528,6 +544,7 @@ if(BUILD_ENGINE)
         src/editor/editor_scene_toolbar.cpp
         src/editor/editor_scene_file.cpp
         src/editor/editor_scene_picker.cpp
+        src/editor/editor_scene_view2d.cpp
         src/editor/editor_status_bar.cpp
         src/editor/editor_theme.cpp
         src/editor/editor_ui.cpp
@@ -934,6 +951,8 @@ if(QUARK_BUILD_TESTS)
         tests/test_sdk_api.cpp
         tests/test_audio.cpp
         tests/test_particles.cpp
+        tests/test_physics2d.cpp
+        tests/test_sprites.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE

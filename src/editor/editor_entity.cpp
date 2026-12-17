@@ -156,6 +156,16 @@ CEntity CEntityFactory::Light(CScene& scene, int parentIndex)
     return entity;
 }
 
+CEntity CEntityFactory::Sprite(CScene& scene, const std::string& sprite, int parentIndex)
+{
+    CEntity entity = Empty(scene, parentIndex);
+    entity.m_Name = scene.MakeUniqueName(std::filesystem::path(sprite).stem().string());
+    auto pRenderer = std::make_shared<CSpriteRendererComponent>();
+    pRenderer->m_Sprite = sprite;
+    entity.GetComponents()->AddComponent(std::move(pRenderer));
+    return entity;
+}
+
 CEntity CEntityFactory::ParticleSystem(CScene& scene, int parentIndex)
 {
     CEntity entity = Empty(scene, parentIndex);

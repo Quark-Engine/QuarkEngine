@@ -10,6 +10,7 @@ class CScenePicker
 public:
     static Vec3 RayPlaneHit(Ray ray);
 
+    static Mat4 ProjectionMatrix(const CViewportState& viewport, const Camera3D& camera);
     static Vec2 WorldToScreen(const CViewportState& viewport, const Vec3& world, const Camera3D& camera);
     static bool WorldToVisibleScreen(const CViewportState& viewport, const Vec3& world, const Camera3D& camera,
                                      Vec2& outScreen);
@@ -17,6 +18,7 @@ public:
                                      const Camera3D& camera, Vec2& outFrom, Vec2& outTo);
     static Ray ScreenToWorldRay(const CViewportState& viewport, const Vec2& mouse, const Camera3D& camera);
 
+    static bool RaycastSprite(const CScene& scene, const CEntity& entity, Ray ray, float& outDistance);
     static bool RaycastEntity(const CScene& scene, const CEntity& entity, Ray ray, float& outDistance);
     static bool PickMeshTriangle(const CScene& scene, const CEntity& entity, int meshIndex, Ray ray,
                                  int& outTriangleIndex, int& outVertexCorner);

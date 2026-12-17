@@ -44,6 +44,8 @@
 #include "editor/editor_theme.h"
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
+#include "engine/sorting_layers.h"
+#include "engine/sprite_system.h"
 #include "language_manager.h"
 #include "plugins/plugin_manager.h"
 #include "project.h"
@@ -71,6 +73,52 @@
 
 namespace
 {
+    constexpr int SORTING_LAYERS_TAB = 4;
+
+    void DrawRigidbodyBadge(const CEntity* pEntity, const CViewportState& viewport)
+    {
+        const CRigidbodyComponent* pBody = pEntity ? pEntity->GetRigidbodyComponent() : nullptr;
+        const CRigidbody2DComponent* pBody2D = pEntity ? pEntity->Get<CRigidbody2DComponent>() : nullptr;
+        char aBadge[160] = {};
+        bool isKinematic = false;
+        bool isSleeping = false;
+        const auto stateText = [&isKinematic, &isSleeping]()
+        {
+            return isKinematic ? lang.Word("rb_kinematic") : lang.Word(isSleeping ? "rb_sleeping" : "rb_active");
+        };
+        if (pBody && pBody->m_Enabled)
+        {
+            isKinematic = pBody->m_IsKinematic;
+            isSleeping = pBody->m_IsSleeping;
+            std::snprintf(aBadge, sizeof(aBadge), "Rigidbody: %s | v=%.2f (%.1f, %.1f, %.1f)%s", stateText(),
+                          pBody->m_Velocity.length(), pBody->m_Velocity.x, pBody->m_Velocity.y, pBody->m_Velocity.z,
+                          pBody->m_IsGrounded ? " | Grounded" : "");
+        }
+        else if (pBody2D && pBody2D->m_Enabled && pBody2D->m_BodyType != ERigidbody2DType::STATIC)
+        {
+            isKinematic = pBody2D->m_BodyType == ERigidbody2DType::KINEMATIC;
+            isSleeping = pBody2D->m_IsSleeping;
+            std::snprintf(aBadge, sizeof(aBadge), "Rigidbody 2D: %s | v=%.2f (%.1f, %.1f)%s", stateText(),
+                          std::hypot(pBody2D->m_Velocity.x, pBody2D->m_Velocity.y), pBody2D->m_Velocity.x,
+                          pBody2D->m_Velocity.y, pBody2D->m_IsGrounded ? " | Grounded" : "");
+        }
+        else
+        {
+            return;
+        }
+        const ImU32 stateColor = isKinematic
+            ? IM_COL32(205, 145, 255, 255)
+            : (isSleeping ? IM_COL32(140, 180, 240, 255) : IM_COL32(85, 240, 130, 255));
+        const ImVec2 textSize = ImGui::CalcTextSize(aBadge);
+        const ImVec2 badgeMin(viewport.m_WindowPos.x + 10.0f,
+                              viewport.m_WindowPos.y + viewport.m_WindowSize.y - textSize.y - 18.0f);
+        const ImVec2 badgeMax(badgeMin.x + textSize.x + 14.0f, badgeMin.y + textSize.y + 8.0f);
+        ImDrawList* pDraw = ImGui::GetWindowDrawList();
+        pDraw->AddRectFilled(badgeMin, badgeMax, IM_COL32(18, 20, 26, 205), 4.0f);
+        pDraw->AddRect(badgeMin, badgeMax, stateColor, 4.0f, 1.25f);
+        pDraw->AddText(ImVec2(badgeMin.x + 7.0f, badgeMin.y + 4.0f), stateColor, aBadge);
+    }
+
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
         return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -642,6 +690,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
                     }
                 }
             }
+            DrawCreate2DObjectMenu(-1);
             ImGui::Separator();
             if (ImGui::MenuItem("Light"))
             {
@@ -663,12 +712,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             }
             if (ImGui::MenuItem("Camera"))
             {
-                SaveState();
-                CEntity created = CEntityFactory::Camera(m_Scene, -1);
-                m_Scene.m_vEntities.push_back(std::move(created));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
+                AddCreatedCamera(-1);
             }
             ImGui::Separator();
             if (ImGui::BeginMenu("UI"))
@@ -838,7 +882,6 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
             if (ImGui::Button("##toolbar_stop", ImVec2(transportBtnWidth, 24.0f)))
             {
                 camera.ReleaseCapture();
-                SetScene2DMode(camera, false);
                 StopPlayMode();
             }
             CThemeManager::PopVariant();
@@ -862,7 +905,6 @@ void CEditor::DrawTopToolbar(CFlyCamera& camera)
                 {
                     camera.ReleaseCapture();
                 }
-                SetScene2DMode(camera, false);
                 BeginPlayMode();
             }
 
@@ -1174,6 +1216,7 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
                 m_Scene.SelectEntity(entityIndex, false);
             }
         }
+        DrawCreate2DObjectMenu(parentIndex);
         ImGui::Separator();
         if (ImGui::MenuItem("Light"))
         {
@@ -1195,12 +1238,7 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
         }
         if (ImGui::MenuItem("Camera"))
         {
-            SaveState();
-            CEntity entity = CEntityFactory::Camera(m_Scene, parentIndex);
-            m_Scene.m_vEntities.push_back(std::move(entity));
-            const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-            DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-            m_Scene.SelectEntity(entityIndex, false);
+            AddCreatedCamera(parentIndex);
         }
         ImGui::Separator();
         if (ImGui::BeginMenu("UI"))
@@ -2199,23 +2237,6 @@ void CEditor::SetScene2DMode(CFlyCamera& camera, bool enabled)
         m_CameraBefore2D = camera.m_Cam;
         m_CameraPitchBefore2D = camera.m_Pitch;
         m_CameraYawBefore2D = camera.m_Yaw;
-
-        float initialZoom = 1.0f;
-        for (const CEntity& entity : m_Scene.m_vEntities)
-        {
-            if (const CCanvasComponent* pCanvas = entity.GetCanvasComponent())
-            {
-                if (pCanvas->m_Enabled && pCanvas->m_Height > 0.0f && m_Ui.m_Viewport.m_WindowSize.y > 0.0f)
-                {
-                    const float ratioY = (m_Ui.m_Viewport.m_WindowSize.y * 0.72f) / pCanvas->m_Height;
-                    const float ratioX = (m_Ui.m_Viewport.m_WindowSize.x * 0.72f) / pCanvas->m_Width;
-                    initialZoom = std::clamp(std::min(ratioX, ratioY), 0.1f, 2.0f);
-                    break;
-                }
-            }
-        }
-        m_Scene2DZoom = initialZoom;
-        m_Scene2DPan = { 0.0f, 0.0f };
     }
     else
     {
@@ -2365,38 +2386,7 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
         if (sceneView)
         {
             CGizmoController::Draw(*this, camera);
-            if (!m_Scene2DMode)
-            {
-                if (const CEntity* pSel = m_Scene.GetSelected())
-                {
-                    if (const CRigidbodyComponent* pBody = pSel->GetRigidbodyComponent())
-                    {
-                        if (pBody->m_Enabled)
-                        {
-                            const char* pStateText = pBody->m_IsKinematic
-                                ? lang.Word("rb_kinematic")
-                                : (pBody->m_IsSleeping ? lang.Word("rb_sleeping") : lang.Word("rb_active"));
-                            const ImU32 stateCol = pBody->m_IsKinematic
-                                ? IM_COL32(205, 145, 255, 255)
-                                : (pBody->m_IsSleeping ? IM_COL32(140, 180, 240, 255) : IM_COL32(85, 240, 130, 255));
-                            const float speed = pBody->m_Velocity.length();
-                            char aBadge[160] = {};
-                            std::snprintf(aBadge, sizeof(aBadge), "Rigidbody: %s | v=%.2f (%.1f, %.1f, %.1f)%s",
-                                          pStateText, speed, pBody->m_Velocity.x, pBody->m_Velocity.y,
-                                          pBody->m_Velocity.z, pBody->m_IsGrounded ? " | Grounded" : "");
-                            const ImVec2 textSize = ImGui::CalcTextSize(aBadge);
-                            const ImVec2 badgeMin(viewport.m_WindowPos.x + 10.0f,
-                                                  viewport.m_WindowPos.y + viewport.m_WindowSize.y - textSize.y -
-                                                      18.0f);
-                            const ImVec2 badgeMax(badgeMin.x + textSize.x + 14.0f, badgeMin.y + textSize.y + 8.0f);
-                            ImDrawList* pDraw = ImGui::GetWindowDrawList();
-                            pDraw->AddRectFilled(badgeMin, badgeMax, IM_COL32(18, 20, 26, 205), 4.0f);
-                            pDraw->AddRect(badgeMin, badgeMax, stateCol, 4.0f, 1.25f);
-                            pDraw->AddText(ImVec2(badgeMin.x + 7.0f, badgeMin.y + 4.0f), stateCol, aBadge);
-                        }
-                    }
-                }
-            }
+            DrawRigidbodyBadge(m_Scene.GetSelected(), viewport);
             const CViewportState& preview = m_Ui.m_CameraPreview;
             const CEntity* pPreviewEntity = m_Scene.GetSelected();
             if (!m_IsPlaying && preview.m_Visible && preview.m_RenderTexture.id > 0 && pPreviewEntity)
@@ -3276,6 +3266,118 @@ void CEditor::DrawBuildSettingsModal()
     ImGui::EndPopup();
 }
 
+void CEditor::OpenSortingLayerSettings()
+{
+    m_ProjectSettingsTab = SORTING_LAYERS_TAB;
+    m_ShowProjectSettings = true;
+}
+
+void CEditor::DrawCreate2DObjectMenu(int parentIndex)
+{
+    if (!ImGui::BeginMenu("2D Object"))
+    {
+        return;
+    }
+    for (const char* pSprite : quark::CSpriteSystem::BUILTIN_SPRITES)
+    {
+        if (ImGui::MenuItem(pSprite))
+        {
+            SaveState();
+            CEntity entity = CEntityFactory::Sprite(m_Scene, pSprite, parentIndex);
+            m_Scene.m_vEntities.push_back(std::move(entity));
+            const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
+            DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
+            m_Scene.SelectEntity(entityIndex, false);
+        }
+    }
+    ImGui::EndMenu();
+}
+
+void CEditor::AddCreatedCamera(int parentIndex)
+{
+    SaveState();
+    CEntity entity = CEntityFactory::Camera(m_Scene, parentIndex);
+    if (CCameraComponent* pCamera = entity.GetCameraComponent();
+        pCamera && m_BuildSettings.m_Mode == EProjectMode::MODE_2D)
+    {
+        entity.GetTransformComponent()->m_Position = { 0.0f, 0.0f, 10.0f };
+        entity.GetTransformComponent()->m_Rotation = { 0.0f, 0.0f, 0.0f };
+        pCamera->m_Projection = ECameraProjection::ORTHOGRAPHIC;
+        pCamera->m_ClearFlags = ECameraClearFlags::SOLID_COLOR;
+    }
+    m_Scene.m_vEntities.push_back(std::move(entity));
+    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
+    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
+    m_Scene.SelectEntity(entityIndex, false);
+}
+
+void CEditor::DrawSortingLayerSettings()
+{
+    quark::SSortingLayerSettings& layers = m_BuildSettings.m_SortingLayers;
+    ImGui::TextUnformatted(lang.Word("sorting_layers"));
+    ImGui::Separator();
+    ImGui::Spacing();
+    ImGui::TextWrapped("%s", lang.Word("sorting_layers_hint"));
+    ImGui::Spacing();
+
+    const float buttonSize = ImGui::GetFrameHeight();
+    const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+    const size_t layerCount = layers.m_vNames.size();
+    size_t removedLayer = layerCount;
+    size_t movedLayer = layerCount;
+    size_t moveTarget = layerCount;
+    for (size_t layer = 0; layer < layerCount; ++layer)
+    {
+        std::string& name = layers.m_vNames[layer];
+        const bool isDefault = name == quark::DEFAULT_SORTING_LAYER;
+        ImGui::PushID(static_cast<int>(layer));
+        ImGui::BeginDisabled(layer == 0);
+        if (ImGui::ArrowButton("##up", ImGuiDir_Up))
+        {
+            movedLayer = layer;
+            moveTarget = layer - 1;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0.0f, spacing);
+        ImGui::BeginDisabled(layer + 1 == layerCount);
+        if (ImGui::ArrowButton("##down", ImGuiDir_Down))
+        {
+            movedLayer = layer;
+            moveTarget = layer + 1;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0.0f, spacing);
+        ImGui::BeginDisabled(isDefault);
+        std::array<char, 64> aBuffer = {};
+        name.copy(aBuffer.data(), aBuffer.size() - 1);
+        ImGui::SetNextItemWidth(-(buttonSize + spacing));
+        if (ImGui::InputText("##name", aBuffer.data(), aBuffer.size()) &&
+            std::strcmp(aBuffer.data(), quark::DEFAULT_SORTING_LAYER) != 0)
+        {
+            name = aBuffer.data();
+        }
+        ImGui::SameLine(0.0f, spacing);
+        if (ImGui::Button("-", ImVec2(buttonSize, buttonSize)))
+        {
+            removedLayer = layer;
+        }
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+    if (movedLayer < layerCount)
+    {
+        std::swap(layers.m_vNames[movedLayer], layers.m_vNames[moveTarget]);
+    }
+    if (removedLayer < layerCount)
+    {
+        layers.m_vNames.erase(layers.m_vNames.begin() + static_cast<std::ptrdiff_t>(removedLayer));
+    }
+    if (ImGui::Button(lang.Word("add_sorting_layer")))
+    {
+        layers.m_vNames.push_back(layers.MakeUniqueName("New Layer"));
+    }
+}
+
 void CEditor::DrawPhysicsLayerSettings()
 {
     quark::physics::SPhysicsLayerSettings& layers = m_BuildSettings.m_PhysicsLayers;
@@ -3383,9 +3485,9 @@ void CEditor::DrawProjectSettingsModal()
     ImGui::BeginChild("##project_settings_body", ImVec2(0.0f, -footerHeight), false);
 
     ImGui::BeginChild("##project_settings_categories", ImVec2(145.0f, 0.0f), true);
-    const char* apCategories[] = { lang.Word("player"), lang.Word("graphics"), lang.Word("physics"),
-                                   lang.Word("input") };
-    for (int i = 0; i < 4; ++i)
+    const char* apCategories[] = { lang.Word("player"), lang.Word("graphics"), lang.Word("physics"), lang.Word("input"),
+                                   lang.Word("sorting_layers") };
+    for (int i = 0; i < IM_ARRAYSIZE(apCategories); ++i)
     {
         if (ImGui::Selectable(apCategories[i], m_ProjectSettingsTab == i))
         {
@@ -3402,6 +3504,20 @@ void CEditor::DrawProjectSettingsModal()
         ImGui::TextUnformatted(lang.Word("player_settings"));
         ImGui::Separator();
         ImGui::Spacing();
+
+        if (ImGui::BeginCombo(lang.Word("project_type"), CProjectService::GetModeName(m_BuildSettings.m_Mode)))
+        {
+            for (const EProjectMode mode : { EProjectMode::MODE_3D, EProjectMode::MODE_2D })
+            {
+                if (ImGui::Selectable(CProjectService::GetModeName(mode), mode == m_BuildSettings.m_Mode) &&
+                    mode != m_BuildSettings.m_Mode)
+                {
+                    CProjectService::ApplyModeDefaults(mode, m_BuildSettings);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SetItemTooltip("%s", lang.Word("project_type_hint"));
 
         char aProductBuf[128] = {};
         std::snprintf(aProductBuf, sizeof(aProductBuf), "%s", m_BuildSettings.m_ProductName.c_str());
@@ -3522,6 +3638,10 @@ void CEditor::DrawProjectSettingsModal()
         }
         ImGui::SliderFloat(lang.Word("fixed_timestep"), &m_BuildSettings.m_FixedTimestep, 0.005f, 0.05f, "%.4f s");
         DrawPhysicsLayerSettings();
+    }
+    else if (m_ProjectSettingsTab == SORTING_LAYERS_TAB)
+    {
+        DrawSortingLayerSettings();
     }
     else if (m_ProjectSettingsTab == 3)
     {
@@ -3783,8 +3903,11 @@ void CEditor::DrawProjectSettingsModal()
     ImGui::Spacing();
     if (ImGui::Button(lang.Word("save"), ImVec2(100.0f, 0.0f)))
     {
+        m_BuildSettings.m_SortingLayers.FromJson(m_BuildSettings.m_SortingLayers.ToJson());
         if (CProjectService::SaveBuildSettings(m_ProjectPath, m_BuildSettings))
         {
+            CProjectService::ApplyAssetSettings(m_BuildSettings.m_Mode, m_BuildSettings.m_SortingLayers);
+            RequestSceneRedraw();
             quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity,
                                                                    m_BuildSettings.m_FixedTimestep);
             quark::script::CScriptEngine::Get().SetPhysicsLayers(m_BuildSettings.m_PhysicsLayers);

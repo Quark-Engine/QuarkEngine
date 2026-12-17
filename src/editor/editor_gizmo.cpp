@@ -3,6 +3,8 @@
 #include "editor/editor.h"
 #include "application_plugin_bridge.h"
 #include "editor/editor_mesh_edit.h"
+#include "editor/editor_scene_picker.h"
+#include "editor/editor_scene_view2d.h"
 #include "editor/editor_state.h"
 #include "editor/editor_utils.h"
 #include "camera.h"
@@ -18,6 +20,26 @@
 
 namespace
 {
+    ImGuizmo::OPERATION ResolveGizmoOperation(const CEditor& editor)
+    {
+        const ImGuizmo::OPERATION mode = editor.m_Ui.m_MeshEdit.m_GizmoMode;
+        if (!editor.m_Scene2DMode)
+        {
+            return mode;
+        }
+        switch (mode)
+        {
+            case ImGuizmo::TRANSLATE:
+                return ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y;
+            case ImGuizmo::ROTATE:
+                return ImGuizmo::ROTATE_Z;
+            case ImGuizmo::SCALE:
+                return ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y;
+            default:
+                return mode;
+        }
+    }
+
     Mat4 ComposeRectRotation(const CUiRectTransformComponent& rectTransform)
     {
         return Mat4::rotationY(rectTransform.m_RotationY * DEG2RAD) *
@@ -553,6 +575,7 @@ bool CGizmoController::IsCustomGizmoUsing()
 
 void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 {
+    const bool isCustomGizmoBusy = IsCustomGizmoOver() || IsCustomGizmoUsing();
     s_HoveredColliderHandle = false;
     s_HoveredUiHandle = false;
     SGizmoState& gizmo = editor.m_Ui.m_Gizmo;
@@ -571,64 +594,21 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
         return;
     }
 
-    if (editor.m_Scene2DMode && !editor.m_IsPlaying && viewport.m_Hovered && !ImGuizmo::IsOver() &&
-        !ImGuizmo::IsUsing() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+    const bool isGizmoBusy =
+        editor.m_Scene.GetSelected() && (ImGuizmo::IsOver() || ImGuizmo::IsUsing() || isCustomGizmoBusy);
+    if (editor.m_Scene2DMode && !editor.m_IsPlaying && viewport.m_Hovered && !isGizmoBusy &&
+        IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
-        const float zoom2D = std::max(0.01f, editor.m_Scene2DZoom);
-        const float targetX = viewport.m_WindowSize.x * 0.5f + editor.m_Scene2DPan.x;
-        const float targetY = viewport.m_WindowSize.y * 0.5f + editor.m_Scene2DPan.y;
-        const ImVec2 mousePos = ImGui::GetIO().MousePos;
-        const float localMouseX = mousePos.x - viewport.m_WindowPos.x;
-        const float localMouseY = mousePos.y - viewport.m_WindowPos.y;
-        const float worldMouseX = (localMouseX - viewport.m_WindowSize.x * 0.5f) / zoom2D + targetX;
-        const float worldMouseY = (localMouseY - viewport.m_WindowSize.y * 0.5f) / zoom2D + targetY;
-
-        for (int entityIndex = static_cast<int>(editor.m_Scene.m_vEntities.size()) - 1; entityIndex >= 0; --entityIndex)
+        const bool additive = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+        const int pickedIndex = CSceneView2D::PickEntity(editor, camera.GetCamera());
+        if (pickedIndex >= 0)
         {
-            CEntity& candidate = editor.m_Scene.m_vEntities[entityIndex];
-            CComponentManager* pCandidateComponents = candidate.GetComponents();
-            auto pCandidateRect =
-                pCandidateComponents ? pCandidateComponents->GetComponentOfType<CUiRectTransformComponent>() : nullptr;
-            if (!pCandidateRect || !pCandidateRect->m_Enabled)
-            {
-                continue;
-            }
-
-            float minX = 0.0f;
-            float minY = 0.0f;
-            float maxX = 0.0f;
-            float maxY = 0.0f;
-
-            const int candCanvasIdx = quark::ui::CCanvasSystem::Get().FindCanvasForEntity(editor.m_Scene, entityIndex);
-            if (candCanvasIdx >= 0 && candCanvasIdx < static_cast<int>(editor.m_Scene.m_vEntities.size()))
-            {
-                const CCanvasComponent* pCandCanvas = editor.m_Scene.m_vEntities[candCanvasIdx].GetCanvasComponent();
-                const float cW = pCandCanvas ? pCandCanvas->m_Width : 800.0f;
-                const float cH = pCandCanvas ? pCandCanvas->m_Height : 600.0f;
-                const float canvasX = (viewport.m_WindowSize.x - cW) * 0.5f;
-                const float canvasY = (viewport.m_WindowSize.y - cH) * 0.5f;
-                const Rectangle elemRect =
-                    quark::ui::CCanvasSystem::Get().ComputeElementCanvasRect(editor.m_Scene, entityIndex, { cW, cH });
-                const float screenY = canvasY + (cH - (elemRect.y + elemRect.height));
-                minX = canvasX + elemRect.x;
-                minY = screenY;
-                maxX = minX + elemRect.width;
-                maxY = minY + elemRect.height;
-            }
-            else
-            {
-                minX = pCandidateRect->m_AnchoredPosition.x;
-                minY = pCandidateRect->m_AnchoredPosition.y;
-                maxX = minX + std::max(1.0f, pCandidateRect->m_Size.x);
-                maxY = minY + std::max(1.0f, pCandidateRect->m_Size.y);
-            }
-
-            if (worldMouseX >= minX && worldMouseX <= maxX && worldMouseY >= minY && worldMouseY <= maxY)
-            {
-                const bool additive = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
-                editor.m_Scene.SelectEntity(entityIndex, additive);
-                break;
-            }
+            editor.m_Scene.SelectEntity(pickedIndex, additive);
+        }
+        else if (!additive)
+        {
+            editor.m_Scene.m_Selected = -1;
+            editor.m_Scene.m_vSelectedEntities.clear();
         }
     }
 
@@ -917,12 +897,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 
     const Mat4 view = Mat4::lookAt(camera.GetCamera().position, camera.GetCamera().target, camera.GetCamera().up);
 
-    const Mat4 projection = editor.m_Scene2DMode
-        ? Mat4::ortho(-camera.GetCamera().fovy * viewport.m_WindowSize.x / viewport.m_WindowSize.y * 0.5f,
-                      camera.GetCamera().fovy * viewport.m_WindowSize.x / viewport.m_WindowSize.y * 0.5f,
-                      -camera.GetCamera().fovy * 0.5f, camera.GetCamera().fovy * 0.5f, 0.1f, 1000.0f)
-        : Mat4::perspective(camera.GetCamera().fovy * DEG2RAD, viewport.m_WindowSize.x / viewport.m_WindowSize.y, 0.1f,
-                            1000.0f);
+    const Mat4 projection = CScenePicker::ProjectionMatrix(viewport, camera.GetCamera());
 
     float aViewMat4[16] = {};
     float aProjectionMat4[16] = {};
@@ -1034,7 +1009,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
     memcpy(aTransformMat4, &gizmoTransform, sizeof(aTransformMat4));
 
     ImGuizmo::Manipulate(
-        aViewMat4, aProjectionMat4, editor.m_Ui.m_MeshEdit.m_GizmoMode,
+        aViewMat4, aProjectionMat4, ResolveGizmoOperation(editor),
         editor.m_Preferences.m_GizmoLocalSpace ? ImGuizmo::LOCAL : ImGuizmo::WORLD, aTransformMat4, nullptr,
         gizmoSnapEnabled ? (editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::TRANSLATE    ? aTranslationSnap
                                 : editor.m_Ui.m_MeshEdit.m_GizmoMode == ImGuizmo::ROTATE ? aRotationSnap

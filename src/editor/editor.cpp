@@ -208,6 +208,7 @@ bool CEditor::BeginPlayMode()
     CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings);
     quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
     quark::script::CScriptEngine::Get().SetPhysicsLayers(m_BuildSettings.m_PhysicsLayers);
+    CProjectService::ApplyAssetSettings(m_BuildSettings.m_Mode, m_BuildSettings.m_SortingLayers);
     quark::script::CScriptEngine::Get().SetInputActions(m_BuildSettings.m_vInputActions);
     quark::script::CScriptEngine::Get().SetViewportHovered(true);
     quark::script::CScriptEngine::Get().SetRuntimeHost(false, "");
@@ -262,6 +263,8 @@ bool CEditor::OpenScene(const std::filesystem::path& scenePath)
         return false;
     }
 
+    m_Scene2DFramePending = true;
+    m_Scene2DFramedSize = { 0.0f, 0.0f };
     while (!m_UndoStack.empty())
     {
         m_UndoStack.pop();
@@ -296,7 +299,7 @@ bool CEditor::CreateNewScene(const std::filesystem::path& scenePath, bool openAf
         targetPath.replace_extension(".json");
     }
 
-    if (!CProjectService::CreateEmptySceneFile(targetPath.string()))
+    if (!CProjectService::CreateEmptySceneFile(targetPath.string(), m_BuildSettings.m_Mode))
     {
         SetStatusMessage("Failed to create scene");
         return false;

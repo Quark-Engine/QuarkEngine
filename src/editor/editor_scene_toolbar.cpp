@@ -428,7 +428,6 @@ void CSceneToolbar::Draw(CEditor& editor, CFlyCamera& camera)
         ImGui::SetCursorScreenPos(ImVec2(rightX, ImGui::GetCursorScreenPos().y));
     }
 
-    ImGui::BeginDisabled(editor.m_IsPlaying);
     const bool twoD = editor.m_Scene2DMode;
     if (twoD)
     {
@@ -442,7 +441,6 @@ void CSceneToolbar::Draw(CEditor& editor, CFlyCamera& camera)
     {
         CThemeManager::PopVariant();
     }
-    ImGui::EndDisabled();
 
     ImGui::SameLine(0.0f, 4.0f);
     const float cameraX = ImGui::GetCursorScreenPos().x;

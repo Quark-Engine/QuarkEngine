@@ -12,6 +12,7 @@
 #include "engine/particle_settings.h"
 #include "engine/particle_system.h"
 #include "engine/scene_document.h"
+#include "engine/sprite_system.h"
 #include "engine/transform.h"
 #include "entity.h"
 #include "gui/gui_renderer_bridge.h"
@@ -354,6 +355,12 @@ namespace quark::script
         {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
             return pRaw ? pRaw->Get<CParticleSystemComponent>() : nullptr;
+        }
+
+        template <typename TComponent> TComponent* FindScriptComponent(CScriptEntity* pEntity)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            return pRaw ? pRaw->Get<TComponent>() : nullptr;
         }
 
         quark::CParticleEmitter* FindParticleEmitter(CScriptEntity* pEntity)
@@ -1375,6 +1382,133 @@ namespace quark::script
         bool IsScriptLayerInMask(std::uint32_t layerMask, int layer)
         {
             return !quark::physics::SPhysicsLayerSettings::IsValidLayer(layer) || (layerMask >> layer & 1u) != 0;
+        }
+
+        bool HasRequiredScriptExports(CDynamicLibrary& library)
+        {
+            using FGetScriptSdkVersion = int (*)();
+            const auto pfnGetVersion = reinterpret_cast<FGetScriptSdkVersion>(library.GetSymbol("GetScriptSdkVersion"));
+            return library.GetSymbol("SetScriptInputCallbacks") && library.GetSymbol("SetScriptRenderCallbacks") &&
+                pfnGetVersion && pfnGetVersion() == SDK_VERSION;
+        }
+
+        int ScriptQuery2D(const SPhysicsQuery2D* pQuery, SRaycastHit2D* pOutHits, int maxHits)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene || !pQuery)
+            {
+                return 0;
+            }
+            using namespace quark::physics2d;
+            const bool isBox = pQuery->m_Size.x != 0.0f || pQuery->m_Size.y != 0.0f;
+            const SShape shape = isBox ? MakeBox(pQuery->m_Origin, pQuery->m_Size, pQuery->m_Angle * DEG2RAD)
+                                       : MakeCircle(pQuery->m_Origin, std::max(0.0f, pQuery->m_Radius));
+            const float length = std::sqrt(Dot(pQuery->m_Direction, pQuery->m_Direction));
+            const bool isCast = length > 0.0f && pQuery->m_Distance > 0.0f;
+            if (!isCast && pQuery->m_Distance > 0.0f)
+            {
+                return 0;
+            }
+            const Vec2 translation = isCast ? pQuery->m_Direction * (pQuery->m_Distance / length) : Vec2{ 0.0f, 0.0f };
+            const std::vector<SQueryHit> vHits =
+                CPhysicsWorld2D::Query(*pScene, shape, translation,
+                                       { pQuery->m_IncludeTriggers, pQuery->m_IgnoreEntityId, pQuery->m_LayerMask });
+            for (int i = 0; pOutHits && i < std::min(maxHits, static_cast<int>(vHits.size())); ++i)
+            {
+                const SQueryHit& hit = vHits[static_cast<size_t>(i)];
+                const int index = pScene->FindEntityIndexById(hit.m_EntityId);
+                CScriptEntity* pEntity = index >= 0
+                    ? GetOrCreateScriptEntityWrapper(pScene->m_vEntities[static_cast<size_t>(index)])
+                    : nullptr;
+                pOutHits[i] = { true, pEntity, hit.m_EntityId, hit.m_Point, hit.m_Normal, hit.m_Distance };
+            }
+            return static_cast<int>(vHits.size());
+        }
+
+        void ApplyRigidbody2D(CRigidbody2DComponent& body, ERigidbody2DAction action, const Vec2& value)
+        {
+            switch (action)
+            {
+                case ERigidbody2DAction::FORCE:
+                    body.AddForce(value);
+                    break;
+                case ERigidbody2DAction::IMPULSE:
+                    body.AddImpulse(value);
+                    break;
+                case ERigidbody2DAction::TORQUE:
+                    body.AddTorque(value.x);
+                    break;
+                case ERigidbody2DAction::ANGULAR_IMPULSE:
+                    body.AddAngularImpulse(value.x);
+                    break;
+                case ERigidbody2DAction::VELOCITY:
+                    body.SetVelocity(value);
+                    break;
+                case ERigidbody2DAction::ANGULAR_VELOCITY:
+                    body.SetAngularVelocity(value.x);
+                    break;
+                case ERigidbody2DAction::MOVE_POSITION:
+                    body.MovePosition(value);
+                    break;
+                case ERigidbody2DAction::MOVE_ROTATION:
+                    body.MoveRotation(value.x);
+                    break;
+            }
+        }
+
+        void SetRigidbody2DProperty(CRigidbody2DComponent& body, ERigidbody2DProperty property, float value)
+        {
+            switch (property)
+            {
+                case ERigidbody2DProperty::BODY_TYPE:
+                    body.m_BodyType = static_cast<ERigidbody2DType>(std::clamp(static_cast<int>(value), 0, 2));
+                    break;
+                case ERigidbody2DProperty::MASS:
+                    body.m_Mass = std::max(value, 0.0001f);
+                    break;
+                case ERigidbody2DProperty::LINEAR_DRAG:
+                    body.m_LinearDrag = std::max(value, 0.0f);
+                    break;
+                case ERigidbody2DProperty::ANGULAR_DRAG:
+                    body.m_AngularDrag = std::max(value, 0.0f);
+                    break;
+                case ERigidbody2DProperty::GRAVITY_SCALE:
+                    body.m_GravityScale = value;
+                    break;
+                case ERigidbody2DProperty::FREEZE_ROTATION:
+                    body.m_FreezeRotation = value != 0.0f;
+                    break;
+                default:
+                    return;
+            }
+            body.WakeUp();
+        }
+
+        float GetRigidbody2DProperty(const CRigidbody2DComponent& body, ERigidbody2DProperty property)
+        {
+            switch (property)
+            {
+                case ERigidbody2DProperty::BODY_TYPE:
+                    return static_cast<float>(body.m_BodyType);
+                case ERigidbody2DProperty::MASS:
+                    return body.m_Mass;
+                case ERigidbody2DProperty::LINEAR_DRAG:
+                    return body.m_LinearDrag;
+                case ERigidbody2DProperty::ANGULAR_DRAG:
+                    return body.m_AngularDrag;
+                case ERigidbody2DProperty::GRAVITY_SCALE:
+                    return body.m_GravityScale;
+                case ERigidbody2DProperty::ANGULAR_VELOCITY:
+                    return body.m_AngularVelocity;
+                case ERigidbody2DProperty::FREEZE_ROTATION:
+                    return body.m_FreezeRotation ? 1.0f : 0.0f;
+                case ERigidbody2DProperty::IS_GROUNDED:
+                    return body.m_IsGrounded ? 1.0f : 0.0f;
+                case ERigidbody2DProperty::IS_SLEEPING:
+                    return body.m_IsSleeping ? 1.0f : 0.0f;
+                default:
+                    return 0.0f;
+            }
         }
 
         bool ScriptRaycast(Vec3 origin, Vec3 direction, float maxDistance, bool includeTriggers, int ignoreEntityId,
@@ -2655,7 +2789,67 @@ namespace quark::script
 
         g_PhysicsCallbacks.pfnIgnoreLayerCollision = [](int layerA, int layerB, bool ignore)
         {
-            CScriptEngine::Get().GetPhysicsWorld().SetLayerCollision(layerA, layerB, !ignore);
+            quark::physics::CPhysicsWorld& world = CScriptEngine::Get().GetPhysicsWorld();
+            world.SetLayerCollision(layerA, layerB, !ignore);
+            CScriptEngine::Get().GetPhysicsWorld2D().SetLayerSettings(world.GetLayerSettings());
+        };
+
+        g_PhysicsCallbacks.pfnQuery2D = &ScriptQuery2D;
+        g_PhysicsCallbacks.pfnRigidbody2DApply = [](CScriptEntity* pEntity, int action, Vec2 value)
+        {
+            CRigidbody2DComponent* pBody = FindScriptComponent<CRigidbody2DComponent>(pEntity);
+            if (pBody && std::isfinite(value.x) && std::isfinite(value.y))
+            {
+                ApplyRigidbody2D(*pBody, static_cast<ERigidbody2DAction>(action), value);
+            }
+        };
+        g_PhysicsCallbacks.pfnRigidbody2DGetVelocity = [](CScriptEntity* pEntity) -> Vec2
+        {
+            const CRigidbody2DComponent* pBody = FindScriptComponent<CRigidbody2DComponent>(pEntity);
+            return pBody ? pBody->m_Velocity : Vec2{ 0.0f, 0.0f };
+        };
+        g_PhysicsCallbacks.pfnRigidbody2DSetProperty = [](CScriptEntity* pEntity, int property, float value)
+        {
+            if (static_cast<ERigidbody2DProperty>(property) == ERigidbody2DProperty::IS_TRIGGER)
+            {
+                for (CCollider2DComponent* pCollider :
+                     { static_cast<CCollider2DComponent*>(FindScriptComponent<CBoxCollider2DComponent>(pEntity)),
+                       static_cast<CCollider2DComponent*>(FindScriptComponent<CCircleCollider2DComponent>(pEntity)) })
+                {
+                    if (pCollider)
+                    {
+                        pCollider->m_IsTrigger = value != 0.0f;
+                    }
+                }
+                return;
+            }
+            if (CRigidbody2DComponent* pBody = FindScriptComponent<CRigidbody2DComponent>(pEntity);
+                pBody && std::isfinite(value))
+            {
+                SetRigidbody2DProperty(*pBody, static_cast<ERigidbody2DProperty>(property), value);
+            }
+        };
+        g_PhysicsCallbacks.pfnRigidbody2DGetProperty = [](CScriptEntity* pEntity, int property) -> float
+        {
+            if (static_cast<ERigidbody2DProperty>(property) == ERigidbody2DProperty::IS_TRIGGER)
+            {
+                const CCollider2DComponent* pCollider = FindScriptComponent<CBoxCollider2DComponent>(pEntity);
+                pCollider = pCollider ? pCollider : FindScriptComponent<CCircleCollider2DComponent>(pEntity);
+                return pCollider && pCollider->m_IsTrigger ? 1.0f : 0.0f;
+            }
+            const CRigidbody2DComponent* pBody = FindScriptComponent<CRigidbody2DComponent>(pEntity);
+            return pBody ? GetRigidbody2DProperty(*pBody, static_cast<ERigidbody2DProperty>(property)) : 0.0f;
+        };
+        g_PhysicsCallbacks.pfnSetGravity2D = [](Vec2 gravity)
+        {
+            if (std::isfinite(gravity.x) && std::isfinite(gravity.y))
+            {
+                CScriptEngine::Get().GetPhysicsWorld2D().SetGravity(gravity);
+            }
+        };
+        g_PhysicsCallbacks.pfnGetGravity2D = []() -> Vec2
+        {
+            return CScriptEngine::Get().GetPhysicsWorld2D().GetGravity();
         };
 
         g_PhysicsCallbacks.pfnGetIgnoreLayerCollision = [](int layerA, int layerB) -> bool
@@ -3910,6 +4104,100 @@ namespace quark::script
             }
         };
 
+        g_SceneCallbacks.pfnSpriteSetImage = [](CScriptEntity* pEntity, const char* pSprite, int spriteIndex)
+        {
+            CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
+            if (pRenderer && pSprite)
+            {
+                pRenderer->m_Sprite = pSprite;
+                pRenderer->m_SpriteIndex = std::max(0, spriteIndex);
+            }
+        };
+
+        g_SceneCallbacks.pfnSpriteGetImage = [](CScriptEntity* pEntity) -> const char*
+        {
+            const CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
+            return pRenderer ? pRenderer->m_Sprite.c_str() : "";
+        };
+
+        g_SceneCallbacks.pfnSpriteSetProperty = [](CScriptEntity* pEntity, int property, int value)
+        {
+            CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
+            if (!pRenderer)
+            {
+                return;
+            }
+            switch (static_cast<ESpriteProperty>(property))
+            {
+                case ESpriteProperty::SPRITE_INDEX:
+                    pRenderer->m_SpriteIndex = std::max(0, value);
+                    break;
+                case ESpriteProperty::FLIP_X:
+                    pRenderer->m_FlipX = value != 0;
+                    break;
+                case ESpriteProperty::FLIP_Y:
+                    pRenderer->m_FlipY = value != 0;
+                    break;
+                case ESpriteProperty::ORDER_IN_LAYER:
+                    pRenderer->m_OrderInLayer = value;
+                    break;
+                case ESpriteProperty::SPRITE_COUNT:
+                    break;
+            }
+        };
+
+        g_SceneCallbacks.pfnSpriteGetProperty = [](CScriptEntity* pEntity, int property) -> int
+        {
+            const CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
+            if (!pRenderer)
+            {
+                return 0;
+            }
+            switch (static_cast<ESpriteProperty>(property))
+            {
+                case ESpriteProperty::SPRITE_INDEX:
+                    return pRenderer->m_SpriteIndex;
+                case ESpriteProperty::SPRITE_COUNT:
+                    return quark::CSpriteSystem::Get().GetSpriteCount(pRenderer->m_Sprite);
+                case ESpriteProperty::FLIP_X:
+                    return pRenderer->m_FlipX ? 1 : 0;
+                case ESpriteProperty::FLIP_Y:
+                    return pRenderer->m_FlipY ? 1 : 0;
+                case ESpriteProperty::ORDER_IN_LAYER:
+                    return pRenderer->m_OrderInLayer;
+            }
+            return 0;
+        };
+
+        g_SceneCallbacks.pfnSpriteSetColor = [](CScriptEntity* pEntity, Color color)
+        {
+            if (CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity))
+            {
+                pRenderer->m_Color = color;
+            }
+        };
+
+        g_SceneCallbacks.pfnSpriteGetColor = [](CScriptEntity* pEntity) -> Color
+        {
+            const CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
+            return pRenderer ? pRenderer->m_Color : WHITE;
+        };
+
+        g_SceneCallbacks.pfnSpriteSetSortingLayer = [](CScriptEntity* pEntity, const char* pLayer)
+        {
+            CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
+            if (pRenderer && pLayer)
+            {
+                pRenderer->m_SortingLayer = pLayer;
+            }
+        };
+
+        g_SceneCallbacks.pfnSpriteGetSortingLayer = [](CScriptEntity* pEntity) -> const char*
+        {
+            const CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
+            return pRenderer ? pRenderer->m_SortingLayer.c_str() : "";
+        };
+
         g_SceneCallbacks.pfnAudioSetClip = [](CScriptEntity* pEntity, const char* pClip)
         {
             if (CAudioSourceComponent* pSource = FindAudioSource(pEntity); pSource && pClip)
@@ -4268,6 +4556,10 @@ namespace quark::script
             bridgeOut << "    SRenderCallbacks g_RenderCallbacks;\n";
             bridgeOut << "    SDebugCallbacks g_DebugCallbacks;\n";
             bridgeOut << "} // quark::script\n\n";
+            bridgeOut << "extern \"C\" QUARK_SCRIPT_API int GetScriptSdkVersion()\n";
+            bridgeOut << "{\n";
+            bridgeOut << "    return ::quark::script::SDK_VERSION;\n";
+            bridgeOut << "}\n\n";
             bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptInputCallbacks(const "
                          "::quark::script::SInputCallbacks* pCallbacks)\n";
             bridgeOut << "{\n";
@@ -4915,10 +5207,16 @@ namespace quark::script
         m_OnSceneLoaded = std::move(onSceneLoaded);
         m_PhysicsWorld.Reset();
         m_PhysicsWorld.SetLayerSettings(m_PhysicsLayers);
+        m_PhysicsWorld2D.Reset();
+        m_PhysicsWorld2D.SetLayerSettings(m_PhysicsLayers);
         quark::CParticleSystem::Get().StopAll(scene);
         for (auto& entity : scene.m_vEntities)
         {
             if (CRigidbodyComponent* pBody = entity.GetRigidbodyComponent())
+            {
+                pBody->ResetRuntimeState();
+            }
+            if (CRigidbody2DComponent* pBody = entity.Get<CRigidbody2DComponent>())
             {
                 pBody->ResetRuntimeState();
             }
@@ -5092,7 +5390,7 @@ namespace quark::script
             {
                 if (LoadScriptDll(activeDllPath.string()))
                 {
-                    if (m_Dll.GetSymbol("SetScriptInputCallbacks") && m_Dll.GetSymbol("SetScriptRenderCallbacks"))
+                    if (HasRequiredScriptExports(m_Dll))
                     {
                         loaded = true;
                     }
@@ -5124,7 +5422,7 @@ namespace quark::script
                     }
                     else if (LoadScriptDll(primaryDllPath.string()))
                     {
-                        if (m_Dll.GetSymbol("SetScriptInputCallbacks") && m_Dll.GetSymbol("SetScriptRenderCallbacks"))
+                        if (HasRequiredScriptExports(m_Dll))
                         {
                             loaded = true;
                         }
@@ -5213,6 +5511,7 @@ namespace quark::script
 
         const float fixedStep = std::max(0.001f, s_ScriptFixedDeltaTime);
         m_PhysicsWorld.SyncBeforeFixedSteps(scene);
+        m_PhysicsWorld2D.SyncBeforeFixedSteps(scene);
         int fixedIterations = 0;
         constexpr int MAX_FIXED_STEPS_PER_FRAME = 8;
         m_FixedAccumulator =
@@ -5289,10 +5588,15 @@ namespace quark::script
                 dispatchToEntity(ev.m_EntityA, ev.m_EntityB, ev, ev.m_Normal * -1.0f);
                 dispatchToEntity(ev.m_EntityB, ev.m_EntityA, ev, ev.m_Normal);
             }
+
+            std::vector<quark::physics2d::SPhysicsEvent> vPhysicsEvents2D;
+            m_PhysicsWorld2D.Step(scene, fixedStep, vPhysicsEvents2D);
+            DispatchPhysicsEvents2D(scene, vPhysicsEvents2D);
         }
 
         const float interpAlpha = std::clamp(m_FixedAccumulator / fixedStep, 0.0f, 1.0f);
         m_PhysicsWorld.ApplyInterpolation(scene, interpAlpha, m_FixedAccumulator);
+        m_PhysicsWorld2D.ApplyInterpolation(scene, interpAlpha, m_FixedAccumulator);
 
         for (size_t i = 0; i < scene.m_vEntities.size(); ++i)
         {
@@ -5329,6 +5633,70 @@ namespace quark::script
         scene.BumpTransformRevision();
     }
 
+    void CScriptEngine::DispatchPhysicsEvents2D(CScene& scene,
+                                                const std::vector<quark::physics2d::SPhysicsEvent>& vEvents)
+    {
+        const auto dispatch = [&](int targetId, int otherId, const quark::physics2d::SPhysicsEvent& event, float side)
+        {
+            const int targetIndex = scene.FindEntityIndexById(targetId);
+            const int otherIndex = scene.FindEntityIndexById(otherId);
+            if (targetIndex < 0 || otherIndex < 0 || IsEntityPendingDestroy(targetId) ||
+                IsEntityPendingDestroy(otherId))
+            {
+                return;
+            }
+            const CScriptComponent* pScript = scene.m_vEntities[static_cast<size_t>(targetIndex)].GetScriptComponent();
+            if (!pScript || !pScript->m_pInstance || !pScript->m_Enabled)
+            {
+                return;
+            }
+            CScriptEntity* pOther = GetOrCreateScriptEntityWrapper(scene.m_vEntities[static_cast<size_t>(otherIndex)]);
+            if (!pOther)
+            {
+                return;
+            }
+            IScript& script = *pScript->m_pInstance;
+            const SCollisionInfo2D collision = { pOther, event.m_Point, event.m_Normal * side,
+                                                 event.m_RelativeVelocity * -side, event.m_Impulse };
+            CScriptCallScope scope(&script);
+            using quark::physics::EPhysicsEventType;
+            switch (event.m_Type)
+            {
+                case EPhysicsEventType::COLLISION_ENTER:
+                    script.OnCollisionEnter2D(collision);
+                    break;
+                case EPhysicsEventType::COLLISION_STAY:
+                    script.OnCollisionStay2D(collision);
+                    break;
+                case EPhysicsEventType::COLLISION_EXIT:
+                    script.OnCollisionExit2D(pOther);
+                    break;
+                case EPhysicsEventType::TRIGGER_ENTER:
+                    script.OnTriggerEnter2D(pOther);
+                    break;
+                case EPhysicsEventType::TRIGGER_STAY:
+                    script.OnTriggerStay2D(pOther);
+                    break;
+                case EPhysicsEventType::TRIGGER_EXIT:
+                    script.OnTriggerExit2D(pOther);
+                    break;
+            }
+        };
+        for (const quark::physics2d::SPhysicsEvent& event : vEvents)
+        {
+            dispatch(event.m_EntityA, event.m_EntityB, event, -1.0f);
+            if (event.m_BodyA != event.m_EntityA)
+            {
+                dispatch(event.m_BodyA, event.m_EntityB, event, -1.0f);
+            }
+            dispatch(event.m_EntityB, event.m_EntityA, event, 1.0f);
+            if (event.m_BodyB != event.m_EntityB)
+            {
+                dispatch(event.m_BodyB, event.m_EntityA, event, 1.0f);
+            }
+        }
+    }
+
     void CScriptEngine::StopPlay(CScene& scene)
     {
         if (!m_IsPlaying)
@@ -5353,9 +5721,14 @@ namespace quark::script
         quark::CAudioSystem::Get().StopAll(scene);
         quark::CParticleSystem::Get().StopAll(scene);
         m_PhysicsWorld.Reset();
+        m_PhysicsWorld2D.Reset();
         for (auto& entity : scene.m_vEntities)
         {
             if (CRigidbodyComponent* pBody = entity.GetRigidbodyComponent())
+            {
+                pBody->ResetRuntimeState();
+            }
+            if (CRigidbody2DComponent* pBody = entity.Get<CRigidbody2DComponent>())
             {
                 pBody->ResetRuntimeState();
             }
@@ -5707,6 +6080,7 @@ namespace quark::script
         m_vPendingDestroyIds = std::move(vRemappedPending);
 
         m_PhysicsWorld.RemapEntityIds(oldIdToNewId);
+        m_PhysicsWorld2D.RemapEntityIds(oldIdToNewId);
         RemapEntityWrappers(oldIdToNewId);
         RemapUiClickListeners(oldIdToNewId);
         RefreshSceneScriptEntityPointers(scene);
@@ -5824,11 +6198,16 @@ namespace quark::script
         scene.m_Selected = -1;
         scene.m_vSelectedEntities.clear();
         m_PhysicsWorld.Reset();
+        m_PhysicsWorld2D.Reset();
 
         for (size_t i = 0; i < scene.m_vEntities.size(); ++i)
         {
             scene.m_vEntities[i].m_Id = static_cast<int>(i);
             if (CRigidbodyComponent* pBody = scene.m_vEntities[i].GetRigidbodyComponent())
+            {
+                pBody->ResetRuntimeState();
+            }
+            if (CRigidbody2DComponent* pBody = scene.m_vEntities[i].Get<CRigidbody2DComponent>())
             {
                 pBody->ResetRuntimeState();
             }
@@ -5851,6 +6230,10 @@ namespace quark::script
             }
             vSurvivingEntities[k].m_Id = newIdx;
             if (CRigidbodyComponent* pBody = vSurvivingEntities[k].GetRigidbodyComponent())
+            {
+                pBody->ResetRuntimeState();
+            }
+            if (CRigidbody2DComponent* pBody = vSurvivingEntities[k].Get<CRigidbody2DComponent>())
             {
                 pBody->ResetRuntimeState();
             }
@@ -5923,6 +6306,7 @@ namespace quark::script
     void CScriptEngine::SetPhysicsSettings(const Vec3& gravity, float fixedTimestep)
     {
         m_PhysicsWorld.SetGravity(gravity);
+        m_PhysicsWorld2D.SetGravity({ gravity.x, gravity.y });
         m_ConfiguredFixedTimestep = std::clamp(fixedTimestep, 0.002f, 0.1f);
         s_ScriptFixedDeltaTime = m_ConfiguredFixedTimestep;
     }
@@ -5931,6 +6315,7 @@ namespace quark::script
     {
         m_PhysicsLayers = layers;
         m_PhysicsWorld.SetLayerSettings(layers);
+        m_PhysicsWorld2D.SetLayerSettings(layers);
     }
 
     void CScriptEngine::MarkDontDestroyOnLoad(int entityId)

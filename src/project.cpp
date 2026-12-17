@@ -3,6 +3,8 @@
 #include "entity.h"
 #include "lighting.h"
 #include "version.h"
+#include "assets/texture_metadata_store.h"
+#include "engine/json_fields.h"
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "QuarkCore/QuarkCore.hpp"
@@ -114,6 +116,39 @@ namespace
         }
 
         return p;
+    }
+
+    CEntity MakeLight(int entityId)
+    {
+        CEntity light;
+        light.m_Id = entityId;
+        light.m_Name = "Light";
+        light.GetComponents()->RemoveComponent(1);
+        light.GetTransformComponent()->m_Position = { -3.0f, 4.0f, 2.0f };
+        light.GetComponents()->AddComponent(std::make_shared<CLightComponent>());
+        return light;
+    }
+
+    CEntity MakeCamera(int entityId, EProjectMode mode)
+    {
+        CEntity camera;
+        camera.m_Id = entityId;
+        camera.m_Name = "Camera";
+        camera.GetComponents()->RemoveComponent(1);
+        auto pCamera = std::make_shared<CCameraComponent>();
+        if (mode == EProjectMode::MODE_2D)
+        {
+            camera.GetTransformComponent()->m_Position = { 0.0f, 0.0f, 10.0f };
+            pCamera->m_Projection = ECameraProjection::ORTHOGRAPHIC;
+            pCamera->m_ClearFlags = ECameraClearFlags::SOLID_COLOR;
+        }
+        else
+        {
+            camera.GetTransformComponent()->m_Position = { 0.0f, 1.5f, 6.0f };
+            camera.GetTransformComponent()->m_Rotation = { -12.0f, 0.0f, 0.0f };
+        }
+        camera.GetComponents()->AddComponent(std::move(pCamera));
+        return camera;
     }
 
     bool WriteProjectManifest(const fs::path& rootPath, const std::string& sceneFile = "scene.json")
@@ -350,6 +385,10 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     {
         settings.m_FixedTimestep = std::clamp(manifest["physics_fixed_timestep"].get<float>(), 0.002f, 0.1f);
     }
+    std::string modeName;
+    quark::json_fields::Read(manifest, "project_mode", modeName);
+    settings.m_Mode = ParseMode(modeName);
+    settings.m_SortingLayers.FromJson(manifest.value("sorting_layers", Json::array()));
     settings.m_PhysicsLayers = {};
     if (manifest.contains("physics_layers") && manifest["physics_layers"].is_object())
     {
@@ -515,6 +554,8 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     manifest["physics_gravity"] = { settings.m_Gravity.x, settings.m_Gravity.y, settings.m_Gravity.z };
     manifest["physics_fixed_timestep"] = std::clamp(settings.m_FixedTimestep, 0.002f, 0.1f);
     manifest["physics_layers"] = settings.m_PhysicsLayers.ToJson();
+    manifest["project_mode"] = GetModeName(settings.m_Mode);
+    manifest["sorting_layers"] = settings.m_SortingLayers.ToJson();
     manifest["graphics_skybox_enabled"] = settings.m_SkyboxEnabled;
     manifest["graphics_tone_mapping_enabled"] = settings.m_ToneMappingEnabled;
     manifest["graphics_exposure"] = std::clamp(settings.m_Exposure, 0.2f, 3.0f);
@@ -565,7 +606,35 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     return static_cast<bool>(manifestFile);
 }
 
-void CProjectService::CreateNew(const std::string& folderPath, CScene& scene)
+const char* CProjectService::GetModeName(EProjectMode mode)
+{
+    return mode == EProjectMode::MODE_2D ? "2D" : "3D";
+}
+
+EProjectMode CProjectService::ParseMode(const std::string& name)
+{
+    return name == "2D" ? EProjectMode::MODE_2D : EProjectMode::MODE_3D;
+}
+
+void CProjectService::ApplyAssetSettings(EProjectMode mode, const quark::SSortingLayerSettings& sortingLayers)
+{
+    CTextureMetadataStore::SetDefaultTextureType(mode == EProjectMode::MODE_2D
+                                                     ? CTextureMetadataStore::TEXTURE_TYPE_SPRITE
+                                                     : CTextureMetadataStore::TEXTURE_TYPE_SINGLE_CHANNEL);
+    quark::CSortingLayers::Get().SetSettings(sortingLayers);
+}
+
+void CProjectService::ApplyModeDefaults(EProjectMode mode, SProjectBuildSettings& settings)
+{
+    const bool is2D = mode == EProjectMode::MODE_2D;
+    const SProjectBuildSettings defaults;
+    settings.m_Mode = mode;
+    settings.m_SkyboxEnabled = !is2D;
+    settings.m_ToneMappingEnabled = !is2D;
+    settings.m_BloomStrength = is2D ? 0.0f : defaults.m_BloomStrength;
+}
+
+void CProjectService::CreateNew(const std::string& folderPath, CScene& scene, EProjectMode mode)
 {
     const fs::path rootPath = ResolveProjectRootPath(fs::path(folderPath));
     fs::create_directories(rootPath);
@@ -574,39 +643,35 @@ void CProjectService::CreateNew(const std::string& folderPath, CScene& scene)
     scene.ReleaseResources();
     scene.m_vEntities.clear();
 
-    CEntity cube;
-    cube.m_Id = 0;
-    cube.m_Name = "Cube";
-    cube.GetMeshComponent()->m_Type = OBJECT_CUBE;
-    cube.GetMeshComponent()->m_AssetName = "Cube";
-    cube.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
-    scene.m_vEntities.push_back(std::move(cube));
-
-    CEntity light;
-    light.m_Id = 1;
-    light.m_Name = "Light";
-    light.GetComponents()->RemoveComponent(1);
-    light.GetTransformComponent()->m_Position = { -3.0f, 4.0f, 2.0f };
-    light.GetComponents()->AddComponent(std::make_shared<CLightComponent>());
-    scene.m_vEntities.push_back(std::move(light));
-
-    CEntity camera;
-    camera.m_Id = 2;
-    camera.m_Name = "Camera";
-    camera.GetComponents()->RemoveComponent(1);
-    camera.GetTransformComponent()->m_Position = { 0.0f, 1.5f, 6.0f };
-    camera.GetTransformComponent()->m_Rotation = { -12.0f, 0.0f, 0.0f };
-    camera.GetComponents()->AddComponent(std::make_shared<CCameraComponent>());
-    scene.m_vEntities.push_back(std::move(camera));
+    if (mode == EProjectMode::MODE_3D)
+    {
+        CEntity cube;
+        cube.m_Id = 0;
+        cube.m_Name = "Cube";
+        cube.GetMeshComponent()->m_Type = OBJECT_CUBE;
+        cube.GetMeshComponent()->m_AssetName = "Cube";
+        cube.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
+        scene.m_vEntities.push_back(std::move(cube));
+        scene.m_vEntities.push_back(MakeLight(1));
+    }
+    scene.m_vEntities.push_back(MakeCamera(static_cast<int>(scene.m_vEntities.size()), mode));
     scene.m_Selected = 0;
     scene.m_vSelectedEntities = { 0 };
 
     std::ofstream f(rootPath / "scene.json");
     f << quark::CSceneDocument::Serialize(scene);
+    f.close();
     WriteProjectManifest(rootPath);
+
+    SProjectBuildSettings settings;
+    if (mode == EProjectMode::MODE_2D && LoadBuildSettings(rootPath.string(), settings))
+    {
+        ApplyModeDefaults(mode, settings);
+        SaveBuildSettings(rootPath.string(), settings);
+    }
 }
 
-bool CProjectService::CreateEmptySceneFile(const std::string& sceneFilePath)
+bool CProjectService::CreateEmptySceneFile(const std::string& sceneFilePath, EProjectMode mode)
 {
     if (sceneFilePath.empty())
     {
@@ -621,23 +686,11 @@ bool CProjectService::CreateEmptySceneFile(const std::string& sceneFilePath)
     }
 
     CScene defaultScene;
-
-    CEntity light;
-    light.m_Id = 0;
-    light.m_Name = "Light";
-    light.GetComponents()->RemoveComponent(1);
-    light.GetTransformComponent()->m_Position = { -3.0f, 4.0f, 2.0f };
-    light.GetComponents()->AddComponent(std::make_shared<CLightComponent>());
-    defaultScene.m_vEntities.push_back(std::move(light));
-
-    CEntity camera;
-    camera.m_Id = 1;
-    camera.m_Name = "Camera";
-    camera.GetComponents()->RemoveComponent(1);
-    camera.GetTransformComponent()->m_Position = { 0.0f, 1.5f, 6.0f };
-    camera.GetTransformComponent()->m_Rotation = { -12.0f, 0.0f, 0.0f };
-    camera.GetComponents()->AddComponent(std::make_shared<CCameraComponent>());
-    defaultScene.m_vEntities.push_back(std::move(camera));
+    if (mode == EProjectMode::MODE_3D)
+    {
+        defaultScene.m_vEntities.push_back(MakeLight(0));
+    }
+    defaultScene.m_vEntities.push_back(MakeCamera(static_cast<int>(defaultScene.m_vEntities.size()), mode));
     defaultScene.m_Selected = -1;
 
     return SaveSceneDocument(targetPath.string(), defaultScene);

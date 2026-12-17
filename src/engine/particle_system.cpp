@@ -39,11 +39,6 @@ namespace quark
             UnloadImage(image);
             return texture;
         }
-
-        bool IsLayerVisible(std::uint32_t visibleLayers, const CEntity& entity)
-        {
-            return entity.m_Layer < 0 || entity.m_Layer >= 32 || (visibleLayers >> entity.m_Layer & 1u) != 0;
-        }
     } // anonymous
 
     CParticleSystem& CParticleSystem::Get()
@@ -93,52 +88,23 @@ namespace quark
         }
     }
 
-    void CParticleSystem::Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers)
+    void CParticleSystem::Render(const CParticleSystemComponent& component, const Mat4& world, const Camera3D& camera)
     {
-        m_vRenderEntries.clear();
-        const Vec3 forward = camera.target - camera.position;
-        for (int i = 0; i < static_cast<int>(scene.m_vEntities.size()); ++i)
-        {
-            const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
-            const CParticleSystemComponent* pComponent = entity.Get<CParticleSystemComponent>();
-            if (!pComponent || !pComponent->m_Enabled || !pComponent->m_Settings.m_Renderer.m_Enabled ||
-                !pComponent->GetEmitter() || pComponent->GetEmitter()->GetParticles().empty() ||
-                !IsLayerVisible(visibleLayers, entity))
-            {
-                continue;
-            }
-            SRenderEntry entry;
-            entry.m_pComponent = pComponent;
-            entry.m_World = ComposeWorld(scene, i);
-            entry.m_Depth = (particles::MatrixOrigin(entry.m_World) - camera.position).dot(forward);
-            m_vRenderEntries.push_back(entry);
-        }
-        if (m_vRenderEntries.empty())
+        if (!component.GetEmitter())
         {
             return;
         }
-        std::stable_sort(m_vRenderEntries.begin(), m_vRenderEntries.end(),
-                         [](const SRenderEntry& left, const SRenderEntry& right)
-                         {
-                             return left.m_Depth > right.m_Depth;
-                         });
-
-        for (const SRenderEntry& entry : m_vRenderEntries)
+        const SParticleSettings& settings = component.m_Settings;
+        m_vVertices.clear();
+        particles::BuildQuads(settings, component.GetEmitter()->GetParticles(), world, camera, m_vVertices);
+        if (m_vVertices.empty())
         {
-            const SParticleSettings& settings = entry.m_pComponent->m_Settings;
-            m_vVertices.clear();
-            particles::BuildQuads(settings, entry.m_pComponent->GetEmitter()->GetParticles(), entry.m_World, camera,
-                                  m_vVertices);
-            if (m_vVertices.empty())
-            {
-                continue;
-            }
-            const Texture2D texture = AcquireTexture(settings.m_Renderer.m_Texture);
-            BeginBlendMode(settings.m_Renderer.m_BlendMode == EParticleBlendMode::ADDITIVE ? BLEND_ADDITIVE
-                                                                                           : BLEND_ALPHA);
-            DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()));
-            EndBlendMode();
+            return;
         }
+        const Texture2D texture = AcquireTexture(settings.m_Renderer.m_Texture);
+        BeginBlendMode(settings.m_Renderer.m_BlendMode == EParticleBlendMode::ADDITIVE ? BLEND_ADDITIVE : BLEND_ALPHA);
+        DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()));
+        EndBlendMode();
     }
 
     Texture2D CParticleSystem::AcquireTexture(const std::string& path)
@@ -185,7 +151,6 @@ namespace quark
     void CParticleSystem::Shutdown()
     {
         ReleaseTextures();
-        m_vRenderEntries.clear();
         m_vVertices.clear();
     }
 } // quark

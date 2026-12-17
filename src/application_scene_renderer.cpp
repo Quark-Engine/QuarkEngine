@@ -9,7 +9,7 @@
 #include "scene.h"
 #include "tex.h"
 #include "engine/cpu_task_pool.h"
-#include "engine/particle_system.h"
+#include "engine/sorted_renderer.h"
 #include "engine/transform.h"
 
 #include <cfloat>
@@ -1662,7 +1662,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
     }
 
     EndLightingPass();
-    quark::CParticleSystem::Get().Render(scene, camera, visibleLayers);
+    quark::CSortedRenderer::Get().Render(scene, camera, visibleLayers);
 
     if (drawEditorOverlays && pPreferences)
     {

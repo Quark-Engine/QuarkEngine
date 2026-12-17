@@ -2,6 +2,7 @@
 #define __SCRIPT_ENGINE_H__
 
 #include "dynamic_library.h"
+#include "engine/physics2d_world.h"
 #include "engine/physics_world.h"
 #include "engine/scene_debug_draw.h"
 #include "input_map.h"
@@ -195,6 +196,11 @@ namespace quark::script
             return m_PhysicsWorld;
         }
 
+        quark::physics2d::CPhysicsWorld2D& GetPhysicsWorld2D()
+        {
+            return m_PhysicsWorld2D;
+        }
+
         void SetPhysicsSettings(const Vec3& gravity, float fixedTimestep);
         void SetPhysicsLayers(const quark::physics::SPhysicsLayerSettings& layers);
 
@@ -323,6 +329,7 @@ namespace quark::script
         CScriptEngine& operator=(const CScriptEngine&) = delete;
 
         bool ExecuteLoadScene(CScene& scene, const std::string& resolvedScenePath);
+        void DispatchPhysicsEvents2D(CScene& scene, const std::vector<quark::physics2d::SPhysicsEvent>& vEvents);
         void DestroyEntitiesNow(CScene& scene, const std::vector<int>& vEntityIds);
         void PurgeRemovedEventSubscriptions();
         void PurgeRemovedUiClickListeners();
@@ -335,6 +342,7 @@ namespace quark::script
         CScene* m_pActiveScene = nullptr;
         FSceneLoadedCallback m_OnSceneLoaded;
         quark::physics::CPhysicsWorld m_PhysicsWorld;
+        quark::physics2d::CPhysicsWorld2D m_PhysicsWorld2D;
         std::string m_ActiveProjectPath;
         std::string m_ActiveScenePath;
         std::string m_ActiveSceneName;

@@ -8,6 +8,7 @@
 #include "editable_mesh.h"
 #include "shared_model_cache.h"
 #include "engine/particle_settings.h"
+#include "engine/sorting_layers.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -91,6 +92,10 @@ enum EComponentType
     COMPONENT_AUDIO_SOURCE,
     COMPONENT_AUDIO_LISTENER,
     COMPONENT_PARTICLE_SYSTEM,
+    COMPONENT_SPRITE_RENDERER,
+    COMPONENT_RIGIDBODY_2D,
+    COMPONENT_BOX_COLLIDER_2D,
+    COMPONENT_CIRCLE_COLLIDER_2D,
     COMPONENT_COUNT
 };
 
@@ -1241,6 +1246,185 @@ private:
     std::unique_ptr<quark::CParticleEmitter> m_pEmitter;
 };
 
+class CSpriteRendererComponent : public IComponent
+{
+public:
+    std::string m_Sprite;
+    int m_SpriteIndex = 0;
+    Color m_Color = { 255, 255, 255, 255 };
+    bool m_FlipX = false;
+    bool m_FlipY = false;
+    std::string m_SortingLayer = quark::DEFAULT_SORTING_LAYER;
+    int m_OrderInLayer = 0;
+
+    CSpriteRendererComponent() : IComponent(COMPONENT_SPRITE_RENDERER, "Sprite Renderer")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_SPRITE_RENDERER;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Sprite Renderer";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+enum class ERigidbody2DType : int
+{
+    DYNAMIC = 0,
+    KINEMATIC = 1,
+    STATIC = 2
+};
+
+enum class ECollisionDetectionMode2D : int
+{
+    DISCRETE = 0,
+    CONTINUOUS = 1
+};
+
+class CRigidbody2DComponent : public IComponent
+{
+public:
+    ERigidbody2DType m_BodyType = ERigidbody2DType::DYNAMIC;
+    float m_Mass = 1.0f;
+    float m_LinearDrag = 0.0f;
+    float m_AngularDrag = 0.05f;
+    float m_GravityScale = 1.0f;
+    ECollisionDetectionMode2D m_CollisionDetection = ECollisionDetectionMode2D::DISCRETE;
+    ERigidbodyInterpolate m_Interpolate = ERigidbodyInterpolate::NONE;
+    bool m_FreezePositionX = false;
+    bool m_FreezePositionY = false;
+    bool m_FreezeRotation = false;
+
+    Vec2 m_Velocity = { 0.0f, 0.0f };
+    float m_AngularVelocity = 0.0f;
+    Vec2 m_AccumulatedForce = { 0.0f, 0.0f };
+    float m_AccumulatedTorque = 0.0f;
+    float m_AngularImpulse = 0.0f;
+    Vec2 m_MoveTarget = { 0.0f, 0.0f };
+    float m_RotationTarget = 0.0f;
+    bool m_HasMoveTarget = false;
+    bool m_HasRotationTarget = false;
+    bool m_IsGrounded = false;
+    bool m_IsSleeping = false;
+    float m_SleepTimer = 0.0f;
+
+    Vec3 m_PrevPosition = { 0.0f, 0.0f, 0.0f };
+    Vec3 m_PrevRotation = { 0.0f, 0.0f, 0.0f };
+    Vec3 m_PhysicsPosition = { 0.0f, 0.0f, 0.0f };
+    Vec3 m_PhysicsRotation = { 0.0f, 0.0f, 0.0f };
+    Vec3 m_LastRenderedPosition = { 0.0f, 0.0f, 0.0f };
+    Vec3 m_LastRenderedRotation = { 0.0f, 0.0f, 0.0f };
+    bool m_HasInterpolationState = false;
+
+    CRigidbody2DComponent() : IComponent(COMPONENT_RIGIDBODY_2D, "Rigidbody 2D")
+    {
+    }
+
+    bool IsDynamic() const
+    {
+        return m_Enabled && m_BodyType == ERigidbody2DType::DYNAMIC;
+    }
+
+    float GetInverseMass() const
+    {
+        return IsDynamic() ? 1.0f / std::max(m_Mass, 0.0001f) : 0.0f;
+    }
+
+    void WakeUp();
+    void AddForce(const Vec2& force);
+    void AddImpulse(const Vec2& impulse);
+    void AddTorque(float torque);
+    void AddAngularImpulse(float impulse);
+    void SetVelocity(const Vec2& velocity);
+    void SetAngularVelocity(float angularVelocity);
+    void MovePosition(const Vec2& position);
+    void MoveRotation(float angle);
+    void ResetRuntimeState();
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_RIGIDBODY_2D;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Rigidbody 2D";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CCollider2DComponent : public IComponent
+{
+public:
+    bool m_IsTrigger = false;
+    Vec2 m_Offset = { 0.0f, 0.0f };
+    float m_Friction = 0.4f;
+    float m_Bounciness = 0.0f;
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+
+protected:
+    CCollider2DComponent(EComponentType type, const std::string& name) : IComponent(type, name)
+    {
+    }
+};
+
+class CBoxCollider2DComponent : public CCollider2DComponent
+{
+public:
+    Vec2 m_Size = { 1.0f, 1.0f };
+
+    CBoxCollider2DComponent() : CCollider2DComponent(COMPONENT_BOX_COLLIDER_2D, "Box Collider 2D")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_BOX_COLLIDER_2D;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Box Collider 2D";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+class CCircleCollider2DComponent : public CCollider2DComponent
+{
+public:
+    float m_Radius = 0.5f;
+
+    CCircleCollider2DComponent() : CCollider2DComponent(COMPONENT_CIRCLE_COLLIDER_2D, "Circle Collider 2D")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_CIRCLE_COLLIDER_2D;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Circle Collider 2D";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
 enum class EUiTextFontStyle : int
 {
     NORMAL = 0,
@@ -2331,6 +2515,22 @@ private:
         else if constexpr (std::is_same_v<T, CParticleSystemComponent>)
         {
             return COMPONENT_PARTICLE_SYSTEM;
+        }
+        else if constexpr (std::is_same_v<T, CSpriteRendererComponent>)
+        {
+            return COMPONENT_SPRITE_RENDERER;
+        }
+        else if constexpr (std::is_same_v<T, CRigidbody2DComponent>)
+        {
+            return COMPONENT_RIGIDBODY_2D;
+        }
+        else if constexpr (std::is_same_v<T, CBoxCollider2DComponent>)
+        {
+            return COMPONENT_BOX_COLLIDER_2D;
+        }
+        else if constexpr (std::is_same_v<T, CCircleCollider2DComponent>)
+        {
+            return COMPONENT_CIRCLE_COLLIDER_2D;
         }
         else
         {

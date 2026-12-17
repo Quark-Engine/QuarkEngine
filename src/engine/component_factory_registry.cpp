@@ -168,6 +168,26 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CParticleSystemComponent>();
          });
+    seed("Sprite Renderer",
+         []()
+         {
+             return std::make_shared<CSpriteRendererComponent>();
+         });
+    seed("Rigidbody 2D",
+         []()
+         {
+             return std::make_shared<CRigidbody2DComponent>();
+         });
+    seed("Box Collider 2D",
+         []()
+         {
+             return std::make_shared<CBoxCollider2DComponent>();
+         });
+    seed("Circle Collider 2D",
+         []()
+         {
+             return std::make_shared<CCircleCollider2DComponent>();
+         });
     seed("Aspect Ratio Fitter",
          []()
          {

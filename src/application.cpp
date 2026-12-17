@@ -12,6 +12,8 @@
 #include "editor/editor_prefab_stage.h"
 #include "editor/editor_gizmo.h"
 #include "editor/editor_grid.h"
+#include "editor/editor_scene_picker.h"
+#include "editor/editor_scene_view2d.h"
 #include "editor/editor_viewers.h"
 #include "project.h"
 #include "hub.h"
@@ -26,6 +28,7 @@
 #include "engine/canvas_system.h"
 #include "engine/log_level.h"
 #include "engine/particle_system.h"
+#include "engine/sprite_system.h"
 #include "engine/bundled_devkit.h"
 #include <algorithm>
 #include <cfloat>
@@ -34,6 +37,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_video.h>
 #ifdef _WIN32
@@ -238,6 +242,38 @@ namespace
         }
         SetTraceLogCallback(WriteEngineLog);
     }
+
+    class CProjectGraphicsScope
+    {
+    public:
+        CProjectGraphicsScope(CPreferences& preferences, const SProjectBuildSettings& settings)
+            : m_Preferences(preferences), m_SkyboxEnabled(preferences.m_SkyboxEnabled),
+              m_ToneMappingEnabled(preferences.m_ToneMappingEnabled), m_Exposure(preferences.m_Exposure),
+              m_BloomStrength(preferences.m_BloomStrength)
+        {
+            preferences.m_SkyboxEnabled = settings.m_SkyboxEnabled;
+            preferences.m_ToneMappingEnabled = settings.m_ToneMappingEnabled;
+            preferences.m_Exposure = settings.m_Exposure;
+            preferences.m_BloomStrength = settings.m_BloomStrength;
+        }
+        ~CProjectGraphicsScope()
+        {
+            m_Preferences.m_SkyboxEnabled = m_SkyboxEnabled;
+            m_Preferences.m_ToneMappingEnabled = m_ToneMappingEnabled;
+            m_Preferences.m_Exposure = m_Exposure;
+            m_Preferences.m_BloomStrength = m_BloomStrength;
+        }
+
+        CProjectGraphicsScope(const CProjectGraphicsScope&) = delete;
+        CProjectGraphicsScope& operator=(const CProjectGraphicsScope&) = delete;
+
+    private:
+        CPreferences& m_Preferences;
+        bool m_SkyboxEnabled;
+        bool m_ToneMappingEnabled;
+        float m_Exposure;
+        float m_BloomStrength;
+    };
 
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
@@ -472,6 +508,10 @@ void CApplication::Initialize()
     m_PluginBridge.Initialize(m_Editor, m_PluginManager);
     m_PluginBridge.SetCamera(m_Camera);
 
+    if (SProjectBuildSettings assetSettings; CProjectService::LoadBuildSettings(m_ProjectPath, assetSettings))
+    {
+        CProjectService::ApplyAssetSettings(assetSettings.m_Mode, assetSettings.m_SortingLayers);
+    }
     m_Editor.m_Assets.Load(m_ProjectPath);
     m_Editor.m_Assets.Refresh(m_ProjectPath, m_Editor.m_Scene);
 
@@ -489,6 +529,7 @@ void CApplication::Initialize()
     if (CProjectService::LoadBuildSettings(m_ProjectPath, m_Editor.m_BuildSettings))
     {
         quark::script::CScriptEngine::Get().SetPhysicsLayers(m_Editor.m_BuildSettings.m_PhysicsLayers);
+        m_Editor.SetScene2DMode(m_Camera, m_Editor.m_BuildSettings.m_Mode == EProjectMode::MODE_2D);
     }
     m_Editor.m_ActiveScenePath =
         std::filesystem::absolute(std::filesystem::path(CProjectService::GetActiveScenePath(m_ProjectPath)));
@@ -562,7 +603,14 @@ void CApplication::UpdateFrame()
             const int selectedIndex = m_Editor.m_Scene.m_Selected;
             const Vec3 worldPosition =
                 Vec3Transform(Vec3{ 0.0f, 0.0f, 0.0f }, m_SceneRenderer.GetCachedWorldTransform(selectedIndex));
-            m_Camera.FocusOn(worldPosition);
+            if (m_Editor.m_Scene2DMode)
+            {
+                CSceneView2D::CenterOn(m_Editor, worldPosition);
+            }
+            else
+            {
+                m_Camera.FocusOn(worldPosition);
+            }
         }
     }
     m_LastSelectedEntity = m_Editor.m_Scene.m_Selected;
@@ -593,7 +641,11 @@ void CApplication::UpdateFrame()
                                      m_SceneRenderer.GetCachedWorldTransform(m_Editor.m_Scene.m_Selected));
             focusCount = 1;
         }
-        if (focusCount > 0)
+        if (m_Editor.m_Scene2DMode)
+        {
+            CSceneView2D::FrameSelection(m_Editor);
+        }
+        else if (focusCount > 0)
         {
             m_Camera.FocusOn(focusSum * (1.0f / static_cast<float>(focusCount)));
             m_Editor.RequestSceneRedraw();
@@ -661,51 +713,7 @@ void CApplication::UpdateFrame()
 
     if (m_Editor.m_Scene2DMode)
     {
-        const float viewportWidth = std::max(1.0f, m_Editor.m_Ui.m_Viewport.m_WindowSize.x);
-        const float viewportHeight = std::max(1.0f, m_Editor.m_Ui.m_Viewport.m_WindowSize.y);
-
-        static bool s_Initial2DZoomApplied = false;
-        if (!s_Initial2DZoomApplied && m_Editor.m_Scene2DZoom == 1.0f && m_Editor.m_Scene2DPan.x == 0.0f &&
-            m_Editor.m_Scene2DPan.y == 0.0f)
-        {
-            for (const CEntity& entity : m_Editor.m_Scene.m_vEntities)
-            {
-                if (const CCanvasComponent* pCanvas = entity.GetCanvasComponent())
-                {
-                    if (pCanvas->m_Enabled && pCanvas->m_Height > 0.0f && viewportHeight > 10.0f)
-                    {
-                        const float ratioY = (viewportHeight * 0.72f) / pCanvas->m_Height;
-                        const float ratioX = (viewportWidth * 0.72f) / pCanvas->m_Width;
-                        m_Editor.m_Scene2DZoom = std::clamp(std::min(ratioX, ratioY), 0.1f, 2.0f);
-                        s_Initial2DZoomApplied = true;
-                        break;
-                    }
-                }
-            }
-        }
-        if (m_Editor.m_Ui.m_Viewport.m_Hovered)
-        {
-            const float wheel = GetMouseWheelMove();
-            if (std::fabs(wheel) > 0.001f)
-            {
-                m_Editor.m_Scene2DZoom = std::clamp(m_Editor.m_Scene2DZoom * std::pow(1.1f, wheel), 0.1f, 8.0f);
-            }
-            if (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE))
-            {
-                const Vec2 mouseDelta = GetMouseDelta();
-                m_Editor.m_Scene2DPan.x -= mouseDelta.x / m_Editor.m_Scene2DZoom;
-                m_Editor.m_Scene2DPan.y -= mouseDelta.y / m_Editor.m_Scene2DZoom;
-            }
-        }
-
-        const float viewHeight = viewportHeight / m_Editor.m_Scene2DZoom;
-        const Vec3 target = { viewportWidth * 0.5f + m_Editor.m_Scene2DPan.x,
-                              viewportHeight * 0.5f + m_Editor.m_Scene2DPan.y, 0.0f };
-        m_Camera.m_Cam.position = { target.x, target.y, -100.0f };
-        m_Camera.m_Cam.target = target;
-        m_Camera.m_Cam.up = { 0.0f, -1.0f, 0.0f };
-        m_Camera.m_Cam.fovy = viewHeight;
-        m_Camera.m_Cam.projection = CAMERA_ORTHOGRAPHIC;
+        CSceneView2D::Update(m_Editor, m_Camera.m_Cam);
     }
 
     if (!m_Editor.m_Scene2DMode && !buildSettingsOpen && !m_Editor.m_GameViewActive && !m_GameCursorCaptured &&
@@ -773,6 +781,11 @@ void CApplication::RenderFrame()
 {
     m_Editor.m_CpuTaskPool.SetMainThreadTask("Render editor and submit GPU work");
     const auto renderStart = CTaskPool::CurrentThreadCpuTime();
+    std::optional<CProjectGraphicsScope> projectGraphics;
+    if (m_Editor.m_BuildSettings.m_Mode == EProjectMode::MODE_2D)
+    {
+        projectGraphics.emplace(m_Editor.m_Preferences, m_Editor.m_BuildSettings);
+    }
     Camera3D gameCamera = m_Camera.GetCamera();
     SCameraBackground gameBackground;
     m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera, &gameBackground);
@@ -795,16 +808,21 @@ void CApplication::RenderFrame()
         ClearBackground(Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
                                static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
                                static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundBlue), 255 });
-        if (!m_Editor.m_Scene2DMode)
+        const bool skyboxEnabled = m_Editor.m_Preferences.m_SkyboxEnabled;
+        m_Editor.m_Preferences.m_SkyboxEnabled = skyboxEnabled && !m_Editor.m_Scene2DMode;
         {
             const auto main3dStart = std::chrono::steady_clock::now();
             BeginMode3D(renderCamera);
-            if (m_Editor.m_Preferences.m_ShowGrid)
+            if (m_Editor.m_Scene2DMode)
+            {
+                CSceneView2D::DrawGrid(m_Editor);
+            }
+            else if (m_Editor.m_Preferences.m_ShowGrid)
             {
                 CInfiniteGrid::Draw(m_Camera.GetCamera(), (int)m_Editor.m_Ui.m_Viewport.m_WindowSize.x,
                                     (int)m_Editor.m_Ui.m_Viewport.m_WindowSize.y, 1.0f, GRAY);
             }
-            if (m_Editor.m_Preferences.m_ShowAxes)
+            if (m_Editor.m_Preferences.m_ShowAxes && !m_Editor.m_Scene2DMode)
             {
                 DrawLine3D({ 0, 0, 0 }, { 3, 0, 0 }, RED);
                 DrawLine3D({ 0, 0, 0 }, { 0, 3, 0 }, GREEN);
@@ -816,6 +834,8 @@ void CApplication::RenderFrame()
 
             m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, renderCamera, aspectRatio, &m_Editor.m_Preferences,
                                               true, m_Editor.m_Preferences.m_SceneVisibleLayers);
+            m_Editor.m_Preferences.m_SkyboxEnabled = skyboxEnabled;
+            CSceneView2D::DrawSelection(m_Editor);
 
             if (m_Editor.m_Preferences.m_ShowSelectionVisualization || m_Editor.m_Preferences.m_ShowBoundingBoxes)
             {
@@ -883,7 +903,7 @@ void CApplication::RenderFrame()
                     DrawLine3D(worldPosition, pLight->m_Light.m_Target, pLight->m_Light.m_Color);
                 }
             }
-            if (m_Editor.m_Preferences.m_ShowCameras)
+            if (m_Editor.m_Preferences.m_ShowCameras && !m_Editor.m_Scene2DMode)
             {
                 const Camera3D& editorCamera = m_Camera.GetCamera();
                 const Vec3 forward = (editorCamera.target - editorCamera.position).normalized();
@@ -1033,9 +1053,12 @@ void CApplication::RenderFrame()
                 }
             }
             m_Editor.m_Ui.m_ParticlePreview.DrawGizmos(m_Editor);
-            quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, renderCamera);
-            quark::ui::CCanvasSystem::Get().DrawCanvasGizmos(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected,
-                                                             renderCamera);
+            if (!m_Editor.m_Scene2DMode)
+            {
+                quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, renderCamera);
+                quark::ui::CCanvasSystem::Get().DrawCanvasGizmos(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected,
+                                                                 renderCamera);
+            }
             if (m_Editor.m_IsPlaying)
             {
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
@@ -1051,11 +1074,6 @@ void CApplication::RenderFrame()
                 if (pLightHelper != nullptr)
                 {
                     const Camera3D& editorCamera = m_Camera.GetCamera();
-                    const Mat4 view = Mat4::lookAt(editorCamera.position, editorCamera.target, editorCamera.up);
-                    const Mat4 projection = Mat4::perspective(editorCamera.fovy * DEG2RAD,
-                                                              m_Editor.m_Ui.m_Viewport.m_WindowSize.x /
-                                                                  m_Editor.m_Ui.m_Viewport.m_WindowSize.y,
-                                                              0.1f, 1000.0f);
                     const float texW = static_cast<float>(pLightHelper->width);
                     const float texH = static_cast<float>(pLightHelper->height);
                     const float aspect = texH / texW;
@@ -1076,13 +1094,16 @@ void CApplication::RenderFrame()
                         const Mat4& worldTransform = m_SceneRenderer.GetCachedWorldTransform(entityIndex);
                         const Vec3 worldPos = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, 0.0f });
 
-                        const Vec4 clip = projection * (view * Vec4{ worldPos.x, worldPos.y, worldPos.z, 1.0f });
-                        if (clip.w <= 0.000001f)
+                        Vec2 screen;
+                        if (!CScenePicker::WorldToVisibleScreen(m_Editor.m_Ui.m_Viewport, worldPos, editorCamera,
+                                                                screen))
                         {
                             continue;
                         }
-                        const float nx = clip.x / clip.w * 0.5f + 0.5f;
-                        const float ny = -clip.y / clip.w * 0.5f + 0.5f;
+                        const float nx = (screen.x - m_Editor.m_Ui.m_Viewport.m_WindowPos.x) /
+                            m_Editor.m_Ui.m_Viewport.m_WindowSize.x;
+                        const float ny = (screen.y - m_Editor.m_Ui.m_Viewport.m_WindowPos.y) /
+                            m_Editor.m_Ui.m_Viewport.m_WindowSize.y;
                         if (nx < -0.2f || nx > 1.2f || ny < -0.2f || ny > 1.2f)
                         {
                             continue;
@@ -1092,14 +1113,10 @@ void CApplication::RenderFrame()
                         const float sy =
                             ny * static_cast<float>(m_Editor.m_Ui.m_Viewport.m_RenderTexture.texture.height);
 
-                        const Vec3 toCamera = editorCamera.position - worldPos;
-                        float dist = toCamera.length();
-                        if (dist < 0.0001f)
-                        {
-                            dist = 0.0001f;
-                        }
-                        const float pixelsPerMeter =
-                            (m_Editor.m_Ui.m_Viewport.m_WindowSize.y * 0.5f) / (fovScale * dist);
+                        const float viewHeight = m_Editor.m_Scene2DMode
+                            ? editorCamera.fovy
+                            : 2.0f * fovScale * std::max(0.0001f, (editorCamera.position - worldPos).length());
+                        const float pixelsPerMeter = m_Editor.m_Ui.m_Viewport.m_WindowSize.y / viewHeight;
                         float helperH = helperWorldSize * pixelsPerMeter;
                         if (helperH > helperMaxPx)
                         {
@@ -1130,7 +1147,7 @@ void CApplication::RenderFrame()
             if (sceneGui2D)
             {
                 guiCamera.offset = { sceneVp.m_WindowSize.x * 0.5f, sceneVp.m_WindowSize.y * 0.5f };
-                guiCamera.target = { m_Camera.m_Cam.target.x, m_Camera.m_Cam.target.y };
+                guiCamera.target = guiCamera.offset + m_Editor.m_Scene2DPan;
                 guiCamera.zoom = m_Editor.m_Scene2DZoom;
                 BeginMode2D(guiCamera);
                 quark::gui::SetGuiScissorCamera2D(&guiCamera);
@@ -1265,6 +1282,7 @@ void CApplication::RenderFrame()
         m_FrameTimings.m_Main3dPassMs += ElapsedMilliseconds(game3dStart);
     }
 
+    projectGraphics.reset();
     const auto imguiStart = std::chrono::steady_clock::now();
     QcImGuiBegin();
     const bool buildSettingsOpen = m_Editor.m_BuildSettingsModalOpen;
@@ -1539,6 +1557,7 @@ void CApplication::Unload()
     m_SceneRenderer.Unload();
     quark::CAudioSystem::Get().Shutdown();
     quark::CParticleSystem::Get().Shutdown();
+    quark::CSpriteSystem::Get().Shutdown();
     quark::gui::ShutdownGuiBackend();
     QcImGuiShutdown();
 

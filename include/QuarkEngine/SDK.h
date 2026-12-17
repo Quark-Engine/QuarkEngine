@@ -35,6 +35,9 @@
  * | AudioSource  | Play, pause and position sounds; 2D and 3D audio             |
  * | AudioListener | Master volume and global audio pause                        |
  * | ParticleSystem | Play, stop and change particle effects                     |
+ * | SpriteRenderer | Sprite, color, mirroring and sorting of 2D sprites         |
+ * | Rigidbody2D  | Forces, velocity and settings of 2D bodies                   |
+ * | Physics2D    | 2D ray, shape and overlap queries, 2D gravity                |
  * | CCoroutine   | Coroutines with co_await WaitForSeconds() and others         |
  *
  * The helpers forward to callback tables (g_InputCallbacks, g_SceneCallbacks and
@@ -118,6 +121,13 @@ namespace quark::script
 {
     class CScriptEntity;
     class IScript;
+
+    /**
+     * @brief Version of the scripting interface.
+     *
+     * The editor rebuilds a project's script DLL when it was built with another version.
+     */
+    constexpr int SDK_VERSION = 2;
 
     /**
      * @brief Ray in world space.
@@ -828,6 +838,47 @@ namespace quark::script
         Vec3 m_Point = { 0.0f, 0.0f, 0.0f };
         /** @brief Surface normal at the hit point. */
         Vec3 m_Normal = { 0.0f, 1.0f, 0.0f };
+        /** @brief Distance from the query origin along the query direction. */
+        float m_Distance = 0.0f;
+    };
+
+    /**
+     * @brief Contact data passed to 2D collision callbacks, like Collision2D in Unity.
+     *
+     * @see IScript::OnCollisionEnter2D(), IScript::OnCollisionStay2D()
+     */
+    struct SCollisionInfo2D
+    {
+        /** @brief Entity with the other 2D collider. */
+        CScriptEntity* m_pOther = nullptr;
+        /** @brief World-space contact point. */
+        Vec2 m_Point = { 0.0f, 0.0f };
+        /** @brief Contact normal, pointing from the other entity toward this one. */
+        Vec2 m_Normal = { 0.0f, 1.0f };
+        /** @brief Velocity of the other entity relative to this one before the contact was solved. */
+        Vec2 m_RelativeVelocity = { 0.0f, 0.0f };
+        /** @brief Impulse that kept the colliders apart in this physics step. */
+        float m_Impulse = 0.0f;
+    };
+
+    /**
+     * @brief Result of a Physics2D query, like RaycastHit2D in Unity.
+     *
+     * Check m_Hit before reading the other fields; they keep their defaults when nothing was
+     * hit.
+     */
+    struct SRaycastHit2D
+    {
+        /** @brief True when the query hit something. */
+        bool m_Hit = false;
+        /** @brief Handle of the hit entity. */
+        CScriptEntity* m_pEntity = nullptr;
+        /** @brief Id of the hit entity. */
+        int m_EntityId = -1;
+        /** @brief World-space hit point. */
+        Vec2 m_Point = { 0.0f, 0.0f };
+        /** @brief Surface normal at the hit point. Zero for overlap queries. */
+        Vec2 m_Normal = { 0.0f, 0.0f };
         /** @brief Distance from the query origin along the query direction. */
         float m_Distance = 0.0f;
     };
@@ -1548,6 +1599,83 @@ namespace quark::script
          * @param pOther The other entity.
          */
         virtual void OnTriggerExit(CScriptEntity* pOther)
+        {
+        }
+
+        /**
+         * @brief Called when a 2D collider of this entity starts touching another one.
+         *
+         * Also called on the entity with the Rigidbody 2D when the collider is on one of its
+         * children. At least one of the two bodies has to be dynamic.
+         *
+         * @code
+         * void OnCollisionEnter2D(const SCollisionInfo2D& collision) override
+         * {
+         *     if (collision.m_Normal.y > 0.5f)
+         *     {
+         *         m_CanJump = true;
+         *     }
+         * }
+         * @endcode
+         *
+         * @param collision Contact data.
+         */
+        virtual void OnCollisionEnter2D(const SCollisionInfo2D& collision)
+        {
+        }
+
+        /**
+         * @brief Called in every physics step while a 2D contact persists.
+         *
+         * Not called while both bodies sleep.
+         *
+         * @param collision Contact data of the current step.
+         */
+        virtual void OnCollisionStay2D(const SCollisionInfo2D& collision)
+        {
+        }
+
+        /**
+         * @brief Called when a 2D contact ends.
+         *
+         * Not called when the contact ends because one of the entities is destroyed.
+         *
+         * @param pOther The entity that was touched.
+         */
+        virtual void OnCollisionExit2D(CScriptEntity* pOther)
+        {
+        }
+
+        /**
+         * @brief Called when a 2D collider starts to overlap a 2D trigger.
+         *
+         * Both entities receive the callback, whichever of them is the trigger. At least one of
+         * them needs a dynamic or kinematic Rigidbody 2D.
+         *
+         * @param pOther The other entity.
+         * @see Physics2D::SetTrigger()
+         */
+        virtual void OnTriggerEnter2D(CScriptEntity* pOther)
+        {
+        }
+
+        /**
+         * @brief Called in every physics step while a 2D collider overlaps a 2D trigger.
+         *
+         * @param pOther The other entity.
+         */
+        virtual void OnTriggerStay2D(CScriptEntity* pOther)
+        {
+        }
+
+        /**
+         * @brief Called when a 2D collider stops overlapping a 2D trigger.
+         *
+         * Not called when the overlap ends because one of the entities is destroyed.
+         *
+         * @param pOther The other entity.
+         */
+        virtual void OnTriggerExit2D(CScriptEntity* pOther)
         {
         }
 
@@ -2948,6 +3076,16 @@ namespace quark::script
         PARTICLE_STATE_ALIVE = 8     ///< The system has living particles or can still emit.
     };
 
+    /** @brief Sprite Renderer settings with a numeric value, used by SpriteRenderer. */
+    enum class ESpriteProperty
+    {
+        SPRITE_INDEX = 0,  ///< Index of the sprite in a sliced image.
+        SPRITE_COUNT = 1,  ///< Number of sprites in the image; read-only.
+        FLIP_X = 2,        ///< Mirrored horizontally.
+        FLIP_Y = 3,        ///< Mirrored vertically.
+        ORDER_IN_LAYER = 4 ///< Drawing order inside the sorting layer.
+    };
+
     /**
      * @brief Scene, timer, event, camera and UI callback table filled by the engine.
      *
@@ -3955,6 +4093,65 @@ namespace quark::script
          * @param pTexture Image path; empty selects the default particle.
          */
         void (*pfnParticleSetTexture)(CScriptEntity* pEntity, const char* pTexture) = nullptr;
+        /**
+         * @brief Implements SpriteRenderer::SetSprite().
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @param pSprite Image path or the name of a built-in sprite.
+         * @param spriteIndex Index of the sprite in a sliced image.
+         */
+        void (*pfnSpriteSetImage)(CScriptEntity* pEntity, const char* pSprite, int spriteIndex) = nullptr;
+        /**
+         * @brief Implements SpriteRenderer::GetSprite().
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @return Image path; valid until the sprite changes.
+         */
+        const char* (*pfnSpriteGetImage)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements the numeric SpriteRenderer setters.
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @param property ESpriteProperty as a number.
+         * @param value New value.
+         */
+        void (*pfnSpriteSetProperty)(CScriptEntity* pEntity, int property, int value) = nullptr;
+        /**
+         * @brief Implements the numeric SpriteRenderer getters.
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @param property ESpriteProperty as a number.
+         * @return Current value.
+         */
+        int (*pfnSpriteGetProperty)(CScriptEntity* pEntity, int property) = nullptr;
+        /**
+         * @brief Implements SpriteRenderer::SetColor().
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @param color New tint.
+         */
+        void (*pfnSpriteSetColor)(CScriptEntity* pEntity, Color color) = nullptr;
+        /**
+         * @brief Implements SpriteRenderer::GetColor().
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @return Current tint.
+         */
+        Color (*pfnSpriteGetColor)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements SpriteRenderer::SetSortingLayer().
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @param pLayer Name of the sorting layer.
+         */
+        void (*pfnSpriteSetSortingLayer)(CScriptEntity* pEntity, const char* pLayer) = nullptr;
+        /**
+         * @brief Implements SpriteRenderer::GetSortingLayer().
+         *
+         * @param pEntity Entity with a Sprite Renderer.
+         * @return Name of the sorting layer; valid until the layer changes.
+         */
+        const char* (*pfnSpriteGetSortingLayer)(CScriptEntity* pEntity) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -4550,6 +4747,69 @@ namespace quark::script
         }
     };
 
+    /** @brief Body types of a Rigidbody 2D, like RigidbodyType2D in Unity. */
+    enum class EBodyType2D
+    {
+        DYNAMIC = 0,   ///< Moved by gravity, forces and collisions.
+        KINEMATIC = 1, ///< Moved only by its velocity and MovePosition(); pushes dynamic bodies.
+        STATIC = 2     ///< Never moves.
+    };
+
+    /** @brief Changes that Rigidbody2D can request. Scalar values are passed in x. */
+    enum class ERigidbody2DAction
+    {
+        FORCE = 0,            ///< Adds a force for the next physics step.
+        IMPULSE = 1,          ///< Adds an impulse immediately.
+        TORQUE = 2,           ///< Adds a torque for the next physics step.
+        ANGULAR_IMPULSE = 3,  ///< Adds an angular impulse.
+        VELOCITY = 4,         ///< Sets the velocity.
+        ANGULAR_VELOCITY = 5, ///< Sets the angular velocity.
+        MOVE_POSITION = 6,    ///< Moves the body to a position during the next step.
+        MOVE_ROTATION = 7     ///< Rotates the body to an angle during the next step.
+    };
+
+    /** @brief Rigidbody 2D and Collider 2D values with a number, used by Rigidbody2D and Physics2D. */
+    enum class ERigidbody2DProperty
+    {
+        BODY_TYPE = 0,        ///< EBodyType2D as a number.
+        MASS = 1,             ///< Mass.
+        LINEAR_DRAG = 2,      ///< Linear drag.
+        ANGULAR_DRAG = 3,     ///< Angular drag.
+        GRAVITY_SCALE = 4,    ///< Gravity multiplier.
+        ANGULAR_VELOCITY = 5, ///< Angular velocity in degrees per second; read-only.
+        FREEZE_ROTATION = 6,  ///< Rotation is locked.
+        IS_GROUNDED = 7,      ///< The body stands on something; read-only.
+        IS_SLEEPING = 8,      ///< The body sleeps; read-only.
+        IS_TRIGGER = 9        ///< The 2D colliders of the entity are triggers.
+    };
+
+    /**
+     * @brief Ray, shape or overlap query passed to SPhysicsCallbacks::pfnQuery2D.
+     *
+     * Scripts call Physics2D instead. A zero distance makes an overlap query.
+     */
+    struct SPhysicsQuery2D
+    {
+        /** @brief Center of the shape at the start. */
+        Vec2 m_Origin = { 0.0f, 0.0f };
+        /** @brief Width and height of a box; zero for rays and circles. */
+        Vec2 m_Size = { 0.0f, 0.0f };
+        /** @brief Rotation of a box in degrees. */
+        float m_Angle = 0.0f;
+        /** @brief Radius of a circle; zero for rays and boxes. */
+        float m_Radius = 0.0f;
+        /** @brief Direction of the query. It does not need to be normalized. */
+        Vec2 m_Direction = { 0.0f, 0.0f };
+        /** @brief Maximum distance along the direction. */
+        float m_Distance = 0.0f;
+        /** @brief Layers to test, one bit per layer. */
+        std::uint32_t m_LayerMask = 0xFFFFFFFFu;
+        /** @brief True also tests trigger colliders. */
+        bool m_IncludeTriggers = false;
+        /** @brief Id of an entity to skip; -1 skips nothing. */
+        int m_IgnoreEntityId = -1;
+    };
+
     /**
      * @brief Physics callback table filled by the engine.
      *
@@ -4847,6 +5107,58 @@ namespace quark::script
          * @return True when the layers do not collide.
          */
         bool (*pfnGetIgnoreLayerCollision)(int layerA, int layerB) = nullptr;
+        /**
+         * @brief Implements the Physics2D queries.
+         *
+         * @param pQuery Query to run.
+         * @param pOutHits Buffer for the hits, nearest first; may be null to only count them.
+         * @param maxHits Size of pOutHits.
+         * @return Number of hits, which can be larger than maxHits.
+         */
+        int (*pfnQuery2D)(const SPhysicsQuery2D* pQuery, SRaycastHit2D* pOutHits, int maxHits) = nullptr;
+        /**
+         * @brief Implements the Rigidbody2D functions that move a body.
+         *
+         * @param pEntity Entity with a Rigidbody 2D.
+         * @param action ERigidbody2DAction as a number.
+         * @param value Argument of the action; scalars are in x.
+         */
+        void (*pfnRigidbody2DApply)(CScriptEntity* pEntity, int action, Vec2 value) = nullptr;
+        /**
+         * @brief Implements Rigidbody2D::GetVelocity().
+         *
+         * @param pEntity Entity with a Rigidbody 2D.
+         * @return Velocity in world units per second.
+         */
+        Vec2 (*pfnRigidbody2DGetVelocity)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements the Rigidbody2D setters and Physics2D::SetTrigger().
+         *
+         * @param pEntity Entity to change.
+         * @param property ERigidbody2DProperty as a number.
+         * @param value New value; booleans use 0 and 1.
+         */
+        void (*pfnRigidbody2DSetProperty)(CScriptEntity* pEntity, int property, float value) = nullptr;
+        /**
+         * @brief Implements the Rigidbody2D getters and Physics2D::IsTrigger().
+         *
+         * @param pEntity Entity to query.
+         * @param property ERigidbody2DProperty as a number.
+         * @return Current value; booleans use 0 and 1.
+         */
+        float (*pfnRigidbody2DGetProperty)(CScriptEntity* pEntity, int property) = nullptr;
+        /**
+         * @brief Implements Physics2D::SetGravity().
+         *
+         * @param gravity New acceleration.
+         */
+        void (*pfnSetGravity2D)(Vec2 gravity) = nullptr;
+        /**
+         * @brief Implements Physics2D::GetGravity().
+         *
+         * @return Current acceleration.
+         */
+        Vec2 (*pfnGetGravity2D)() = nullptr;
     };
 
     /** @brief Physics callbacks installed by the engine. */
@@ -5789,6 +6101,633 @@ namespace quark::script
             return g_PhysicsCallbacks.pfnGetIgnoreLayerCollision
                 ? g_PhysicsCallbacks.pfnGetIgnoreLayerCollision(layerA, layerB)
                 : false;
+        }
+    };
+
+    /**
+     * @brief Controls an entity's Rigidbody 2D, like Rigidbody2D in Unity.
+     *
+     * Bodies move in the XY plane. Positions are in world units, angles in degrees, and
+     * positive angles turn counterclockwise.
+     *
+     * @code
+     * if (Input::GetActionPressed("Jump") && Rigidbody2D::IsGrounded(m_Entity))
+     * {
+     *     Rigidbody2D::AddImpulse(m_Entity, { 0.0f, 6.0f });
+     * }
+     * @endcode
+     */
+    class Rigidbody2D
+    {
+    public:
+        /**
+         * @brief Adds a force for the next physics step.
+         *
+         * Call it from IScript::OnFixedUpdate() to push continuously.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param force Force; the acceleration is force divided by mass.
+         */
+        static void AddForce(CScriptEntity* pEntity, const Vec2& force)
+        {
+            Apply(pEntity, ERigidbody2DAction::FORCE, force);
+        }
+
+        /**
+         * @brief Changes the velocity immediately, taking the mass into account.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param impulse Impulse; the velocity changes by impulse divided by mass.
+         */
+        static void AddImpulse(CScriptEntity* pEntity, const Vec2& impulse)
+        {
+            Apply(pEntity, ERigidbody2DAction::IMPULSE, impulse);
+        }
+
+        /**
+         * @brief Adds a torque for the next physics step.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param torque Torque; positive turns counterclockwise.
+         */
+        static void AddTorque(CScriptEntity* pEntity, float torque)
+        {
+            Apply(pEntity, ERigidbody2DAction::TORQUE, { torque, 0.0f });
+        }
+
+        /**
+         * @brief Adds an angular impulse, applied in the next physics step.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param impulse Angular impulse; positive turns counterclockwise.
+         */
+        static void AddAngularImpulse(CScriptEntity* pEntity, float impulse)
+        {
+            Apply(pEntity, ERigidbody2DAction::ANGULAR_IMPULSE, { impulse, 0.0f });
+        }
+
+        /**
+         * @brief Sets the velocity.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param velocity Velocity in world units per second.
+         */
+        static void SetVelocity(CScriptEntity* pEntity, const Vec2& velocity)
+        {
+            Apply(pEntity, ERigidbody2DAction::VELOCITY, velocity);
+        }
+
+        /**
+         * @brief Gets the velocity.
+         *
+         * @param pEntity Entity to query.
+         * @return Velocity in world units per second; zero without a Rigidbody 2D.
+         */
+        static Vec2 GetVelocity(CScriptEntity* pEntity)
+        {
+            return g_PhysicsCallbacks.pfnRigidbody2DGetVelocity && pEntity
+                ? g_PhysicsCallbacks.pfnRigidbody2DGetVelocity(pEntity)
+                : Vec2{ 0.0f, 0.0f };
+        }
+
+        /**
+         * @brief Sets the angular velocity.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param degreesPerSecond Degrees per second; positive turns counterclockwise.
+         */
+        static void SetAngularVelocity(CScriptEntity* pEntity, float degreesPerSecond)
+        {
+            Apply(pEntity, ERigidbody2DAction::ANGULAR_VELOCITY, { degreesPerSecond, 0.0f });
+        }
+
+        /**
+         * @brief Gets the angular velocity.
+         *
+         * @param pEntity Entity to query.
+         * @return Degrees per second; 0 without a Rigidbody 2D.
+         */
+        static float GetAngularVelocity(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::ANGULAR_VELOCITY, 0.0f);
+        }
+
+        /**
+         * @brief Moves the body to a position during the next physics step.
+         *
+         * Use it for kinematic bodies such as platforms: dynamic bodies in the way are pushed.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param position World-space target of the entity.
+         */
+        static void MovePosition(CScriptEntity* pEntity, const Vec2& position)
+        {
+            Apply(pEntity, ERigidbody2DAction::MOVE_POSITION, position);
+        }
+
+        /**
+         * @brief Turns the body to an angle during the next physics step.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param degrees World-space target angle in degrees.
+         */
+        static void MoveRotation(CScriptEntity* pEntity, float degrees)
+        {
+            Apply(pEntity, ERigidbody2DAction::MOVE_ROTATION, { degrees, 0.0f });
+        }
+
+        /**
+         * @brief Sets the body type.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param value New type.
+         */
+        static void SetBodyType(CScriptEntity* pEntity, EBodyType2D value)
+        {
+            SetProperty(pEntity, ERigidbody2DProperty::BODY_TYPE, static_cast<float>(value));
+        }
+
+        /**
+         * @brief Gets the body type.
+         *
+         * @param pEntity Entity to query.
+         * @return Current type; dynamic without a Rigidbody 2D.
+         */
+        static EBodyType2D GetBodyType(CScriptEntity* pEntity)
+        {
+            return static_cast<EBodyType2D>(
+                static_cast<int>(GetProperty(pEntity, ERigidbody2DProperty::BODY_TYPE, 0.0f)));
+        }
+
+        /**
+         * @brief Sets the mass.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param value Mass; values below 0.0001 are raised.
+         */
+        static void SetMass(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ERigidbody2DProperty::MASS, value);
+        }
+
+        /**
+         * @brief Gets the mass.
+         *
+         * @param pEntity Entity to query.
+         * @return Current mass.
+         */
+        static float GetMass(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::MASS, 1.0f);
+        }
+
+        /**
+         * @brief Sets the linear drag.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param value Drag; 0 keeps the speed.
+         */
+        static void SetLinearDrag(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ERigidbody2DProperty::LINEAR_DRAG, value);
+        }
+
+        /**
+         * @brief Gets the linear drag.
+         *
+         * @param pEntity Entity to query.
+         * @return Current linear drag.
+         */
+        static float GetLinearDrag(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::LINEAR_DRAG, 0.0f);
+        }
+
+        /**
+         * @brief Sets the angular drag.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param value Drag; 0 keeps the rotation speed.
+         */
+        static void SetAngularDrag(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ERigidbody2DProperty::ANGULAR_DRAG, value);
+        }
+
+        /**
+         * @brief Gets the angular drag.
+         *
+         * @param pEntity Entity to query.
+         * @return Current angular drag.
+         */
+        static float GetAngularDrag(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::ANGULAR_DRAG, 0.05f);
+        }
+
+        /**
+         * @brief Sets how strongly gravity acts on the body.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param value Multiplier; 0 turns gravity off, negative values reverse it.
+         */
+        static void SetGravityScale(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ERigidbody2DProperty::GRAVITY_SCALE, value);
+        }
+
+        /**
+         * @brief Gets how strongly gravity acts on the body.
+         *
+         * @param pEntity Entity to query.
+         * @return Current multiplier.
+         */
+        static float GetGravityScale(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::GRAVITY_SCALE, 1.0f);
+        }
+
+        /**
+         * @brief Locks or unlocks the rotation.
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param freeze True to lock the rotation.
+         */
+        static void SetFreezeRotation(CScriptEntity* pEntity, bool freeze)
+        {
+            SetProperty(pEntity, ERigidbody2DProperty::FREEZE_ROTATION, freeze ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Checks whether the rotation is locked.
+         *
+         * @param pEntity Entity to query.
+         * @return True when the rotation is locked.
+         */
+        static bool IsRotationFrozen(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::FREEZE_ROTATION, 0.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Checks whether the body stands on another collider.
+         *
+         * @param pEntity Entity to query.
+         * @return True when a contact of the last physics step supports the body against gravity.
+         */
+        static bool IsGrounded(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::IS_GROUNDED, 0.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Checks whether the body sleeps.
+         *
+         * Resting bodies fall asleep after half a second and wake up when something touches or
+         * moves them.
+         *
+         * @param pEntity Entity to query.
+         * @return True when the body sleeps.
+         */
+        static bool IsSleeping(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ERigidbody2DProperty::IS_SLEEPING, 0.0f) != 0.0f;
+        }
+
+    private:
+        /**
+         * @brief Forwards an action to SPhysicsCallbacks::pfnRigidbody2DApply().
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param action Action to run.
+         * @param value Argument; scalars are in x.
+         */
+        static void Apply(CScriptEntity* pEntity, ERigidbody2DAction action, const Vec2& value)
+        {
+            if (g_PhysicsCallbacks.pfnRigidbody2DApply && pEntity)
+            {
+                g_PhysicsCallbacks.pfnRigidbody2DApply(pEntity, static_cast<int>(action), value);
+            }
+        }
+
+        /**
+         * @brief Forwards a setter to SPhysicsCallbacks::pfnRigidbody2DSetProperty().
+         *
+         * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
+         * @param property Setting to change.
+         * @param value New value; booleans use 0 and 1.
+         */
+        static void SetProperty(CScriptEntity* pEntity, ERigidbody2DProperty property, float value)
+        {
+            if (g_PhysicsCallbacks.pfnRigidbody2DSetProperty && pEntity)
+            {
+                g_PhysicsCallbacks.pfnRigidbody2DSetProperty(pEntity, static_cast<int>(property), value);
+            }
+        }
+
+        /**
+         * @brief Forwards a getter to SPhysicsCallbacks::pfnRigidbody2DGetProperty().
+         *
+         * @param pEntity Entity to query.
+         * @param property Setting to read.
+         * @param fallback Value returned without the engine or for a null entity.
+         * @return Current value; booleans use 0 and 1.
+         */
+        static float GetProperty(CScriptEntity* pEntity, ERigidbody2DProperty property, float fallback)
+        {
+            return g_PhysicsCallbacks.pfnRigidbody2DGetProperty && pEntity
+                ? g_PhysicsCallbacks.pfnRigidbody2DGetProperty(pEntity, static_cast<int>(property))
+                : fallback;
+        }
+    };
+
+    /**
+     * @brief 2D physics queries and settings, like Physics2D in Unity.
+     *
+     * The queries test Box Collider 2D and Circle Collider 2D components in the XY plane. They
+     * do not see 3D colliders.
+     *
+     * @code
+     * SRaycastHit2D hit;
+     * const Vec2 origin = { m_Entity->GetTransform().position.x, m_Entity->GetTransform().position.y };
+     * if (Physics2D::Raycast(origin, { 1.0f, 0.0f }, 5.0f, hit, LayerMask::GetMask({ "Enemy" })))
+     * {
+     *     Debug::Log("Hit " + hit.m_pEntity->GetName());
+     * }
+     * @endcode
+     */
+    class Physics2D
+    {
+    public:
+        /** @brief Every layer except the built-in Ignore Raycast layer. */
+        static constexpr SLayerMask DEFAULT_LAYERS = SLayerMask(~(1u << 2));
+
+        /**
+         * @brief Casts a ray and reports the nearest hit.
+         *
+         * @param origin World-space start point.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param outHit Receives the nearest hit. Reset to defaults when nothing is hit.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return True when something was hit.
+         */
+        static bool Raycast(const Vec2& origin, const Vec2& direction, float maxDistance, SRaycastHit2D& outHit,
+                            SLayerMask layerMask = DEFAULT_LAYERS, bool includeTriggers = false,
+                            int ignoreEntityId = -1)
+        {
+            return QueryNearest({ origin,
+                                  { 0.0f, 0.0f },
+                                  0.0f,
+                                  0.0f,
+                                  direction,
+                                  maxDistance,
+                                  layerMask.m_Value,
+                                  includeTriggers,
+                                  ignoreEntityId },
+                                outHit);
+        }
+
+        /**
+         * @brief Casts a ray and returns every hit, nearest first.
+         *
+         * @param origin World-space start point.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return Hits sorted by distance.
+         */
+        static std::vector<SRaycastHit2D> RaycastAll(const Vec2& origin, const Vec2& direction, float maxDistance,
+                                                     SLayerMask layerMask = DEFAULT_LAYERS,
+                                                     bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            return QueryAll({ origin,
+                              { 0.0f, 0.0f },
+                              0.0f,
+                              0.0f,
+                              direction,
+                              maxDistance,
+                              layerMask.m_Value,
+                              includeTriggers,
+                              ignoreEntityId });
+        }
+
+        /**
+         * @brief Moves a circle and reports the nearest hit.
+         *
+         * @param origin World-space start center.
+         * @param radius Radius of the circle.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param outHit Receives the nearest hit. Reset to defaults when nothing is hit.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return True when something was hit.
+         */
+        static bool CircleCast(const Vec2& origin, float radius, const Vec2& direction, float maxDistance,
+                               SRaycastHit2D& outHit, SLayerMask layerMask = DEFAULT_LAYERS,
+                               bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            return QueryNearest({ origin,
+                                  { 0.0f, 0.0f },
+                                  0.0f,
+                                  radius,
+                                  direction,
+                                  maxDistance,
+                                  layerMask.m_Value,
+                                  includeTriggers,
+                                  ignoreEntityId },
+                                outHit);
+        }
+
+        /**
+         * @brief Moves a box and reports the nearest hit.
+         *
+         * @param origin World-space start center.
+         * @param size Width and height of the box.
+         * @param angle Rotation of the box in degrees.
+         * @param direction Direction of the query. It does not need to be normalized.
+         * @param maxDistance Maximum distance along the direction.
+         * @param outHit Receives the nearest hit. Reset to defaults when nothing is hit.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return True when something was hit.
+         */
+        static bool BoxCast(const Vec2& origin, const Vec2& size, float angle, const Vec2& direction, float maxDistance,
+                            SRaycastHit2D& outHit, SLayerMask layerMask = DEFAULT_LAYERS, bool includeTriggers = false,
+                            int ignoreEntityId = -1)
+        {
+            return QueryNearest({ origin, size, angle, 0.0f, direction, maxDistance, layerMask.m_Value, includeTriggers,
+                                  ignoreEntityId },
+                                outHit);
+        }
+
+        /**
+         * @brief Finds the colliders that contain a point.
+         *
+         * @param point World-space point.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return One hit per overlapping collider.
+         */
+        static std::vector<SRaycastHit2D> OverlapPoint(const Vec2& point, SLayerMask layerMask = DEFAULT_LAYERS,
+                                                       bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            return QueryAll({ point,
+                              { 0.0f, 0.0f },
+                              0.0f,
+                              0.0f,
+                              { 0.0f, 0.0f },
+                              0.0f,
+                              layerMask.m_Value,
+                              includeTriggers,
+                              ignoreEntityId });
+        }
+
+        /**
+         * @brief Finds the colliders that touch a circle.
+         *
+         * @param center World-space center.
+         * @param radius Radius of the circle.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return One hit per overlapping collider.
+         */
+        static std::vector<SRaycastHit2D> OverlapCircle(const Vec2& center, float radius,
+                                                        SLayerMask layerMask = DEFAULT_LAYERS,
+                                                        bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            return QueryAll({ center,
+                              { 0.0f, 0.0f },
+                              0.0f,
+                              radius,
+                              { 0.0f, 0.0f },
+                              0.0f,
+                              layerMask.m_Value,
+                              includeTriggers,
+                              ignoreEntityId });
+        }
+
+        /**
+         * @brief Finds the colliders that touch a box.
+         *
+         * @param center World-space center.
+         * @param size Width and height of the box.
+         * @param angle Rotation of the box in degrees.
+         * @param layerMask Layers to test.
+         * @param includeTriggers When true, trigger colliders are also tested.
+         * @param ignoreEntityId Id of an entity to skip; -1 skips nothing.
+         * @return One hit per overlapping collider.
+         */
+        static std::vector<SRaycastHit2D> OverlapBox(const Vec2& center, const Vec2& size, float angle,
+                                                     SLayerMask layerMask = DEFAULT_LAYERS,
+                                                     bool includeTriggers = false, int ignoreEntityId = -1)
+        {
+            return QueryAll({ center,
+                              size,
+                              angle,
+                              0.0f,
+                              { 0.0f, 0.0f },
+                              0.0f,
+                              layerMask.m_Value,
+                              includeTriggers,
+                              ignoreEntityId });
+        }
+
+        /**
+         * @brief Turns the 2D colliders of an entity into triggers or back.
+         *
+         * @param pEntity Entity with a 2D collider. Null is ignored.
+         * @param isTrigger True to make them triggers.
+         */
+        static void SetTrigger(CScriptEntity* pEntity, bool isTrigger)
+        {
+            if (g_PhysicsCallbacks.pfnRigidbody2DSetProperty && pEntity)
+            {
+                g_PhysicsCallbacks.pfnRigidbody2DSetProperty(
+                    pEntity, static_cast<int>(ERigidbody2DProperty::IS_TRIGGER), isTrigger ? 1.0f : 0.0f);
+            }
+        }
+
+        /**
+         * @brief Checks whether a 2D collider of an entity is a trigger.
+         *
+         * @param pEntity Entity to query.
+         * @return True when the first 2D collider is a trigger.
+         */
+        static bool IsTrigger(CScriptEntity* pEntity)
+        {
+            return g_PhysicsCallbacks.pfnRigidbody2DGetProperty && pEntity &&
+                g_PhysicsCallbacks.pfnRigidbody2DGetProperty(
+                    pEntity, static_cast<int>(ERigidbody2DProperty::IS_TRIGGER)) != 0.0f;
+        }
+
+        /**
+         * @brief Changes the gravity of 2D physics.
+         *
+         * It starts with the X and Y gravity of the project settings. Physics::SetGravity() does
+         * not change it.
+         *
+         * @param gravity Acceleration in world units per second squared.
+         */
+        static void SetGravity(const Vec2& gravity)
+        {
+            if (g_PhysicsCallbacks.pfnSetGravity2D)
+            {
+                g_PhysicsCallbacks.pfnSetGravity2D(gravity);
+            }
+        }
+
+        /**
+         * @brief Gets the gravity of 2D physics.
+         *
+         * @return Acceleration in world units per second squared.
+         */
+        static Vec2 GetGravity()
+        {
+            return g_PhysicsCallbacks.pfnGetGravity2D ? g_PhysicsCallbacks.pfnGetGravity2D() : Vec2{ 0.0f, -9.81f };
+        }
+
+    private:
+        /**
+         * @brief Runs a query and keeps the nearest hit.
+         *
+         * @param query Query to run.
+         * @param outHit Receives the hit.
+         * @return True when something was hit.
+         */
+        static bool QueryNearest(const SPhysicsQuery2D& query, SRaycastHit2D& outHit)
+        {
+            outHit = {};
+            return g_PhysicsCallbacks.pfnQuery2D && g_PhysicsCallbacks.pfnQuery2D(&query, &outHit, 1) > 0;
+        }
+
+        /**
+         * @brief Runs a query and returns every hit.
+         *
+         * @param query Query to run.
+         * @return Hits, nearest first.
+         */
+        static std::vector<SRaycastHit2D> QueryAll(const SPhysicsQuery2D& query)
+        {
+            std::vector<SRaycastHit2D> vHits;
+            if (g_PhysicsCallbacks.pfnQuery2D)
+            {
+                vHits.resize(static_cast<size_t>(std::max(0, g_PhysicsCallbacks.pfnQuery2D(&query, nullptr, 0))));
+                if (!vHits.empty())
+                {
+                    g_PhysicsCallbacks.pfnQuery2D(&query, vHits.data(), static_cast<int>(vHits.size()));
+                }
+            }
+            return vHits;
         }
     };
 
@@ -8763,6 +9702,227 @@ namespace quark::script
     };
 
     /**
+     * @brief Controls an entity's Sprite Renderer, like SpriteRenderer in Unity.
+     *
+     * @code
+     * SpriteRenderer::SetSprite(m_Entity, "sprites/hero.png", m_Frame);
+     * SpriteRenderer::SetFlipX(m_Entity, velocity.x < 0.0f);
+     * @endcode
+     */
+    class SpriteRenderer
+    {
+    public:
+        /**
+         * @brief Changes the sprite.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param sprite Image path, relative to Application::GetDataPath(), or one of the built-in
+         *               sprites "Square", "Circle" and "Triangle". Empty hides the sprite.
+         * @param index Index of the sprite in a sliced image, counted from the top left.
+         */
+        static void SetSprite(CScriptEntity* pEntity, const std::string& sprite, int index = 0)
+        {
+            if (g_SceneCallbacks.pfnSpriteSetImage && pEntity)
+            {
+                g_SceneCallbacks.pfnSpriteSetImage(pEntity, sprite.c_str(), index);
+            }
+        }
+
+        /**
+         * @brief Gets the sprite image.
+         *
+         * @param pEntity Entity to query.
+         * @return Image path or built-in name; empty without a Sprite Renderer.
+         */
+        static std::string GetSprite(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnSpriteGetImage && pEntity ? g_SceneCallbacks.pfnSpriteGetImage(pEntity) : "";
+        }
+
+        /**
+         * @brief Sets the index of the sprite in a sliced image.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param value Index, counted from the top left.
+         */
+        static void SetSpriteIndex(CScriptEntity* pEntity, int value)
+        {
+            SetProperty(pEntity, ESpriteProperty::SPRITE_INDEX, value);
+        }
+
+        /**
+         * @brief Gets the index of the sprite in a sliced image.
+         *
+         * @param pEntity Entity to query.
+         * @return Current index.
+         */
+        static int GetSpriteIndex(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ESpriteProperty::SPRITE_INDEX);
+        }
+
+        /**
+         * @brief Gets the number of sprites in the image.
+         *
+         * @param pEntity Entity to query.
+         * @return Sprite count; 1 for an image that is not sliced.
+         */
+        static int GetSpriteCount(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ESpriteProperty::SPRITE_COUNT);
+        }
+
+        /**
+         * @brief Changes the tint.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param color Color multiplied with the sprite; alpha makes it transparent.
+         */
+        static void SetColor(CScriptEntity* pEntity, const Color& color)
+        {
+            if (g_SceneCallbacks.pfnSpriteSetColor && pEntity)
+            {
+                g_SceneCallbacks.pfnSpriteSetColor(pEntity, color);
+            }
+        }
+
+        /**
+         * @brief Gets the tint.
+         *
+         * @param pEntity Entity to query. Null returns white.
+         * @return Current tint.
+         */
+        static Color GetColor(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnSpriteGetColor && pEntity ? g_SceneCallbacks.pfnSpriteGetColor(pEntity) : WHITE;
+        }
+
+        /**
+         * @brief Sets whether the sprite is mirrored horizontally.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param value True to mirror it. Colliders are not affected.
+         */
+        static void SetFlipX(CScriptEntity* pEntity, bool value)
+        {
+            SetProperty(pEntity, ESpriteProperty::FLIP_X, value ? 1 : 0);
+        }
+
+        /**
+         * @brief Gets whether the sprite is mirrored horizontally.
+         *
+         * @param pEntity Entity to query.
+         * @return True when mirrored.
+         */
+        static bool GetFlipX(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ESpriteProperty::FLIP_X) != 0;
+        }
+
+        /**
+         * @brief Sets whether the sprite is mirrored vertically.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param value True to mirror it. Colliders are not affected.
+         */
+        static void SetFlipY(CScriptEntity* pEntity, bool value)
+        {
+            SetProperty(pEntity, ESpriteProperty::FLIP_Y, value ? 1 : 0);
+        }
+
+        /**
+         * @brief Gets whether the sprite is mirrored vertically.
+         *
+         * @param pEntity Entity to query.
+         * @return True when mirrored.
+         */
+        static bool GetFlipY(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ESpriteProperty::FLIP_Y) != 0;
+        }
+
+        /**
+         * @brief Sets the drawing order inside the sorting layer.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param value Order; higher values are drawn on top.
+         */
+        static void SetOrderInLayer(CScriptEntity* pEntity, int value)
+        {
+            SetProperty(pEntity, ESpriteProperty::ORDER_IN_LAYER, value);
+        }
+
+        /**
+         * @brief Gets the drawing order inside the sorting layer.
+         *
+         * @param pEntity Entity to query.
+         * @return Current order.
+         */
+        static int GetOrderInLayer(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ESpriteProperty::ORDER_IN_LAYER);
+        }
+
+        /**
+         * @brief Moves the sprite to a sorting layer.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param layer Name of a sorting layer of the project settings. Unknown names sort like
+         *              Default.
+         */
+        static void SetSortingLayer(CScriptEntity* pEntity, const std::string& layer)
+        {
+            if (g_SceneCallbacks.pfnSpriteSetSortingLayer && pEntity)
+            {
+                g_SceneCallbacks.pfnSpriteSetSortingLayer(pEntity, layer.c_str());
+            }
+        }
+
+        /**
+         * @brief Gets the sorting layer.
+         *
+         * @param pEntity Entity to query.
+         * @return Name of the sorting layer; empty without a Sprite Renderer.
+         */
+        static std::string GetSortingLayer(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnSpriteGetSortingLayer && pEntity
+                ? g_SceneCallbacks.pfnSpriteGetSortingLayer(pEntity)
+                : "";
+        }
+
+    private:
+        /**
+         * @brief Forwards a setter to SSceneCallbacks::pfnSpriteSetProperty().
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param property Setting to change.
+         * @param value New value.
+         */
+        static void SetProperty(CScriptEntity* pEntity, ESpriteProperty property, int value)
+        {
+            if (g_SceneCallbacks.pfnSpriteSetProperty && pEntity)
+            {
+                g_SceneCallbacks.pfnSpriteSetProperty(pEntity, static_cast<int>(property), value);
+            }
+        }
+
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnSpriteGetProperty().
+         *
+         * @param pEntity Entity to query.
+         * @param property Setting to read.
+         * @return Current value; 0 without the engine or for a null entity.
+         */
+        static int GetProperty(CScriptEntity* pEntity, ESpriteProperty property)
+        {
+            return g_SceneCallbacks.pfnSpriteGetProperty && pEntity
+                ? g_SceneCallbacks.pfnSpriteGetProperty(pEntity, static_cast<int>(property))
+                : 0;
+        }
+    };
+
+    /**
      * @brief Global audio settings, like AudioListener in Unity.
      *
      * Add an Audio Listener component to the entity that "hears" 3D sounds, usually the player
@@ -9806,6 +10966,12 @@ using PlayerPrefs = ::quark::script::PlayerPrefs;           ///< Global alias of
 using AudioSource = ::quark::script::AudioSource;           ///< Global alias of quark::script::AudioSource.
 using AudioListener = ::quark::script::AudioListener;       ///< Global alias of quark::script::AudioListener.
 using ParticleSystem = ::quark::script::ParticleSystem;     ///< Global alias of quark::script::ParticleSystem.
+using SpriteRenderer = ::quark::script::SpriteRenderer;     ///< Global alias of quark::script::SpriteRenderer.
+using Rigidbody2D = ::quark::script::Rigidbody2D;           ///< Global alias of quark::script::Rigidbody2D.
+using Physics2D = ::quark::script::Physics2D;               ///< Global alias of quark::script::Physics2D.
+using EBodyType2D = ::quark::script::EBodyType2D;           ///< Global alias of quark::script::EBodyType2D.
+using SCollisionInfo2D = ::quark::script::SCollisionInfo2D; ///< Global alias of quark::script::SCollisionInfo2D.
+using SRaycastHit2D = ::quark::script::SRaycastHit2D;       ///< Global alias of quark::script::SRaycastHit2D.
 using CCoroutine = ::quark::script::CCoroutine;             ///< Global alias of quark::script::CCoroutine.
 using SCoroutineHandle = ::quark::script::SCoroutineHandle; ///< Global alias of quark::script::SCoroutineHandle.
 using ::quark::script::WaitForNextFrame;                    ///< Global alias of quark::script::WaitForNextFrame().

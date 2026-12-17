@@ -21,11 +21,27 @@ struct STextureMeta
     int m_SpriteMode = 1;
     int m_TextureType = 8;
     bool m_AlphaIsTransparency = true;
+    float m_PixelsPerUnit = 100.0f;
+    float m_PivotX = 0.5f;
+    float m_PivotY = 0.5f;
+    int m_SliceType = 0;
+    int m_CellWidth = 64;
+    int m_CellHeight = 64;
+    int m_SliceColumns = 1;
+    int m_SliceRows = 1;
+    int m_SliceOffsetX = 0;
+    int m_SliceOffsetY = 0;
+    int m_SlicePaddingX = 0;
+    int m_SlicePaddingY = 0;
 };
 
 class CTextureMetadataStore
 {
 public:
+    static constexpr int TEXTURE_TYPE_SPRITE = 2;
+    static constexpr int TEXTURE_TYPE_SINGLE_CHANNEL = 8;
+
+    static void SetDefaultTextureType(int textureType);
     static bool IsImageFile(const std::filesystem::path& path);
     static bool Ensure(const std::filesystem::path& texturePath);
     static bool Load(const std::filesystem::path& texturePath, STextureMeta& meta);

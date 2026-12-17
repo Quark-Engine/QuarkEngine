@@ -7,6 +7,7 @@
 #include "editor/editor_hierarchy_utils.h"
 #include "editor/editor_viewers.h"
 #include "editor/editor_scene_picker.h"
+#include "editor/editor_scene_view2d.h"
 #include "camera.h"
 #include "engine/component_properties.h"
 #include "engine/scene_debug_draw.h"
@@ -2850,6 +2851,11 @@ namespace
         s_pEditor->m_Scene.SelectEntity(index, false);
         const Mat4 world = quark::ComposeWorld(s_pEditor->m_Scene, index);
         const Vec3 position = Vec3(world * Vec3{ 0.0f, 0.0f, 0.0f });
+        if (s_pEditor->m_Scene2DMode)
+        {
+            CSceneView2D::CenterOn(*s_pEditor, position);
+            return;
+        }
         s_pCamera->FocusOn(position);
     }
 

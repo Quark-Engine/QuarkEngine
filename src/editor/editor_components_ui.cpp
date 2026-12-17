@@ -14,15 +14,20 @@
 #include "engine/audio_system.h"
 #include "engine/particle_settings.h"
 #include "engine/physics_world.h"
+#include "engine/sorting_layers.h"
+#include "engine/sprite_geometry.h"
+#include "engine/sprite_system.h"
 #include "engine/transform.h"
 #include "engine/scene_runtime.h"
 #include "editor/editor.h"
 #include "application_plugin_bridge.h"
 #include "language_manager.h"
+#include "qcImGui.h"
 #include "engine/canvas_system.h"
 #include <algorithm>
 #include <filesystem>
 #include <functional>
+#include <span>
 #include <cstdio>
 #include <cstring>
 #ifdef _WIN32
@@ -131,8 +136,8 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::PopStyleColor();
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
-                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_PARTICLE_SYSTEM &&
-                    componentType != COMPONENT_UI;
+                const bool canReset = componentType >= COMPONENT_TEXT &&
+                    componentType <= COMPONENT_CIRCLE_COLLIDER_2D && componentType != COMPONENT_UI;
                 if (ImGui::MenuItem("Reset", nullptr, false, canReset))
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToReset = static_cast<int>(i);
@@ -260,6 +265,17 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                     case COMPONENT_PARTICLE_SYSTEM:
                         DrawParticleSystemComponent(editor, entity,
                                                     static_cast<CParticleSystemComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_SPRITE_RENDERER:
+                        DrawSpriteRendererComponent(editor, entity,
+                                                    static_cast<CSpriteRendererComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_RIGIDBODY_2D:
+                        DrawRigidbody2DComponent(editor, entity, static_cast<CRigidbody2DComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_BOX_COLLIDER_2D:
+                    case COMPONENT_CIRCLE_COLLIDER_2D:
+                        DrawCollider2DComponent(editor, entity, static_cast<CCollider2DComponent*>(pComp.get()));
                         break;
                     case COMPONENT_ASPECT_RATIO_FITTER:
                         DrawAspectRatioFitterComponent(editor, entity,
@@ -2169,6 +2185,8 @@ namespace
     };
 
     constexpr float PROPERTY_INDENT = 14.0f;
+    constexpr int MIN_ORDER_IN_LAYER = -32768;
+    constexpr int MAX_ORDER_IN_LAYER = 32767;
     const char* const A_BUILTIN_SPRITES[] = { "UISprite", "Background", "Knob", "Checkmark", "UIMask" };
 
     bool BeginPropertyGrid(const char* pId)
@@ -5068,6 +5086,10 @@ namespace
             { "", lang.Word("material"), "Material", false },
             { "Physics", lang.Word("collision"), "Collision", false },
             { "Physics", "Rigidbody", "Rigidbody", false },
+            { "Physics 2D", "Rigidbody 2D", "Rigidbody 2D", false },
+            { "Physics 2D", "Box Collider 2D", "Box Collider 2D", false },
+            { "Physics 2D", "Circle Collider 2D", "Circle Collider 2D", false },
+            { "Rendering", "Sprite Renderer", "Sprite Renderer", false },
             { "Rendering", "Camera", "Camera", false },
             { "Rendering", lang.Word("light"), "Light", false },
             { "Rendering", lang.Word("text"), "3D Text", false },
@@ -5127,6 +5149,27 @@ namespace
             vEntries.push_back(entry);
         }
         return vEntries;
+    }
+
+    bool FitColliderToSprite(const CEntity& entity, CCollider2DComponent& collider)
+    {
+        const CSpriteRendererComponent* pRenderer = entity.Get<CSpriteRendererComponent>();
+        const quark::SSprite sprite = pRenderer ? quark::CSpriteSystem::Get().GetSprite(*pRenderer) : quark::SSprite{};
+        if (!sprite.m_IsValid)
+        {
+            return false;
+        }
+        const Rectangle bounds = quark::sprites::LocalBounds(sprite, pRenderer->m_FlipX, pRenderer->m_FlipY);
+        collider.m_Offset = { bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.5f };
+        if (collider.GetType() == COMPONENT_BOX_COLLIDER_2D)
+        {
+            static_cast<CBoxCollider2DComponent&>(collider).m_Size = { bounds.width, bounds.height };
+        }
+        else
+        {
+            static_cast<CCircleCollider2DComponent&>(collider).m_Radius = std::max(bounds.width, bounds.height) * 0.5f;
+        }
+        return true;
     }
 
     void AddComponentFromEntry(CEditor& editor, CEntity& entity, const SAddComponentEntry& entry)
@@ -5219,6 +5262,10 @@ namespace
                 pComponents->AddComponent(std::make_shared<CUiRectTransformComponent>());
             }
             CComponentUIHelper::PrepareAddedUiComponent(entity, *pCreated);
+            if (auto* pCollider = dynamic_cast<CCollider2DComponent*>(pCreated.get()))
+            {
+                FitColliderToSprite(entity, *pCollider);
+            }
             pComponents->AddComponent(pCreated);
         }
         editor.m_SceneDirty = true;
@@ -5365,7 +5412,8 @@ namespace
         ImGui::PopID();
     }
 
-    void PropertyParticleTexture(SPropertyGrid& grid, const char* pLabel, std::string& texturePath)
+    void PropertyTexture(SPropertyGrid& grid, const char* pLabel, std::string& texturePath, const char* pEmptyLabel,
+                         std::span<const char* const> builtIns = {})
     {
         PropertyLabel(pLabel, 0);
         ImGui::PushID(pLabel);
@@ -5374,7 +5422,7 @@ namespace
         const float spacing = style.ItemInnerSpacing.x;
         const float browseWidth = ImGui::CalcTextSize("...").x + style.FramePadding.x * 2.0f;
         const std::string preview =
-            texturePath.empty() ? std::string("Default Particle") : std::filesystem::path(texturePath).stem().string();
+            texturePath.empty() ? std::string(pEmptyLabel) : std::filesystem::path(texturePath).stem().string();
         const auto assign = [&](const std::string& newPath)
         {
             if (newPath != texturePath)
@@ -5391,9 +5439,16 @@ namespace
             {
                 RefreshSpritePaths(editor);
             }
-            if (ImGui::Selectable("Default Particle", texturePath.empty()))
+            if (ImGui::Selectable(pEmptyLabel, texturePath.empty()))
             {
                 assign("");
+            }
+            for (const char* pBuiltIn : builtIns)
+            {
+                if (ImGui::Selectable(pBuiltIn, texturePath == pBuiltIn))
+                {
+                    assign(pBuiltIn);
+                }
             }
             for (const std::string& path : editor.m_Ui.m_Inspector.m_vSpritePaths)
             {
@@ -5430,6 +5485,89 @@ namespace
             }
         }
         ImGui::PopID();
+    }
+
+    void PropertySortingLayer(SPropertyGrid& grid, std::string& layerName, int& orderInLayer)
+    {
+        const quark::SSortingLayerSettings& layers = quark::CSortingLayers::Get().GetSettings();
+        PropertyLabel("Sorting Layer", 0);
+        const std::string preview = layers.FindLayer(layerName) >= 0 ? layerName : layerName + " (missing)";
+        if (ImGui::BeginCombo("##SortingLayer", preview.c_str()))
+        {
+            for (const std::string& name : layers.m_vNames)
+            {
+                if (ImGui::Selectable(name.c_str(), name == layerName) && name != layerName)
+                {
+                    grid.m_pEditor->SaveState();
+                    layerName = name;
+                    grid.m_Changed = true;
+                }
+            }
+            ImGui::Separator();
+            if (ImGui::Selectable("Add Sorting Layer..."))
+            {
+                grid.m_pEditor->OpenSortingLayerSettings();
+            }
+            ImGui::EndCombo();
+        }
+        PropertyInt(grid, "Order in Layer", orderInLayer, MIN_ORDER_IN_LAYER, MAX_ORDER_IN_LAYER);
+    }
+
+    void DrawSpriteSheetPicker(SPropertyGrid& grid, CSpriteRendererComponent& renderer, int spriteCount)
+    {
+        constexpr float THUMBNAIL_SIZE = 36.0f;
+        constexpr float PICKER_HEIGHT = 140.0f;
+        ImGui::BeginChild("##SpriteSheet", ImVec2(0.0f, PICKER_HEIGHT), ImGuiChildFlags_Borders);
+        const float spacing = ImGui::GetStyle().ItemSpacing.x;
+        const float buttonWidth = THUMBNAIL_SIZE + ImGui::GetStyle().FramePadding.x * 2.0f;
+        const int columns =
+            std::max(1, static_cast<int>((ImGui::GetContentRegionAvail().x + spacing) / (buttonWidth + spacing)));
+        ImGuiListClipper clipper;
+        clipper.Begin((spriteCount + columns - 1) / columns);
+        while (clipper.Step())
+        {
+            for (int index = clipper.DisplayStart * columns;
+                 index < std::min(clipper.DisplayEnd * columns, spriteCount); ++index)
+            {
+                const quark::SSprite sprite = quark::CSpriteSystem::Get().GetSprite(renderer.m_Sprite, index);
+                const ImTextureID textureId = QcImGuiGetTextureId(&sprite.m_Texture);
+                if (textureId == ImTextureID_Invalid)
+                {
+                    continue;
+                }
+                if (index % columns != 0)
+                {
+                    ImGui::SameLine();
+                }
+                const ImVec2 uvMin(sprite.m_Source.x / static_cast<float>(sprite.m_Texture.width),
+                                   sprite.m_Source.y / static_cast<float>(sprite.m_Texture.height));
+                const ImVec2 uvMax(uvMin.x + sprite.m_Source.width / static_cast<float>(sprite.m_Texture.width),
+                                   uvMin.y + sprite.m_Source.height / static_cast<float>(sprite.m_Texture.height));
+                ImGui::PushID(index);
+                const bool isSelected = index == renderer.m_SpriteIndex;
+                if (isSelected)
+                {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+                }
+                if (ImGui::ImageButton("##sprite", ImTextureRef(textureId), ImVec2(THUMBNAIL_SIZE, THUMBNAIL_SIZE),
+                                       uvMin, uvMax) &&
+                    !isSelected)
+                {
+                    grid.m_pEditor->SaveState();
+                    renderer.m_SpriteIndex = index;
+                    grid.m_Changed = true;
+                }
+                if (isSelected)
+                {
+                    ImGui::PopStyleColor();
+                    ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                        ImGui::GetColorU32(ImGuiCol_CheckMark), 0.0f, 2.0f);
+                }
+                ImGui::SetItemTooltip("%d", index);
+                ImGui::PopID();
+            }
+        }
+        ImGui::EndChild();
     }
 
     void DrawParticleMain(SPropertyGrid& grid, quark::SParticleMainModule& main)
@@ -5610,9 +5748,10 @@ namespace
             PropertyFloat(grid, "Speed Scale", renderer.m_SpeedScale, 0.01f, 0.0f, VALUE_LIMIT);
             PropertyFloat(grid, "Length Scale", renderer.m_LengthScale, 0.01f, 0.0f, VALUE_LIMIT);
         }
-        PropertyParticleTexture(grid, "Texture", renderer.m_Texture);
+        PropertyTexture(grid, "Texture", renderer.m_Texture, "Default Particle");
         PropertyEnum(grid, "Blending", renderer.m_BlendMode, apBlendModes, IM_ARRAYSIZE(apBlendModes));
         PropertyEnum(grid, "Sort Mode", renderer.m_SortMode, apSortModes, IM_ARRAYSIZE(apSortModes));
+        PropertySortingLayer(grid, renderer.m_SortingLayer, renderer.m_OrderInLayer);
         EndParticleModule();
     }
 } // anonymous
@@ -5643,6 +5782,133 @@ void CComponentUIHelper::DrawParticleSystemComponent(CEditor& editor, CEntity& e
     {
         quark::particles::Sanitize(settings);
         editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& entity,
+                                                     CSpriteRendererComponent* pRenderer)
+{
+    if (!pRenderer || !BeginPropertyGrid("##SpriteRendererProperties"))
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    const std::string previousSprite = pRenderer->m_Sprite;
+    PropertyTexture(grid, "Sprite", pRenderer->m_Sprite, "None (Sprite)", quark::CSpriteSystem::BUILTIN_SPRITES);
+    if (pRenderer->m_Sprite != previousSprite)
+    {
+        pRenderer->m_SpriteIndex = 0;
+    }
+    const int spriteCount = quark::CSpriteSystem::Get().GetSpriteCount(pRenderer->m_Sprite);
+    if (spriteCount > 1)
+    {
+        PropertyInt(grid, "Sprite Index", pRenderer->m_SpriteIndex, 0, spriteCount - 1);
+        ImGui::EndTable();
+        DrawSpriteSheetPicker(grid, *pRenderer, spriteCount);
+        if (!BeginPropertyGrid("##SpriteRendererDisplay"))
+        {
+            return;
+        }
+    }
+    PropertyColor(grid, "Color", pRenderer->m_Color);
+    PropertyCheckbox(grid, "Flip X", pRenderer->m_FlipX);
+    PropertyCheckbox(grid, "Flip Y", pRenderer->m_FlipY);
+    PropertySpacer();
+    PropertySortingLayer(grid, pRenderer->m_SortingLayer, pRenderer->m_OrderInLayer);
+    ImGui::EndTable();
+    if (!pRenderer->m_Sprite.empty() && spriteCount == 0)
+    {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Sprite not found: %s", pRenderer->m_Sprite.c_str());
+    }
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+}
+
+void CComponentUIHelper::DrawRigidbody2DComponent(CEditor& editor, CEntity& entity, CRigidbody2DComponent* pBody)
+{
+    if (!pBody || !BeginPropertyGrid("##Rigidbody2DProperties"))
+    {
+        return;
+    }
+    constexpr float VALUE_LIMIT = 1000000.0f;
+    const char* const apBodyTypes[] = { "Dynamic", "Kinematic", "Static" };
+    const char* const apDetectionModes[] = { "Discrete", "Continuous" };
+    const char* const apInterpolationModes[] = { "None", "Interpolate", "Extrapolate" };
+    SPropertyGrid grid{ &editor, &entity };
+    PropertyEnum(grid, "Body Type", pBody->m_BodyType, apBodyTypes, IM_ARRAYSIZE(apBodyTypes));
+    if (pBody->m_BodyType == ERigidbody2DType::DYNAMIC)
+    {
+        PropertyFloat(grid, "Mass", pBody->m_Mass, 0.05f, 0.0001f, VALUE_LIMIT);
+        PropertyFloat(grid, "Linear Drag", pBody->m_LinearDrag, 0.01f, 0.0f, VALUE_LIMIT);
+        PropertyFloat(grid, "Angular Drag", pBody->m_AngularDrag, 0.01f, 0.0f, VALUE_LIMIT);
+        PropertyFloat(grid, "Gravity Scale", pBody->m_GravityScale, 0.05f, -VALUE_LIMIT, VALUE_LIMIT);
+    }
+    if (pBody->m_BodyType != ERigidbody2DType::STATIC)
+    {
+        PropertyEnum(grid, "Collision Detection", pBody->m_CollisionDetection, apDetectionModes,
+                     IM_ARRAYSIZE(apDetectionModes));
+        PropertyEnum(grid, "Interpolate", pBody->m_Interpolate, apInterpolationModes,
+                     IM_ARRAYSIZE(apInterpolationModes));
+    }
+    if (pBody->m_BodyType == ERigidbody2DType::DYNAMIC)
+    {
+        PropertyCheckbox(grid, "Freeze Position X", pBody->m_FreezePositionX);
+        PropertyCheckbox(grid, "Freeze Position Y", pBody->m_FreezePositionY);
+        PropertyCheckbox(grid, "Freeze Rotation Z", pBody->m_FreezeRotation);
+    }
+    ImGui::EndTable();
+    if (editor.m_IsPlaying)
+    {
+        ImGui::TextDisabled("Velocity: %.2f, %.2f  Angular: %.1f%s", pBody->m_Velocity.x, pBody->m_Velocity.y,
+                            pBody->m_AngularVelocity, pBody->m_IsSleeping ? "  (sleeping)" : "");
+    }
+    if (grid.m_Changed)
+    {
+        pBody->WakeUp();
+        editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawCollider2DComponent(CEditor& editor, CEntity& entity, CCollider2DComponent* pCollider)
+{
+    if (!pCollider || !BeginPropertyGrid("##Collider2DProperties"))
+    {
+        return;
+    }
+    constexpr float MIN_SIZE = 0.0001f;
+    constexpr float MAX_SIZE = 1000000.0f;
+    SPropertyGrid grid{ &editor, &entity };
+    PropertyCheckbox(grid, "Is Trigger", pCollider->m_IsTrigger);
+    PropertyVec2(grid, "Offset", pCollider->m_Offset, 0.01f);
+    if (pCollider->GetType() == COMPONENT_BOX_COLLIDER_2D)
+    {
+        Vec2& size = static_cast<CBoxCollider2DComponent*>(pCollider)->m_Size;
+        if (PropertyVec2(grid, "Size", size, 0.01f))
+        {
+            size = { std::max(size.x, MIN_SIZE), std::max(size.y, MIN_SIZE) };
+        }
+    }
+    else
+    {
+        PropertyFloat(grid, "Radius", static_cast<CCircleCollider2DComponent*>(pCollider)->m_Radius, 0.01f, MIN_SIZE,
+                      MAX_SIZE);
+    }
+    PropertyFloat(grid, "Friction", pCollider->m_Friction, 0.01f, 0.0f, MAX_SIZE);
+    PropertySlider(grid, "Bounciness", pCollider->m_Bounciness, 0.0f, 1.0f);
+    ImGui::EndTable();
+    if (entity.Get<CSpriteRendererComponent>() &&
+        ImGui::Button("Fit to Sprite", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+    {
+        editor.SaveState();
+        grid.m_Changed |= FitColliderToSprite(entity, *pCollider);
+    }
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
     }
 }
 

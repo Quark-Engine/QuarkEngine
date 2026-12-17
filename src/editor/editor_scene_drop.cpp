@@ -2,8 +2,10 @@
 
 #include "editor/editor.h"
 #include "application_plugin_bridge.h"
+#include "assets/texture_metadata_store.h"
 #include "editor/editor_entity.h"
 #include "editor/editor_scene_picker.h"
+#include "editor/editor_scene_view2d.h"
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
 #include "engine/scene_document.h"
@@ -108,6 +110,26 @@ namespace
             }
         }
         return pHitEntity;
+    }
+
+    void CreateSpriteFromTexture(CEditor& editor, const Camera3D& camera, const fs::path& texturePath)
+    {
+        STextureMeta meta;
+        CTextureMetadataStore::Load(texturePath, meta);
+        if (!editor.m_Scene2DMode && meta.m_TextureType != CTextureMetadataStore::TEXTURE_TYPE_SPRITE)
+        {
+            return;
+        }
+        editor.SaveState();
+        CEntity entity = CEntityFactory::Sprite(
+            editor.m_Scene, CAssetLibrary::AssetNameForPath(fs::path(editor.m_ProjectPath), texturePath));
+        entity.GetTransformComponent()->m_Position = CSceneView2D::GetDropPosition(editor, camera);
+        editor.m_Scene.m_vEntities.push_back(std::move(entity));
+        const int entityIndex = static_cast<int>(editor.m_Scene.m_vEntities.size()) - 1;
+        editor.m_Scene.SelectEntity(entityIndex, false);
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+        DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
     }
 } // anonymous
 
@@ -454,7 +476,13 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
 
     if (IsMaterialExtension(dropPath) || IsTextureExtension(dropPath) || IsScriptExtension(dropPath))
     {
-        if (CEntity* pHitEntity = RaycastSceneEntity(editor, camera, mouse))
+        CEntity* pHitEntity = RaycastSceneEntity(editor, camera, mouse);
+        if (IsTextureExtension(dropPath) && (!pHitEntity || !pHitEntity->GetMaterialComponent()))
+        {
+            CreateSpriteFromTexture(editor, camera, dropPath);
+            return;
+        }
+        if (pHitEntity)
         {
             if (ApplyAssetToEntity(editor, *pHitEntity, assetName, assetPath))
             {
@@ -484,7 +512,7 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
         const int rootIndex = vCreatedIndices.front();
         CEntity& rootEntity = editor.m_Scene.m_vEntities[rootIndex];
         CTransformComponent* pRootTransform = rootEntity.GetTransformComponent();
-        const Vec3 dropPosition = GetSceneDropPosition(camera);
+        const Vec3 dropPosition = CSceneView2D::GetDropPosition(editor, camera);
 
         if (pRootTransform)
         {
@@ -564,7 +592,7 @@ void CSceneAssetDrop::Handle(CEditor& editor, const Camera3D& camera)
 
     editor.SaveState();
     pTransform->ClearLocalMatrixOverride();
-    pTransform->m_Position = GetSceneDropPosition(camera);
+    pTransform->m_Position = CSceneView2D::GetDropPosition(editor, camera);
 
     editor.m_Scene.m_vEntities.push_back(std::move(entity));
     const int entityIndex = static_cast<int>(editor.m_Scene.m_vEntities.size()) - 1;

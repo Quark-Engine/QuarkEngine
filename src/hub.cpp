@@ -404,11 +404,11 @@ void CHubApp::RefreshPlugins()
               });
 }
 
-void CHubApp::CreateProject(const std::string& name, const std::string& base)
+void CHubApp::CreateProject(const std::string& name, const std::string& base, EProjectMode mode)
 {
     const fs::path project = fs::path(base) / name;
     CScene emptyScene;
-    CProjectService::CreateNew(project.string(), emptyScene);
+    CProjectService::CreateNew(project.string(), emptyScene, mode);
 
     SHubProject entry;
     entry.m_Name = name;
@@ -635,7 +635,7 @@ void CHubApp::DrawCreatePopup()
         m_State.m_ShowCreate = false;
     }
 
-    ImGui::SetNextWindowSize(ImVec2(460, 182), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(460, 262), ImGuiCond_Always);
     ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
                             ImVec2(0.5f, 0.5f));
 
@@ -648,6 +648,34 @@ void CHubApp::DrawCreatePopup()
     ImGui::Text("%s", lang.Word("project_name"));
     ImGui::SetNextItemWidth(-1);
     ImGui::InputText("##cname", m_State.m_aCreateName, sizeof(m_State.m_aCreateName));
+
+    ImGui::Spacing();
+    ImGui::Text("%s", lang.Word("template"));
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const ImVec2 templateSize((ImGui::GetContentRegionAvail().x - spacing) * 0.5f, 28.0f);
+    for (const EProjectMode mode : { EProjectMode::MODE_3D, EProjectMode::MODE_2D })
+    {
+        const bool is2D = mode == EProjectMode::MODE_2D;
+        if (is2D)
+        {
+            ImGui::SameLine();
+        }
+        const bool isSelected = m_State.m_CreateMode == mode;
+        if (isSelected)
+        {
+            CThemeManager::PushAccentButton();
+        }
+        if (ImGui::Button(CProjectService::GetModeName(mode), templateSize))
+        {
+            m_State.m_CreateMode = mode;
+        }
+        if (isSelected)
+        {
+            CThemeManager::PopVariant();
+        }
+    }
+    ImGui::TextDisabled(
+        "%s", lang.Word(m_State.m_CreateMode == EProjectMode::MODE_2D ? "template_2d_hint" : "template_3d_hint"));
 
     ImGui::Spacing();
     ImGui::Text("%s", lang.Word("location"));
@@ -676,7 +704,7 @@ void CHubApp::DrawCreatePopup()
 
     if (ThemedButton(lang.Word("create"), ImVec2(110, 30), "primary", !canCreate))
     {
-        CreateProject(m_State.m_aCreateName, m_State.m_aCreatePath);
+        CreateProject(m_State.m_aCreateName, m_State.m_aCreatePath, m_State.m_CreateMode);
         Refresh();
         ImGui::CloseCurrentPopup();
     }
