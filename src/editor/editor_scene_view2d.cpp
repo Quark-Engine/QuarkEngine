@@ -394,9 +394,13 @@ void CSceneView2D::DrawGrid(const CEditor& editor)
     const float thickness = 0.5f / zoom;
     std::vector<ColoredVertex3D> vVertices;
     const auto addVertical = [&](float x, Color color)
-    { AppendGridLine(vVertices, { x - thickness, low.y }, { x + thickness, high.y }, color); };
+    {
+        AppendGridLine(vVertices, { x - thickness, low.y }, { x + thickness, high.y }, color);
+    };
     const auto addHorizontal = [&](float y, Color color)
-    { AppendGridLine(vVertices, { low.x, y - thickness }, { high.x, y + thickness }, color); };
+    {
+        AppendGridLine(vVertices, { low.x, y - thickness }, { high.x, y + thickness }, color);
+    };
     if (editor.m_Preferences.m_ShowGrid)
     {
         for (long long i = std::llround(std::floor(low.x / step)); i <= std::llround(std::ceil(high.x / step)); ++i)
