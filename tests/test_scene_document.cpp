@@ -736,7 +736,7 @@ TEST(ComponentFactory, TypeNames_lists_built_ins_and_registrations_in_a_stable_o
 {
     CComponentFactoryRegistry registry;
     const std::vector<std::string> vBuiltIns = registry.TypeNames();
-    CHECK(vBuiltIns.size() == 41);
+    CHECK(vBuiltIns.size() == 42);
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Audio Source") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Audio Listener") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Pixel Perfect Camera") != vBuiltIns.end());

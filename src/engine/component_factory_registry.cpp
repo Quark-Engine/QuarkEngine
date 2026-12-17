@@ -163,6 +163,11 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CAudioListenerComponent>();
          });
+    seed("Particle System",
+         []()
+         {
+             return std::make_shared<CParticleSystemComponent>();
+         });
     seed("Aspect Ratio Fitter",
          []()
          {

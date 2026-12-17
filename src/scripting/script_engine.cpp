@@ -8,6 +8,9 @@
 #include "engine/canvas_system.h"
 #include "engine/component_factory_registry.h"
 #include "engine/entity_resources.h"
+#include "engine/particle_emitter.h"
+#include "engine/particle_settings.h"
+#include "engine/particle_system.h"
 #include "engine/scene_document.h"
 #include "engine/transform.h"
 #include "entity.h"
@@ -345,6 +348,159 @@ namespace quark::script
         {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
             return pRaw ? pRaw->Get<CAudioSourceComponent>() : nullptr;
+        }
+
+        CParticleSystemComponent* FindParticleSystem(CScriptEntity* pEntity)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            return pRaw ? pRaw->Get<CParticleSystemComponent>() : nullptr;
+        }
+
+        quark::CParticleEmitter* FindParticleEmitter(CScriptEntity* pEntity)
+        {
+            CParticleSystemComponent* pParticles = FindParticleSystem(pEntity);
+            return pParticles && pParticles->m_Enabled ? &quark::CParticleSystem::Get().Awake(*pParticles) : nullptr;
+        }
+
+        bool IsSameOrDescendant(const CScene& scene, int entityIndex, int ancestorIndex)
+        {
+            constexpr int MAX_DEPTH = 64;
+            const int entityCount = static_cast<int>(scene.m_vEntities.size());
+            int current = entityIndex;
+            for (int depth = 0; depth < MAX_DEPTH && current >= 0 && current < entityCount; ++depth)
+            {
+                if (current == ancestorIndex)
+                {
+                    return true;
+                }
+                current = scene.m_vEntities[static_cast<size_t>(current)].m_ParentId;
+            }
+            return false;
+        }
+
+        template <typename TAction>
+        void ForEachParticleSystem(CScriptEntity* pEntity, bool withChildren, const TAction& action)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const int rootIndex = pScene && pRaw ? quark::IndexOfEntity(*pScene, *pRaw) : -1;
+            if (rootIndex < 0)
+            {
+                return;
+            }
+            for (int i = 0; i < static_cast<int>(pScene->m_vEntities.size()); ++i)
+            {
+                CParticleSystemComponent* pParticles =
+                    pScene->m_vEntities[static_cast<size_t>(i)].Get<CParticleSystemComponent>();
+                if (pParticles && pParticles->m_Enabled &&
+                    (i == rootIndex || (withChildren && IsSameOrDescendant(*pScene, i, rootIndex))))
+                {
+                    action(*pParticles, quark::CParticleSystem::Get().Awake(*pParticles));
+                }
+            }
+        }
+
+        void SetParticleProperty(quark::SParticleSettings& settings, quark::script::EParticleSystemProperty property,
+                                 float value)
+        {
+            using quark::script::EParticleSystemProperty;
+            quark::SParticleMainModule& main = settings.m_Main;
+            const float bounded = std::clamp(value, -quark::particles::VALUE_LIMIT, quark::particles::VALUE_LIMIT);
+            switch (property)
+            {
+                case EParticleSystemProperty::DURATION:
+                    main.m_Duration = bounded;
+                    break;
+                case EParticleSystemProperty::LOOP:
+                    main.m_Loop = bounded != 0.0f;
+                    break;
+                case EParticleSystemProperty::START_DELAY:
+                    main.m_StartDelay.SetConstant(bounded);
+                    break;
+                case EParticleSystemProperty::START_LIFETIME:
+                    main.m_StartLifetime.SetConstant(bounded);
+                    break;
+                case EParticleSystemProperty::START_SPEED:
+                    main.m_StartSpeed.SetConstant(bounded);
+                    break;
+                case EParticleSystemProperty::START_SIZE:
+                    main.m_StartSize.SetConstant(bounded);
+                    break;
+                case EParticleSystemProperty::START_ROTATION:
+                    main.m_StartRotation.SetConstant(bounded);
+                    break;
+                case EParticleSystemProperty::GRAVITY_MODIFIER:
+                    main.m_GravityModifier = bounded;
+                    break;
+                case EParticleSystemProperty::SIMULATION_SPEED:
+                    main.m_SimulationSpeed = bounded;
+                    break;
+                case EParticleSystemProperty::MAX_PARTICLES:
+                    main.m_MaxParticles = static_cast<int>(bounded);
+                    break;
+                case EParticleSystemProperty::PLAY_ON_AWAKE:
+                    main.m_PlayOnAwake = bounded != 0.0f;
+                    break;
+                case EParticleSystemProperty::EMISSION_ENABLED:
+                    settings.m_Emission.m_Enabled = bounded != 0.0f;
+                    break;
+                case EParticleSystemProperty::RATE_OVER_TIME:
+                    settings.m_Emission.m_RateOverTime = bounded;
+                    break;
+                case EParticleSystemProperty::RATE_OVER_DISTANCE:
+                    settings.m_Emission.m_RateOverDistance = bounded;
+                    break;
+                case EParticleSystemProperty::SHAPE_RADIUS:
+                    settings.m_Shape.m_Radius = bounded;
+                    break;
+                case EParticleSystemProperty::SHAPE_ANGLE:
+                    settings.m_Shape.m_Angle = bounded;
+                    break;
+            }
+            quark::particles::Sanitize(settings);
+        }
+
+        float GetParticleProperty(const quark::SParticleSettings& settings,
+                                  quark::script::EParticleSystemProperty property)
+        {
+            using quark::script::EParticleSystemProperty;
+            const quark::SParticleMainModule& main = settings.m_Main;
+            switch (property)
+            {
+                case EParticleSystemProperty::DURATION:
+                    return main.m_Duration;
+                case EParticleSystemProperty::LOOP:
+                    return main.m_Loop ? 1.0f : 0.0f;
+                case EParticleSystemProperty::START_DELAY:
+                    return main.m_StartDelay.m_Min;
+                case EParticleSystemProperty::START_LIFETIME:
+                    return main.m_StartLifetime.m_Min;
+                case EParticleSystemProperty::START_SPEED:
+                    return main.m_StartSpeed.m_Min;
+                case EParticleSystemProperty::START_SIZE:
+                    return main.m_StartSize.m_Min;
+                case EParticleSystemProperty::START_ROTATION:
+                    return main.m_StartRotation.m_Min;
+                case EParticleSystemProperty::GRAVITY_MODIFIER:
+                    return main.m_GravityModifier;
+                case EParticleSystemProperty::SIMULATION_SPEED:
+                    return main.m_SimulationSpeed;
+                case EParticleSystemProperty::MAX_PARTICLES:
+                    return static_cast<float>(main.m_MaxParticles);
+                case EParticleSystemProperty::PLAY_ON_AWAKE:
+                    return main.m_PlayOnAwake ? 1.0f : 0.0f;
+                case EParticleSystemProperty::EMISSION_ENABLED:
+                    return settings.m_Emission.m_Enabled ? 1.0f : 0.0f;
+                case EParticleSystemProperty::RATE_OVER_TIME:
+                    return settings.m_Emission.m_RateOverTime;
+                case EParticleSystemProperty::RATE_OVER_DISTANCE:
+                    return settings.m_Emission.m_RateOverDistance;
+                case EParticleSystemProperty::SHAPE_RADIUS:
+                    return settings.m_Shape.m_Radius;
+                case EParticleSystemProperty::SHAPE_ANGLE:
+                    return settings.m_Shape.m_Angle;
+            }
+            return 0.0f;
         }
 
         Vec3 AudioSourcePosition(CScriptEntity* pEntity)
@@ -3643,6 +3799,117 @@ namespace quark::script
             return static_cast<int>(language.size());
         };
 
+        g_SceneCallbacks.pfnParticlePlay = [](CScriptEntity* pEntity, bool withChildren)
+        {
+            ForEachParticleSystem(pEntity, withChildren,
+                                  [](CParticleSystemComponent& particles, quark::CParticleEmitter& emitter)
+                                  {
+                                      emitter.Play(particles.m_Settings);
+                                  });
+        };
+
+        g_SceneCallbacks.pfnParticleStop = [](CScriptEntity* pEntity, bool withChildren, bool clear)
+        {
+            ForEachParticleSystem(pEntity, withChildren,
+                                  [clear](CParticleSystemComponent&, quark::CParticleEmitter& emitter)
+                                  {
+                                      emitter.Stop(clear);
+                                  });
+        };
+
+        g_SceneCallbacks.pfnParticlePause = [](CScriptEntity* pEntity, bool withChildren)
+        {
+            ForEachParticleSystem(pEntity, withChildren,
+                                  [](CParticleSystemComponent&, quark::CParticleEmitter& emitter)
+                                  {
+                                      emitter.Pause();
+                                  });
+        };
+
+        g_SceneCallbacks.pfnParticleClear = [](CScriptEntity* pEntity, bool withChildren)
+        {
+            ForEachParticleSystem(pEntity, withChildren,
+                                  [](CParticleSystemComponent&, quark::CParticleEmitter& emitter)
+                                  {
+                                      emitter.Clear();
+                                  });
+        };
+
+        g_SceneCallbacks.pfnParticleEmit = [](CScriptEntity* pEntity, int count)
+        {
+            const CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            quark::CParticleEmitter* pEmitter = FindParticleEmitter(pEntity);
+            if (pScene && pEmitter)
+            {
+                pEmitter->Emit(FindParticleSystem(pEntity)->m_Settings,
+                               quark::ComposeWorld(*pScene, *pEntity->GetRawEntity()), count);
+            }
+        };
+
+        g_SceneCallbacks.pfnParticleGetState = [](CScriptEntity* pEntity) -> int
+        {
+            const quark::CParticleEmitter* pEmitter = FindParticleEmitter(pEntity);
+            if (!pEmitter)
+            {
+                return 0;
+            }
+            return (pEmitter->IsPlaying() ? quark::script::PARTICLE_STATE_PLAYING : 0) |
+                (pEmitter->IsPaused() ? quark::script::PARTICLE_STATE_PAUSED : 0) |
+                (pEmitter->IsEmitting() ? quark::script::PARTICLE_STATE_EMITTING : 0) |
+                (pEmitter->IsAlive() ? quark::script::PARTICLE_STATE_ALIVE : 0);
+        };
+
+        g_SceneCallbacks.pfnParticleGetCount = [](CScriptEntity* pEntity) -> int
+        {
+            const quark::CParticleEmitter* pEmitter = FindParticleEmitter(pEntity);
+            return pEmitter ? static_cast<int>(pEmitter->GetParticles().size()) : 0;
+        };
+
+        g_SceneCallbacks.pfnParticleGetTime = [](CScriptEntity* pEntity) -> float
+        {
+            const quark::CParticleEmitter* pEmitter = FindParticleEmitter(pEntity);
+            return pEmitter ? pEmitter->GetTime() : 0.0f;
+        };
+
+        g_SceneCallbacks.pfnParticleSetProperty = [](CScriptEntity* pEntity, int property, float value)
+        {
+            if (CParticleSystemComponent* pParticles = FindParticleSystem(pEntity); pParticles && std::isfinite(value))
+            {
+                SetParticleProperty(pParticles->m_Settings,
+                                    static_cast<quark::script::EParticleSystemProperty>(property), value);
+            }
+        };
+
+        g_SceneCallbacks.pfnParticleGetProperty = [](CScriptEntity* pEntity, int property) -> float
+        {
+            const CParticleSystemComponent* pParticles = FindParticleSystem(pEntity);
+            return pParticles ? GetParticleProperty(pParticles->m_Settings,
+                                                    static_cast<quark::script::EParticleSystemProperty>(property))
+                              : 0.0f;
+        };
+
+        g_SceneCallbacks.pfnParticleSetStartColor = [](CScriptEntity* pEntity, Color color)
+        {
+            if (CParticleSystemComponent* pParticles = FindParticleSystem(pEntity))
+            {
+                pParticles->m_Settings.m_Main.m_StartColor = { color, color, false };
+            }
+        };
+
+        g_SceneCallbacks.pfnParticleGetStartColor = [](CScriptEntity* pEntity) -> Color
+        {
+            const CParticleSystemComponent* pParticles = FindParticleSystem(pEntity);
+            return pParticles ? pParticles->m_Settings.m_Main.m_StartColor.m_Min : WHITE;
+        };
+
+        g_SceneCallbacks.pfnParticleSetTexture = [](CScriptEntity* pEntity, const char* pTexture)
+        {
+            if (CParticleSystemComponent* pParticles = FindParticleSystem(pEntity); pParticles && pTexture)
+            {
+                pParticles->m_Settings.m_Renderer.m_Texture = pTexture;
+            }
+        };
+
         g_SceneCallbacks.pfnAudioSetClip = [](CScriptEntity* pEntity, const char* pClip)
         {
             if (CAudioSourceComponent* pSource = FindAudioSource(pEntity); pSource && pClip)
@@ -4648,6 +4915,7 @@ namespace quark::script
         m_OnSceneLoaded = std::move(onSceneLoaded);
         m_PhysicsWorld.Reset();
         m_PhysicsWorld.SetLayerSettings(m_PhysicsLayers);
+        quark::CParticleSystem::Get().StopAll(scene);
         for (auto& entity : scene.m_vEntities)
         {
             if (CRigidbodyComponent* pBody = entity.GetRigidbodyComponent())
@@ -5055,6 +5323,7 @@ namespace quark::script
             --s_DiscardMouseDeltaFrames;
         }
         quark::CAudioSystem::Get().Update(scene, deltaTime);
+        quark::CParticleSystem::Get().Update(scene, m_PhysicsWorld.GetGravity(), scaledDelta);
         FlushPendingDestroys(scene);
         FlushPendingSceneLoad(scene);
         scene.BumpTransformRevision();
@@ -5082,6 +5351,7 @@ namespace quark::script
 
         SetCursorLocked(false);
         quark::CAudioSystem::Get().StopAll(scene);
+        quark::CParticleSystem::Get().StopAll(scene);
         m_PhysicsWorld.Reset();
         for (auto& entity : scene.m_vEntities)
         {

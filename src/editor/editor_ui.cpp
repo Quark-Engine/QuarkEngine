@@ -652,6 +652,15 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
                 DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
                 m_Scene.SelectEntity(entityIndex, false);
             }
+            if (ImGui::MenuItem("Particle System"))
+            {
+                SaveState();
+                CEntity created = CEntityFactory::ParticleSystem(m_Scene, -1);
+                m_Scene.m_vEntities.push_back(std::move(created));
+                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
+                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
+                m_Scene.SelectEntity(entityIndex, false);
+            }
             if (ImGui::MenuItem("Camera"))
             {
                 SaveState();
@@ -1170,6 +1179,15 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
         {
             SaveState();
             CEntity entity = CEntityFactory::Light(m_Scene, parentIndex);
+            m_Scene.m_vEntities.push_back(std::move(entity));
+            const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
+            DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
+            m_Scene.SelectEntity(entityIndex, false);
+        }
+        if (ImGui::MenuItem("Particle System"))
+        {
+            SaveState();
+            CEntity entity = CEntityFactory::ParticleSystem(m_Scene, parentIndex);
             m_Scene.m_vEntities.push_back(std::move(entity));
             const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
             DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
@@ -2401,6 +2419,7 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
                                 topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
                 pDraw->AddRect(frameMin, frameMax, IM_COL32(70, 76, 90, 255), 4.0f);
             }
+            m_Ui.m_ParticlePreview.DrawOverlay(*this, viewport);
             if (!m_IsPlaying)
             {
                 CPolygonEditor::Draw(*this, camera.GetCamera());

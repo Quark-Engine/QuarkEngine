@@ -2105,6 +2105,11 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
                 std::make_shared<CAudioListenerComponent>(*static_cast<const CAudioListenerComponent*>(&component));
             break;
 
+        case COMPONENT_PARTICLE_SYSTEM:
+            pCloned =
+                std::make_shared<CParticleSystemComponent>(*static_cast<const CParticleSystemComponent*>(&component));
+            break;
+
         default:
             break;
     }

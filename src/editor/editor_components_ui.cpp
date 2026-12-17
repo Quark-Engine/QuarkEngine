@@ -1,5 +1,6 @@
 #include "tex.h"
 #include "editor/editor_components_ui.h"
+#include "editor/editor_curve_widgets.h"
 #include "scripting/script_component.h"
 #include "scripting/script_engine.h"
 #include "editor/editor_utils.h"
@@ -11,6 +12,7 @@
 #include "models.h"
 #include "entity.h"
 #include "engine/audio_system.h"
+#include "engine/particle_settings.h"
 #include "engine/physics_world.h"
 #include "engine/transform.h"
 #include "engine/scene_runtime.h"
@@ -129,7 +131,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::PopStyleColor();
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
-                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_AUDIO_LISTENER &&
+                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_PARTICLE_SYSTEM &&
                     componentType != COMPONENT_UI;
                 if (ImGui::MenuItem("Reset", nullptr, false, canReset))
                 {
@@ -254,6 +256,10 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         DrawAudioSourceComponent(editor, entity, static_cast<CAudioSourceComponent*>(pComp.get()));
                         break;
                     case COMPONENT_AUDIO_LISTENER:
+                        break;
+                    case COMPONENT_PARTICLE_SYSTEM:
+                        DrawParticleSystemComponent(editor, entity,
+                                                    static_cast<CParticleSystemComponent*>(pComp.get()));
                         break;
                     case COMPONENT_ASPECT_RATIO_FITTER:
                         DrawAspectRatioFitterComponent(editor, entity,
@@ -2577,14 +2583,15 @@ namespace
         std::sort(vPaths.begin(), vPaths.end());
     }
 
+    bool IsSpriteExtension(const std::string& extension)
+    {
+        return extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" ||
+            extension == ".tga";
+    }
+
     void RefreshSpritePaths(CEditor& editor)
     {
-        RefreshProjectFiles(editor, editor.m_Ui.m_Inspector.m_vSpritePaths,
-                            [](const std::string& extension)
-                            {
-                                return extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
-                                    extension == ".bmp" || extension == ".tga";
-                            });
+        RefreshProjectFiles(editor, editor.m_Ui.m_Inspector.m_vSpritePaths, &IsSpriteExtension);
     }
 
     std::string ToResourceRelativePath(const CEditor& editor, const std::filesystem::path& path)
@@ -5067,6 +5074,7 @@ namespace
             { "Rendering", "Pixel Perfect Camera", "Pixel Perfect Camera", false },
             { "Audio", "Audio Source", "Audio Source", false },
             { "Audio", "Audio Listener", "Audio Listener", false },
+            { "Effects", "Particle System", "Particle System", false },
             { "UI", "Canvas", "Canvas", false },
             { "UI", "Canvas Scaler", "Canvas Scaler", false },
             { "UI", "Rect Transform", "Rect Transform", true },
@@ -5224,6 +5232,419 @@ namespace
         return clicked && entry.m_Available;
     }
 } // anonymous
+
+namespace
+{
+    const char* const A_SIMULATION_SPACES[] = { "Local", "World" };
+
+    bool BeginParticleModule(SPropertyGrid& grid, const char* pLabel, bool* pEnabled, bool openByDefault = false)
+    {
+        ImGui::PushID(pLabel);
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float headerStartX = ImGui::GetCursorPosX();
+        const std::string headerLabel = std::string(pEnabled ? "      " : "") + pLabel + "###ModuleHeader";
+        const ImGuiTreeNodeFlags defaultOpen = openByDefault ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None;
+        const bool open = ImGui::CollapsingHeader(headerLabel.c_str(), defaultOpen | ImGuiTreeNodeFlags_AllowOverlap);
+        if (pEnabled)
+        {
+            const float headerY = ImGui::GetItemRectMin().y;
+            const float headerHeight = ImGui::GetItemRectSize().y;
+            const ImVec2 cursorAfterHeader = ImGui::GetCursorScreenPos();
+            ImGui::SetCursorScreenPos(ImVec2(ImGui::GetWindowPos().x + headerStartX +
+                                                 ImGui::GetTreeNodeToLabelSpacing() - ImGui::GetScrollX(),
+                                             headerY + (headerHeight - ImGui::GetFontSize()) * 0.5f));
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x, 0.0f));
+            bool enabled = *pEnabled;
+            if (ImGui::Checkbox("##ModuleEnabled", &enabled))
+            {
+                grid.m_pEditor->SaveState();
+                *pEnabled = enabled;
+                grid.m_Changed = true;
+            }
+            ImGui::PopStyleVar();
+            ImGui::SetCursorScreenPos(cursorAfterHeader);
+        }
+        if (open)
+        {
+            ImGui::BeginDisabled(pEnabled && !*pEnabled);
+            if (BeginPropertyGrid("##Module"))
+            {
+                return true;
+            }
+            ImGui::EndDisabled();
+        }
+        ImGui::PopID();
+        return false;
+    }
+
+    void EndParticleModule()
+    {
+        ImGui::EndTable();
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+
+    bool DrawRandomModeButton(SPropertyGrid& grid, const char* pConstantLabel, const char* pRandomLabel, bool& random)
+    {
+        bool changed = false;
+        if (ImGui::ArrowButton("##mode", ImGuiDir_Down))
+        {
+            ImGui::OpenPopup("##mode_popup");
+        }
+        if (ImGui::BeginPopup("##mode_popup"))
+        {
+            for (const bool option : { false, true })
+            {
+                if (ImGui::MenuItem(option ? pRandomLabel : pConstantLabel, nullptr, random == option) &&
+                    random != option)
+                {
+                    grid.m_pEditor->SaveState();
+                    random = option;
+                    grid.m_Changed = true;
+                    changed = true;
+                }
+            }
+            ImGui::EndPopup();
+        }
+        return changed;
+    }
+
+    void PropertyParticleRange(SPropertyGrid& grid, const char* pLabel, quark::SParticleRange& range, float speed,
+                               float minValue, float maxValue)
+    {
+        PropertyLabel(pLabel, 0);
+        ImGui::PushID(pLabel);
+        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+        const float available = ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - spacing;
+        const int fieldCount = range.m_Random ? 2 : 1;
+        const float fieldWidth = std::max(
+            24.0f, (available - spacing * static_cast<float>(fieldCount - 1)) / static_cast<float>(fieldCount));
+        float* apValues[] = { &range.m_Min, &range.m_Max };
+        for (int field = 0; field < fieldCount; ++field)
+        {
+            ImGui::PushID(field);
+            ImGui::SetNextItemWidth(fieldWidth);
+            float edited = *apValues[field];
+            if (ImGui::DragFloat("##value", &edited, speed, minValue, maxValue, "%g"))
+            {
+                *apValues[field] = std::clamp(edited, minValue, maxValue);
+                grid.m_Changed = true;
+            }
+            if (ImGui::IsItemActivated())
+            {
+                grid.m_pEditor->SaveState();
+            }
+            ImGui::PopID();
+            ImGui::SameLine(0.0f, spacing);
+        }
+        const float constant = range.m_Min;
+        if (DrawRandomModeButton(grid, "Constant", "Random Between Two Constants", range.m_Random) && range.m_Random)
+        {
+            range.m_Max = constant;
+        }
+        ImGui::PopID();
+    }
+
+    void PropertyParticleColor(SPropertyGrid& grid, const char* pLabel, quark::SParticleColorRange& range)
+    {
+        PropertyColor(grid, pLabel, range.m_Min);
+        if (range.m_Random)
+        {
+            PropertyColor(grid, "##second_color", range.m_Max);
+        }
+        PropertyLabel("", 0);
+        ImGui::PushID("ColorMode");
+        int mode = range.m_Random ? 1 : 0;
+        const char* const apModes[] = { "Color", "Random Between Two Colors" };
+        if (ImGui::Combo("##mode", &mode, apModes, IM_ARRAYSIZE(apModes)) && (mode == 1) != range.m_Random)
+        {
+            grid.m_pEditor->SaveState();
+            range.m_Random = mode == 1;
+            grid.m_Changed = true;
+        }
+        ImGui::PopID();
+    }
+
+    void PropertyParticleTexture(SPropertyGrid& grid, const char* pLabel, std::string& texturePath)
+    {
+        PropertyLabel(pLabel, 0);
+        ImGui::PushID(pLabel);
+        CEditor& editor = *grid.m_pEditor;
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float spacing = style.ItemInnerSpacing.x;
+        const float browseWidth = ImGui::CalcTextSize("...").x + style.FramePadding.x * 2.0f;
+        const std::string preview =
+            texturePath.empty() ? std::string("Default Particle") : std::filesystem::path(texturePath).stem().string();
+        const auto assign = [&](const std::string& newPath)
+        {
+            if (newPath != texturePath)
+            {
+                editor.SaveState();
+                texturePath = newPath;
+                grid.m_Changed = true;
+            }
+        };
+        ImGui::SetNextItemWidth(std::max(40.0f, ImGui::GetContentRegionAvail().x - browseWidth - spacing));
+        if (ImGui::BeginCombo("##texture", preview.c_str(), ImGuiComboFlags_HeightLarge))
+        {
+            if (ImGui::IsWindowAppearing())
+            {
+                RefreshSpritePaths(editor);
+            }
+            if (ImGui::Selectable("Default Particle", texturePath.empty()))
+            {
+                assign("");
+            }
+            for (const std::string& path : editor.m_Ui.m_Inspector.m_vSpritePaths)
+            {
+                const std::string relative = ToResourceRelativePath(editor, path);
+                const std::string itemLabel = std::filesystem::path(path).filename().string() + "##" + path;
+                if (ImGui::Selectable(itemLabel.c_str(), texturePath == relative))
+                {
+                    assign(relative);
+                }
+                ImGui::SetItemTooltip("%s", relative.c_str());
+            }
+            ImGui::EndCombo();
+        }
+        const std::filesystem::path& draggedAsset = editor.m_Ui.m_AssetBrowser.m_Drag.m_FilePath;
+        if (editor.m_Ui.m_Layout.m_FileDragging && IsSpriteExtension(ToLowerAscii(draggedAsset.extension().string())) &&
+            ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        {
+            ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                ImGui::GetColorU32(ImGuiCol_DragDropTarget), style.FrameRounding, 2.0f);
+            if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+            {
+                assign(ToResourceRelativePath(editor, draggedAsset));
+            }
+        }
+        ImGui::SameLine(0.0f, spacing);
+        if (ImGui::Button("..."))
+        {
+            const std::string browsed = BrowseForFileDialog(
+                "Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.tga)",
+                "Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.tga)\0*.png;*.jpg;*.jpeg;*.bmp;*.tga\0All Files (*.*)\0*.*\0");
+            if (!browsed.empty())
+            {
+                assign(ToResourceRelativePath(editor, browsed));
+            }
+        }
+        ImGui::PopID();
+    }
+
+    void DrawParticleMain(SPropertyGrid& grid, quark::SParticleMainModule& main)
+    {
+        using namespace quark::particles;
+        if (!BeginParticleModule(grid, "Main", nullptr, true))
+        {
+            return;
+        }
+        PropertyFloat(grid, "Duration", main.m_Duration, 0.05f, MIN_DURATION, MAX_DURATION);
+        PropertyCheckbox(grid, "Looping", main.m_Loop);
+        ImGui::BeginDisabled(!main.m_Loop);
+        PropertyCheckbox(grid, "Prewarm", main.m_Prewarm);
+        ImGui::EndDisabled();
+        ImGui::BeginDisabled(main.m_Loop && main.m_Prewarm);
+        PropertyParticleRange(grid, "Start Delay", main.m_StartDelay, 0.05f, 0.0f, MAX_LIFETIME);
+        ImGui::EndDisabled();
+        PropertyParticleRange(grid, "Start Lifetime", main.m_StartLifetime, 0.05f, 0.0f, MAX_LIFETIME);
+        PropertyParticleRange(grid, "Start Speed", main.m_StartSpeed, 0.05f, -VALUE_LIMIT, VALUE_LIMIT);
+        PropertyParticleRange(grid, "Start Size", main.m_StartSize, 0.01f, 0.0f, VALUE_LIMIT);
+        PropertyParticleRange(grid, "Start Rotation", main.m_StartRotation, 1.0f, -VALUE_LIMIT, VALUE_LIMIT);
+        PropertyParticleColor(grid, "Start Color", main.m_StartColor);
+        PropertyFloat(grid, "Gravity Modifier", main.m_GravityModifier, 0.01f, -VALUE_LIMIT, VALUE_LIMIT);
+        PropertyEnum(grid, "Simulation Space", main.m_SimulationSpace, A_SIMULATION_SPACES,
+                     IM_ARRAYSIZE(A_SIMULATION_SPACES));
+        PropertyFloat(grid, "Simulation Speed", main.m_SimulationSpeed, 0.01f, 0.0f, MAX_SIMULATION_SPEED);
+        PropertyCheckbox(grid, "Play On Awake", main.m_PlayOnAwake);
+        PropertyInt(grid, "Max Particles", main.m_MaxParticles, 0, MAX_PARTICLE_LIMIT);
+        PropertyCheckbox(grid, "Auto Random Seed", main.m_AutoRandomSeed);
+        if (!main.m_AutoRandomSeed)
+        {
+            PropertyInt(grid, "Random Seed", main.m_RandomSeed, 0, 1000000000);
+        }
+        EndParticleModule();
+    }
+
+    void DrawParticleBursts(SPropertyGrid& grid, std::vector<quark::SParticleBurst>& vBursts)
+    {
+        using namespace quark::particles;
+        int removed = -1;
+        for (size_t i = 0; i < vBursts.size(); ++i)
+        {
+            quark::SParticleBurst& burst = vBursts[i];
+            ImGui::PushID(static_cast<int>(i));
+            PropertyLabel(("Burst " + std::to_string(i + 1)).c_str(), 0);
+            if (ImGui::Button("Remove"))
+            {
+                removed = static_cast<int>(i);
+            }
+            PropertyFloat(grid, "Time", burst.m_Time, 0.01f, 0.0f, MAX_DURATION, 1);
+            PropertyInt(grid, "Count", burst.m_Count, 0, MAX_PARTICLE_LIMIT, 1);
+            PropertyInt(grid, "Cycles", burst.m_Cycles, 1, MAX_BURST_CYCLES, 1);
+            PropertyFloat(grid, "Interval", burst.m_Interval, 0.01f, MIN_BURST_INTERVAL, MAX_DURATION, 1);
+            PropertySlider(grid, "Probability", burst.m_Probability, 0.0f, 1.0f, 1);
+            ImGui::PopID();
+        }
+        if (removed >= 0)
+        {
+            grid.m_pEditor->SaveState();
+            vBursts.erase(vBursts.begin() + removed);
+            grid.m_Changed = true;
+        }
+        PropertyLabel("Bursts", 0);
+        ImGui::BeginDisabled(vBursts.size() >= static_cast<size_t>(MAX_BURST_COUNT));
+        if (ImGui::Button("Add Burst", ImVec2(-FLT_MIN, 0.0f)))
+        {
+            grid.m_pEditor->SaveState();
+            vBursts.emplace_back();
+            grid.m_Changed = true;
+        }
+        ImGui::EndDisabled();
+    }
+
+    void DrawParticleShape(SPropertyGrid& grid, quark::SParticleShapeModule& shape)
+    {
+        using quark::EParticleShape;
+        using quark::particles::VALUE_LIMIT;
+        if (!BeginParticleModule(grid, "Shape", &shape.m_Enabled))
+        {
+            return;
+        }
+        const char* const apShapes[] = { "Sphere", "Hemisphere", "Cone", "Box", "Circle", "Edge" };
+        PropertyEnum(grid, "Shape", shape.m_Shape, apShapes, IM_ARRAYSIZE(apShapes));
+        const bool isBox = shape.m_Shape == EParticleShape::BOX;
+        const bool isEdge = shape.m_Shape == EParticleShape::EDGE;
+        if (shape.m_Shape == EParticleShape::CONE)
+        {
+            PropertySlider(grid, "Angle", shape.m_Angle, 0.0f, 90.0f);
+        }
+        if (!isBox)
+        {
+            PropertyFloat(grid, "Radius", shape.m_Radius, 0.01f, 0.0f, VALUE_LIMIT);
+        }
+        if (!isBox && !isEdge)
+        {
+            PropertySlider(grid, "Radius Thickness", shape.m_RadiusThickness, 0.0f, 1.0f);
+        }
+        if (shape.m_Shape == EParticleShape::CONE || shape.m_Shape == EParticleShape::CIRCLE)
+        {
+            PropertySlider(grid, "Arc", shape.m_Arc, 0.0f, 360.0f);
+        }
+        PropertyVec3(grid, "Position", shape.m_Position, 0.01f);
+        PropertyVec3(grid, "Rotation", shape.m_Rotation, 1.0f);
+        PropertyVec3(grid, "Scale", shape.m_Scale, 0.01f);
+        PropertySlider(grid, "Randomize Direction", shape.m_RandomizeDirection, 0.0f, 1.0f);
+        EndParticleModule();
+    }
+
+    void DrawParticleLifetimeModules(SPropertyGrid& grid, quark::SParticleSettings& settings)
+    {
+        using namespace quark::particles;
+        if (BeginParticleModule(grid, "Velocity over Lifetime", &settings.m_Velocity.m_Enabled))
+        {
+            PropertyVec3(grid, "Linear", settings.m_Velocity.m_Linear, 0.01f);
+            PropertyEnum(grid, "Space", settings.m_Velocity.m_Space, A_SIMULATION_SPACES,
+                         IM_ARRAYSIZE(A_SIMULATION_SPACES));
+            PropertyFloat(grid, "Drag", settings.m_Velocity.m_Drag, 0.01f, 0.0f, VALUE_LIMIT);
+            EndParticleModule();
+        }
+        const auto apply = [&grid](const SCurveWidgetResult& result, const auto& vNewKeys, auto& vKeys)
+        {
+            if (result.m_Started)
+            {
+                grid.m_pEditor->SaveState();
+            }
+            if (result.m_Changed)
+            {
+                vKeys = vNewKeys;
+                grid.m_Changed = true;
+            }
+        };
+        if (BeginParticleModule(grid, "Color over Lifetime", &settings.m_ColorOverLifetime.m_Enabled))
+        {
+            PropertyLabel("Color", 0);
+            std::vector<quark::SParticleColorKey>& vKeys = settings.m_ColorOverLifetime.m_vKeys;
+            const SCurveWidgetResult result = CCurveWidgets::EditGradient("Gradient", vKeys);
+            apply(result, result.m_vColorKeys, vKeys);
+            EndParticleModule();
+        }
+        if (BeginParticleModule(grid, "Size over Lifetime", &settings.m_SizeOverLifetime.m_Enabled))
+        {
+            PropertyLabel("Size", 0);
+            std::vector<quark::SParticleCurveKey>& vKeys = settings.m_SizeOverLifetime.m_vKeys;
+            const SCurveWidgetResult result = CCurveWidgets::EditCurve("Curve", vKeys);
+            apply(result, result.m_vCurveKeys, vKeys);
+            EndParticleModule();
+        }
+        if (BeginParticleModule(grid, "Rotation over Lifetime", &settings.m_RotationOverLifetime.m_Enabled))
+        {
+            PropertyParticleRange(grid, "Angular Velocity", settings.m_RotationOverLifetime.m_AngularVelocity, 1.0f,
+                                  -VALUE_LIMIT, VALUE_LIMIT);
+            EndParticleModule();
+        }
+        if (BeginParticleModule(grid, "Texture Sheet Animation", &settings.m_TextureSheet.m_Enabled))
+        {
+            PropertyInt(grid, "Tiles X", settings.m_TextureSheet.m_TilesX, 1, MAX_SHEET_TILES);
+            PropertyInt(grid, "Tiles Y", settings.m_TextureSheet.m_TilesY, 1, MAX_SHEET_TILES);
+            PropertyFloat(grid, "Cycles", settings.m_TextureSheet.m_Cycles, 0.05f, 0.0f, MAX_RATE);
+            PropertyCheckbox(grid, "Random Start Frame", settings.m_TextureSheet.m_RandomStartFrame);
+            EndParticleModule();
+        }
+    }
+
+    void DrawParticleRenderer(SPropertyGrid& grid, quark::SParticleRendererModule& renderer)
+    {
+        using quark::particles::VALUE_LIMIT;
+        if (!BeginParticleModule(grid, "Renderer", &renderer.m_Enabled))
+        {
+            return;
+        }
+        const char* const apRenderModes[] = { "Billboard", "Stretched Billboard", "Horizontal Billboard",
+                                              "Vertical Billboard" };
+        const char* const apBlendModes[] = { "Alpha", "Additive" };
+        const char* const apSortModes[] = { "None", "By Distance", "Oldest in Front", "Youngest in Front" };
+        PropertyEnum(grid, "Render Mode", renderer.m_RenderMode, apRenderModes, IM_ARRAYSIZE(apRenderModes));
+        if (renderer.m_RenderMode == quark::EParticleRenderMode::STRETCHED_BILLBOARD)
+        {
+            PropertyFloat(grid, "Speed Scale", renderer.m_SpeedScale, 0.01f, 0.0f, VALUE_LIMIT);
+            PropertyFloat(grid, "Length Scale", renderer.m_LengthScale, 0.01f, 0.0f, VALUE_LIMIT);
+        }
+        PropertyParticleTexture(grid, "Texture", renderer.m_Texture);
+        PropertyEnum(grid, "Blending", renderer.m_BlendMode, apBlendModes, IM_ARRAYSIZE(apBlendModes));
+        PropertyEnum(grid, "Sort Mode", renderer.m_SortMode, apSortModes, IM_ARRAYSIZE(apSortModes));
+        EndParticleModule();
+    }
+} // anonymous
+
+void CComponentUIHelper::DrawParticleSystemComponent(CEditor& editor, CEntity& entity,
+                                                     CParticleSystemComponent* pParticles)
+{
+    if (!pParticles)
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    quark::SParticleSettings& settings = pParticles->m_Settings;
+    DrawParticleMain(grid, settings.m_Main);
+    if (BeginParticleModule(grid, "Emission", &settings.m_Emission.m_Enabled))
+    {
+        PropertyFloat(grid, "Rate over Time", settings.m_Emission.m_RateOverTime, 0.1f, 0.0f,
+                      quark::particles::MAX_RATE);
+        PropertyFloat(grid, "Rate over Distance", settings.m_Emission.m_RateOverDistance, 0.1f, 0.0f,
+                      quark::particles::MAX_RATE);
+        DrawParticleBursts(grid, settings.m_Emission.m_vBursts);
+        EndParticleModule();
+    }
+    DrawParticleShape(grid, settings.m_Shape);
+    DrawParticleLifetimeModules(grid, settings);
+    DrawParticleRenderer(grid, settings.m_Renderer);
+    if (grid.m_Changed)
+    {
+        quark::particles::Sanitize(settings);
+        editor.m_SceneDirty = true;
+    }
+}
 
 void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
 {

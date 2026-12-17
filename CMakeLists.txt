@@ -154,6 +154,11 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
     src/engine/audio_system.cpp
+    src/engine/particle_component.cpp
+    src/engine/particle_emitter.cpp
+    src/engine/particle_geometry.cpp
+    src/engine/particle_settings.cpp
+    src/engine/particle_system.cpp
     src/engine/process_runner.cpp
     src/engine/bitmap_font.cpp
     src/entity.cpp
@@ -429,6 +434,11 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
         src/engine/audio_system.cpp
+        src/engine/particle_component.cpp
+        src/engine/particle_emitter.cpp
+        src/engine/particle_geometry.cpp
+        src/engine/particle_settings.cpp
+        src/engine/particle_system.cpp
         src/engine/process_runner.cpp
         src/engine/bitmap_font.cpp
         src/assets/texture_metadata_store.cpp
@@ -503,7 +513,9 @@ if(BUILD_ENGINE)
         src/editor/editor_desktop.cpp
         src/editor/editor_entity.cpp
         src/editor/editor_entity_clipboard.cpp
+        src/editor/editor_curve_widgets.cpp
         src/editor/editor_multi_edit.cpp
+        src/editor/editor_particle_preview.cpp
         src/editor/editor_prefab_stage.cpp
         src/editor/editor_entity_commands.cpp
         src/editor/editor_gizmo.cpp
@@ -921,6 +933,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_script_lifecycle.cpp
         tests/test_sdk_api.cpp
         tests/test_audio.cpp
+        tests/test_particles.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE

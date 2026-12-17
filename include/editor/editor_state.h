@@ -3,6 +3,7 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "../entity.h"
+#include "editor_particle_preview.h"
 
 #include "imgui.h"
 #include "ImGuizmo.h"
@@ -417,6 +418,7 @@ public:
     CViewportState m_Viewport;
     CViewportState m_GameViewport;
     CViewportState m_CameraPreview;
+    CParticlePreview m_ParticlePreview;
     CModelViewerState m_ModelViewer;
     CMaterialViewerState m_MaterialViewer;
 };

@@ -7,6 +7,7 @@
 #include "nlohmann/json.hpp"
 #include "editable_mesh.h"
 #include "shared_model_cache.h"
+#include "engine/particle_settings.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -21,6 +22,10 @@
 class CEntity;
 class CModelAsset;
 class CComponentFactoryRegistry;
+namespace quark
+{
+    class CParticleEmitter;
+} // quark
 namespace quark::script
 {
     class CScriptComponent;
@@ -85,6 +90,7 @@ enum EComponentType
     COMPONENT_PIXEL_PERFECT_CAMERA,
     COMPONENT_AUDIO_SOURCE,
     COMPONENT_AUDIO_LISTENER,
+    COMPONENT_PARTICLE_SYSTEM,
     COMPONENT_COUNT
 };
 
@@ -1198,6 +1204,43 @@ public:
     void Deserialize(const nlohmann::json& json) override;
 };
 
+class CParticleSystemComponent : public IComponent
+{
+public:
+    quark::SParticleSettings m_Settings;
+
+    CParticleSystemComponent();
+    CParticleSystemComponent(const CParticleSystemComponent& other);
+    CParticleSystemComponent& operator=(const CParticleSystemComponent& other);
+    ~CParticleSystemComponent() override;
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_PARTICLE_SYSTEM;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Particle System";
+    }
+
+    quark::CParticleEmitter* GetEmitter()
+    {
+        return m_pEmitter.get();
+    }
+    const quark::CParticleEmitter* GetEmitter() const
+    {
+        return m_pEmitter.get();
+    }
+    quark::CParticleEmitter& EnsureEmitter();
+    void ResetEmitter();
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+
+private:
+    std::unique_ptr<quark::CParticleEmitter> m_pEmitter;
+};
+
 enum class EUiTextFontStyle : int
 {
     NORMAL = 0,
@@ -2284,6 +2327,10 @@ private:
         else if constexpr (std::is_same_v<T, CAudioListenerComponent>)
         {
             return COMPONENT_AUDIO_LISTENER;
+        }
+        else if constexpr (std::is_same_v<T, CParticleSystemComponent>)
+        {
+            return COMPONENT_PARTICLE_SYSTEM;
         }
         else
         {

@@ -6,6 +6,7 @@
 #include "engine/canvas_system.h"
 #include "engine/cpu_task_pool.h"
 #include "engine/log_level.h"
+#include "engine/particle_system.h"
 #include "engine/pixel_perfect_renderer.h"
 #include "engine/runtime_console.h"
 #include "engine/scene_package.h"
@@ -649,6 +650,7 @@ extern "C"
         renderer.Unload();
         scene.ReleaseResources();
         quark::CAudioSystem::Get().Shutdown();
+        quark::CParticleSystem::Get().Shutdown();
         assets.Unload();
         textMesh.Unload();
         quark::gui::ShutdownGuiBackend();

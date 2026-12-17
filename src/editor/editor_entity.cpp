@@ -156,6 +156,15 @@ CEntity CEntityFactory::Light(CScene& scene, int parentIndex)
     return entity;
 }
 
+CEntity CEntityFactory::ParticleSystem(CScene& scene, int parentIndex)
+{
+    CEntity entity = Empty(scene, parentIndex);
+    entity.m_Name = scene.MakeUniqueName("Particle System");
+    entity.GetTransformComponent()->m_Rotation = { -90.0f, 0.0f, 0.0f };
+    entity.GetComponents()->AddComponent(std::make_shared<CParticleSystemComponent>());
+    return entity;
+}
+
 CEntity CEntityFactory::Camera(CScene& scene, int parentIndex)
 {
     CEntity entity;

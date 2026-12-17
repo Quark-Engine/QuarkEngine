@@ -34,6 +34,7 @@
  * | PlayerPrefs  | Values saved between game runs                               |
  * | AudioSource  | Play, pause and position sounds; 2D and 3D audio             |
  * | AudioListener | Master volume and global audio pause                        |
+ * | ParticleSystem | Play, stop and change particle effects                     |
  * | CCoroutine   | Coroutines with co_await WaitForSeconds() and others         |
  *
  * The helpers forward to callback tables (g_InputCallbacks, g_SceneCallbacks and
@@ -2914,6 +2915,40 @@ namespace quark::script
     };
 
     /**
+     * @brief Particle System settings read and written through SSceneCallbacks::pfnParticleSetProperty().
+     *
+     * Boolean settings use 0 and 1.
+     */
+    enum class EParticleSystemProperty
+    {
+        DURATION = 0,            ///< Length of one emission cycle in seconds.
+        LOOP = 1,                ///< Whether emission starts over after the duration.
+        START_DELAY = 2,         ///< Delay before emission in seconds.
+        START_LIFETIME = 3,      ///< Lifetime of new particles in seconds.
+        START_SPEED = 4,         ///< Speed of new particles in units per second.
+        START_SIZE = 5,          ///< Size of new particles in units.
+        START_ROTATION = 6,      ///< Rotation of new particles in degrees.
+        GRAVITY_MODIFIER = 7,    ///< Multiplier for the scene gravity.
+        SIMULATION_SPEED = 8,    ///< Playback speed, 1 for normal.
+        MAX_PARTICLES = 9,       ///< Particle limit.
+        PLAY_ON_AWAKE = 10,      ///< Whether the system plays when it becomes active.
+        EMISSION_ENABLED = 11,   ///< Whether the emission module is enabled.
+        RATE_OVER_TIME = 12,     ///< Particles emitted per second.
+        RATE_OVER_DISTANCE = 13, ///< Particles emitted per unit travelled.
+        SHAPE_RADIUS = 14,       ///< Radius of the emission shape.
+        SHAPE_ANGLE = 15         ///< Opening angle of the cone in degrees.
+    };
+
+    /** @brief Flags returned by SSceneCallbacks::pfnParticleGetState(). */
+    enum EParticleSystemState
+    {
+        PARTICLE_STATE_PLAYING = 1,  ///< The system is running and not paused.
+        PARTICLE_STATE_PAUSED = 2,   ///< The system is paused.
+        PARTICLE_STATE_EMITTING = 4, ///< The system still emits new particles.
+        PARTICLE_STATE_ALIVE = 8     ///< The system has living particles or can still emit.
+    };
+
+    /**
      * @brief Scene, timer, event, camera and UI callback table filled by the engine.
      *
      * Scripts call Scene, SceneManager, IScript::Invoke(), EventBus, CameraAPI, UI and
@@ -3826,6 +3861,100 @@ namespace quark::script
          * @return True while every sound is paused.
          */
         bool (*pfnAudioListenerGetPause)() = nullptr;
+        /**
+         * @brief Implements ParticleSystem::Play().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param withChildren True also plays the systems of child entities.
+         */
+        void (*pfnParticlePlay)(CScriptEntity* pEntity, bool withChildren) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::Stop().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param withChildren True also stops the systems of child entities.
+         * @param clear True removes the living particles as well.
+         */
+        void (*pfnParticleStop)(CScriptEntity* pEntity, bool withChildren, bool clear) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::Pause().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param withChildren True also pauses the systems of child entities.
+         */
+        void (*pfnParticlePause)(CScriptEntity* pEntity, bool withChildren) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::Clear().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param withChildren True also clears the systems of child entities.
+         */
+        void (*pfnParticleClear)(CScriptEntity* pEntity, bool withChildren) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::Emit().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param count Number of particles to emit.
+         */
+        void (*pfnParticleEmit)(CScriptEntity* pEntity, int count) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::IsPlaying(), IsPaused(), IsEmitting() and IsAlive().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @return Combination of EParticleSystemState flags.
+         */
+        int (*pfnParticleGetState)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::GetParticleCount().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @return Number of living particles.
+         */
+        int (*pfnParticleGetCount)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::GetTime().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @return Playback position in seconds.
+         */
+        float (*pfnParticleGetTime)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements the ParticleSystem setters.
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param property EParticleSystemProperty as a number.
+         * @param value New value; booleans use 0 and 1.
+         */
+        void (*pfnParticleSetProperty)(CScriptEntity* pEntity, int property, float value) = nullptr;
+        /**
+         * @brief Implements the ParticleSystem getters.
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param property EParticleSystemProperty as a number.
+         * @return Current value; booleans use 0 and 1.
+         */
+        float (*pfnParticleGetProperty)(CScriptEntity* pEntity, int property) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::SetStartColor().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param color Color of new particles.
+         */
+        void (*pfnParticleSetStartColor)(CScriptEntity* pEntity, Color color) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::GetStartColor().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @return Color of new particles.
+         */
+        Color (*pfnParticleGetStartColor)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::SetTexture().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param pTexture Image path; empty selects the default particle.
+         */
+        void (*pfnParticleSetTexture)(CScriptEntity* pEntity, const char* pTexture) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -8037,6 +8166,603 @@ namespace quark::script
     };
 
     /**
+     * @brief Controls an entity's Particle System, like ParticleSystem in Unity.
+     *
+     * Setters with one value replace a random range by that constant. Start values apply to
+     * particles emitted later.
+     *
+     * @code
+     * ParticleSystem::SetStartColor(m_pExplosion, ORANGE);
+     * ParticleSystem::Play(m_pExplosion);
+     * ParticleSystem::Emit(m_pSparks, 25);
+     * @endcode
+     */
+    class ParticleSystem
+    {
+    public:
+        /**
+         * @brief Starts emitting, or continues after Pause().
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param withChildren True also affects the systems of child entities.
+         */
+        static void Play(CScriptEntity* pEntity, bool withChildren = true)
+        {
+            if (g_SceneCallbacks.pfnParticlePlay && pEntity)
+            {
+                g_SceneCallbacks.pfnParticlePlay(pEntity, withChildren);
+            }
+        }
+
+        /**
+         * @brief Stops emitting.
+         *
+         * Living particles finish their lifetime unless they are cleared.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param withChildren True also affects the systems of child entities.
+         * @param clear True removes the living particles at once.
+         */
+        static void Stop(CScriptEntity* pEntity, bool withChildren = true, bool clear = false)
+        {
+            if (g_SceneCallbacks.pfnParticleStop && pEntity)
+            {
+                g_SceneCallbacks.pfnParticleStop(pEntity, withChildren, clear);
+            }
+        }
+
+        /**
+         * @brief Freezes the system until Play().
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param withChildren True also affects the systems of child entities.
+         */
+        static void Pause(CScriptEntity* pEntity, bool withChildren = true)
+        {
+            if (g_SceneCallbacks.pfnParticlePause && pEntity)
+            {
+                g_SceneCallbacks.pfnParticlePause(pEntity, withChildren);
+            }
+        }
+
+        /**
+         * @brief Removes every living particle.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param withChildren True also affects the systems of child entities.
+         */
+        static void Clear(CScriptEntity* pEntity, bool withChildren = true)
+        {
+            if (g_SceneCallbacks.pfnParticleClear && pEntity)
+            {
+                g_SceneCallbacks.pfnParticleClear(pEntity, withChildren);
+            }
+        }
+
+        /**
+         * @brief Emits particles at once, even while the system is stopped.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param count Number of particles; the particle limit still applies.
+         */
+        static void Emit(CScriptEntity* pEntity, int count)
+        {
+            if (g_SceneCallbacks.pfnParticleEmit && pEntity)
+            {
+                g_SceneCallbacks.pfnParticleEmit(pEntity, count);
+            }
+        }
+
+        /**
+         * @brief Checks whether the system runs, including while its last particles fade out.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True in that state.
+         */
+        static bool IsPlaying(CScriptEntity* pEntity)
+        {
+            return HasState(pEntity, PARTICLE_STATE_PLAYING);
+        }
+
+        /**
+         * @brief Checks whether the system is paused.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True in that state.
+         */
+        static bool IsPaused(CScriptEntity* pEntity)
+        {
+            return HasState(pEntity, PARTICLE_STATE_PAUSED);
+        }
+
+        /**
+         * @brief Checks whether the system still emits new particles.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True in that state.
+         */
+        static bool IsEmitting(CScriptEntity* pEntity)
+        {
+            return HasState(pEntity, PARTICLE_STATE_EMITTING);
+        }
+
+        /**
+         * @brief Checks whether the system has living particles or can still emit.
+         *
+         * Use it to destroy finished effects.
+         *
+         * @param pEntity Entity to query. Null returns false.
+         * @return True in that state.
+         */
+        static bool IsAlive(CScriptEntity* pEntity)
+        {
+            return HasState(pEntity, PARTICLE_STATE_ALIVE);
+        }
+
+        /**
+         * @brief Counts the living particles.
+         *
+         * @param pEntity Entity to query. Null returns 0.
+         * @return Number of particles.
+         */
+        static int GetParticleCount(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnParticleGetCount && pEntity ? g_SceneCallbacks.pfnParticleGetCount(pEntity) : 0;
+        }
+
+        /**
+         * @brief Gets the playback position within the duration.
+         *
+         * @param pEntity Entity to query. Null returns 0.
+         * @return Time in seconds.
+         */
+        static float GetTime(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnParticleGetTime && pEntity ? g_SceneCallbacks.pfnParticleGetTime(pEntity) : 0.0f;
+        }
+
+        /**
+         * @brief Sets the length of one emission cycle.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param duration Length in seconds, at least 0.05.
+         */
+        static void SetDuration(CScriptEntity* pEntity, float duration)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::DURATION, duration);
+        }
+
+        /**
+         * @brief Gets the length of one emission cycle.
+         *
+         * @param pEntity Entity to query. Null returns 5.0.
+         * @return Length in seconds, at least 0.05.
+         */
+        static float GetDuration(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::DURATION, 5.0f);
+        }
+
+        /**
+         * @brief Sets whether emission starts over after the duration.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param loop True to repeat.
+         */
+        static void SetLoop(CScriptEntity* pEntity, bool loop)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::LOOP, loop ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Gets whether emission starts over after the duration.
+         *
+         * @param pEntity Entity to query. Null returns true.
+         * @return True to repeat.
+         */
+        static bool GetLoop(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::LOOP, 1.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Sets the delay before emission starts.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param delay Delay in seconds.
+         */
+        static void SetStartDelay(CScriptEntity* pEntity, float delay)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::START_DELAY, delay);
+        }
+
+        /**
+         * @brief Gets the delay before emission starts.
+         *
+         * @param pEntity Entity to query. Null returns 0.0.
+         * @return Delay in seconds.
+         */
+        static float GetStartDelay(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::START_DELAY, 0.0f);
+        }
+
+        /**
+         * @brief Sets the lifetime of new particles.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param lifetime Lifetime in seconds.
+         */
+        static void SetStartLifetime(CScriptEntity* pEntity, float lifetime)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::START_LIFETIME, lifetime);
+        }
+
+        /**
+         * @brief Gets the lifetime of new particles.
+         *
+         * @param pEntity Entity to query. Null returns 5.0.
+         * @return Lifetime in seconds; the first value of a random range.
+         */
+        static float GetStartLifetime(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::START_LIFETIME, 5.0f);
+        }
+
+        /**
+         * @brief Sets the speed of new particles.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param speed Units per second.
+         */
+        static void SetStartSpeed(CScriptEntity* pEntity, float speed)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::START_SPEED, speed);
+        }
+
+        /**
+         * @brief Gets the speed of new particles.
+         *
+         * @param pEntity Entity to query. Null returns 5.0.
+         * @return Units per second; the first value of a random range.
+         */
+        static float GetStartSpeed(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::START_SPEED, 5.0f);
+        }
+
+        /**
+         * @brief Sets the size of new particles.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param size Size in units.
+         */
+        static void SetStartSize(CScriptEntity* pEntity, float size)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::START_SIZE, size);
+        }
+
+        /**
+         * @brief Gets the size of new particles.
+         *
+         * @param pEntity Entity to query. Null returns 1.0.
+         * @return Size in units; the first value of a random range.
+         */
+        static float GetStartSize(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::START_SIZE, 1.0f);
+        }
+
+        /**
+         * @brief Sets the rotation of new particles.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param degrees Angle in degrees.
+         */
+        static void SetStartRotation(CScriptEntity* pEntity, float degrees)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::START_ROTATION, degrees);
+        }
+
+        /**
+         * @brief Gets the rotation of new particles.
+         *
+         * @param pEntity Entity to query. Null returns 0.0.
+         * @return Angle in degrees; the first value of a random range.
+         */
+        static float GetStartRotation(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::START_ROTATION, 0.0f);
+        }
+
+        /**
+         * @brief Sets how strongly the scene gravity pulls the particles.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param modifier 0 for no gravity, 1 for full gravity.
+         */
+        static void SetGravityModifier(CScriptEntity* pEntity, float modifier)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::GRAVITY_MODIFIER, modifier);
+        }
+
+        /**
+         * @brief Gets how strongly the scene gravity pulls the particles.
+         *
+         * @param pEntity Entity to query. Null returns 0.0.
+         * @return 0 for no gravity, 1 for full gravity.
+         */
+        static float GetGravityModifier(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::GRAVITY_MODIFIER, 0.0f);
+        }
+
+        /**
+         * @brief Sets the playback speed.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param speed 1 for normal speed, from 0 to 100.
+         */
+        static void SetSimulationSpeed(CScriptEntity* pEntity, float speed)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::SIMULATION_SPEED, speed);
+        }
+
+        /**
+         * @brief Gets the playback speed.
+         *
+         * @param pEntity Entity to query. Null returns 1.0.
+         * @return 1 for normal speed, from 0 to 100.
+         */
+        static float GetSimulationSpeed(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::SIMULATION_SPEED, 1.0f);
+        }
+
+        /**
+         * @brief Sets the particle limit.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param count Particle count from 0 to 100000.
+         */
+        static void SetMaxParticles(CScriptEntity* pEntity, int count)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::MAX_PARTICLES, static_cast<float>(count));
+        }
+
+        /**
+         * @brief Gets the particle limit.
+         *
+         * @param pEntity Entity to query. Null returns 1000.
+         * @return Particle count from 0 to 100000.
+         */
+        static int GetMaxParticles(CScriptEntity* pEntity)
+        {
+            return static_cast<int>(GetProperty(pEntity, EParticleSystemProperty::MAX_PARTICLES, 1000.0f));
+        }
+
+        /**
+         * @brief Sets whether the system plays when it becomes active.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param playOnAwake True to start on its own.
+         */
+        static void SetPlayOnAwake(CScriptEntity* pEntity, bool playOnAwake)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::PLAY_ON_AWAKE, playOnAwake ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Gets whether the system plays when it becomes active.
+         *
+         * @param pEntity Entity to query. Null returns true.
+         * @return True to start on its own.
+         */
+        static bool GetPlayOnAwake(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::PLAY_ON_AWAKE, 1.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Sets whether the emission module is enabled.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param enabled True to emit by rate and bursts.
+         */
+        static void SetEmissionEnabled(CScriptEntity* pEntity, bool enabled)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::EMISSION_ENABLED, enabled ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Gets whether the emission module is enabled.
+         *
+         * @param pEntity Entity to query. Null returns true.
+         * @return True to emit by rate and bursts.
+         */
+        static bool GetEmissionEnabled(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::EMISSION_ENABLED, 1.0f) != 0.0f;
+        }
+
+        /**
+         * @brief Sets the number of particles emitted per second.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param rate Particles per second.
+         */
+        static void SetRateOverTime(CScriptEntity* pEntity, float rate)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::RATE_OVER_TIME, rate);
+        }
+
+        /**
+         * @brief Gets the number of particles emitted per second.
+         *
+         * @param pEntity Entity to query. Null returns 10.0.
+         * @return Particles per second.
+         */
+        static float GetRateOverTime(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::RATE_OVER_TIME, 10.0f);
+        }
+
+        /**
+         * @brief Sets the number of particles emitted per unit travelled.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param rate Particles per world unit.
+         */
+        static void SetRateOverDistance(CScriptEntity* pEntity, float rate)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::RATE_OVER_DISTANCE, rate);
+        }
+
+        /**
+         * @brief Gets the number of particles emitted per unit travelled.
+         *
+         * @param pEntity Entity to query. Null returns 0.0.
+         * @return Particles per world unit.
+         */
+        static float GetRateOverDistance(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::RATE_OVER_DISTANCE, 0.0f);
+        }
+
+        /**
+         * @brief Sets the radius of the emission shape.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param radius Radius in units.
+         */
+        static void SetShapeRadius(CScriptEntity* pEntity, float radius)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::SHAPE_RADIUS, radius);
+        }
+
+        /**
+         * @brief Gets the radius of the emission shape.
+         *
+         * @param pEntity Entity to query. Null returns 1.0.
+         * @return Radius in units.
+         */
+        static float GetShapeRadius(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::SHAPE_RADIUS, 1.0f);
+        }
+
+        /**
+         * @brief Sets the opening angle of the cone shape.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param degrees Angle in degrees from 0 to 90.
+         */
+        static void SetShapeAngle(CScriptEntity* pEntity, float degrees)
+        {
+            SetProperty(pEntity, EParticleSystemProperty::SHAPE_ANGLE, degrees);
+        }
+
+        /**
+         * @brief Gets the opening angle of the cone shape.
+         *
+         * @param pEntity Entity to query. Null returns 25.0.
+         * @return Angle in degrees from 0 to 90.
+         */
+        static float GetShapeAngle(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EParticleSystemProperty::SHAPE_ANGLE, 25.0f);
+        }
+
+        /**
+         * @brief Sets the color of new particles.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param color Color multiplied with the texture.
+         */
+        static void SetStartColor(CScriptEntity* pEntity, const Color& color)
+        {
+            if (g_SceneCallbacks.pfnParticleSetStartColor && pEntity)
+            {
+                g_SceneCallbacks.pfnParticleSetStartColor(pEntity, color);
+            }
+        }
+
+        /**
+         * @brief Gets the color of new particles.
+         *
+         * @param pEntity Entity to query. Null returns white.
+         * @return Start color; the first one of a random range.
+         */
+        static Color GetStartColor(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnParticleGetStartColor && pEntity
+                ? g_SceneCallbacks.pfnParticleGetStartColor(pEntity)
+                : WHITE;
+        }
+
+        /**
+         * @brief Changes the particle texture.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param texture Image path, relative to Application::GetDataPath() or absolute. Empty
+         *                selects the default soft particle.
+         */
+        static void SetTexture(CScriptEntity* pEntity, const std::string& texture)
+        {
+            if (g_SceneCallbacks.pfnParticleSetTexture && pEntity)
+            {
+                g_SceneCallbacks.pfnParticleSetTexture(pEntity, texture.c_str());
+            }
+        }
+
+    private:
+        /**
+         * @brief Tests one flag of SSceneCallbacks::pfnParticleGetState().
+         *
+         * @param pEntity Entity to query.
+         * @param flag Flag to test.
+         * @return True when the flag is set.
+         */
+        static bool HasState(CScriptEntity* pEntity, EParticleSystemState flag)
+        {
+            return g_SceneCallbacks.pfnParticleGetState && pEntity &&
+                (g_SceneCallbacks.pfnParticleGetState(pEntity) & flag) != 0;
+        }
+
+        /**
+         * @brief Forwards a setter to SSceneCallbacks::pfnParticleSetProperty().
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param property Setting to change.
+         * @param value New value; booleans use 0 and 1.
+         */
+        static void SetProperty(CScriptEntity* pEntity, EParticleSystemProperty property, float value)
+        {
+            if (g_SceneCallbacks.pfnParticleSetProperty && pEntity)
+            {
+                g_SceneCallbacks.pfnParticleSetProperty(pEntity, static_cast<int>(property), value);
+            }
+        }
+
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnParticleGetProperty().
+         *
+         * @param pEntity Entity to query.
+         * @param property Setting to read.
+         * @param fallback Value returned without the engine or for a null entity.
+         * @return Current value; booleans use 0 and 1.
+         */
+        static float GetProperty(CScriptEntity* pEntity, EParticleSystemProperty property, float fallback)
+        {
+            if (!g_SceneCallbacks.pfnParticleGetProperty || !pEntity)
+            {
+                return fallback;
+            }
+            return g_SceneCallbacks.pfnParticleGetProperty(pEntity, static_cast<int>(property));
+        }
+    };
+
+    /**
      * @brief Global audio settings, like AudioListener in Unity.
      *
      * Add an Audio Listener component to the entity that "hears" 3D sounds, usually the player
@@ -9079,6 +9805,7 @@ using SLayerMask = ::quark::script::SLayerMask;             ///< Global alias of
 using PlayerPrefs = ::quark::script::PlayerPrefs;           ///< Global alias of quark::script::PlayerPrefs.
 using AudioSource = ::quark::script::AudioSource;           ///< Global alias of quark::script::AudioSource.
 using AudioListener = ::quark::script::AudioListener;       ///< Global alias of quark::script::AudioListener.
+using ParticleSystem = ::quark::script::ParticleSystem;     ///< Global alias of quark::script::ParticleSystem.
 using CCoroutine = ::quark::script::CCoroutine;             ///< Global alias of quark::script::CCoroutine.
 using SCoroutineHandle = ::quark::script::SCoroutineHandle; ///< Global alias of quark::script::SCoroutineHandle.
 using ::quark::script::WaitForNextFrame;                    ///< Global alias of quark::script::WaitForNextFrame().

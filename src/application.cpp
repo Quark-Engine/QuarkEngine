@@ -25,6 +25,7 @@
 #include "engine/audio_system.h"
 #include "engine/canvas_system.h"
 #include "engine/log_level.h"
+#include "engine/particle_system.h"
 #include "engine/bundled_devkit.h"
 #include <algorithm>
 #include <cfloat>
@@ -656,6 +657,7 @@ void CApplication::UpdateFrame()
             }
         }
     }
+    m_Editor.m_Ui.m_ParticlePreview.Update(m_Editor, static_cast<float>(GetFrameTime()));
 
     if (m_Editor.m_Scene2DMode)
     {
@@ -1030,6 +1032,7 @@ void CApplication::RenderFrame()
                     }
                 }
             }
+            m_Editor.m_Ui.m_ParticlePreview.DrawGizmos(m_Editor);
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, renderCamera);
             quark::ui::CCanvasSystem::Get().DrawCanvasGizmos(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected,
                                                              renderCamera);
@@ -1535,6 +1538,7 @@ void CApplication::Unload()
     m_Editor.Unload();
     m_SceneRenderer.Unload();
     quark::CAudioSystem::Get().Shutdown();
+    quark::CParticleSystem::Get().Shutdown();
     quark::gui::ShutdownGuiBackend();
     QcImGuiShutdown();
 
