@@ -789,7 +789,8 @@ TEST(ComponentFactory, TypeNames_lists_built_ins_and_registrations_in_a_stable_o
 {
     CComponentFactoryRegistry registry;
     const std::vector<std::string> vBuiltIns = registry.TypeNames();
-    CHECK(vBuiltIns.size() == 48);
+    CHECK(vBuiltIns.size() == 49);
+    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Animator") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Tilemap") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Audio Source") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Audio Listener") != vBuiltIns.end());

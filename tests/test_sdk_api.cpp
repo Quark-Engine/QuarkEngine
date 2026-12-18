@@ -762,3 +762,67 @@ TEST(SdkApi, TilemapRotatesFlipsAndAnimatesTiles)
     CHECK(Tilemap::GetAnimatedTileCount(pLevel) == 1);
     engine.StopPlay(scene);
 }
+
+TEST(SdkApi, AnimatorPlaysClipsFromScriptParameters)
+{
+    CScene scene;
+    CEntity& hero = AddNamedEntity(scene, "Hero");
+    CSpriteRendererComponent& renderer = AddComponent<CSpriteRendererComponent>(hero);
+    renderer.m_Sprite = "hero.png";
+    CAnimatorComponent& animator = AddComponent<CAnimatorComponent>(hero);
+    quark::SAnimationClip idle;
+    idle.m_Name = "Idle";
+    idle.m_vFrames = { 0, 1 };
+    idle.m_FramesPerSecond = 10.0f;
+    quark::SAnimationClip run = idle;
+    run.m_Name = "Run";
+    run.m_vFrames = { 4, 5, 6 };
+    quark::SAnimationClip attack = idle;
+    attack.m_Name = "Attack";
+    attack.m_vFrames = { 8, 9 };
+    attack.m_Loop = false;
+    animator.m_Controller.m_vClips = { idle, run, attack };
+    animator.m_Controller.m_vParameters = { { "Moving", quark::EAnimatorParameterType::BOOL, 0.0f },
+                                            { "Attack", quark::EAnimatorParameterType::TRIGGER, 0.0f },
+                                            { "Speed", quark::EAnimatorParameterType::FLOAT, 0.5f } };
+    animator.m_Controller.m_vTransitions = {
+        { 0, 1, false, 1.0f, { { "Moving", quark::EAnimatorConditionMode::IF } } },
+        { quark::animator::ANY_STATE, 2, false, 1.0f, { { "Attack", quark::EAnimatorConditionMode::IF } } },
+    };
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    CScriptEntity* pHero = Scene::FindEntityByName("Hero");
+    CHECK(Animator::GetCurrentClip(pHero).empty());
+    CHECK(Near(Animator::GetFloat(pHero, "Speed"), 0.5f));
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(Animator::GetCurrentClip(pHero) == "Idle");
+    CHECK(renderer.m_SpriteIndex == 1);
+    Animator::SetBool(pHero, "Moving", true);
+    CHECK(Animator::GetBool(pHero, "Moving"));
+    engine.UpdatePlay(scene, 0.01f);
+    CHECK(Animator::IsPlaying(pHero, "Run"));
+    CHECK(renderer.m_SpriteIndex == 4);
+    Animator::SetTrigger(pHero, "Attack");
+    engine.UpdatePlay(scene, 0.01f);
+    CHECK(Animator::IsPlaying(pHero, "Attack"));
+    CHECK(!Animator::GetBool(pHero, "Attack"));
+    CHECK(!Animator::IsFinished(pHero));
+    engine.UpdatePlay(scene, 0.1f);
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(Animator::IsFinished(pHero));
+    CHECK(renderer.m_SpriteIndex == 9);
+    Animator::SetBool(pHero, "Moving", false);
+    CHECK(Animator::Play(pHero, "Idle"));
+    CHECK(!Animator::Play(pHero, "Swim"));
+    Animator::SetSpeed(pHero, 2.0f);
+    CHECK(Near(Animator::GetSpeed(pHero), 2.0f));
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(Near(Animator::GetNormalizedTime(pHero), 1.0f));
+    Animator::SetInteger(pHero, "Missing", 3);
+    CHECK(Animator::GetInteger(pHero, "Missing") == 0);
+    Animator::SetSpeed(pHero, 500.0f);
+    CHECK(Near(Animator::GetSpeed(pHero), 100.0f));
+    engine.StopPlay(scene);
+    CHECK(Animator::GetCurrentClip(nullptr).empty());
+}

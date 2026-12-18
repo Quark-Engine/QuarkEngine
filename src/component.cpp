@@ -2138,6 +2138,10 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
                 *static_cast<const CTilemapCollider2DComponent*>(&component));
             break;
 
+        case COMPONENT_ANIMATOR:
+            pCloned = std::make_shared<CAnimatorComponent>(*static_cast<const CAnimatorComponent*>(&component));
+            break;
+
         default:
             break;
     }

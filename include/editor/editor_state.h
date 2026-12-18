@@ -3,6 +3,7 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "../entity.h"
+#include "editor_animator_preview.h"
 #include "editor_particle_preview.h"
 #include "engine/tilemap_geometry.h"
 
@@ -183,6 +184,13 @@ struct STilemapEditState
     quark::STileCoord m_HoverCell;
     quark::STileCoord m_LastCell;
     quark::STileCoord m_BoxStart;
+};
+
+struct SAnimatorEditState
+{
+    int m_EntityId = -1;
+    int m_SelectedClip = 0;
+    bool m_EditActive = false;
 };
 
 struct SInspectorUiState
@@ -445,11 +453,13 @@ public:
     SInterfaceStyleState m_InterfaceStyle;
     SGizmoState m_Gizmo;
     STilemapEditState m_TilemapEdit;
+    SAnimatorEditState m_AnimatorEdit;
 
     CViewportState m_Viewport;
     CViewportState m_GameViewport;
     CViewportState m_CameraPreview;
     CParticlePreview m_ParticlePreview;
+    CAnimatorPreview m_AnimatorPreview;
     CModelViewerState m_ModelViewer;
     CMaterialViewerState m_MaterialViewer;
 };

@@ -5,6 +5,7 @@
 #include "engine/tilemap_render_cache.h"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 class CParticleSystemComponent;
@@ -19,6 +20,8 @@ namespace quark
         const CSpriteRendererComponent* m_pSprite = nullptr;
         const CParticleSystemComponent* m_pParticles = nullptr;
         const CTilemapComponent* m_pTilemap = nullptr;
+        const std::string* m_pSpritePath = nullptr;
+        int m_SpriteIndex = 0;
         int m_EntityIndex = -1;
         int m_LayerRank = 0;
         int m_OrderInLayer = 0;

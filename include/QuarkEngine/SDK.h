@@ -3095,6 +3095,14 @@ namespace quark::script
         TRANSFORM = 3  ///< Rotation and flip bits of the drawn sprite, see pfnTilemapSetTransformedTile.
     };
 
+    /** @brief Animator values read through SSceneCallbacks::pfnAnimatorGetProperty(). */
+    enum class EAnimatorProperty
+    {
+        SPEED = 0,           ///< Playback speed multiplier.
+        NORMALIZED_TIME = 1, ///< Time in the current clip divided by its length; counts loops.
+        FINISHED = 2         ///< 1 when a clip that does not loop reached its last frame.
+    };
+
     /**
      * @brief Scene, timer, event, camera and UI callback table filled by the engine.
      *
@@ -4267,6 +4275,53 @@ namespace quark::script
          * @return Number of animated tiles.
          */
         int (*pfnTilemapGetAnimationCount)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements Animator::Play().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param pClip Name of the clip.
+         * @return True when the clip exists.
+         */
+        bool (*pfnAnimatorPlay)(CScriptEntity* pEntity, const char* pClip) = nullptr;
+        /**
+         * @brief Implements the Animator parameter setters.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param pName Name of the parameter.
+         * @param value New value; bools and triggers treat any nonzero value as set.
+         * @return True when the parameter exists.
+         */
+        bool (*pfnAnimatorSetParameter)(CScriptEntity* pEntity, const char* pName, float value) = nullptr;
+        /**
+         * @brief Implements the Animator parameter getters.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param pName Name of the parameter.
+         * @return Current value; 0 for an unknown parameter.
+         */
+        float (*pfnAnimatorGetParameter)(CScriptEntity* pEntity, const char* pName) = nullptr;
+        /**
+         * @brief Implements Animator::GetCurrentClip().
+         *
+         * @param pEntity Entity with an Animator.
+         * @return Name of the playing clip; valid until the clips change. Empty when none plays.
+         */
+        const char* (*pfnAnimatorGetClip)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements the Animator getters for EAnimatorProperty values.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param property EAnimatorProperty as a number.
+         * @return Requested value; 0 without an Animator.
+         */
+        float (*pfnAnimatorGetProperty)(CScriptEntity* pEntity, int property) = nullptr;
+        /**
+         * @brief Implements Animator::SetSpeed().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param speed Playback speed multiplier, from 0 to 100.
+         */
+        void (*pfnAnimatorSetSpeed)(CScriptEntity* pEntity, float speed) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -10038,6 +10093,249 @@ namespace quark::script
     };
 
     /**
+     * @brief Plays the clips of an entity's Animator, like Animator in Unity.
+     *
+     * The Animator changes the sprite of the entity's Sprite Renderer every frame, after
+     * IScript::Update(). Parameters drive its transitions; set them from scripts.
+     *
+     * @code
+     * const Vec2 velocity = Rigidbody2D::GetVelocity(m_Entity);
+     * Animator::SetFloat(m_Entity, "Speed", std::abs(velocity.x));
+     * Animator::SetBool(m_Entity, "Falling", velocity.y < -0.1f);
+     * if (Input::GetActionPressed("Jump"))
+     * {
+     *     Animator::SetTrigger(m_Entity, "Jump");
+     * }
+     * @endcode
+     */
+    class Animator
+    {
+    public:
+        /**
+         * @brief Starts a clip from its first frame, skipping transitions.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param clip Name of the clip.
+         * @return True when the clip exists.
+         */
+        static bool Play(CScriptEntity* pEntity, const std::string& clip)
+        {
+            return g_SceneCallbacks.pfnAnimatorPlay && pEntity &&
+                g_SceneCallbacks.pfnAnimatorPlay(pEntity, clip.c_str());
+        }
+
+        /**
+         * @brief Sets a Float parameter.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param name Name of the parameter.
+         * @param value New value.
+         */
+        static void SetFloat(CScriptEntity* pEntity, const std::string& name, float value)
+        {
+            SetParameter(pEntity, name, value);
+        }
+
+        /**
+         * @brief Sets an Int parameter.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param name Name of the parameter.
+         * @param value New value.
+         */
+        static void SetInteger(CScriptEntity* pEntity, const std::string& name, int value)
+        {
+            SetParameter(pEntity, name, static_cast<float>(value));
+        }
+
+        /**
+         * @brief Sets a Bool parameter.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param name Name of the parameter.
+         * @param value New value.
+         */
+        static void SetBool(CScriptEntity* pEntity, const std::string& name, bool value)
+        {
+            SetParameter(pEntity, name, value ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Sets a Trigger parameter; the first transition that uses it clears it again.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param name Name of the parameter.
+         */
+        static void SetTrigger(CScriptEntity* pEntity, const std::string& name)
+        {
+            SetParameter(pEntity, name, 1.0f);
+        }
+
+        /**
+         * @brief Clears a Trigger parameter that no transition used yet.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param name Name of the parameter.
+         */
+        static void ResetTrigger(CScriptEntity* pEntity, const std::string& name)
+        {
+            SetParameter(pEntity, name, 0.0f);
+        }
+
+        /**
+         * @brief Gets a Float parameter.
+         *
+         * @param pEntity Entity to query.
+         * @param name Name of the parameter.
+         * @return Current value; 0 for an unknown parameter.
+         */
+        static float GetFloat(CScriptEntity* pEntity, const std::string& name)
+        {
+            return GetParameter(pEntity, name);
+        }
+
+        /**
+         * @brief Gets an Int parameter.
+         *
+         * @param pEntity Entity to query.
+         * @param name Name of the parameter.
+         * @return Current value; 0 for an unknown parameter.
+         */
+        static int GetInteger(CScriptEntity* pEntity, const std::string& name)
+        {
+            return static_cast<int>(GetParameter(pEntity, name));
+        }
+
+        /**
+         * @brief Gets a Bool or Trigger parameter.
+         *
+         * @param pEntity Entity to query.
+         * @param name Name of the parameter.
+         * @return Current value; false for an unknown parameter.
+         */
+        static bool GetBool(CScriptEntity* pEntity, const std::string& name)
+        {
+            return GetParameter(pEntity, name) != 0.0f;
+        }
+
+        /**
+         * @brief Gets the playing clip.
+         *
+         * @param pEntity Entity to query.
+         * @return Name of the clip; empty without an Animator or clips.
+         */
+        static std::string GetCurrentClip(CScriptEntity* pEntity)
+        {
+            const char* pClip =
+                g_SceneCallbacks.pfnAnimatorGetClip && pEntity ? g_SceneCallbacks.pfnAnimatorGetClip(pEntity) : nullptr;
+            return pClip ? pClip : "";
+        }
+
+        /**
+         * @brief Checks which clip plays.
+         *
+         * @param pEntity Entity to query.
+         * @param clip Name of the clip.
+         * @return True when that clip plays.
+         */
+        static bool IsPlaying(CScriptEntity* pEntity, const std::string& clip)
+        {
+            return !clip.empty() && GetCurrentClip(pEntity) == clip;
+        }
+
+        /**
+         * @brief Gets how far the clip has played.
+         *
+         * @param pEntity Entity to query.
+         * @return Time divided by the clip length: 0.5 is halfway, 2 is two loops.
+         */
+        static float GetNormalizedTime(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAnimatorProperty::NORMALIZED_TIME);
+        }
+
+        /**
+         * @brief Checks whether a clip that does not loop has reached its last frame.
+         *
+         * @param pEntity Entity to query.
+         * @return True when the clip finished; always false for looping clips.
+         */
+        static bool IsFinished(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAnimatorProperty::FINISHED) != 0.0f;
+        }
+
+        /**
+         * @brief Sets the playback speed.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param speed Multiplier, from 0 (paused) to 100; 1 is normal speed.
+         */
+        static void SetSpeed(CScriptEntity* pEntity, float speed)
+        {
+            if (g_SceneCallbacks.pfnAnimatorSetSpeed && pEntity)
+            {
+                g_SceneCallbacks.pfnAnimatorSetSpeed(pEntity, speed);
+            }
+        }
+
+        /**
+         * @brief Gets the playback speed.
+         *
+         * @param pEntity Entity to query.
+         * @return Multiplier; 0 without an Animator.
+         */
+        static float GetSpeed(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, EAnimatorProperty::SPEED);
+        }
+
+    private:
+        /**
+         * @brief Forwards a setter to SSceneCallbacks::pfnAnimatorSetParameter().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param name Name of the parameter.
+         * @param value New value.
+         */
+        static void SetParameter(CScriptEntity* pEntity, const std::string& name, float value)
+        {
+            if (g_SceneCallbacks.pfnAnimatorSetParameter && pEntity)
+            {
+                g_SceneCallbacks.pfnAnimatorSetParameter(pEntity, name.c_str(), value);
+            }
+        }
+
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnAnimatorGetParameter().
+         *
+         * @param pEntity Entity to query.
+         * @param name Name of the parameter.
+         * @return Current value, or 0.
+         */
+        static float GetParameter(CScriptEntity* pEntity, const std::string& name)
+        {
+            return g_SceneCallbacks.pfnAnimatorGetParameter && pEntity
+                ? g_SceneCallbacks.pfnAnimatorGetParameter(pEntity, name.c_str())
+                : 0.0f;
+        }
+
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnAnimatorGetProperty().
+         *
+         * @param pEntity Entity to query.
+         * @param property Value to read.
+         * @return Requested value, or 0.
+         */
+        static float GetProperty(CScriptEntity* pEntity, EAnimatorProperty property)
+        {
+            return g_SceneCallbacks.pfnAnimatorGetProperty && pEntity
+                ? g_SceneCallbacks.pfnAnimatorGetProperty(pEntity, static_cast<int>(property))
+                : 0.0f;
+        }
+    };
+
+    /**
      * @brief Reads and paints the cells of an entity's Tilemap, like Tilemap in Unity.
      *
      * Cells are counted from the Tilemap origin; cell (0, 0) spans one Cell Size up and to the
@@ -11455,6 +11753,7 @@ using AudioListener = ::quark::script::AudioListener;       ///< Global alias of
 using ParticleSystem = ::quark::script::ParticleSystem;     ///< Global alias of quark::script::ParticleSystem.
 using SpriteRenderer = ::quark::script::SpriteRenderer;     ///< Global alias of quark::script::SpriteRenderer.
 using Tilemap = ::quark::script::Tilemap;                   ///< Global alias of quark::script::Tilemap.
+using Animator = ::quark::script::Animator;                 ///< Global alias of quark::script::Animator.
 using Rigidbody2D = ::quark::script::Rigidbody2D;           ///< Global alias of quark::script::Rigidbody2D.
 using Physics2D = ::quark::script::Physics2D;               ///< Global alias of quark::script::Physics2D.
 using EBodyType2D = ::quark::script::EBodyType2D;           ///< Global alias of quark::script::EBodyType2D.

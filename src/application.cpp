@@ -717,6 +717,7 @@ void CApplication::UpdateFrame()
         }
     }
     m_Editor.m_Ui.m_ParticlePreview.Update(m_Editor, static_cast<float>(GetFrameTime()));
+    m_Editor.m_Ui.m_AnimatorPreview.Update(m_Editor, static_cast<float>(GetFrameTime()));
 
     if (m_Editor.m_Scene2DMode)
     {

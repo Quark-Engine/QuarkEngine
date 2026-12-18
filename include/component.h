@@ -7,6 +7,7 @@
 #include "nlohmann/json.hpp"
 #include "editable_mesh.h"
 #include "shared_model_cache.h"
+#include "engine/animator.h"
 #include "engine/particle_settings.h"
 #include "engine/sorting_layers.h"
 #include "engine/tilemap_rules.h"
@@ -101,6 +102,7 @@ enum EComponentType
     COMPONENT_CIRCLE_COLLIDER_2D,
     COMPONENT_TILEMAP,
     COMPONENT_TILEMAP_COLLIDER_2D,
+    COMPONENT_ANIMATOR,
     COMPONENT_COUNT
 };
 
@@ -1509,6 +1511,35 @@ private:
     std::map<quark::STileCoord, std::uint64_t> m_ChunkRevisions;
 };
 
+class CAnimatorComponent : public IComponent
+{
+public:
+    quark::SAnimatorController m_Controller;
+    float m_Speed = 1.0f;
+    quark::SAnimatorRuntime m_Runtime;
+    bool m_Previewing = false;
+
+    CAnimatorComponent() : IComponent(COMPONENT_ANIMATOR, "Animator")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_ANIMATOR;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Animator";
+    }
+
+    void Update(float deltaTime);
+    bool GetFrame(const CSpriteRendererComponent& renderer, const std::string*& pSprite, int& spriteIndex) const;
+    void ApplyTo(CSpriteRendererComponent& renderer) const;
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
 enum class EUiTextFontStyle : int
 {
     NORMAL = 0,
@@ -2623,6 +2654,10 @@ private:
         else if constexpr (std::is_same_v<T, CTilemapCollider2DComponent>)
         {
             return COMPONENT_TILEMAP_COLLIDER_2D;
+        }
+        else if constexpr (std::is_same_v<T, CAnimatorComponent>)
+        {
+            return COMPONENT_ANIMATOR;
         }
         else
         {
