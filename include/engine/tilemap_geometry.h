@@ -25,6 +25,7 @@ namespace quark
     {
         int m_Tileset = 0;
         int m_Sprite = 0;
+        int m_Transform = 0;
 
         bool operator==(const STileSprite& other) const = default;
     };
@@ -55,6 +56,12 @@ namespace quark
         constexpr float MAX_CELL_SIZE = 10000.0f;
         constexpr int MAX_CELL_COORD = 1000000;
         constexpr int MAX_TILE_INDEX = 1000000;
+        constexpr int CHUNK_SIZE = 16;
+        constexpr int TRANSFORM_FLIP_X = 1;
+        constexpr int TRANSFORM_FLIP_Y = 2;
+        constexpr int TRANSFORM_ROTATION_SHIFT = 2;
+        constexpr int TRANSFORM_ROTATION_MASK = 3 << TRANSFORM_ROTATION_SHIFT;
+        constexpr int TRANSFORM_MASK = TRANSFORM_FLIP_X | TRANSFORM_FLIP_Y | TRANSFORM_ROTATION_MASK;
 
         struct SCellRect
         {
@@ -73,6 +80,7 @@ namespace quark
 
         Vec2 ClampCellSize(const Vec2& cellSize);
         STileCoord ClampCell(const STileCoord& cell);
+        STileCoord ChunkOf(const STileCoord& cell);
         STileCoord CellFromLocal(const Vec2& local, const Vec2& cellSize);
         Vec2 CellMin(const STileCoord& cell, const Vec2& cellSize);
         std::optional<SCellRect> ComputeBounds(const TTileCells& tiles);
@@ -83,7 +91,10 @@ namespace quark
         std::array<Vec3, 4> RectCorners(const SCellRect& rect, const Vec2& cellSize, const Vec2& offset,
                                         const Mat4& world);
         std::optional<Vec2> RayToLocal(const Ray& ray, const Mat4& world, float* pOutDistance = nullptr);
-        void AppendTile(const SSprite& sprite, const STileCoord& cell, const Vec2& cellSize, Color color,
+        int GetRotation(int transform);
+        int RotateTransform(int transform, int quarterTurns);
+        int FlipTransform(int transform, bool flipX);
+        void AppendTile(const SSprite& sprite, const STileCoord& cell, const Vec2& cellSize, int transform, Color color,
                         const Mat4& world, std::vector<ColoredVertex3D>& vOutVertices);
     } // tilemaps
 } // quark

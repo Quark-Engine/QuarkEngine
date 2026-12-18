@@ -899,7 +899,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         {
             pMat->m_AlbedoTextureName = editor.m_Assets.TextureByIndex(selectedTextureIndex).m_Name;
             pMat->m_TextureName.clear();
-            pMat->m_Texture = editor.m_Assets.TextureByIndex(selectedTextureIndex).m_Texture;
+            pMat->m_Texture = editor.m_Assets.AcquireTexture(static_cast<size_t>(selectedTextureIndex));
             pMat->m_TextureSource = TEXTURE_EXTERNAL;
         }
         CEntityTextureService::MarkEntityUVDirty(&entity);
@@ -935,7 +935,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         else
         {
             pMat->m_NormalTextureName = editor.m_Assets.TextureByIndex(selectedNormalIndex).m_Name;
-            const Texture2D normalTexture = editor.m_Assets.TextureByIndex(selectedNormalIndex).m_Texture;
+            const Texture2D normalTexture = editor.m_Assets.AcquireTexture(static_cast<size_t>(selectedNormalIndex));
             for (int m = 0; m < pMesh->m_Model.materialCount; ++m)
             {
                 if (pMesh->m_Model.materials[m].maps)
@@ -997,7 +997,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
             else
             {
                 textureName = editor.m_Assets.TextureByIndex(selectedIndex).m_Name;
-                const Texture2D mapTexture = editor.m_Assets.TextureByIndex(selectedIndex).m_Texture;
+                const Texture2D mapTexture = editor.m_Assets.AcquireTexture(static_cast<size_t>(selectedIndex));
                 for (int m = 0; m < pMesh->m_Model.materialCount; ++m)
                 {
                     if (pMesh->m_Model.materials[m].maps)
@@ -5597,20 +5597,75 @@ namespace
         return changed;
     }
 
-    bool TileSpriteThumbnail(const char* pId, const quark::SSprite& sprite, float size)
+    bool TileSpriteThumbnail(const char* pId, const quark::SSprite& sprite, float size, int transform = 0)
     {
         const ImTextureID textureId = sprite.m_IsValid ? QcImGuiGetTextureId(&sprite.m_Texture) : ImTextureID_Invalid;
+        const ImVec2 padding = ImGui::GetStyle().FramePadding;
+        const bool pressed = ImGui::Button(pId, ImVec2(size + padding.x * 2.0f, size + padding.y * 2.0f));
         if (textureId == ImTextureID_Invalid)
         {
-            return ImGui::Button(
-                pId,
-                ImVec2(size + ImGui::GetStyle().FramePadding.x * 2.0f, size + ImGui::GetStyle().FramePadding.y * 2.0f));
+            return pressed;
         }
         const float width = static_cast<float>(sprite.m_Texture.width);
         const float height = static_cast<float>(sprite.m_Texture.height);
-        const ImVec2 uvMin(sprite.m_Source.x / width, sprite.m_Source.y / height);
-        const ImVec2 uvMax(uvMin.x + sprite.m_Source.width / width, uvMin.y + sprite.m_Source.height / height);
-        return ImGui::ImageButton(pId, ImTextureRef(textureId), ImVec2(size, size), uvMin, uvMax);
+        float left = sprite.m_Source.x / width;
+        float right = left + sprite.m_Source.width / width;
+        float top = sprite.m_Source.y / height;
+        float bottom = top + sprite.m_Source.height / height;
+        if ((transform & quark::tilemaps::TRANSFORM_FLIP_X) != 0)
+        {
+            std::swap(left, right);
+        }
+        if ((transform & quark::tilemaps::TRANSFORM_FLIP_Y) != 0)
+        {
+            std::swap(top, bottom);
+        }
+        const std::array<ImVec2, 4> aTexCoords = { ImVec2(left, bottom), ImVec2(right, bottom), ImVec2(right, top),
+                                                   ImVec2(left, top) };
+        const ImVec2 min(ImGui::GetItemRectMin().x + padding.x, ImGui::GetItemRectMin().y + padding.y);
+        const ImVec2 max(min.x + size, min.y + size);
+        const std::array<ImVec2, 4> aCorners = { ImVec2(min.x, max.y), ImVec2(max.x, max.y), ImVec2(max.x, min.y),
+                                                 ImVec2(min.x, min.y) };
+        const size_t rotation = static_cast<size_t>(quark::tilemaps::GetRotation(transform));
+        std::array<ImVec2, 4> aUv;
+        for (size_t corner = 0; corner < aUv.size(); ++corner)
+        {
+            aUv[(corner + rotation) % aUv.size()] = aTexCoords[corner];
+        }
+        ImGui::GetWindowDrawList()->AddImageQuad(ImTextureRef(textureId), aCorners[3], aCorners[2], aCorners[1],
+                                                 aCorners[0], aUv[3], aUv[2], aUv[1], aUv[0]);
+        return pressed;
+    }
+
+    bool DrawTileTransformButtons(int& transform, float width)
+    {
+        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+        const float buttonWidth = width > 0.0f ? std::floor((width - spacing * 3.0f) / 4.0f) : 0.0f;
+        const int previous = transform;
+        if (ImGui::Button("Rot L", ImVec2(buttonWidth, 0.0f)))
+        {
+            transform = quark::tilemaps::RotateTransform(transform, 1);
+        }
+        ImGui::SetItemTooltip("Rotate 90 degrees counterclockwise ([).");
+        ImGui::SameLine(0.0f, spacing);
+        if (ImGui::Button("Rot R", ImVec2(buttonWidth, 0.0f)))
+        {
+            transform = quark::tilemaps::RotateTransform(transform, -1);
+        }
+        ImGui::SetItemTooltip("Rotate 90 degrees clockwise (]).");
+        ImGui::SameLine(0.0f, spacing);
+        if (ImGui::Button("Flip X", ImVec2(buttonWidth, 0.0f)))
+        {
+            transform = quark::tilemaps::FlipTransform(transform, true);
+        }
+        ImGui::SetItemTooltip("Mirror horizontally (Shift+[).");
+        ImGui::SameLine(0.0f, spacing);
+        if (ImGui::Button("Flip Y", ImVec2(buttonWidth, 0.0f)))
+        {
+            transform = quark::tilemaps::FlipTransform(transform, false);
+        }
+        ImGui::SetItemTooltip("Mirror vertically (Shift+]).");
+        return transform != previous;
     }
 
     std::string TilesetLabel(const CTilemapComponent& tilemap, int tileset)
@@ -5624,11 +5679,11 @@ namespace
     {
         constexpr float POPUP_WIDTH = 320.0f;
         ImGui::PushID(pId);
-        if (TileSpriteThumbnail("##sprite", CTilemapBrush::GetTileSprite(tilemap, sprite), size))
+        if (TileSpriteThumbnail("##sprite", CTilemapBrush::GetTileSprite(tilemap, sprite), size, sprite.m_Transform))
         {
             ImGui::OpenPopup("##TileSpritePopup");
         }
-        ImGui::SetItemTooltip("Click to choose the sprite.");
+        ImGui::SetItemTooltip("Click to choose the sprite, rotation and flip.");
         bool changed = false;
         ImGui::SetNextWindowSize(ImVec2(POPUP_WIDTH, 0.0f));
         if (ImGui::BeginPopup("##TileSpritePopup"))
@@ -5655,10 +5710,11 @@ namespace
                 }
                 const std::string& path = tilemap.m_vTilesets[static_cast<size_t>(tileset)];
                 const int spriteCount = quark::CSpriteSystem::Get().GetSpriteCount(path);
+                changed |= DrawTileTransformButtons(sprite.m_Transform, ImGui::GetContentRegionAvail().x);
                 int index = tileset == sprite.m_Tileset ? sprite.m_Sprite : -1;
                 if (spriteCount > 0 && DrawSpriteSheetPicker(path, index, spriteCount))
                 {
-                    sprite = { tileset, index };
+                    sprite = { tileset, index, sprite.m_Transform };
                     changed = true;
                     ImGui::CloseCurrentPopup();
                 }
@@ -5730,6 +5786,9 @@ namespace
             return false;
         }
         ImGui::TextWrapped("Pick the top left tile of a 3x3 block: corners, edges and the center.");
+        ImGui::Checkbox("Inner corners", &state.m_RuleTemplateInnerCorners);
+        ImGui::SetItemTooltip("Uses the 2x2 block right of the 3x3 block for inner corners. Each of its tiles is the "
+                              "corner of a hole in that spot.");
         state.m_RuleTemplateTileset = std::clamp(state.m_RuleTemplateTileset, 0, tilesetCount - 1);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ImGui::BeginCombo("##TemplateTileset", TilesetLabel(tilemap, state.m_RuleTemplateTileset).c_str()))
@@ -5750,17 +5809,22 @@ namespace
         {
             DrawSpriteSheetPicker(path, state.m_RuleTemplateSprite, spriteCount);
         }
-        const bool canMake = quark::tilemaps::CanMakeBlockRules(state.m_RuleTemplateSprite, columns, spriteCount);
+        const bool canMake = quark::tilemaps::CanMakeBlockRules(state.m_RuleTemplateSprite, columns, spriteCount,
+                                                                state.m_RuleTemplateInnerCorners);
         if (!canMake)
         {
-            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "A 3x3 block does not fit from this tile.");
+            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f),
+                               state.m_RuleTemplateInnerCorners
+                                   ? "A 3x3 block and the 2x2 inner corners do not fit from this tile."
+                                   : "A 3x3 block does not fit from this tile.");
         }
         ImGui::BeginDisabled(!canMake);
         if (ImGui::Button("Generate Rules", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             editor.SaveState();
             ruleTile = quark::tilemaps::MakeBlockRuleTile(ruleTile.m_Name, state.m_RuleTemplateTileset,
-                                                          state.m_RuleTemplateSprite, columns);
+                                                          state.m_RuleTemplateSprite, columns,
+                                                          state.m_RuleTemplateInnerCorners);
             changed = true;
             ImGui::CloseCurrentPopup();
         }
@@ -5886,8 +5950,8 @@ namespace
             ImGui::PushID(i);
             const quark::SRuleTile& ruleTile = tilemap.m_vRuleTiles[static_cast<size_t>(i)];
             const bool isSelected = state.m_Brush.m_RuleTile == i;
-            if (TileSpriteThumbnail("##rule", CTilemapBrush::GetTileSprite(tilemap, ruleTile.m_Default),
-                                    THUMBNAIL_SIZE))
+            if (TileSpriteThumbnail("##rule", CTilemapBrush::GetTileSprite(tilemap, ruleTile.m_Default), THUMBNAIL_SIZE,
+                                    ruleTile.m_Default.m_Transform))
             {
                 state.m_Brush = { ruleTile.m_Default, i };
                 state.m_SelectedRuleTile = i;
@@ -5942,6 +6006,141 @@ namespace
             }
             ImGui::PopID();
         }
+    }
+
+    bool DrawTileAnimationFrames(const CTilemapComponent& tilemap, quark::STileAnimation& animation, float size)
+    {
+        bool custom = !animation.m_vFrames.empty();
+        bool changed = false;
+        if (ImGui::Checkbox("Custom frames", &custom))
+        {
+            animation.m_vFrames.clear();
+            const int length = std::max(animation.m_FrameCount, 1);
+            for (int frame = 0; custom && frame < length; ++frame)
+            {
+                animation.m_vFrames.push_back(animation.m_First.m_Sprite + frame);
+            }
+            changed = true;
+        }
+        ImGui::SetItemTooltip("Play any sprites of the first sprite's tileset, in any order.");
+        if (!custom)
+        {
+            return changed;
+        }
+        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+        const float buttonWidth = size + ImGui::GetStyle().FramePadding.x * 2.0f;
+        const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        int removed = -1;
+        for (size_t frame = 0; frame < animation.m_vFrames.size(); ++frame)
+        {
+            ImGui::PushID(static_cast<int>(frame));
+            quark::STileSprite sprite = { animation.m_First.m_Tileset, animation.m_vFrames[frame] };
+            if (TileSpriteField("##frame", tilemap, sprite, size))
+            {
+                animation.m_vFrames[frame] = sprite.m_Sprite;
+                changed = true;
+            }
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && animation.m_vFrames.size() > 1)
+            {
+                removed = static_cast<int>(frame);
+            }
+            ImGui::PopID();
+            if (ImGui::GetItemRectMax().x + spacing + buttonWidth <= right)
+            {
+                ImGui::SameLine(0.0f, spacing);
+            }
+        }
+        if (removed >= 0)
+        {
+            animation.m_vFrames.erase(animation.m_vFrames.begin() + removed);
+            changed = true;
+        }
+        ImGui::BeginDisabled(animation.m_vFrames.size() >= static_cast<size_t>(quark::tilemaps::MAX_ANIMATION_FRAMES));
+        if (ImGui::Button("+", ImVec2(buttonWidth, buttonWidth)))
+        {
+            animation.m_vFrames.push_back(animation.m_vFrames.back() + 1);
+            changed = true;
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("Add a frame. Right-click a frame to remove it.");
+        return changed;
+    }
+
+    void DrawTileAnimations(CEditor& editor, CTilemapComponent& tilemap, SPropertyGrid& grid)
+    {
+        constexpr float THUMBNAIL_SIZE = 22.0f;
+        if (!ImGui::CollapsingHeader("Animated Tiles"))
+        {
+            return;
+        }
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("Tiles with the first sprite play the next sprites of the sheet, or custom frames.");
+        ImGui::PopTextWrapPos();
+        int removed = -1;
+        for (int i = 0; i < static_cast<int>(tilemap.m_vAnimations.size()); ++i)
+        {
+            ImGui::PushID(i);
+            quark::STileAnimation animation = tilemap.m_vAnimations[static_cast<size_t>(i)];
+            bool spriteChanged = TileSpriteField("##first", tilemap, animation.m_First, THUMBNAIL_SIZE);
+            bool changed = false;
+            const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+            const float fieldWidth =
+                std::floor((ImGui::GetContentRegionAvail().x - THUMBNAIL_SIZE - ImGui::GetFrameHeight() -
+                            ImGui::GetStyle().FramePadding.x * 2.0f - spacing * 3.0f) *
+                           0.5f);
+            ImGui::SameLine(0.0f, spacing);
+            ImGui::SetNextItemWidth(fieldWidth);
+            ImGui::BeginDisabled(!animation.m_vFrames.empty());
+            int frameCount = quark::tilemaps::GetAnimationLength(animation);
+            if (ImGui::DragInt("##frames", &frameCount, 0.1f, 1, quark::tilemaps::MAX_ANIMATION_FRAMES, "%d frames"))
+            {
+                animation.m_FrameCount = frameCount;
+                changed = true;
+            }
+            const bool framesActivated = ImGui::IsItemActivated();
+            ImGui::EndDisabled();
+            ImGui::SameLine(0.0f, spacing);
+            ImGui::SetNextItemWidth(fieldWidth);
+            changed |= ImGui::DragFloat("##fps", &animation.m_FramesPerSecond, 0.1f, quark::tilemaps::MIN_ANIMATION_FPS,
+                                        quark::tilemaps::MAX_ANIMATION_FPS, "%.1f fps");
+            if (framesActivated || ImGui::IsItemActivated())
+            {
+                editor.SaveState();
+            }
+            ImGui::SameLine(0.0f, spacing);
+            if (ImGui::Button("-", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+            {
+                removed = i;
+            }
+            spriteChanged |= DrawTileAnimationFrames(tilemap, animation, THUMBNAIL_SIZE);
+            if (spriteChanged)
+            {
+                editor.SaveState();
+            }
+            if (changed || spriteChanged)
+            {
+                tilemap.m_vAnimations[static_cast<size_t>(i)] = quark::tilemaps::ClampAnimation(animation);
+                grid.m_Changed = true;
+            }
+            ImGui::PopID();
+        }
+        if (removed >= 0)
+        {
+            editor.SaveState();
+            tilemap.m_vAnimations.erase(tilemap.m_vAnimations.begin() + removed);
+            grid.m_Changed = true;
+        }
+        ImGui::BeginDisabled(tilemap.m_vTilesets.empty());
+        if (ImGui::Button("Add Animated Tile", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        {
+            editor.SaveState();
+            quark::STileAnimation animation;
+            const quark::STile& brush = editor.m_Ui.m_TilemapEdit.m_Brush;
+            animation.m_First = brush.IsRuleTile() ? quark::STileSprite{} : brush.m_Sprite;
+            tilemap.m_vAnimations.push_back(quark::tilemaps::ClampAnimation(animation));
+            grid.m_Changed = true;
+        }
+        ImGui::EndDisabled();
     }
 
     void DrawTilePalette(CEditor& editor, const CEntity& entity, CTilemapComponent& tilemap, SPropertyGrid& grid)
@@ -6033,9 +6232,15 @@ namespace
                 int tile = !state.m_Brush.IsRuleTile() && state.m_Brush.m_Sprite.m_Tileset == state.m_PaletteSource
                     ? state.m_Brush.m_Sprite.m_Sprite
                     : -1;
+                int transform = state.m_Brush.IsRuleTile() ? 0 : state.m_Brush.m_Sprite.m_Transform;
+                if (DrawTileTransformButtons(transform, ImGui::GetContentRegionAvail().x) &&
+                    !state.m_Brush.IsRuleTile())
+                {
+                    state.m_Brush.m_Sprite.m_Transform = transform;
+                }
                 if (DrawSpriteSheetPicker(path, tile, spriteCount))
                 {
-                    state.m_Brush = { { state.m_PaletteSource, tile }, quark::tilemaps::NO_RULE_TILE };
+                    state.m_Brush = { { state.m_PaletteSource, tile, transform }, quark::tilemaps::NO_RULE_TILE };
                     if (editor.m_Scene2DMode && !editor.m_IsPlaying &&
                         (!isEditing || state.m_Tool == ETilemapTool::ERASE || state.m_Tool == ETilemapTool::PICK))
                     {
@@ -6052,12 +6257,13 @@ namespace
                 ImGui::TextDisabled("Assign an image to this Tileset.");
             }
         }
+        DrawTileAnimations(editor, tilemap, grid);
         ImGui::TextDisabled("Tiles: %zu", tilemap.m_Tiles.size());
         ImGui::BeginDisabled(tilemap.m_Tiles.empty());
         if (ImGui::Button("Clear All Tiles", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             editor.SaveState();
-            tilemap.m_Tiles.clear();
+            tilemap.ClearTiles();
             grid.m_Changed = true;
         }
         ImGui::EndDisabled();

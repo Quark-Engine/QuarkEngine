@@ -1,6 +1,7 @@
 #include "engine/tilemap_geometry.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <set>
@@ -31,6 +32,15 @@ namespace quark::tilemaps
             return std::isfinite(value) ? std::clamp(value, MIN_CELL_SIZE, MAX_CELL_SIZE) : 1.0f;
         };
         return { clampAxis(cellSize.x), clampAxis(cellSize.y) };
+    }
+
+    STileCoord ChunkOf(const STileCoord& cell)
+    {
+        const auto floorDivide = [](int value)
+        {
+            return value >= 0 ? value / CHUNK_SIZE : -((-value + CHUNK_SIZE - 1) / CHUNK_SIZE);
+        };
+        return { floorDivide(cell.m_X), floorDivide(cell.m_Y) };
     }
 
     STileCoord ClampCell(const STileCoord& cell)
@@ -236,11 +246,35 @@ namespace quark::tilemaps
         return Vec2{ local.x, local.y };
     }
 
-    void AppendTile(const SSprite& sprite, const STileCoord& cell, const Vec2& cellSize, Color color, const Mat4& world,
-                    std::vector<ColoredVertex3D>& vOutVertices)
+    int GetRotation(int transform)
+    {
+        return (transform & TRANSFORM_ROTATION_MASK) >> TRANSFORM_ROTATION_SHIFT;
+    }
+
+    int RotateTransform(int transform, int quarterTurns)
+    {
+        const int rotation = ((GetRotation(transform) + quarterTurns) % 4 + 4) % 4;
+        return (transform & ~TRANSFORM_ROTATION_MASK) | rotation << TRANSFORM_ROTATION_SHIFT;
+    }
+
+    int FlipTransform(int transform, bool flipX)
+    {
+        const bool sideways = GetRotation(transform) % 2 != 0;
+        return transform ^ (flipX != sideways ? TRANSFORM_FLIP_X : TRANSFORM_FLIP_Y);
+    }
+
+    void AppendTile(const SSprite& sprite, const STileCoord& cell, const Vec2& cellSize, int transform, Color color,
+                    const Mat4& world, std::vector<ColoredVertex3D>& vOutVertices)
     {
         const SCellRect rect = { cell.m_X, cell.m_Y, cell.m_X + 1, cell.m_Y + 1 };
-        sprites::AppendQuad(sprite, RectCorners(rect, cellSize, { 0.0f, 0.0f }, world), false, false, color,
-                            vOutVertices);
+        const std::array<Vec3, 4> aCorners = RectCorners(rect, cellSize, { 0.0f, 0.0f }, world);
+        const int rotation = GetRotation(transform);
+        std::array<Vec3, 4> aRotated;
+        for (size_t corner = 0; corner < aRotated.size(); ++corner)
+        {
+            aRotated[corner] = aCorners[(corner + static_cast<size_t>(rotation)) % aCorners.size()];
+        }
+        sprites::AppendQuad(sprite, aRotated, (transform & TRANSFORM_FLIP_X) != 0, (transform & TRANSFORM_FLIP_Y) != 0,
+                            color, vOutVertices);
     }
 } // quark::tilemaps

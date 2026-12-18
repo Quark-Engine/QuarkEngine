@@ -13,6 +13,8 @@ struct STextureOption
 {
     std::string m_Name;
     Texture2D m_Texture;
+    std::string m_SourcePath;
+    bool m_IsLoaded = true;
 };
 
 class CEntityTextureService

@@ -2,6 +2,7 @@
 #define __ENGINE_SORTED_RENDERER_H__
 
 #include "QuarkCore/QuarkCore.hpp"
+#include "engine/tilemap_render_cache.h"
 
 #include <cstdint>
 #include <vector>
@@ -35,10 +36,11 @@ namespace quark
         void Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers);
 
     private:
+        static void DrawBatch(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices, void* pUser);
         void FlushSprites(const Texture2D& texture);
-        void AppendTilemap(const CTilemapComponent& tilemap, const Mat4& world, Texture2D& batchTexture);
 
         std::vector<ColoredVertex3D> m_vVertices;
+        CTilemapRenderCache m_TilemapCache;
     };
 } // quark
 

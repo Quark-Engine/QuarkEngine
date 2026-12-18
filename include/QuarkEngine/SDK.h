@@ -3089,9 +3089,10 @@ namespace quark::script
     /** @brief Tile values read by Tilemap::GetSprite(), GetTileset() and GetRuleTile(). */
     enum class ETilemapTileProperty
     {
-        SPRITE = 0,   ///< Index of the drawn sprite in its tileset.
-        TILESET = 1,  ///< Index of the tileset of the drawn sprite.
-        RULE_TILE = 2 ///< Index of the Rule Tile, or -1 for a plain tile.
+        SPRITE = 0,    ///< Index of the drawn sprite in its tileset.
+        TILESET = 1,   ///< Index of the tileset of the drawn sprite.
+        RULE_TILE = 2, ///< Index of the Rule Tile, or -1 for a plain tile.
+        TRANSFORM = 3  ///< Rotation and flip bits of the drawn sprite, see pfnTilemapSetTransformedTile.
     };
 
     /**
@@ -4224,6 +4225,48 @@ namespace quark::script
          * @return Number of painted cells.
          */
         int (*pfnTilemapGetTileCount)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements Tilemap::SetTile() with a rotation and Tilemap::SetTileTransform().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param cell Cell coordinates.
+         * @param tileset Tileset index.
+         * @param sprite Sprite index in the tileset.
+         * @param transform Bit 0 flips the sprite horizontally, bit 1 vertically; bits 2 and 3
+         *                  hold the counter-clockwise quarter turns applied after the flips.
+         * @return True when the cell changed.
+         */
+        bool (*pfnTilemapSetTransformedTile)(CScriptEntity* pEntity, Vec2i cell, int tileset, int sprite,
+                                             int transform) = nullptr;
+        /**
+         * @brief Implements Tilemap::SetAnimatedTile().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param tileset Tileset index.
+         * @param sprite Sprite that starts the animation where it is painted.
+         * @param pFrames Sprite indices to play, or null to play frameCount sprites from sprite on.
+         * @param frameCount Number of frames.
+         * @param framesPerSecond Playback speed.
+         * @return True when the animation was added or changed.
+         */
+        bool (*pfnTilemapSetAnimation)(CScriptEntity* pEntity, int tileset, int sprite, const int* pFrames,
+                                       int frameCount, float framesPerSecond) = nullptr;
+        /**
+         * @brief Implements Tilemap::ClearAnimatedTile().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param tileset Tileset index.
+         * @param sprite Sprite that starts the animation.
+         * @return True when an animation was removed.
+         */
+        bool (*pfnTilemapClearAnimation)(CScriptEntity* pEntity, int tileset, int sprite) = nullptr;
+        /**
+         * @brief Implements Tilemap::GetAnimatedTileCount().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @return Number of animated tiles.
+         */
+        int (*pfnTilemapGetAnimationCount)(CScriptEntity* pEntity) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -10008,6 +10051,8 @@ namespace quark::script
      *     Tilemap::ClearTile(m_Level, cell);
      * }
      * Tilemap::SetRuleTile(m_Level, { 4, 2 }, "Ground");
+     * Tilemap::SetTile(m_Level, { 5, 2 }, 3, 0, 1, true);
+     * Tilemap::SetAnimatedTile(m_Level, 8, std::vector<int>{ 8, 9, 8, 10 }, 6.0f);
      * @endcode
      */
     class Tilemap
@@ -10027,6 +10072,45 @@ namespace quark::script
         {
             return g_SceneCallbacks.pfnTilemapSetTile && pEntity && tileset >= 0 &&
                 g_SceneCallbacks.pfnTilemapSetTile(pEntity, cell, tileset, sprite);
+        }
+
+        /**
+         * @brief Paints a rotated or flipped sprite from one of the Tilemap's tilesets.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param cell Cell coordinates.
+         * @param sprite Index of the sprite in the tileset, counted from the top left.
+         * @param tileset Index of the tileset in the Tilemap inspector, counted from 0.
+         * @param quarterTurns Counter-clockwise quarter turns; negative values turn clockwise.
+         * @param flipX Mirrors the sprite horizontally before it is turned.
+         * @param flipY Mirrors the sprite vertically before it is turned.
+         * @return True when the cell changed; false for an unknown tileset.
+         */
+        static bool SetTile(CScriptEntity* pEntity, Vec2i cell, int sprite, int tileset, int quarterTurns,
+                            bool flipX = false, bool flipY = false)
+        {
+            return g_SceneCallbacks.pfnTilemapSetTransformedTile && pEntity && tileset >= 0 &&
+                g_SceneCallbacks.pfnTilemapSetTransformedTile(pEntity, cell, tileset, sprite,
+                                                              MakeTransform(quarterTurns, flipX, flipY));
+        }
+
+        /**
+         * @brief Rotates or flips the sprite already painted in a cell.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param cell Cell coordinates.
+         * @param quarterTurns Counter-clockwise quarter turns; negative values turn clockwise.
+         * @param flipX Mirrors the sprite horizontally before it is turned.
+         * @param flipY Mirrors the sprite vertically before it is turned.
+         * @return True when the cell changed; false for an empty cell or a Rule Tile, whose rules
+         *         choose the rotation.
+         */
+        static bool SetTileTransform(CScriptEntity* pEntity, Vec2i cell, int quarterTurns, bool flipX = false,
+                                     bool flipY = false)
+        {
+            const int tileset = GetTileset(pEntity, cell);
+            return tileset >= 0 && GetRuleTile(pEntity, cell) < 0 &&
+                SetTile(pEntity, cell, GetSprite(pEntity, cell), tileset, quarterTurns, flipX, flipY);
         }
 
         /**
@@ -10131,6 +10215,111 @@ namespace quark::script
         }
 
         /**
+         * @brief Gets how far the sprite in a cell is turned.
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @return Counter-clockwise quarter turns from 0 to 3, or -1 for an empty cell.
+         */
+        static int GetTileRotation(CScriptEntity* pEntity, Vec2i cell)
+        {
+            const int transform = GetTileValue(pEntity, cell, ETilemapTileProperty::TRANSFORM);
+            return transform < 0 ? -1 : (transform >> TRANSFORM_ROTATION_SHIFT) & 3;
+        }
+
+        /**
+         * @brief Checks whether the sprite in a cell is mirrored horizontally before it is turned.
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @return True when the sprite is flipped; false for an empty cell.
+         */
+        static bool IsTileFlippedX(CScriptEntity* pEntity, Vec2i cell)
+        {
+            const int transform = GetTileValue(pEntity, cell, ETilemapTileProperty::TRANSFORM);
+            return transform >= 0 && (transform & TRANSFORM_FLIP_X) != 0;
+        }
+
+        /**
+         * @brief Checks whether the sprite in a cell is mirrored vertically before it is turned.
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @return True when the sprite is flipped; false for an empty cell.
+         */
+        static bool IsTileFlippedY(CScriptEntity* pEntity, Vec2i cell)
+        {
+            const int transform = GetTileValue(pEntity, cell, ETilemapTileProperty::TRANSFORM);
+            return transform >= 0 && (transform & TRANSFORM_FLIP_Y) != 0;
+        }
+
+        /**
+         * @brief Makes every cell painted with a sprite play the next sprites of its sheet.
+         *
+         * Animated tiles keep their rotation and flip. Setting an animation for a sprite that
+         * already has one replaces it.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param sprite Sprite that starts the animation where it is painted.
+         * @param frameCount Number of sprites to play, from sprite on; at most 256.
+         * @param framesPerSecond Playback speed, from 0.1 to 120.
+         * @param tileset Index of the tileset in the Tilemap inspector, counted from 0.
+         * @return True when the animation was added or changed; false for an unknown tileset.
+         */
+        static bool SetAnimatedTile(CScriptEntity* pEntity, int sprite, int frameCount, float framesPerSecond,
+                                    int tileset = 0)
+        {
+            return g_SceneCallbacks.pfnTilemapSetAnimation && pEntity && frameCount > 0 &&
+                g_SceneCallbacks.pfnTilemapSetAnimation(pEntity, tileset, sprite, nullptr, frameCount, framesPerSecond);
+        }
+
+        /**
+         * @brief Makes every cell painted with a sprite play a list of sprites of the same tileset.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param sprite Sprite that starts the animation where it is painted.
+         * @param frames Sprite indices to play, in order; at most 256. Need not include sprite.
+         * @param framesPerSecond Playback speed, from 0.1 to 120.
+         * @param tileset Index of the tileset in the Tilemap inspector, counted from 0.
+         * @return True when the animation was added or changed; false for an empty list or an
+         *         unknown tileset.
+         */
+        static bool SetAnimatedTile(CScriptEntity* pEntity, int sprite, const std::vector<int>& frames,
+                                    float framesPerSecond, int tileset = 0)
+        {
+            return g_SceneCallbacks.pfnTilemapSetAnimation && pEntity && !frames.empty() &&
+                g_SceneCallbacks.pfnTilemapSetAnimation(pEntity, tileset, sprite, frames.data(),
+                                                        static_cast<int>(frames.size()), framesPerSecond);
+        }
+
+        /**
+         * @brief Stops the animation that starts with a sprite.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param sprite Sprite that starts the animation.
+         * @param tileset Index of the tileset in the Tilemap inspector, counted from 0.
+         * @return True when an animation was removed.
+         */
+        static bool ClearAnimatedTile(CScriptEntity* pEntity, int sprite, int tileset = 0)
+        {
+            return g_SceneCallbacks.pfnTilemapClearAnimation && pEntity &&
+                g_SceneCallbacks.pfnTilemapClearAnimation(pEntity, tileset, sprite);
+        }
+
+        /**
+         * @brief Gets the number of animated tiles.
+         *
+         * @param pEntity Entity to query.
+         * @return Animation count; 0 without a Tilemap.
+         */
+        static int GetAnimatedTileCount(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnTilemapGetAnimationCount && pEntity
+                ? g_SceneCallbacks.pfnTilemapGetAnimationCount(pEntity)
+                : 0;
+        }
+
+        /**
          * @brief Finds a Rule Tile by name.
          *
          * @param pEntity Entity to query.
@@ -10185,6 +10374,25 @@ namespace quark::script
         }
 
     private:
+        static constexpr int TRANSFORM_FLIP_X = 1;         ///< Horizontal flip bit.
+        static constexpr int TRANSFORM_FLIP_Y = 2;         ///< Vertical flip bit.
+        static constexpr int TRANSFORM_ROTATION_SHIFT = 2; ///< First bit of the quarter turns.
+
+        /**
+         * @brief Packs a rotation and flips into the bits of pfnTilemapSetTransformedTile.
+         *
+         * @param quarterTurns Counter-clockwise quarter turns.
+         * @param flipX Horizontal flip.
+         * @param flipY Vertical flip.
+         * @return Transform bits.
+         */
+        static int MakeTransform(int quarterTurns, bool flipX, bool flipY)
+        {
+            const int rotation = (quarterTurns % 4 + 4) % 4;
+            return (flipX ? TRANSFORM_FLIP_X : 0) | (flipY ? TRANSFORM_FLIP_Y : 0) |
+                rotation << TRANSFORM_ROTATION_SHIFT;
+        }
+
         /**
          * @brief Forwards a getter to SSceneCallbacks::pfnTilemapGetTile().
          *

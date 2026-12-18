@@ -290,7 +290,7 @@ namespace
 
         if (viewport.m_Hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hoveredHandle >= 0)
         {
-            editor.SaveState();
+            editor.SaveSelectionState();
             s_ActiveUiHandle = hoveredHandle;
             s_ActiveUiHandleEntity = selectedEntityIndex;
         }
@@ -482,7 +482,7 @@ namespace
 
         if (viewport.m_Hovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && hoveredHandle >= 0)
         {
-            editor.SaveState();
+            editor.SaveSelectionState();
             s_ActiveColliderHandle = hoveredHandle;
             s_ActiveColliderEntity = entityIndex;
             s_ColliderDragStartExtent = aExtents[hoveredHandle / 2];
@@ -710,7 +710,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 
         if (ImGuizmo::IsUsing() && (!s_UiDragging || s_UiDragEntityIndex != selectedEntityIndex))
         {
-            editor.SaveState();
+            editor.SaveSelectionState();
             s_UiDragStartAnchoredPos = pRectTransform->m_AnchoredPosition;
             s_UiDragStartCenter = { localCenterX, localCenterY };
             s_UiDragEntityIndex = selectedEntityIndex;
@@ -843,7 +843,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 
         if (ImGuizmo::IsUsing() && (!s_UiDragging || s_UiDragEntityIndex != selectedEntityIndex))
         {
-            editor.SaveState();
+            editor.SaveSelectionState();
             s_UiDragStartAnchoredPos = pRectTransform->m_AnchoredPosition;
             s_UiDragStartCenter = realCenter;
             s_UiDragEntityIndex = selectedEntityIndex;
@@ -949,7 +949,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 
             if (ImGuizmo::IsUsing() && !gizmo.m_WasUsingMeshEdit)
             {
-                editor.SaveState();
+                editor.SaveSelectionState();
             }
 
             if (ImGuizmo::IsUsing())
@@ -1028,7 +1028,7 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
 
     if (ImGuizmo::IsUsing() && !gizmo.m_WasUsingTransform)
     {
-        editor.SaveState();
+        editor.SaveSelectionState();
     }
 
     if (ImGuizmo::IsUsing())

@@ -120,7 +120,7 @@ namespace
     private:
         void Restore(const quark::SSceneSnapshot& snapshot)
         {
-            CHECK(quark::CSceneDocument::Deserialize(snapshot.m_Document, m_Scene, m_Registry));
+            CHECK(quark::CSceneDocument::Deserialize(snapshot.Document(), m_Scene, m_Registry));
             m_Scene.m_Selected = snapshot.m_Selected;
             m_Scene.m_vSelectedEntities = snapshot.m_vSelectedEntities;
         }

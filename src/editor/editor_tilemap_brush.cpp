@@ -58,7 +58,7 @@ namespace
         STilemapEditState& state = editor.m_Ui.m_TilemapEdit;
         if (!state.m_StrokeSaved)
         {
-            editor.SaveState();
+            editor.SaveSelectionState();
             state.m_StrokeSaved = true;
         }
         if (tile)
@@ -204,6 +204,23 @@ void CTilemapBrush::Update(CEditor& editor, const Camera3D& camera)
         Stop(editor);
         return;
     }
+    if (viewport.m_Hovered && !state.m_Brush.IsRuleTile())
+    {
+        const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+        int& transform = state.m_Brush.m_Sprite.m_Transform;
+        if (IsKeyPressed(KEY_LEFT_BRACKET))
+        {
+            transform = shift ? quark::tilemaps::FlipTransform(transform, true)
+                              : quark::tilemaps::RotateTransform(transform, 1);
+            editor.RequestSceneRedraw();
+        }
+        if (IsKeyPressed(KEY_RIGHT_BRACKET))
+        {
+            transform = shift ? quark::tilemaps::FlipTransform(transform, false)
+                              : quark::tilemaps::RotateTransform(transform, -1);
+            editor.RequestSceneRedraw();
+        }
+    }
     const ImVec2 mouse = ImGui::GetIO().MousePos;
     const Ray ray = CScenePicker::ScreenToWorldRay(viewport, { mouse.x, mouse.y }, camera);
     const Mat4 world = quark::ComposeWorld(editor.m_Scene, entityIndex);
@@ -333,7 +350,8 @@ void CTilemapBrush::Draw(const CEditor& editor)
                     vVertices.clear();
                 }
                 texture = sprite.m_Texture;
-                quark::tilemaps::AppendTile(sprite, { x, y }, tilemap.m_CellSize, color, previewWorld, vVertices);
+                quark::tilemaps::AppendTile(sprite, { x, y }, tilemap.m_CellSize, tileSprite.m_Transform, color,
+                                            previewWorld, vVertices);
             }
         }
         if (!vVertices.empty())

@@ -30,6 +30,10 @@ namespace quark
             }
         };
 
+        if (!pMaterial->m_AlbedoTextureName.empty())
+        {
+            assets.AcquireTextureByName(pMaterial->m_AlbedoTextureName);
+        }
         const SMaterialTextureRestore restore = PlanMaterialTextureRestore(*pMaterial, assets.Textures());
         switch (restore.m_Action)
         {

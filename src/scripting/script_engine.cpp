@@ -13,6 +13,7 @@
 #include "engine/particle_system.h"
 #include "engine/scene_document.h"
 #include "engine/sprite_system.h"
+#include "engine/tilemap_rules.h"
 #include "engine/transform.h"
 #include "entity.h"
 #include "gui/gui_renderer_bridge.h"
@@ -4231,6 +4232,8 @@ namespace quark::script
                     return pTile->m_Sprite.m_Tileset;
                 case ETilemapTileProperty::RULE_TILE:
                     return pTile->m_RuleTile;
+                case ETilemapTileProperty::TRANSFORM:
+                    return pTile->m_Sprite.m_Transform;
             }
             return -1;
         };
@@ -4281,7 +4284,7 @@ namespace quark::script
         {
             if (CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity))
             {
-                pTilemap->m_Tiles.clear();
+                pTilemap->ClearTiles();
             }
         };
 
@@ -4289,6 +4292,72 @@ namespace quark::script
         {
             const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
             return pTilemap ? static_cast<int>(pTilemap->m_Tiles.size()) : 0;
+        };
+
+        g_SceneCallbacks.pfnTilemapSetTransformedTile =
+            [](CScriptEntity* pEntity, Vec2i cell, int tileset, int sprite, int transform)
+        {
+            CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            quark::STile tile;
+            tile.m_Sprite = { tileset, sprite, transform };
+            return pTilemap && pTilemap->SetTile({ cell.x, cell.y }, tile);
+        };
+
+        g_SceneCallbacks.pfnTilemapSetAnimation =
+            [](CScriptEntity* pEntity, int tileset, int sprite, const int* pFrames, int frameCount, float fps)
+        {
+            CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            if (!pTilemap || tileset < 0 || tileset >= static_cast<int>(pTilemap->m_vTilesets.size()) || sprite < 0 ||
+                sprite > quark::tilemaps::MAX_TILE_INDEX || frameCount <= 0)
+            {
+                return false;
+            }
+            quark::STileAnimation animation;
+            animation.m_First = { tileset, sprite };
+            animation.m_FrameCount = frameCount;
+            animation.m_FramesPerSecond = fps;
+            if (pFrames)
+            {
+                const int count = std::min(frameCount, quark::tilemaps::MAX_ANIMATION_FRAMES);
+                animation.m_vFrames.assign(pFrames, pFrames + count);
+            }
+            animation = quark::tilemaps::ClampAnimation(animation);
+            if (pFrames && animation.m_vFrames.empty())
+            {
+                return false;
+            }
+            const int existing = quark::tilemaps::FindAnimation(pTilemap->m_vAnimations, animation.m_First);
+            if (existing < 0)
+            {
+                pTilemap->m_vAnimations.push_back(std::move(animation));
+                return true;
+            }
+            quark::STileAnimation& current = pTilemap->m_vAnimations[static_cast<size_t>(existing)];
+            if (current == animation)
+            {
+                return false;
+            }
+            current = std::move(animation);
+            return true;
+        };
+
+        g_SceneCallbacks.pfnTilemapClearAnimation = [](CScriptEntity* pEntity, int tileset, int sprite)
+        {
+            CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            const int existing =
+                pTilemap ? quark::tilemaps::FindAnimation(pTilemap->m_vAnimations, { tileset, sprite }) : -1;
+            if (existing < 0)
+            {
+                return false;
+            }
+            pTilemap->m_vAnimations.erase(pTilemap->m_vAnimations.begin() + existing);
+            return true;
+        };
+
+        g_SceneCallbacks.pfnTilemapGetAnimationCount = [](CScriptEntity* pEntity) -> int
+        {
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            return pTilemap ? static_cast<int>(pTilemap->m_vAnimations.size()) : 0;
         };
 
         g_SceneCallbacks.pfnSpriteGetSortingLayer = [](CScriptEntity* pEntity) -> const char*

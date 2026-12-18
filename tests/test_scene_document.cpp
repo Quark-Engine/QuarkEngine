@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <stack>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace
@@ -357,7 +358,59 @@ TEST(CSceneDocumentCaptureSnapshot, carries_selection_alongside_the_document)
     CHECK(snapshot.m_vSelectedEntities.size() == 2);
     CHECK(snapshot.m_vSelectedEntities[0] == 0);
     CHECK(snapshot.m_vSelectedEntities[1] == 1);
-    CHECK(!snapshot.m_Document.empty());
+    CHECK(!snapshot.m_vEntities.empty());
+}
+
+TEST(CSceneDocumentCaptureSnapshot, shares_unchanged_entities_with_the_previous_step)
+{
+    CScene sceneUnderTest;
+    AddEntity(sceneUnderTest, "a", -1);
+    AddEntity(sceneUnderTest, "b", -1);
+    const quark::SSceneSnapshot first = quark::CSceneDocument::CaptureSnapshot(sceneUnderTest);
+    CHECK(nlohmann::json::parse(first.Document()) ==
+          nlohmann::json::parse(quark::CSceneDocument::Serialize(sceneUnderTest)));
+    sceneUnderTest.m_vEntities[1].m_Name = "renamed";
+    const quark::SSceneSnapshot second = quark::CSceneDocument::CaptureSnapshot(sceneUnderTest, &first);
+    CHECK(second.m_vEntities.size() == 2);
+    CHECK(second.m_vEntities[0] == first.m_vEntities[0]);
+    CHECK(second.m_vEntities[1] != first.m_vEntities[1]);
+    CHECK(!second.HasSameContent(first));
+    CHECK(quark::CSceneDocument::CaptureSnapshot(sceneUnderTest).HasSameContent(second));
+    CComponentFactoryRegistry registry;
+    CScene restored;
+    CHECK(quark::CSceneDocument::Deserialize(second.Document(), restored, registry));
+    CHECK(restored.m_vEntities.size() == 2);
+    CHECK(restored.m_vEntities[1].m_Name == "renamed");
+}
+
+TEST(CSceneDocumentCaptureSnapshot, serializes_only_the_changed_ids_it_is_given)
+{
+    CScene sceneUnderTest;
+    AddEntity(sceneUnderTest, "a", -1);
+    AddEntity(sceneUnderTest, "b", -1);
+    AddEntity(sceneUnderTest, "c", -1);
+    const quark::SSceneSnapshot first = quark::CSceneDocument::CaptureSnapshot(sceneUnderTest);
+    CHECK(first.m_vEntityIds.size() == 3);
+    CHECK(first.m_Revision != 0);
+    sceneUnderTest.m_vEntities[0].m_Name = "a2";
+    sceneUnderTest.m_vEntities[2].m_Name = "c2";
+    const std::unordered_set<int> changed = { sceneUnderTest.m_vEntities[2].m_Id };
+    const quark::SSceneSnapshot second = quark::CSceneDocument::CaptureSnapshot(sceneUnderTest, &first, &changed);
+    CHECK(second.m_Revision != first.m_Revision);
+    CHECK(second.m_vEntities[0] == first.m_vEntities[0]);
+    CHECK(second.m_vEntities[1] == first.m_vEntities[1]);
+    CHECK(second.m_vEntities[2] != first.m_vEntities[2]);
+    CHECK(second.m_vEntities[2]->find("c2") != std::string::npos);
+    std::swap(sceneUnderTest.m_vEntities[0], sceneUnderTest.m_vEntities[1]);
+    const std::unordered_set<int> none;
+    const quark::SSceneSnapshot third = quark::CSceneDocument::CaptureSnapshot(sceneUnderTest, &second, &none);
+    CHECK(third.m_vEntities[0] == second.m_vEntities[1]);
+    CHECK(third.m_vEntities[1] == second.m_vEntities[0]);
+    sceneUnderTest.m_vEntities.push_back(CEntity(99));
+    sceneUnderTest.m_vEntities.back().m_Name = "new";
+    const quark::SSceneSnapshot fourth = quark::CSceneDocument::CaptureSnapshot(sceneUnderTest, &third, &none);
+    CHECK(fourth.m_vEntities.size() == 4);
+    CHECK(fourth.m_vEntities[3]->find("new") != std::string::npos);
 }
 
 TEST(CSceneDocumentCaptureSnapshot, document_restores_into_an_identical_scene)
@@ -382,7 +435,7 @@ TEST(CSceneDocumentCaptureSnapshot, document_restores_into_an_identical_scene)
     source.m_Selected = 5;
     source.m_vSelectedEntities = { 7 };
 
-    CHECK(quark::CSceneDocument::Deserialize(before.m_Document, source, registry));
+    CHECK(quark::CSceneDocument::Deserialize(before.Document(), source, registry));
     source.m_Selected = before.m_Selected;
     source.m_vSelectedEntities = before.m_vSelectedEntities;
 
@@ -446,7 +499,7 @@ namespace
     private:
         void Restore(const quark::SSceneSnapshot& snapshot)
         {
-            CHECK(quark::CSceneDocument::Deserialize(snapshot.m_Document, m_Scene, m_Registry));
+            CHECK(quark::CSceneDocument::Deserialize(snapshot.Document(), m_Scene, m_Registry));
             m_Scene.m_Selected = snapshot.m_Selected;
             m_Scene.m_vSelectedEntities = snapshot.m_vSelectedEntities;
         }
@@ -626,7 +679,7 @@ TEST(ComponentFactory, registered_custom_component_survives_a_snapshot_round_tri
 
     source.m_vEntities.clear();
 
-    CHECK(quark::CSceneDocument::Deserialize(before.m_Document, source, registry));
+    CHECK(quark::CSceneDocument::Deserialize(before.Document(), source, registry));
     CHECK(source.m_vEntities.size() == 1);
 
     const auto pRestored = source.m_vEntities[0].m_pComponents->GetComponentOfType<CTestGaugeComponent>();

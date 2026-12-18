@@ -156,6 +156,38 @@ TEST(ComposeWorld, two_node_cycle_terminates_with_a_finite_matrix)
     }
 }
 
+TEST(ComposeWorld, cache_matches_the_uncached_world_in_any_order)
+{
+    CScene sceneUnderTest;
+    const int root = PushEntity(sceneUnderTest, { 1.0f, 2.0f, 0.0f }, { 0.0f, 0.0f, 30.0f }, { 2.0f, 2.0f, 2.0f }, -1);
+    int parent = root;
+    for (int i = 0; i < 80; ++i)
+    {
+        parent = PushEntity(sceneUnderTest, { 0.5f, 0.0f, 0.0f }, { 0.0f, 0.0f, 5.0f }, { 1.0f, 1.0f, 1.0f }, parent);
+    }
+    const int cycleA = PushEntity(sceneUnderTest, { 1.0f, 0.0f, 0.0f }, {}, { 1.0f, 1.0f, 1.0f }, -1);
+    const int cycleB = PushEntity(sceneUnderTest, { 0.0f, 1.0f, 0.0f }, {}, { 1.0f, 1.0f, 1.0f }, cycleA);
+    sceneUnderTest.m_vEntities[static_cast<size_t>(cycleA)].m_ParentId = cycleB;
+    PushEntity(sceneUnderTest, { 3.0f, 0.0f, 0.0f }, {}, { 1.0f, 1.0f, 1.0f }, cycleB);
+    const int count = static_cast<int>(sceneUnderTest.m_vEntities.size());
+    for (const bool reverse : { false, true })
+    {
+        quark::SWorldMatrixCache cache;
+        for (int step = 0; step < count; ++step)
+        {
+            const int index = reverse ? count - 1 - step : step;
+            const Mat4 cached = quark::ComposeWorld(sceneUnderTest, index, cache);
+            const Mat4 expected = quark::ComposeWorld(sceneUnderTest, index);
+            for (int i = 0; i < 16; ++i)
+            {
+                CHECK(cached.m[i] == expected.m[i]);
+            }
+        }
+        const Mat4 outside = quark::ComposeWorld(sceneUnderTest, count + 3, cache);
+        ExpectMatNear(outside, Mat4::identity(), 0.0);
+    }
+}
+
 TEST(IndexOfEntity, finds_entities_owned_by_the_scene)
 {
     CScene sceneUnderTest;

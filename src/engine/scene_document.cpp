@@ -6,6 +6,8 @@
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
+#include <memory>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -64,36 +66,43 @@ namespace quark
                 }
             }
         }
+
+        nlohmann::json EntityToJson(const CEntity& entity)
+        {
+            nlohmann::json json;
+            json["name"] = entity.m_Name;
+            json["tags"] = entity.m_vTags;
+            json["layer"] = entity.m_Layer;
+            json["is_group"] = entity.m_IsGroup;
+            json["parent_id"] = entity.m_ParentId;
+            if (!entity.m_PrefabPath.empty())
+            {
+                json["prefab_path"] = entity.m_PrefabPath;
+            }
+            if (entity.m_pComponents)
+            {
+                entity.m_pComponents->Serialize(json);
+            }
+            return json;
+        }
     } // anonymous
 
     std::string CSceneDocument::Serialize(const CScene& scene, int indent)
     {
-        nlohmann::json j;
-        j["entities"] = nlohmann::json::array();
-        j["version"] = QUARK_ENGINE_VERSION;
-
+        nlohmann::json entities = nlohmann::json::array();
         for (const CEntity& entity : scene.m_vEntities)
         {
-            nlohmann::json ej;
-            ej["name"] = entity.m_Name;
-            ej["tags"] = entity.m_vTags;
-            ej["layer"] = entity.m_Layer;
-            ej["is_group"] = entity.m_IsGroup;
-            ej["parent_id"] = entity.m_ParentId;
-            if (!entity.m_PrefabPath.empty())
-            {
-                ej["prefab_path"] = entity.m_PrefabPath;
-            }
-
-            if (entity.m_pComponents)
-            {
-                entity.m_pComponents->Serialize(ej);
-            }
-
-            j["entities"].push_back(ej);
+            entities.push_back(EntityToJson(entity));
         }
-
+        nlohmann::json j;
+        j["entities"] = std::move(entities);
+        j["version"] = QUARK_ENGINE_VERSION;
         return j.dump(indent);
+    }
+
+    std::string CSceneDocument::SerializeEntity(const CEntity& entity, int indent)
+    {
+        return EntityToJson(entity).dump(indent);
     }
 
     SParsedSceneDocument CSceneDocument::Parse(const std::string& document)
@@ -570,12 +579,99 @@ namespace quark
         return InstantiatePrefab(ParsePrefab(document), scene, factories, parentEntityIndex, pvOutCreatedIndices);
     }
 
-    SSceneSnapshot CSceneDocument::CaptureSnapshot(const CScene& scene)
+    std::atomic<std::uint64_t> CSceneDocument::s_SnapshotRevision = 0;
+
+    SSceneSnapshot CSceneDocument::CaptureSnapshot(const CScene& scene, const SSceneSnapshot* pPrevious,
+                                                   const std::unordered_set<int>* pChangedIds)
     {
         SSceneSnapshot snapshot;
-        snapshot.m_Document = Serialize(scene, 0);
+        snapshot.m_Revision = ++s_SnapshotRevision;
+        snapshot.m_vEntities.reserve(scene.m_vEntities.size());
+        snapshot.m_vEntityIds.reserve(scene.m_vEntities.size());
+        const bool hasIds = pPrevious && pPrevious->m_vEntityIds.size() == pPrevious->m_vEntities.size();
+        std::unordered_map<int, size_t> previousById;
+        const auto findPrevious = [&](size_t index, int id) -> const std::shared_ptr<const std::string>*
+        {
+            if (!pPrevious)
+            {
+                return nullptr;
+            }
+            if (!hasIds)
+            {
+                return index < pPrevious->m_vEntities.size() ? &pPrevious->m_vEntities[index] : nullptr;
+            }
+            if (index < pPrevious->m_vEntityIds.size() && pPrevious->m_vEntityIds[index] == id)
+            {
+                return &pPrevious->m_vEntities[index];
+            }
+            if (previousById.empty())
+            {
+                previousById.reserve(pPrevious->m_vEntityIds.size());
+                for (size_t i = 0; i < pPrevious->m_vEntityIds.size(); ++i)
+                {
+                    previousById.emplace(pPrevious->m_vEntityIds[i], i);
+                }
+            }
+            const auto it = previousById.find(id);
+            return it != previousById.end() ? &pPrevious->m_vEntities[it->second] : nullptr;
+        };
+        for (size_t i = 0; i < scene.m_vEntities.size(); ++i)
+        {
+            const CEntity& entity = scene.m_vEntities[i];
+            snapshot.m_vEntityIds.push_back(entity.m_Id);
+            const std::shared_ptr<const std::string>* pPreviousEntity = findPrevious(i, entity.m_Id);
+            if (pPreviousEntity && hasIds && pChangedIds && !pChangedIds->contains(entity.m_Id))
+            {
+                snapshot.m_vEntities.push_back(*pPreviousEntity);
+                continue;
+            }
+            std::string document = SerializeEntity(entity);
+            if (pPreviousEntity && **pPreviousEntity == document)
+            {
+                snapshot.m_vEntities.push_back(*pPreviousEntity);
+            }
+            else
+            {
+                snapshot.m_vEntities.push_back(std::make_shared<const std::string>(std::move(document)));
+            }
+        }
         snapshot.m_Selected = scene.m_Selected;
         snapshot.m_vSelectedEntities = scene.m_vSelectedEntities;
         return snapshot;
+    }
+
+    std::string SSceneSnapshot::Document() const
+    {
+        size_t size = 64;
+        for (const std::shared_ptr<const std::string>& pEntity : m_vEntities)
+        {
+            size += pEntity->size() + 1;
+        }
+        std::string document;
+        document.reserve(size);
+        document += "{\"entities\":[";
+        for (size_t i = 0; i < m_vEntities.size(); ++i)
+        {
+            if (i > 0)
+            {
+                document += ',';
+            }
+            document += *m_vEntities[i];
+        }
+        document += "],\"version\":";
+        document += nlohmann::json(QUARK_ENGINE_VERSION).dump();
+        document += '}';
+        return document;
+    }
+
+    bool SSceneSnapshot::HasSameContent(const SSceneSnapshot& other) const
+    {
+        return m_vEntities.size() == other.m_vEntities.size() &&
+            std::equal(
+                   m_vEntities.begin(), m_vEntities.end(), other.m_vEntities.begin(),
+                   [](const std::shared_ptr<const std::string>& left, const std::shared_ptr<const std::string>& right)
+                   {
+                       return left == right || *left == *right;
+                   });
     }
 } // quark

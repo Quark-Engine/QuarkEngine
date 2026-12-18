@@ -175,6 +175,7 @@ struct STilemapEditState
     int m_SelectedRuleTile = -1;
     int m_RuleTemplateTileset = 0;
     int m_RuleTemplateSprite = 0;
+    bool m_RuleTemplateInnerCorners = false;
     bool m_HasHover = false;
     bool m_Stroking = false;
     bool m_StrokeSaved = false;

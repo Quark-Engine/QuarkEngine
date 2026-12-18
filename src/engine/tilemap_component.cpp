@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <iterator>
 #include <string>
+#include <vector>
 
 namespace
 {
     constexpr size_t MAX_TILESETS = 64;
     constexpr size_t MAX_RULE_TILES = 256;
+    constexpr size_t MAX_ANIMATIONS = 256;
 
     bool IsIntegerArray(const nlohmann::json& json)
     {
@@ -21,6 +23,38 @@ namespace
                         });
     }
 } // anonymous
+
+std::atomic<std::uint64_t> CTilemapComponent::s_RevisionCounter = 0;
+
+std::uint64_t CTilemapComponent::NextRevision()
+{
+    return ++s_RevisionCounter;
+}
+
+void CTilemapComponent::MarkChanged()
+{
+    m_Revision = NextRevision();
+    m_LayoutRevision = m_Revision;
+    m_ChunkRevisions.clear();
+}
+
+void CTilemapComponent::MarkAreaChanged(const quark::STileCoord& cell)
+{
+    m_Revision = NextRevision();
+    for (int y = cell.m_Y - 1; y <= cell.m_Y + 1; ++y)
+    {
+        for (int x = cell.m_X - 1; x <= cell.m_X + 1; ++x)
+        {
+            m_ChunkRevisions[quark::tilemaps::ChunkOf({ x, y })] = m_Revision;
+        }
+    }
+}
+
+void CTilemapComponent::ClearTiles()
+{
+    m_Tiles.clear();
+    MarkChanged();
+}
 
 const quark::STile* CTilemapComponent::FindTile(const quark::STileCoord& cell) const
 {
@@ -36,7 +70,8 @@ bool CTilemapComponent::IsValidTile(const quark::STile& tile) const
     }
     return tile.m_RuleTile == quark::tilemaps::NO_RULE_TILE && tile.m_Sprite.m_Tileset >= 0 &&
         tile.m_Sprite.m_Tileset < static_cast<int>(m_vTilesets.size()) && tile.m_Sprite.m_Sprite >= 0 &&
-        tile.m_Sprite.m_Sprite <= quark::tilemaps::MAX_TILE_INDEX;
+        tile.m_Sprite.m_Sprite <= quark::tilemaps::MAX_TILE_INDEX &&
+        (tile.m_Sprite.m_Transform & ~quark::tilemaps::TRANSFORM_MASK) == 0;
 }
 
 bool CTilemapComponent::SetTile(const quark::STileCoord& cell, const quark::STile& tile)
@@ -53,6 +88,7 @@ bool CTilemapComponent::SetTile(const quark::STileCoord& cell, const quark::STil
     }
     m_Tiles[clamped] = tile;
     RefreshAround(clamped);
+    MarkAreaChanged(clamped);
     return true;
 }
 
@@ -64,6 +100,7 @@ bool CTilemapComponent::EraseTile(const quark::STileCoord& cell)
         return false;
     }
     RefreshAround(clamped);
+    MarkAreaChanged(clamped);
     return true;
 }
 
@@ -100,6 +137,7 @@ void CTilemapComponent::RefreshRuleTiles()
                                                              tile.m_RuleTile, m_Tiles, cell);
         }
     }
+    MarkChanged();
 }
 
 void CTilemapComponent::RemoveTileset(int tileset)
@@ -120,6 +158,15 @@ void CTilemapComponent::RemoveTileset(int tileset)
             --sprite.m_Tileset;
         }
     };
+    for (quark::STileAnimation& animation : m_vAnimations)
+    {
+        shift(animation.m_First);
+    }
+    std::erase_if(m_vAnimations,
+                  [](const quark::STileAnimation& animation)
+                  {
+                      return animation.m_First.m_Tileset < 0;
+                  });
     for (quark::SRuleTile& ruleTile : m_vRuleTiles)
     {
         shift(ruleTile.m_Default);
@@ -173,6 +220,12 @@ void CTilemapComponent::Serialize(nlohmann::json& json) const
         ruleTiles.push_back(quark::tilemaps::ToJson(ruleTile));
     }
     json["rule_tiles"] = std::move(ruleTiles);
+    nlohmann::json animations = nlohmann::json::array();
+    for (const quark::STileAnimation& animation : m_vAnimations)
+    {
+        animations.push_back(quark::tilemaps::ToJson(animation));
+    }
+    json["animations"] = std::move(animations);
     json["cell_size"] = { m_CellSize.x, m_CellSize.y };
     json["color"] = { m_Color.r, m_Color.g, m_Color.b, m_Color.a };
     quark::CSortingLayers::Get().WriteLayer(json, m_SortingLayerId);
@@ -180,9 +233,19 @@ void CTilemapComponent::Serialize(nlohmann::json& json) const
     nlohmann::json tiles = nlohmann::json::array();
     for (const auto& [cell, tile] : m_Tiles)
     {
-        tiles.push_back(tile.IsRuleTile()
-                            ? nlohmann::json{ cell.m_X, cell.m_Y, -1, tile.m_RuleTile }
-                            : nlohmann::json{ cell.m_X, cell.m_Y, tile.m_Sprite.m_Tileset, tile.m_Sprite.m_Sprite });
+        if (tile.IsRuleTile())
+        {
+            tiles.push_back({ cell.m_X, cell.m_Y, -1, tile.m_RuleTile });
+        }
+        else if (tile.m_Sprite.m_Transform != 0)
+        {
+            tiles.push_back(
+                { cell.m_X, cell.m_Y, tile.m_Sprite.m_Tileset, tile.m_Sprite.m_Sprite, tile.m_Sprite.m_Transform });
+        }
+        else
+        {
+            tiles.push_back({ cell.m_X, cell.m_Y, tile.m_Sprite.m_Tileset, tile.m_Sprite.m_Sprite });
+        }
     }
     json["tiles"] = std::move(tiles);
 }
@@ -216,6 +279,17 @@ void CTilemapComponent::Deserialize(const nlohmann::json& json)
             }
         }
     }
+    if (const auto it = json.find("animations"); it != json.end() && it->is_array())
+    {
+        m_vAnimations.clear();
+        for (const nlohmann::json& animation : *it)
+        {
+            if (m_vAnimations.size() < MAX_ANIMATIONS)
+            {
+                m_vAnimations.push_back(quark::tilemaps::AnimationFromJson(animation));
+            }
+        }
+    }
     Read(json, "cell_size", m_CellSize);
     Read(json, "color", m_Color);
     m_SortingLayerId = quark::CSortingLayers::Get().ReadLayer(json);
@@ -230,7 +304,7 @@ void CTilemapComponent::Deserialize(const nlohmann::json& json)
     m_Tiles.clear();
     for (const nlohmann::json& element : *it)
     {
-        if (!IsIntegerArray(element) || (element.size() != 3 && element.size() != 4))
+        if (!IsIntegerArray(element) || element.size() < 3 || element.size() > 5)
         {
             continue;
         }
@@ -246,7 +320,8 @@ void CTilemapComponent::Deserialize(const nlohmann::json& json)
         }
         else
         {
-            tile.m_Sprite = { element[2].get<int>(), element[3].get<int>() };
+            const int transform = element.size() == 5 ? element[4].get<int>() & quark::tilemaps::TRANSFORM_MASK : 0;
+            tile.m_Sprite = { element[2].get<int>(), element[3].get<int>(), transform };
         }
         if (IsValidTile(tile))
         {

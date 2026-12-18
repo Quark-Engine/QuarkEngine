@@ -41,6 +41,9 @@ namespace quark
     namespace
     {
         constexpr int MAX_TRANSFORM_DEPTH = 64;
+        constexpr std::uint8_t WORLD_UNKNOWN = 0;
+        constexpr std::uint8_t WORLD_VISITING = 1;
+        constexpr std::uint8_t WORLD_KNOWN = 2;
 
         Mat4 ComposeWorldFixed(const CScene& scene, int entityIndex, int* pStack, int depth)
         {
@@ -102,6 +105,68 @@ namespace quark
     {
         int aStack[MAX_TRANSFORM_DEPTH];
         return ComposeWorldFixed(scene, entityIndex, aStack, 0);
+    }
+
+    Mat4 ComposeWorld(const CScene& scene, int entityIndex, SWorldMatrixCache& cache)
+    {
+        const int count = static_cast<int>(scene.m_vEntities.size());
+        if (entityIndex < 0 || entityIndex >= count)
+        {
+            return Mat4::identity();
+        }
+        const int rootParent = scene.m_vEntities[static_cast<size_t>(entityIndex)].m_ParentId;
+        if (rootParent == entityIndex || rootParent < 0 || rootParent >= count)
+        {
+            return ComposeLocal(scene.m_vEntities[static_cast<size_t>(entityIndex)]);
+        }
+        if (cache.m_vStates.size() != static_cast<size_t>(count))
+        {
+            cache.m_vStates.assign(static_cast<size_t>(count), WORLD_UNKNOWN);
+            cache.m_vWorlds.resize(static_cast<size_t>(count));
+            cache.m_vDepths.resize(static_cast<size_t>(count));
+        }
+        if (cache.m_vStates[static_cast<size_t>(entityIndex)] == WORLD_KNOWN)
+        {
+            return cache.m_vWorlds[static_cast<size_t>(entityIndex)];
+        }
+        int aChain[MAX_TRANSFORM_DEPTH];
+        int length = 0;
+        int cursor = entityIndex;
+        while (cursor >= 0 && cache.m_vStates[static_cast<size_t>(cursor)] != WORLD_KNOWN)
+        {
+            if (length == MAX_TRANSFORM_DEPTH || cache.m_vStates[static_cast<size_t>(cursor)] == WORLD_VISITING)
+            {
+                for (int i = 0; i < length; ++i)
+                {
+                    cache.m_vStates[static_cast<size_t>(aChain[i])] = WORLD_UNKNOWN;
+                }
+                return ComposeWorld(scene, entityIndex);
+            }
+            cache.m_vStates[static_cast<size_t>(cursor)] = WORLD_VISITING;
+            aChain[length++] = cursor;
+            const int parent = scene.m_vEntities[static_cast<size_t>(cursor)].m_ParentId;
+            cursor = parent != cursor && parent >= 0 && parent < count ? parent : -1;
+        }
+        const int ancestorDepth = cursor >= 0 ? cache.m_vDepths[static_cast<size_t>(cursor)] : 0;
+        if (length + ancestorDepth > MAX_TRANSFORM_DEPTH)
+        {
+            for (int i = 0; i < length; ++i)
+            {
+                cache.m_vStates[static_cast<size_t>(aChain[i])] = WORLD_UNKNOWN;
+            }
+            return ComposeWorld(scene, entityIndex);
+        }
+        Mat4 world = cursor >= 0 ? cache.m_vWorlds[static_cast<size_t>(cursor)] : Mat4::identity();
+        for (int i = length - 1; i >= 0; --i)
+        {
+            const size_t index = static_cast<size_t>(aChain[i]);
+            world = cursor >= 0 || i < length - 1 ? world * ComposeLocal(scene.m_vEntities[index])
+                                                  : ComposeLocal(scene.m_vEntities[index]);
+            cache.m_vWorlds[index] = world;
+            cache.m_vDepths[index] = ancestorDepth + length - i;
+            cache.m_vStates[index] = WORLD_KNOWN;
+        }
+        return world;
     }
 
     Mat4 ComposeWorld(const CScene& scene, const CEntity& entity)

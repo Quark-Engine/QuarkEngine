@@ -2799,13 +2799,10 @@ namespace
             changed |= EditSliceSetting(lang.Word("slice_offset"), meta.m_SliceOffsetX, meta.m_SliceOffsetY, 0);
             changed |= EditSliceSetting(lang.Word("slice_padding"), meta.m_SlicePaddingX, meta.m_SlicePaddingY, 0);
         }
-        for (const STextureOption& option : editor.m_Assets.Textures())
+        if (const Texture2D* pTexture = editor.m_Assets.AcquireTextureByName(textureName);
+            pTexture && pTexture->id != 0)
         {
-            if (option.m_Name == textureName && option.m_Texture.id != 0)
-            {
-                DrawSlicePreview(option.m_Texture, meta);
-                break;
-            }
+            DrawSlicePreview(*pTexture, meta);
         }
         return changed;
     }
@@ -2895,7 +2892,7 @@ void DrawSelectedTextureInspector(CEditor& editor)
         CTextureMetadataStore::Save(texturePath, meta);
         for (auto& option : editor.m_Assets.Textures())
         {
-            if (option.m_Name == relativeName)
+            if (option.m_Name == relativeName && option.m_Texture.id != 0)
             {
                 CTextureMetadataStore::ApplyToTexture(option.m_Texture, meta);
             }

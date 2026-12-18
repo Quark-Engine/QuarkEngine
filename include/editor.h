@@ -18,6 +18,7 @@
 #include "text_mesh.h"
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <future>
 #include <mutex>
@@ -25,6 +26,7 @@
 #include <stack>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -99,6 +101,11 @@ public:
     void DrawAssetsUi();
     void HandleInput();
     void SaveState();
+    void SaveSelectionState();
+    void SaveStateFor(const std::vector<int>& vEntityIndices);
+    void BeginUndoScope(const std::vector<int>& vEntityIndices);
+    void BeginSelectionUndoScope();
+    void EndUndoScope();
     void BeginPluginCommand(const char* pDescription);
     void EndPluginCommand();
     void SetStatusMessage(const char* pMessage);
@@ -163,6 +170,10 @@ public:
 
     std::stack<quark::SSceneSnapshot> m_UndoStack;
     std::stack<quark::SSceneSnapshot> m_RedoStack;
+    std::unordered_set<int> m_UndoChangedIds;
+    std::uint64_t m_UndoChangedBase = 0;
+    std::vector<int> m_vUndoScopeIds;
+    bool m_UndoScopeActive = false;
 
     CPluginManager* m_pPluginManager = nullptr;
 

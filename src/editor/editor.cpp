@@ -26,9 +26,9 @@ namespace fs = std::filesystem;
 
 namespace
 {
-    void PushHistory(std::stack<quark::SSceneSnapshot>& stack, const quark::SSceneSnapshot& snapshot, int historyLimit)
+    void PushHistory(std::stack<quark::SSceneSnapshot>& stack, quark::SSceneSnapshot snapshot, int historyLimit)
     {
-        stack.push(snapshot);
+        stack.push(std::move(snapshot));
         while (stack.size() > static_cast<size_t>(historyLimit))
         {
             stack.pop();
@@ -133,16 +133,72 @@ void CEditor::SaveState()
         return;
     }
     m_SceneDirty = true;
-    quark::SSceneSnapshot snapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
-    if (!m_UndoStack.empty() && m_UndoStack.top().m_Document == snapshot.m_Document)
+    const quark::SSceneSnapshot* pTop = m_UndoStack.empty() ? nullptr : &m_UndoStack.top();
+    const bool changesKnown = pTop && pTop->m_Revision == m_UndoChangedBase;
+    quark::SSceneSnapshot snapshot =
+        quark::CSceneDocument::CaptureSnapshot(m_Scene, pTop, changesKnown ? &m_UndoChangedIds : nullptr);
+    if (!pTop || !pTop->HasSameContent(snapshot))
     {
-        return;
+        PushHistory(m_UndoStack, std::move(snapshot), m_Preferences.m_UndoHistoryLimit);
+        while (!m_RedoStack.empty())
+        {
+            m_RedoStack.pop();
+        }
     }
-    PushHistory(m_UndoStack, std::move(snapshot), m_Preferences.m_UndoHistoryLimit);
-    while (!m_RedoStack.empty())
+    m_UndoChangedIds.clear();
+    m_UndoChangedBase = m_UndoScopeActive ? m_UndoStack.top().m_Revision : 0;
+    m_UndoChangedIds.insert(m_vUndoScopeIds.begin(), m_vUndoScopeIds.end());
+}
+
+void CEditor::SaveSelectionState()
+{
+    std::vector<int> vIndices = m_Scene.m_vSelectedEntities;
+    vIndices.push_back(m_Scene.m_Selected);
+    SaveStateFor(vIndices);
+}
+
+void CEditor::SaveStateFor(const std::vector<int>& vEntityIndices)
+{
+    std::vector<int> vOuterIds = std::move(m_vUndoScopeIds);
+    const bool outerActive = m_UndoScopeActive;
+    BeginUndoScope(vEntityIndices);
+    SaveState();
+    m_vUndoScopeIds = std::move(vOuterIds);
+    m_UndoScopeActive = outerActive;
+}
+
+void CEditor::BeginUndoScope(const std::vector<int>& vEntityIndices)
+{
+    std::vector<int> vIndices = vEntityIndices;
+    std::vector<bool> vVisited(m_Scene.m_vEntities.size(), false);
+    m_vUndoScopeIds.clear();
+    while (!vIndices.empty())
     {
-        m_RedoStack.pop();
+        const int index = vIndices.back();
+        vIndices.pop_back();
+        if (index < 0 || index >= static_cast<int>(m_Scene.m_vEntities.size()) || vVisited[static_cast<size_t>(index)])
+        {
+            continue;
+        }
+        vVisited[static_cast<size_t>(index)] = true;
+        m_vUndoScopeIds.push_back(m_Scene.m_vEntities[static_cast<size_t>(index)].m_Id);
+        const std::vector<int>& vChildren = m_Scene.GetChildrenIndices(index);
+        vIndices.insert(vIndices.end(), vChildren.begin(), vChildren.end());
     }
+    m_UndoScopeActive = true;
+}
+
+void CEditor::BeginSelectionUndoScope()
+{
+    std::vector<int> vIndices = m_Scene.m_vSelectedEntities;
+    vIndices.push_back(m_Scene.m_Selected);
+    BeginUndoScope(vIndices);
+}
+
+void CEditor::EndUndoScope()
+{
+    m_vUndoScopeIds.clear();
+    m_UndoScopeActive = false;
 }
 
 void CEditor::BeginPluginCommand(const char* pDescription)
@@ -152,7 +208,10 @@ void CEditor::BeginPluginCommand(const char* pDescription)
     {
         return;
     }
+    const bool scopeActive = m_UndoScopeActive;
+    m_UndoScopeActive = false;
     SaveState();
+    m_UndoScopeActive = scopeActive;
     m_PluginCommandActive = true;
 }
 
@@ -401,9 +460,9 @@ void CEditor::StartSnapshotRestore(const quark::SSceneSnapshot& snapshot, bool p
     m_PendingHistorySnapshot = snapshot;
     m_PendingCurrentSnapshot = playRestore
         ? std::nullopt
-        : std::optional<quark::SSceneSnapshot>(quark::CSceneDocument::CaptureSnapshot(m_Scene));
+        : std::optional<quark::SSceneSnapshot>(quark::CSceneDocument::CaptureSnapshot(m_Scene, &snapshot));
     m_PendingPlayRestore = playRestore;
-    const std::string document = snapshot.m_Document;
+    const std::string document = snapshot.Document();
     m_StatusMessage = playRestore ? "Restoring scene after Play..."
                                   : (m_PendingHistoryIsUndo ? "Undo in progress..." : "Redo in progress...");
     try

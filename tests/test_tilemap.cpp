@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -156,7 +157,7 @@ TEST(tilemap, serialization_round_trip)
 {
     CTilemapComponent tilemap;
     tilemap.m_vTilesets = { "tiles.png", "props.png" };
-    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("Ground", 1, 0, 3));
+    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("Ground", 1, 0, 3, false));
     tilemap.m_CellSize = { 0.5f, 2.0f };
     tilemap.m_Color = { 10, 20, 30, 40 };
     tilemap.m_OrderInLayer = 3;
@@ -206,10 +207,10 @@ TEST(tilemap, block_rule_tile_picks_edges_and_corners)
 {
     CTilemapComponent tilemap;
     tilemap.m_vTilesets = { "terrain.png" };
-    CHECK(quark::tilemaps::CanMakeBlockRules(1, 5, 15));
-    CHECK(!quark::tilemaps::CanMakeBlockRules(3, 5, 15));
-    CHECK(!quark::tilemaps::CanMakeBlockRules(6, 5, 15));
-    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("Ground", 0, 1, 5));
+    CHECK(quark::tilemaps::CanMakeBlockRules(1, 5, 15, false));
+    CHECK(!quark::tilemaps::CanMakeBlockRules(3, 5, 15, false));
+    CHECK(!quark::tilemaps::CanMakeBlockRules(6, 5, 15, false));
+    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("Ground", 0, 1, 5, false));
     for (int y = 0; y < 3; ++y)
     {
         for (int x = 0; x < 3; ++x)
@@ -266,8 +267,8 @@ TEST(tilemap, removing_tilesets_and_rule_tiles_shifts_indices)
 {
     CTilemapComponent tilemap;
     tilemap.m_vTilesets = { "a.png", "b.png", "c.png" };
-    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("A", 2, 0, 3));
-    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("B", 1, 0, 3));
+    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("A", 2, 0, 3, false));
+    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("B", 1, 0, 3, false));
     tilemap.SetTile({ 0, 0 }, Plain(1, 0));
     tilemap.SetTile({ 1, 0 }, Plain(2, 1));
     tilemap.SetTile({ 2, 0 }, Plain(3, 2));
@@ -311,7 +312,7 @@ TEST(tilemap, flood_fill_stays_inside_region)
 
 TEST(tilemap, rule_tile_json_round_trip)
 {
-    quark::SRuleTile ruleTile = quark::tilemaps::MakeBlockRuleTile("Ground", 2, 4, 8);
+    quark::SRuleTile ruleTile = quark::tilemaps::MakeBlockRuleTile("Ground", 2, 4, 8, false);
     ruleTile.m_vRules[0].m_aNeighbors[0] = quark::ETileNeighbor::SAME;
     CHECK(quark::tilemaps::RuleTileFromJson(quark::tilemaps::ToJson(ruleTile)) == ruleTile);
     nlohmann::json json = quark::tilemaps::ToJson(ruleTile);
@@ -376,4 +377,168 @@ TEST(tilemap, sorted_renderer_collects_tilemaps)
     const auto vItems = quark::CSortedRenderer::Collect(scene, camera, 0xFFFFFFFFu);
     CHECK(vItems.size() == 1);
     CHECK(!vItems.empty() && vItems[0].m_pTilemap == &tilemap);
+}
+
+TEST(tilemap, chunk_of_floors_negative_cells)
+{
+    using quark::tilemaps::ChunkOf;
+    CHECK((ChunkOf({ 0, 0 }) == STileCoord{ 0, 0 }));
+    CHECK((ChunkOf({ 15, 16 }) == STileCoord{ 0, 1 }));
+    CHECK((ChunkOf({ -1, -16 }) == STileCoord{ -1, -1 }));
+    CHECK((ChunkOf({ -17, 31 }) == STileCoord{ -2, 1 }));
+}
+
+TEST(tilemap, edits_mark_only_touched_chunks)
+{
+    CTilemapComponent tilemap;
+    tilemap.m_vTilesets = { "a.png" };
+    const std::uint64_t layoutRevision = tilemap.GetLayoutRevision();
+    CHECK(tilemap.SetTile({ 5, 5 }, Plain(0)));
+    CHECK(tilemap.GetLayoutRevision() == layoutRevision);
+    CHECK(tilemap.GetChunkRevisions().size() == 1);
+    CHECK(tilemap.GetChunkRevisions().count({ 0, 0 }) == 1);
+    const std::uint64_t revision = tilemap.GetRevision();
+    CHECK(!tilemap.SetTile({ 5, 5 }, Plain(0)));
+    CHECK(tilemap.GetRevision() == revision);
+    CHECK(tilemap.SetTile({ 16, 0 }, Plain(1)));
+    CHECK(tilemap.GetRevision() > revision);
+    CHECK(tilemap.GetChunkRevisions().count({ 1, 0 }) == 1);
+    CHECK(tilemap.GetChunkRevisions().count({ 0, -1 }) == 1);
+    CHECK(tilemap.GetChunkRevisions().at({ 0, 0 }) == tilemap.GetRevision());
+    tilemap.ClearTiles();
+    CHECK(tilemap.m_Tiles.empty());
+    CHECK(tilemap.GetLayoutRevision() != layoutRevision);
+    CHECK(tilemap.GetChunkRevisions().empty());
+}
+
+TEST(tilemap, copies_and_loads_get_distinct_revisions)
+{
+    CTilemapComponent tilemap;
+    tilemap.m_vTilesets = { "a.png" };
+    tilemap.SetTile({ 0, 0 }, Plain(0));
+    CTilemapComponent copy = tilemap;
+    CHECK(copy.GetRevision() == tilemap.GetRevision());
+    copy.SetTile({ 1, 0 }, Plain(0));
+    tilemap.SetTile({ 2, 0 }, Plain(0));
+    CHECK(copy.GetRevision() != tilemap.GetRevision());
+    nlohmann::json json;
+    tilemap.Serialize(json);
+    CTilemapComponent loaded;
+    loaded.Deserialize(json);
+    CHECK(loaded.GetLayoutRevision() != tilemap.GetLayoutRevision());
+    CHECK(loaded.m_Tiles == tilemap.m_Tiles);
+}
+
+TEST(tilemap, inner_corner_template_resolves_diagonal_holes)
+{
+    CTilemapComponent tilemap;
+    tilemap.m_vTilesets = { "a.png" };
+    CHECK(quark::tilemaps::CanMakeBlockRules(0, 5, 15, true));
+    CHECK(!quark::tilemaps::CanMakeBlockRules(1, 5, 15, true));
+    CHECK(!quark::tilemaps::CanMakeBlockRules(0, 4, 12, true));
+    tilemap.m_vRuleTiles.push_back(quark::tilemaps::MakeBlockRuleTile("Ground", 0, 0, 5, true));
+    CHECK(tilemap.m_vRuleTiles[0].m_vRules.size() == 13);
+    for (int y = 0; y < 5; ++y)
+    {
+        for (int x = 0; x < 5; ++x)
+        {
+            tilemap.SetTile({ x, y }, Rule(0));
+        }
+    }
+    CHECK(tilemap.FindTile({ 2, 2 })->m_Sprite.m_Sprite == 6);
+    tilemap.EraseTile({ 3, 1 });
+    CHECK(tilemap.FindTile({ 2, 2 })->m_Sprite.m_Sprite == 3);
+    tilemap.SetTile({ 3, 1 }, Rule(0));
+    tilemap.EraseTile({ 1, 3 });
+    CHECK(tilemap.FindTile({ 2, 2 })->m_Sprite.m_Sprite == 9);
+    CHECK(tilemap.FindTile({ 0, 0 })->m_Sprite.m_Sprite == 10);
+}
+
+TEST(tilemap, transforms_rotate_flip_and_round_trip)
+{
+    using namespace quark::tilemaps;
+    CHECK(GetRotation(RotateTransform(0, 1)) == 1);
+    CHECK(GetRotation(RotateTransform(0, -1)) == 3);
+    CHECK(RotateTransform(RotateTransform(TRANSFORM_FLIP_X, 2), 2) == TRANSFORM_FLIP_X);
+    CHECK(FlipTransform(0, true) == TRANSFORM_FLIP_X);
+    CHECK(FlipTransform(RotateTransform(0, 1), true) == (RotateTransform(0, 1) | TRANSFORM_FLIP_Y));
+    CTilemapComponent tilemap;
+    tilemap.m_vTilesets = { "a.png" };
+    STile tile = Plain(2);
+    tile.m_Sprite.m_Transform = RotateTransform(TRANSFORM_FLIP_Y, 3);
+    CHECK(tilemap.SetTile({ 1, 1 }, tile));
+    CHECK(tilemap.SetTile({ 1, 1 }, Plain(2)));
+    CHECK(tilemap.SetTile({ 1, 1 }, tile));
+    STile invalid = Plain(2);
+    invalid.m_Sprite.m_Transform = 64;
+    CHECK(!tilemap.SetTile({ 2, 1 }, invalid));
+    quark::SRuleTile ruleTile = MakeBlockRuleTile("Ground", 0, 0, 3, false);
+    ruleTile.m_vRules[0].m_Sprite.m_Transform = TRANSFORM_FLIP_X;
+    tilemap.m_vRuleTiles.push_back(ruleTile);
+    nlohmann::json json;
+    tilemap.Serialize(json);
+    CTilemapComponent loaded;
+    loaded.Deserialize(json);
+    CHECK(loaded.FindTile({ 1, 1 }) && loaded.FindTile({ 1, 1 })->m_Sprite.m_Transform == tile.m_Sprite.m_Transform);
+    CHECK(loaded.m_vRuleTiles[0].m_vRules[0].m_Sprite.m_Transform == TRANSFORM_FLIP_X);
+}
+
+TEST(tilemap, animations_cycle_frames_and_serialize)
+{
+    using namespace quark::tilemaps;
+    quark::STileAnimation animation;
+    animation.m_First = { 0, 4 };
+    animation.m_FrameCount = 3;
+    animation.m_FramesPerSecond = 2.0f;
+    const quark::STileSprite placed = { 0, 4, TRANSFORM_FLIP_X };
+    CHECK(AnimationFrame(animation, placed, 0.0).m_Sprite == 4);
+    CHECK(AnimationFrame(animation, placed, 0.6).m_Sprite == 5);
+    CHECK(AnimationFrame(animation, placed, 1.2).m_Sprite == 6);
+    CHECK(AnimationFrame(animation, placed, 1.6).m_Sprite == 4);
+    CHECK(AnimationFrame(animation, placed, 0.6).m_Transform == TRANSFORM_FLIP_X);
+    CHECK(FindAnimation({ animation }, placed) == 0);
+    CHECK(FindAnimation({ animation }, { 0, 5 }) == -1);
+    quark::STileAnimation broken;
+    broken.m_FrameCount = -4;
+    broken.m_FramesPerSecond = 1e9f;
+    CHECK(ClampAnimation(broken).m_FrameCount == 1);
+    CHECK(ClampAnimation(broken).m_FramesPerSecond == MAX_ANIMATION_FPS);
+    CTilemapComponent tilemap;
+    tilemap.m_vTilesets = { "a.png", "b.png" };
+    tilemap.m_vAnimations = { animation, { { 1, 0 }, 2, 6.0f } };
+    nlohmann::json json;
+    tilemap.Serialize(json);
+    CTilemapComponent loaded;
+    loaded.Deserialize(json);
+    CHECK(loaded.m_vAnimations == tilemap.m_vAnimations);
+    loaded.RemoveTileset(0);
+    CHECK(loaded.m_vAnimations.size() == 1);
+    CHECK(loaded.m_vAnimations[0].m_First.m_Tileset == 0);
+}
+
+TEST(tilemap, animations_play_custom_frame_lists)
+{
+    using namespace quark::tilemaps;
+    quark::STileAnimation animation;
+    animation.m_First = { 0, 2 };
+    animation.m_FramesPerSecond = 1.0f;
+    animation.m_vFrames = { 2, 7, -1, 0 };
+    animation = ClampAnimation(animation);
+    CHECK(animation.m_vFrames == std::vector<int>({ 2, 7, 0 }));
+    CHECK(GetAnimationLength(animation) == 3);
+    CHECK(AnimationFrame(animation, { 0, 2 }, 0.5).m_Sprite == 2);
+    CHECK(AnimationFrame(animation, { 0, 2 }, 1.5).m_Sprite == 7);
+    CHECK(AnimationFrame(animation, { 0, 2 }, 2.5).m_Sprite == 0);
+    CHECK(AnimationFrame(animation, { 0, 2 }, 3.5).m_Sprite == 2);
+    CHECK(AnimationFromJson(ToJson(animation)) == animation);
+    quark::STileAnimation consecutive;
+    consecutive.m_First = { 0, 1 };
+    CHECK(!ToJson(consecutive).contains("sequence"));
+    nlohmann::json json = ToJson(consecutive);
+    json["sequence"] = nlohmann::json::array();
+    for (int i = 0; i < MAX_ANIMATION_FRAMES + 10; ++i)
+    {
+        json["sequence"].push_back(i);
+    }
+    CHECK(GetAnimationLength(AnimationFromJson(json)) == MAX_ANIMATION_FRAMES);
 }

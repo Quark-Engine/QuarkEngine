@@ -12,7 +12,9 @@
 #include "engine/tilemap_rules.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 #include <memory>
@@ -1451,6 +1453,7 @@ class CTilemapComponent : public IComponent
 public:
     std::vector<std::string> m_vTilesets;
     std::vector<quark::SRuleTile> m_vRuleTiles;
+    std::vector<quark::STileAnimation> m_vAnimations;
     Vec2 m_CellSize = { 1.0f, 1.0f };
     Color m_Color = { 255, 255, 255, 255 };
     int m_SortingLayerId = quark::DEFAULT_SORTING_LAYER_ID;
@@ -1475,14 +1478,35 @@ public:
     bool IsValidTile(const quark::STile& tile) const;
     bool SetTile(const quark::STileCoord& cell, const quark::STile& tile);
     bool EraseTile(const quark::STileCoord& cell);
+    void ClearTiles();
     void RefreshRuleTiles();
     void RemoveTileset(int tileset);
     void RemoveRuleTile(int ruleTile);
+    void MarkChanged();
+    std::uint64_t GetRevision() const
+    {
+        return m_Revision;
+    }
+    std::uint64_t GetLayoutRevision() const
+    {
+        return m_LayoutRevision;
+    }
+    const std::map<quark::STileCoord, std::uint64_t>& GetChunkRevisions() const
+    {
+        return m_ChunkRevisions;
+    }
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
 
 private:
+    static std::uint64_t NextRevision();
     void RefreshAround(const quark::STileCoord& cell);
+    void MarkAreaChanged(const quark::STileCoord& cell);
+
+    static std::atomic<std::uint64_t> s_RevisionCounter;
+    std::uint64_t m_Revision = NextRevision();
+    std::uint64_t m_LayoutRevision = m_Revision;
+    std::map<quark::STileCoord, std::uint64_t> m_ChunkRevisions;
 };
 
 enum class EUiTextFontStyle : int

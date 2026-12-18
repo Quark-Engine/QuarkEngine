@@ -5,16 +5,25 @@
 #include "../editable_mesh.h"
 #include "component_factory_registry.h"
 #include "nlohmann/json.hpp"
+#include <atomic>
+#include <cstdint>
+#include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace quark
 {
     struct SSceneSnapshot
     {
-        std::string m_Document;
+        std::vector<std::shared_ptr<const std::string>> m_vEntities;
+        std::vector<int> m_vEntityIds;
+        std::uint64_t m_Revision = 0;
         int m_Selected = -1;
         std::vector<int> m_vSelectedEntities;
+
+        std::string Document() const;
+        bool HasSameContent(const SSceneSnapshot& other) const;
     };
 
     struct SParsedSceneDocument
@@ -53,7 +62,12 @@ namespace quark
                                       const CComponentFactoryRegistry& factories, int parentEntityIndex = -1,
                                       std::vector<int>* pvOutCreatedIndices = nullptr);
 
-        static SSceneSnapshot CaptureSnapshot(const CScene& scene);
+        static std::string SerializeEntity(const CEntity& entity, int indent = -1);
+        static SSceneSnapshot CaptureSnapshot(const CScene& scene, const SSceneSnapshot* pPrevious = nullptr,
+                                              const std::unordered_set<int>* pChangedIds = nullptr);
+
+    private:
+        static std::atomic<std::uint64_t> s_SnapshotRevision;
     };
 } // quark
 

@@ -590,17 +590,39 @@ void CAssetLibrary::LoadTexturesFromDisk(const std::string& projectPath)
         }
 
         CTextureMetadataStore::Ensure(path);
-        quark::CLoadingProgress::Get().Report(path.string());
-        Texture2D tex = LoadTexture(path.string().c_str());
-        STextureMeta meta;
-        if (CTextureMetadataStore::Load(path, meta))
-        {
-            CTextureMetadataStore::ApplyToTexture(tex, meta);
-        }
         const std::string name = fs::relative(path, resourceDir).generic_string();
-        m_vTextures.push_back({ name, tex });
+        m_vTextures.push_back({ name, { 0 }, path.string(), false });
         m_TextureFingerprints[name] = BuildFileFingerprint(path);
     }
+}
+
+const Texture2D& CAssetLibrary::AcquireTexture(size_t index) const
+{
+    STextureOption& option = m_vTextures[index];
+    if (!option.m_IsLoaded)
+    {
+        option.m_IsLoaded = true;
+        quark::CLoadingProgress::Get().Report(option.m_SourcePath);
+        option.m_Texture = LoadTexture(option.m_SourcePath.c_str());
+        STextureMeta meta;
+        if (option.m_Texture.id != 0 && CTextureMetadataStore::Load(option.m_SourcePath, meta))
+        {
+            CTextureMetadataStore::ApplyToTexture(option.m_Texture, meta);
+        }
+    }
+    return option.m_Texture;
+}
+
+const Texture2D* CAssetLibrary::AcquireTextureByName(const std::string& textureName) const
+{
+    for (size_t i = 1; i < m_vTextures.size(); ++i)
+    {
+        if (m_vTextures[i].m_Name == textureName)
+        {
+            return &AcquireTexture(i);
+        }
+    }
+    return nullptr;
 }
 
 void CAssetLibrary::UnloadTextures()
@@ -629,9 +651,14 @@ void CAssetLibrary::RefreshTextures(const std::string& projectPath, CScene* pSce
     }
 
     std::unordered_map<std::string, Texture2D> oldByName;
+    std::unordered_map<std::string, STextureOption> oldLazyByName;
     for (auto& option : m_vTextures)
     {
-        if (option.m_Texture.id != 0)
+        if (!option.m_IsLoaded)
+        {
+            oldLazyByName[option.m_Name] = option;
+        }
+        else if (option.m_Texture.id != 0)
         {
             oldByName[option.m_Name] = option.m_Texture;
         }
@@ -660,9 +687,7 @@ void CAssetLibrary::RefreshTextures(const std::string& projectPath, CScene* pSce
             continue;
         }
 
-        quark::CLoadingProgress::Get().Report(path.string());
-        Texture2D tex = LoadTexture(path.string().c_str());
-        vNextOptions.push_back({ textureName, tex });
+        vNextOptions.push_back({ textureName, { 0 }, path.string(), false });
         nextFingerprints[textureName] = fingerprint;
     }
 
@@ -878,9 +903,14 @@ bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan, const std::stri
     }
 
     std::unordered_map<std::string, Texture2D> oldByName;
+    std::unordered_map<std::string, STextureOption> oldLazyByName;
     for (const STextureOption& option : m_vTextures)
     {
-        if (option.m_Texture.id != 0)
+        if (!option.m_IsLoaded)
+        {
+            oldLazyByName[option.m_Name] = option;
+        }
+        else if (option.m_Texture.id != 0)
         {
             oldByName[option.m_Name] = option.m_Texture;
         }
@@ -893,6 +923,27 @@ bool CAssetLibrary::ApplyResourceScan(SResourceScanResult& scan, const std::stri
 
     for (SScannedTexture& scannedTexture : scan.m_vTextures)
     {
+        const auto lazyIt = oldLazyByName.find(scannedTexture.m_Name);
+        if (lazyIt != oldLazyByName.end())
+        {
+            if (!scannedTexture.m_Error.empty())
+            {
+                TraceLog(LogLevel::Error, "ASSETS",
+                         TextFormat("%s: %s", scannedTexture.m_Name.c_str(), scannedTexture.m_Error.c_str()));
+            }
+            if (!scannedTexture.m_HasImage)
+            {
+                vNextTextures.push_back(lazyIt->second);
+                const auto fingerprintIt = m_TextureFingerprints.find(scannedTexture.m_Name);
+                if (fingerprintIt != m_TextureFingerprints.end())
+                {
+                    nextFingerprints[scannedTexture.m_Name] = fingerprintIt->second;
+                }
+                oldLazyByName.erase(lazyIt);
+                continue;
+            }
+            oldLazyByName.erase(lazyIt);
+        }
         const auto oldIt = oldByName.find(scannedTexture.m_Name);
         if (!scannedTexture.m_HasImage)
         {

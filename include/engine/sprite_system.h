@@ -7,6 +7,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 
@@ -29,6 +30,10 @@ namespace quark
         void Invalidate();
         void ApplyPendingReload();
         void Shutdown();
+        std::uint64_t GetGeneration() const
+        {
+            return m_Generation;
+        }
 
     private:
         struct SEntry
@@ -40,7 +45,9 @@ namespace quark
         const SEntry& Acquire(const std::string& path);
 
         std::unordered_map<std::string, SEntry> m_Entries;
+        std::unordered_map<std::string, const SEntry*> m_RequestedEntries;
         std::atomic<bool> m_ReloadPending = false;
+        std::uint64_t m_Generation = 0;
     };
 } // quark
 

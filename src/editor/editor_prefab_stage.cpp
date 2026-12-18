@@ -43,7 +43,7 @@ namespace
         restored.m_pComponentRegistry = editor.m_Scene.m_pComponentRegistry;
         try
         {
-            if (!quark::CSceneDocument::Deserialize(snapshot.m_Document, restored, editor.m_ComponentFactories))
+            if (!quark::CSceneDocument::Deserialize(snapshot.Document(), restored, editor.m_ComponentFactories))
             {
                 return false;
             }

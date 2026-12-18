@@ -12,7 +12,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <map>
 #include <string>
 #include <tuple>
 
@@ -44,6 +43,8 @@ namespace quark
                                                       std::uint32_t visibleLayers)
     {
         std::vector<SSortedItem> vItems;
+        vItems.reserve(scene.m_vEntities.size());
+        SWorldMatrixCache worlds;
         const Vec3 forward = (camera.target - camera.position).normalized();
         for (int i = 0; i < static_cast<int>(scene.m_vEntities.size()); ++i)
         {
@@ -60,7 +61,7 @@ namespace quark
             }
             SSortedItem item;
             item.m_EntityIndex = i;
-            item.m_World = ComposeWorld(scene, i);
+            item.m_World = ComposeWorld(scene, i, worlds);
             const Vec3 origin = { item.m_World.m[12], item.m_World.m[13], item.m_World.m[14] };
             item.m_Depth = std::llround((origin - camera.position).dot(forward) * DEPTH_STEPS_PER_UNIT);
             const auto add = [&vItems, &item](int layerId, int order)
@@ -88,13 +89,33 @@ namespace quark
                     pParticles->m_Settings.m_Renderer.m_OrderInLayer);
             }
         }
-        std::stable_sort(vItems.begin(), vItems.end(),
-                         [](const SSortedItem& left, const SSortedItem& right)
+        struct SSortKey
+        {
+            int m_LayerRank;
+            int m_OrderInLayer;
+            std::int64_t m_Depth;
+            int m_Item;
+        };
+        std::vector<SSortKey> vKeys;
+        vKeys.reserve(vItems.size());
+        for (size_t i = 0; i < vItems.size(); ++i)
+        {
+            const SSortedItem& item = vItems[i];
+            vKeys.push_back({ item.m_LayerRank, item.m_OrderInLayer, item.m_Depth, static_cast<int>(i) });
+        }
+        std::stable_sort(vKeys.begin(), vKeys.end(),
+                         [](const SSortKey& left, const SSortKey& right)
                          {
-                             return std::tuple(left.m_LayerRank, left.m_OrderInLayer, -left.m_Depth) <
-                                 std::tuple(right.m_LayerRank, right.m_OrderInLayer, -right.m_Depth);
+                             return std::tie(left.m_LayerRank, left.m_OrderInLayer, right.m_Depth) <
+                                 std::tie(right.m_LayerRank, right.m_OrderInLayer, left.m_Depth);
                          });
-        return vItems;
+        std::vector<SSortedItem> vSorted;
+        vSorted.reserve(vItems.size());
+        for (const SSortKey& key : vKeys)
+        {
+            vSorted.push_back(vItems[static_cast<size_t>(key.m_Item)]);
+        }
+        return vSorted;
     }
 
     void CSortedRenderer::Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers)
@@ -111,7 +132,11 @@ namespace quark
             }
             if (item.m_pTilemap)
             {
-                AppendTilemap(*item.m_pTilemap, item.m_World, batchTexture);
+                FlushSprites(batchTexture);
+                PushMatrix();
+                MultMatrix(item.m_World);
+                m_TilemapCache.Draw(*item.m_pTilemap, GetTime(), &CSortedRenderer::DrawBatch, nullptr);
+                PopMatrix();
                 continue;
             }
             const SSprite sprite = CSpriteSystem::Get().GetSprite(*item.m_pSprite);
@@ -128,44 +153,14 @@ namespace quark
                                 item.m_World, m_vVertices);
         }
         FlushSprites(batchTexture);
+        m_TilemapCache.EndFrame();
     }
 
-    void CSortedRenderer::AppendTilemap(const CTilemapComponent& tilemap, const Mat4& world, Texture2D& batchTexture)
+    void CSortedRenderer::DrawBatch(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices, void*)
     {
-        const int tilesetCount = static_cast<int>(tilemap.m_vTilesets.size());
-        for (int tileset = 0; tileset < tilesetCount; ++tileset)
-        {
-            const std::string& path = tilemap.m_vTilesets[static_cast<size_t>(tileset)];
-            const int spriteCount = CSpriteSystem::Get().GetSpriteCount(path);
-            std::map<int, SSprite> spriteCache;
-            for (const auto& [cell, tile] : tilemap.m_Tiles)
-            {
-                if (tile.m_Sprite.m_Tileset != tileset || tile.m_Sprite.m_Sprite < 0 ||
-                    tile.m_Sprite.m_Sprite >= spriteCount)
-                {
-                    continue;
-                }
-                auto it = spriteCache.find(tile.m_Sprite.m_Sprite);
-                if (it == spriteCache.end())
-                {
-                    it = spriteCache
-                             .emplace(tile.m_Sprite.m_Sprite,
-                                      CSpriteSystem::Get().GetSprite(path, tile.m_Sprite.m_Sprite))
-                             .first;
-                }
-                const SSprite& sprite = it->second;
-                if (!sprite.m_IsValid)
-                {
-                    continue;
-                }
-                if (sprite.m_Texture.id != batchTexture.id)
-                {
-                    FlushSprites(batchTexture);
-                    batchTexture = sprite.m_Texture;
-                }
-                tilemaps::AppendTile(sprite, cell, tilemap.m_CellSize, tilemap.m_Color, world, m_vVertices);
-            }
-        }
+        BeginBlendMode(BLEND_ALPHA);
+        DrawTexturedTriangles3D(texture, vVertices.data(), static_cast<int>(vVertices.size()));
+        EndBlendMode();
     }
 
     void CSortedRenderer::FlushSprites(const Texture2D& texture)

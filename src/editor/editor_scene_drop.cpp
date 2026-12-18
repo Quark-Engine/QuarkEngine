@@ -195,7 +195,7 @@ bool CSceneAssetDrop::ApplyTextureToEntitySlot(CEditor& editor, CEntity& entity,
     if (matchedIndex >= 0)
     {
         resolvedName = editor.m_Assets.TextureByIndex(matchedIndex).m_Name;
-        tex = editor.m_Assets.TextureByIndex(matchedIndex).m_Texture;
+        tex = editor.m_Assets.AcquireTexture(static_cast<size_t>(matchedIndex));
     }
     else
     {

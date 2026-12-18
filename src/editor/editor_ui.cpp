@@ -1481,7 +1481,9 @@ void CEditor::HierarchyReparentPayload(int droppedIndex, int targetParentIndex)
         return;
     }
 
-    SaveState();
+    std::vector<int> vChanged = vValidMoves;
+    vChanged.push_back(targetParentIndex);
+    SaveStateFor(vChanged);
     for (int idx : vValidMoves)
     {
         MoveEntityToParent(m_Scene, idx, targetParentIndex);
@@ -1978,6 +1980,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
             ImGui::Spacing();
         }
 
+        BeginSelectionUndoScope();
         char aInspectorName[128] = {};
         const size_t copied = pEntity->m_Name.copy(aInspectorName, sizeof(aInspectorName) - 1);
         aInspectorName[copied] = '\0';
@@ -2164,6 +2167,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
         const SMultiEditSnapshot multiEditBefore = CMultiEdit::Capture(*this);
         CComponentUIHelper::DrawEntityInspector(*this, *pEntity, shader);
         CMultiEdit::Propagate(*this, multiEditBefore, shader);
+        EndUndoScope();
 
         if (m_Ui.m_Layout.m_SceneAssetDragging)
         {
@@ -2474,7 +2478,7 @@ void CEditor::HierarchyDrawRenameField(int entityIndex)
         CEntity& entity = m_Scene.m_vEntities[static_cast<size_t>(entityIndex)];
         if (edit.m_aRenameBuffer[0] != '\0' && entity.m_Name != edit.m_aRenameBuffer)
         {
-            SaveState();
+            SaveStateFor({ entityIndex });
             CEntityFactory::AssignName(entity, edit.m_aRenameBuffer);
             m_SceneDirty = true;
         }

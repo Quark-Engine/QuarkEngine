@@ -97,6 +97,8 @@ public:
     {
         return m_vTextures[index];
     }
+    const Texture2D& AcquireTexture(size_t index) const;
+    const Texture2D* AcquireTextureByName(const std::string& textureName) const;
 
     CModelAsset* FindModelByName(const std::string& assetName);
     const CModelAsset* FindModelByName(const std::string& assetName) const;
@@ -118,7 +120,7 @@ private:
     bool ApplyResourceScan(SResourceScanResult& scan, const std::string& projectPath, CScene& scene);
 
     std::vector<CModelAsset> m_vModels;
-    std::vector<STextureOption> m_vTextures;
+    mutable std::vector<STextureOption> m_vTextures;
     std::unordered_map<std::string, std::string> m_TextureFingerprints;
     std::unordered_map<std::string, std::string> m_ModelFingerprints;
 

@@ -113,10 +113,15 @@ namespace quark
 
     const CSpriteSystem::SEntry& CSpriteSystem::Acquire(const std::string& path)
     {
+        if (const auto it = m_RequestedEntries.find(path); it != m_RequestedEntries.end())
+        {
+            return *it->second;
+        }
         const bool builtIn = IsBuiltIn(path);
         const std::string resolvedPath = builtIn ? path : CAssetPaths::Get().Resolve(path);
         if (const auto it = m_Entries.find(resolvedPath); it != m_Entries.end())
         {
+            m_RequestedEntries.emplace(path, &it->second);
             return it->second;
         }
         SEntry entry;
@@ -141,7 +146,9 @@ namespace quark
             }
         }
         CTextureMetadataStore::ApplyToTexture(entry.m_Texture, entry.m_Meta);
-        return m_Entries.emplace(resolvedPath, std::move(entry)).first->second;
+        const SEntry& stored = m_Entries.emplace(resolvedPath, std::move(entry)).first->second;
+        m_RequestedEntries.emplace(path, &stored);
+        return stored;
     }
 
     void CSpriteSystem::Shutdown()
@@ -154,5 +161,7 @@ namespace quark
             }
         }
         m_Entries.clear();
+        m_RequestedEntries.clear();
+        ++m_Generation;
     }
 } // quark

@@ -717,3 +717,48 @@ TEST(SdkApi, TilemapPaintsAndReadsCells)
     CHECK(Tilemap::GetTileCount(pLevel) == 0);
     engine.StopPlay(scene);
 }
+
+TEST(SdkApi, TilemapRotatesFlipsAndAnimatesTiles)
+{
+    CScene scene;
+    CEntity& level = AddNamedEntity(scene, "Level");
+    CTilemapComponent& tilemap = AddComponent<CTilemapComponent>(level);
+    tilemap.m_vTilesets = { "Square" };
+    quark::SRuleTile ground;
+    ground.m_Default = { 0, 0 };
+    tilemap.m_vRuleTiles.push_back(ground);
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    CScriptEntity* pLevel = Scene::FindEntityByName("Level");
+    CHECK(Tilemap::SetTile(pLevel, Vec2i{ 0, 0 }, 2, 0, -1, true));
+    CHECK(Tilemap::GetSprite(pLevel, Vec2i{ 0, 0 }) == 2);
+    CHECK(Tilemap::GetTileRotation(pLevel, Vec2i{ 0, 0 }) == 3);
+    CHECK(Tilemap::IsTileFlippedX(pLevel, Vec2i{ 0, 0 }));
+    CHECK(!Tilemap::IsTileFlippedY(pLevel, Vec2i{ 0, 0 }));
+    CHECK(Tilemap::SetTileTransform(pLevel, Vec2i{ 0, 0 }, 2, false, true));
+    CHECK(!Tilemap::SetTileTransform(pLevel, Vec2i{ 0, 0 }, 6, false, true));
+    CHECK(Tilemap::GetTileRotation(pLevel, Vec2i{ 0, 0 }) == 2);
+    CHECK(Tilemap::IsTileFlippedY(pLevel, Vec2i{ 0, 0 }));
+    CHECK(Tilemap::GetSprite(pLevel, Vec2i{ 0, 0 }) == 2);
+    CHECK(!Tilemap::SetTileTransform(pLevel, Vec2i{ 5, 5 }, 1));
+    CHECK(Tilemap::GetTileRotation(pLevel, Vec2i{ 5, 5 }) == -1);
+    CHECK(Tilemap::SetRuleTile(pLevel, Vec2i{ 1, 1 }, 0));
+    CHECK(!Tilemap::SetTileTransform(pLevel, Vec2i{ 1, 1 }, 1));
+    CHECK(!Tilemap::SetTile(pLevel, Vec2i{ 2, 2 }, 0, 1, 1));
+
+    CHECK(Tilemap::SetAnimatedTile(pLevel, 4, 3, 8.0f));
+    CHECK(!Tilemap::SetAnimatedTile(pLevel, 4, 3, 8.0f));
+    CHECK(Tilemap::SetAnimatedTile(pLevel, 4, std::vector<int>{ 4, 9, 1 }, 8.0f));
+    CHECK(Tilemap::GetAnimatedTileCount(pLevel) == 1);
+    CHECK(tilemap.m_vAnimations[0].m_vFrames == std::vector<int>({ 4, 9, 1 }));
+    CHECK(Tilemap::SetAnimatedTile(pLevel, 6, 2, 1000.0f));
+    CHECK(tilemap.m_vAnimations[1].m_FramesPerSecond == quark::tilemaps::MAX_ANIMATION_FPS);
+    CHECK(!Tilemap::SetAnimatedTile(pLevel, 6, 2, 1.0f, 3));
+    CHECK(!Tilemap::SetAnimatedTile(pLevel, 6, std::vector<int>{}, 1.0f));
+    CHECK(!Tilemap::SetAnimatedTile(pLevel, 6, std::vector<int>{ -1 }, 1.0f));
+    CHECK(Tilemap::ClearAnimatedTile(pLevel, 4));
+    CHECK(!Tilemap::ClearAnimatedTile(pLevel, 4));
+    CHECK(Tilemap::GetAnimatedTileCount(pLevel) == 1);
+    engine.StopPlay(scene);
+}

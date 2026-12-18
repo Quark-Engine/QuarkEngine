@@ -604,7 +604,7 @@ namespace
                 return false;
             }
 
-            const Texture2D& texture = pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
+            const Texture2D& texture = pAssets->AcquireTexture(static_cast<size_t>(textureIndex));
             const ImTextureID textureId = QcImGuiGetTextureId(&texture);
             if (textureId == ImTextureID_Invalid)
             {
@@ -622,7 +622,7 @@ namespace
                 return false;
             }
 
-            const Texture2D& texture = pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
+            const Texture2D& texture = pAssets->AcquireTexture(static_cast<size_t>(textureIndex));
             const ImTextureID textureId = QcImGuiGetTextureId(&texture);
             return textureId != ImTextureID_Invalid &&
                 ImGui::ImageButton(pLabel, ImTextureRef(textureId), ImVec2(width, height));
@@ -2117,7 +2117,7 @@ namespace
             {
                 return false;
             }
-            const Texture2D& texture = pAssets->TextureByIndex(static_cast<size_t>(textureIndex)).m_Texture;
+            const Texture2D& texture = pAssets->AcquireTexture(static_cast<size_t>(textureIndex));
             const ImTextureID textureId = QcImGuiGetTextureId(&texture);
             if (textureId == ImTextureID_Invalid)
             {
