@@ -1,5 +1,7 @@
 #include "assets/texture_cache.h"
 
+#include "engine/loading_progress.h"
+
 #include <cstdint>
 #include <filesystem>
 
@@ -49,6 +51,7 @@ const Texture2D* CTextureCache::Load(const std::string& imagePath)
         }
     }
 
+    quark::CLoadingProgress::Get().Report(imagePath);
     const Texture2D texture = LoadTexture(imagePath.c_str());
     if (texture.id == 0)
     {

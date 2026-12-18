@@ -2,6 +2,7 @@
 
 #include "component.h"
 #include "engine/asset_paths.h"
+#include "engine/loading_progress.h"
 
 #include <algorithm>
 #include <cmath>
@@ -130,6 +131,7 @@ namespace quark
         }
         else
         {
+            CLoadingProgress::Get().Report(resolvedPath);
             entry.m_Texture = LoadTexture(resolvedPath.c_str());
             CTextureMetadataStore::Load(resolvedPath, entry.m_Meta);
             if (entry.m_Texture.id == 0)

@@ -44,6 +44,7 @@ namespace
 {
     const char* const HUB_PROJECTS_ROOT = "projects";
     const char* const HUB_REGISTRY_FILE = "config.json";
+    constexpr double HUB_FADE_SECONDS = 0.35;
 
     bool ThemedButton(const char* pLabel, const ImVec2& size, const std::string& variant, bool disabled = false)
     {
@@ -1164,9 +1165,20 @@ std::string CHubApp::Run(CPreferences& preferences)
 
     m_PendingResult.clear();
     m_ShouldExit = false;
+    double fadeStartTime = -1.0;
 
-    while (!WindowShouldClose() && !m_ShouldExit)
+    while (!WindowShouldClose())
     {
+        if (m_ShouldExit && fadeStartTime < 0.0)
+        {
+            fadeStartTime = GetTime();
+        }
+        const float fade =
+            fadeStartTime < 0.0 ? 0.0f : static_cast<float>((GetTime() - fadeStartTime) / HUB_FADE_SECONDS);
+        if (fade >= 1.0f)
+        {
+            break;
+        }
         BeginDrawing();
         ClearBackground(ToQuarkColor(ImGui::GetStyle().Colors[ImGuiCol_WindowBg]));
         QcImGuiBegin();
@@ -1194,6 +1206,10 @@ std::string CHubApp::Run(CPreferences& preferences)
         DrawDeletePopup();
         DrawVersionWarningPopup();
         DrawPluginManager();
+        if (fadeStartTime >= 0.0)
+        {
+            DrawFadeOverlay(fade);
+        }
 
         if (rtl)
         {
@@ -1206,4 +1222,20 @@ std::string CHubApp::Run(CPreferences& preferences)
 
     m_pPreferences = nullptr;
     return m_PendingResult;
+}
+
+void CHubApp::DrawFadeOverlay(float fade)
+{
+    const ImVec2 size(static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()));
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+    ImGui::SetNextWindowSize(size);
+    ImGui::SetNextWindowFocus();
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::Begin("##HubFade", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNav);
+    ImGui::PopStyleVar();
+    const int alpha = static_cast<int>(std::clamp(fade, 0.0f, 1.0f) * 255.0f);
+    ImGui::GetForegroundDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), size, IM_COL32(0, 0, 0, alpha));
+    ImGui::End();
 }

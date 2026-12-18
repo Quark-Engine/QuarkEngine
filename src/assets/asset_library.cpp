@@ -5,6 +5,7 @@
 #include "tex.h"
 #include "text_mesh.h"
 #include "engine/cpu_task_pool.h"
+#include "engine/loading_progress.h"
 #include "engine/scene_runtime.h"
 #include "engine/sprite_system.h"
 
@@ -290,6 +291,7 @@ namespace
                 texture.m_Meta = {};
             }
 
+            quark::CLoadingProgress::Get().Report(path.string());
             texture.m_ImageData = LoadImage(path.string().c_str());
             if (!IsImageValid(texture.m_ImageData))
             {
@@ -588,6 +590,7 @@ void CAssetLibrary::LoadTexturesFromDisk(const std::string& projectPath)
         }
 
         CTextureMetadataStore::Ensure(path);
+        quark::CLoadingProgress::Get().Report(path.string());
         Texture2D tex = LoadTexture(path.string().c_str());
         STextureMeta meta;
         if (CTextureMetadataStore::Load(path, meta))
@@ -657,6 +660,7 @@ void CAssetLibrary::RefreshTextures(const std::string& projectPath, CScene* pSce
             continue;
         }
 
+        quark::CLoadingProgress::Get().Report(path.string());
         Texture2D tex = LoadTexture(path.string().c_str());
         vNextOptions.push_back({ textureName, tex });
         nextFingerprints[textureName] = fingerprint;

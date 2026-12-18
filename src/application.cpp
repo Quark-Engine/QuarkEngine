@@ -30,6 +30,8 @@
 #include "engine/particle_system.h"
 #include "engine/sprite_system.h"
 #include "engine/bundled_devkit.h"
+#include "engine/loading_progress.h"
+#include "project_loading_screen.h"
 #include <algorithm>
 #include <cfloat>
 #include <chrono>
@@ -488,9 +490,11 @@ void CApplication::Initialize()
 
     m_ProjectPath = CProjectService::ResolveRoot(m_ProjectPath);
     m_Editor.m_Preferences.m_LastProjectPath = m_ProjectPath;
+    CProjectLoadingScreen loadingScreen;
     if (!m_Headless)
     {
         m_Editor.m_Preferences.Save();
+        loadingScreen.Begin(m_ProjectPath);
     }
 
     fs::create_directories(fs::path(m_ProjectPath) / "resources");
@@ -502,6 +506,7 @@ void CApplication::Initialize()
     m_Camera.m_Cam.fovy = m_Editor.m_Preferences.m_CameraFov;
 
     m_SceneRenderer.SetTaskPool(m_Editor.m_CpuTaskPool);
+    quark::CLoadingProgress::Get().Report("Shaders");
     m_SceneRenderer.Initialize(m_Editor.m_Preferences.m_ShadowMapSize, m_Editor.m_Preferences.m_ShadowsEnabled,
                                m_Editor.m_Preferences.m_ShadowBias, m_Editor.m_Preferences.m_ShadowFilterQuality);
 
@@ -517,6 +522,7 @@ void CApplication::Initialize()
 
     if (CProjectService::IsValid(m_ProjectPath) && !m_Options.m_NewProject)
     {
+        quark::CLoadingProgress::Get().Report(CProjectService::GetActiveScenePath(m_ProjectPath));
         CProjectService::Load(m_ProjectPath, m_Editor.m_Scene, m_Editor.m_Assets, m_Editor.m_Lights,
                               m_Editor.m_ComponentFactories);
     }
@@ -561,6 +567,7 @@ void CApplication::Initialize()
     EnableDebugInterface();
 #endif
 
+    loadingScreen.End();
     m_ReadyToRun = true;
 }
 

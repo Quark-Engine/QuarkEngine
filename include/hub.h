@@ -90,6 +90,7 @@ private:
     void RenameProject(const std::string& oldPath, const std::string& newName);
     void ImportProject(const std::string& manifestOrPath);
 
+    void DrawFadeOverlay(float fade);
     void DrawProjectCard(int index);
     void DrawProjectList();
     void DrawHeader();

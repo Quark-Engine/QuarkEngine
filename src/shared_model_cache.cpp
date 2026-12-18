@@ -1,6 +1,7 @@
 #include "shared_model_cache.h"
 
 #include "entity.h"
+#include "engine/loading_progress.h"
 
 #include <algorithm>
 #include <string>
@@ -37,7 +38,12 @@ namespace
         {
             return asset.pfnGenerator ? asset.pfnGenerator(segments) : Model{};
         }
-        return asset.m_FilePath.empty() ? Model{} : LoadModel(asset.m_FilePath.c_str());
+        if (asset.m_FilePath.empty())
+        {
+            return Model{};
+        }
+        quark::CLoadingProgress::Get().Report(asset.m_FilePath);
+        return LoadModel(asset.m_FilePath.c_str());
     }
 
     bool HasModelData(const Model& model)

@@ -3,6 +3,7 @@
 #include "scene.h"
 #include "text_mesh.h"
 #include "editor/editor_utils.h"
+#include "engine/loading_progress.h"
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -454,6 +455,7 @@ bool CModelService::EnsureAssetLoaded(CModelAsset& asset)
         return false;
     }
 
+    quark::CLoadingProgress::Get().Report(asset.m_FilePath);
     asset.m_LoadedModel = LoadModel(asset.m_FilePath.c_str());
     return asset.m_LoadedModel.meshCount > 0 && asset.m_LoadedModel.meshes != nullptr;
 }
@@ -478,6 +480,7 @@ bool CModelService::LoadInstance(const CModelAsset& asset, Model& model)
         return false;
     }
 
+    quark::CLoadingProgress::Get().Report(asset.m_FilePath);
     model = LoadModel(asset.m_FilePath.c_str());
     return model.meshCount > 0 && model.meshes != nullptr;
 }

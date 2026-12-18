@@ -1,5 +1,6 @@
 #include "QuarkCore/QuarkCore.hpp"
 #include "plugins/plugin_manager.h"
+#include "engine/loading_progress.h"
 #include <filesystem>
 #include <iostream>
 #include <imgui.h>
@@ -142,6 +143,7 @@ void CPluginManager::LoadAll(const std::string& pluginDir, SPluginContext* pCtx)
             continue;
         }
 
+        quark::CLoadingProgress::Get().Report(bin.string());
         LoadOne(bin.string(), pCtx);
     }
 }

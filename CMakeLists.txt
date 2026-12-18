@@ -168,6 +168,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/tilemap_component.cpp
     src/engine/tilemap_geometry.cpp
     src/engine/tilemap_rules.cpp
+    src/engine/loading_progress.cpp
     src/engine/sprite_geometry.cpp
     src/engine/sprite_system.cpp
     src/engine/process_runner.cpp
@@ -459,6 +460,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/tilemap_component.cpp
         src/engine/tilemap_geometry.cpp
         src/engine/tilemap_rules.cpp
+        src/engine/loading_progress.cpp
         src/engine/sprite_geometry.cpp
         src/engine/sprite_system.cpp
         src/engine/process_runner.cpp
@@ -578,6 +580,7 @@ if(BUILD_ENGINE)
         src/hub.cpp
         src/language_manager.cpp
         src/main.cpp
+        src/project_loading_screen.cpp
         src/models.cpp
         src/project.cpp
         src/qcImGui.cpp

@@ -2,6 +2,7 @@
 
 #include "component.h"
 #include "engine/asset_paths.h"
+#include "engine/loading_progress.h"
 #include "engine/transform.h"
 #include "scene.h"
 
@@ -203,6 +204,7 @@ namespace quark
             TraceLog(LogLevel::Error, "Audio", TextFormat("[Audio] Unsupported clip format: %s", clip.c_str()));
             return nullptr;
         }
+        CLoadingProgress::Get().Report(path);
         Wave wave = LoadWave(path.c_str());
         if (wave.frameCount == 0 || wave.sampleRate == 0)
         {

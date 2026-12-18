@@ -1,5 +1,6 @@
 #include "engine/material_loader.h"
 
+#include "engine/loading_progress.h"
 #include "entity.h"
 #include "tex.h"
 
@@ -157,6 +158,7 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
         std::filesystem::path texturePath = mtlPath.parent_path() / textureName;
         if (std::filesystem::exists(texturePath))
         {
+            quark::CLoadingProgress::Get().Report(texturePath.string());
             Texture2D tex = LoadTexture(texturePath.string().c_str());
             if (tex.id != 0)
             {
@@ -190,6 +192,7 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
         {
             return;
         }
+        quark::CLoadingProgress::Get().Report(texturePath.string());
         Texture2D texture = LoadTexture(texturePath.string().c_str());
         if (texture.id == 0)
         {
