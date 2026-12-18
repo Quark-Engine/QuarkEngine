@@ -2902,7 +2902,7 @@ bool CEditor::DrawPreferencesRenderingTab(CFlyCamera& camera)
 
     const char* apBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11", "Direct3D 12" };
     const int aBackendValues[] = { 0, 1, 2, 3, 4 };
-    int backendIndex = 1;
+    int backendIndex = 0;
     for (int i = 0; i < 5; ++i)
     {
         if (m_Preferences.m_RendererBackend == aBackendValues[i])

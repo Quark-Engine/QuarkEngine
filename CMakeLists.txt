@@ -723,6 +723,10 @@ if(BUILD_ENGINE)
             ${CMAKE_SOURCE_DIR}/LICENSE
             ${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
             $<TARGET_FILE_DIR:${PROJECT_NAME}>
+        COMMAND ${CMAKE_COMMAND}
+            -DQUARK_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -DQUARK_SDK_DIR=$<TARGET_FILE_DIR:${PROJECT_NAME}>/toolchain/SDK
+            -P ${CMAKE_SOURCE_DIR}/cmake/StageSdk.cmake
     )
 
     if(WIN32)
@@ -972,6 +976,8 @@ if(QUARK_BUILD_TESTS)
         tests/test_sprites.cpp
         tests/test_tilemap.cpp
         tests/test_animator.cpp
+        tests/test_version.cpp
+        tests/test_renderer_backend.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE

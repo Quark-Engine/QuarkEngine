@@ -557,9 +557,50 @@ void CHubApp::DrawProjectCard(int index)
     ImGui::PopID();
 }
 
+void CHubApp::DrawBetaBanner()
+{
+    if (!quark::IsBetaVersion(QUARK_ENGINE_VERSION))
+    {
+        return;
+    }
+    constexpr float PADDING = 10.0f;
+    constexpr float ROUNDING = 6.0f;
+    constexpr float ACCENT_WIDTH = 4.0f;
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float textLeft = PADDING + ACCENT_WIDTH;
+    const float wrapWidth = std::max(1.0f, width - textLeft - PADDING);
+    const char* pTitle = lang.Word("beta_banner_title");
+    const char* pMessage = lang.Word("beta_banner_message");
+    const float titleHeight = ImGui::GetTextLineHeight();
+    const float messageHeight = ImGui::CalcTextSize(pMessage, nullptr, false, wrapWidth).y;
+    const float lineGap = style.ItemSpacing.y * 0.5f;
+    const float height = PADDING * 2.0f + titleHeight + lineGap + messageHeight;
+    const ImVec2 end(origin.x + width, origin.y + height);
+    ImDrawList* pDrawList = ImGui::GetWindowDrawList();
+    pDrawList->AddRectFilled(origin, end, IM_COL32(230, 160, 40, 38), ROUNDING);
+    pDrawList->AddRect(origin, end, IM_COL32(230, 160, 40, 150), ROUNDING);
+    pDrawList->AddRectFilled(origin, ImVec2(origin.x + ACCENT_WIDTH, end.y), IM_COL32(230, 160, 40, 230), ROUNDING,
+                             ImDrawFlags_RoundTopLeft | ImDrawFlags_RoundBottomLeft);
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + textLeft, origin.y + PADDING));
+    ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", pTitle);
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", QUARK_ENGINE_VERSION);
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + textLeft, origin.y + PADDING + titleHeight + lineGap));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrapWidth);
+    ImGui::TextUnformatted(pMessage);
+    ImGui::PopTextWrapPos();
+    ImGui::SetCursorScreenPos(ImVec2(origin.x, end.y));
+    ImGui::Dummy(ImVec2(width, style.ItemSpacing.y));
+}
+
 void CHubApp::DrawProjectList()
 {
-    ImGui::BeginChild("##list", ImVec2(0, static_cast<float>(GetScreenHeight()) - 90), false);
+    const float bannerTop = ImGui::GetCursorPosY();
+    DrawBetaBanner();
+    const float bannerHeight = ImGui::GetCursorPosY() - bannerTop;
+    ImGui::BeginChild("##list", ImVec2(0, static_cast<float>(GetScreenHeight()) - 90 - bannerHeight), false);
 
     if (m_State.m_vProjects.empty())
     {

@@ -306,7 +306,7 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     if (preferences.m_RendererBackend != 0 && preferences.m_RendererBackend != 1 &&
         preferences.m_RendererBackend != 2 && preferences.m_RendererBackend != 3 && preferences.m_RendererBackend != 4)
     {
-        preferences.m_RendererBackend = 1;
+        preferences.m_RendererBackend = 0;
     }
     if (preferences.m_MsaaSamples != 1 && preferences.m_MsaaSamples != 2 && preferences.m_MsaaSamples != 4 &&
         preferences.m_MsaaSamples != 8)

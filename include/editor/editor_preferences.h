@@ -69,7 +69,7 @@ public:
     std::string m_ThemeName = "quark-dark";
     bool m_ShowLightHelpers = false;
     bool m_ShowCameras = false;
-    int m_RendererBackend = 1;
+    int m_RendererBackend = 0;
     int m_MsaaSamples = 1;
     int m_GpuPreference = 0;
     int m_TextureFilter = 1;

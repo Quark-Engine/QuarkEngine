@@ -4728,15 +4728,38 @@ namespace quark::script
         }
 
         const fs::path executableDir = GetExecutableDirectory();
-#if defined(QUARK_ENGINE_SOURCE_DIR)
-        fs::path engineSourceDir = QUARK_ENGINE_SOURCE_DIR;
-        if (!fs::is_regular_file(engineSourceDir / "include" / "QuarkEngine" / "SDK.h"))
+        std::vector<fs::path> vSdkIncludeDirs;
+        const fs::path sdkIncludeDir = quark::CBundledDevkit::SdkIncludeDirectory(executableDir);
+        std::error_code sdkError;
+        if (fs::is_regular_file(sdkIncludeDir / "QuarkEngine" / "SDK.h", sdkError))
         {
-            engineSourceDir = fs::current_path();
+            vSdkIncludeDirs.push_back(sdkIncludeDir);
         }
+        else
+        {
+#if defined(QUARK_ENGINE_SOURCE_DIR)
+            fs::path engineSourceDir = QUARK_ENGINE_SOURCE_DIR;
+            if (!fs::is_regular_file(engineSourceDir / "include" / "QuarkEngine" / "SDK.h", sdkError))
+            {
+                engineSourceDir = fs::current_path();
+            }
 #else
-        const fs::path engineSourceDir = fs::current_path();
+            const fs::path engineSourceDir = fs::current_path();
 #endif
+            if (!fs::is_regular_file(engineSourceDir / "include" / "QuarkEngine" / "SDK.h", sdkError))
+            {
+                errorMessage = "The script SDK is missing: " + (sdkIncludeDir / "QuarkEngine" / "SDK.h").string();
+                return false;
+            }
+            const fs::path quarkCoreDir = engineSourceDir / "quark-libs" / "QuarkCore";
+            vSdkIncludeDirs = { engineSourceDir / "include",
+                                quarkCoreDir / "include",
+                                quarkCoreDir / "external" / "SDL3" / "include",
+                                quarkCoreDir / "external" / "Vulkan" / "include",
+                                quarkCoreDir / "external" / "OpenAL" / "include",
+                                engineSourceDir / "quark-libs" / "imgui" / "include",
+                                engineSourceDir / "src" };
+        }
 
         fs::path quarkCoreLib;
         fs::path quarkEngineLib;
@@ -4921,16 +4944,10 @@ namespace quark::script
         cmakeOut << "\n";
 
         cmakeOut << "target_include_directories(" << targetName << " PRIVATE\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "include") << "\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "include") << "\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "SDL3" / "include")
-                 << "\n";
-        cmakeOut << "    "
-                 << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "Vulkan" / "include") << "\n";
-        cmakeOut << "    "
-                 << QuotePath(engineSourceDir / "quark-libs" / "QuarkCore" / "external" / "OpenAL" / "include") << "\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "quark-libs" / "imgui" / "include") << "\n";
-        cmakeOut << "    " << QuotePath(engineSourceDir / "src") << "\n";
+        for (const fs::path& includeDir : vSdkIncludeDirs)
+        {
+            cmakeOut << "    " << QuotePath(includeDir) << "\n";
+        }
         cmakeOut << "    " << QuotePath(projectRoot) << "\n";
         cmakeOut << "    " << QuotePath(projectRoot / "resources") << "\n";
         cmakeOut << ")\n\n";

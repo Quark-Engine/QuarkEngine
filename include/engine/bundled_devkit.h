@@ -16,6 +16,7 @@ namespace quark
 
         static std::filesystem::path Directory(const std::filesystem::path& executableDirectory);
         static std::filesystem::path Archive(const std::filesystem::path& executableDirectory);
+        static std::filesystem::path SdkIncludeDirectory(const std::filesystem::path& executableDirectory);
 
         void StartExtraction(const std::filesystem::path& executableDirectory);
         bool Extract(const std::filesystem::path& executableDirectory, std::string& errorMessage);

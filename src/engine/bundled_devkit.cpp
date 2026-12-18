@@ -87,6 +87,11 @@ namespace quark
         return Directory(executableDirectory) / "devkit.zip";
     }
 
+    fs::path CBundledDevkit::SdkIncludeDirectory(const fs::path& executableDirectory)
+    {
+        return executableDirectory / "toolchain" / "SDK" / "include";
+    }
+
     void CBundledDevkit::StartExtraction(const fs::path& executableDirectory)
     {
         std::error_code ec;

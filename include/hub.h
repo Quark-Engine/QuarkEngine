@@ -93,6 +93,7 @@ private:
     void DrawFadeOverlay(float fade);
     void DrawProjectCard(int index);
     void DrawProjectList();
+    void DrawBetaBanner();
     void DrawHeader();
     void DrawCreatePopup();
     void DrawRenamePopup();

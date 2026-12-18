@@ -86,6 +86,8 @@ TEST(BundledDevkit, PathsLiveUnderTheExecutableDirectory)
 
     CHECK(quark::CBundledDevkit::Directory(executableDirectory) == expectedDirectory);
     CHECK(quark::CBundledDevkit::Archive(executableDirectory) == expectedDirectory / "devkit.zip");
+    CHECK(quark::CBundledDevkit::SdkIncludeDirectory(executableDirectory) ==
+          executableDirectory / "toolchain" / "SDK" / "include");
 }
 
 #ifdef _WIN32

@@ -293,6 +293,8 @@
 
     "version_mismatch": "Version Mismatch",
     "version_mismatch_msg": "This project was saved with engine version %s,\nbut the current engine version is %s.\n\nOpening it may cause issues or data loss.",
+    "beta_banner_title": "Beta version",
+    "beta_banner_message": "This is a beta version of Quark Engine. It may be unstable, contain bugs, and change between updates. Back up your projects regularly.",
 
     "new_scene": "New Scene",
     "new_scene_ellipsis": "New Scene...",

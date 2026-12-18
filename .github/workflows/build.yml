@@ -112,6 +112,9 @@ jobs:
           if (!(Test-Path "dist/assets")) {
             throw "assets directory was not staged"
           }
+          if (!(Test-Path "dist/toolchain/SDK/include/QuarkEngine/SDK.h")) {
+            throw "script SDK was not staged"
+          }
           Write-Host "Staged files:"
           Get-ChildItem dist -Recurse | Select-Object -ExpandProperty FullName
 
@@ -127,6 +130,8 @@ jobs:
           cp -P "$src"/*.so*     dist/ 2>/dev/null || true
           cp -P "$src"/*.dylib*  dist/ 2>/dev/null || true
           cp -r "$src/assets"    dist/assets 2>/dev/null || true
+          cp -r "$src/toolchain" dist/toolchain
+          test -f dist/toolchain/SDK/include/QuarkEngine/SDK.h
 
       - name: Upload artifact (Windows)
         if: runner.os == 'Windows'
