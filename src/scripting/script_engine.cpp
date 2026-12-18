@@ -4186,16 +4186,117 @@ namespace quark::script
         g_SceneCallbacks.pfnSpriteSetSortingLayer = [](CScriptEntity* pEntity, const char* pLayer)
         {
             CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
-            if (pRenderer && pLayer)
+            const quark::SSortingLayerSettings& layers = quark::CSortingLayers::Get().GetSettings();
+            const int layer = pLayer ? layers.FindLayer(pLayer) : -1;
+            if (pRenderer && layer >= 0)
             {
-                pRenderer->m_SortingLayer = pLayer;
+                pRenderer->m_SortingLayerId = layers.m_vLayers[static_cast<size_t>(layer)].m_Id;
             }
+        };
+
+        g_SceneCallbacks.pfnTilemapSetTile = [](CScriptEntity* pEntity, Vec2i cell, int tileset, int sprite)
+        {
+            CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            quark::STile tile;
+            if (tileset < 0)
+            {
+                tile.m_RuleTile = sprite;
+            }
+            else
+            {
+                tile.m_Sprite = { tileset, sprite };
+            }
+            return pTilemap && pTilemap->SetTile({ cell.x, cell.y }, tile);
+        };
+
+        g_SceneCallbacks.pfnTilemapClearTile = [](CScriptEntity* pEntity, Vec2i cell)
+        {
+            CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            return pTilemap && pTilemap->EraseTile({ cell.x, cell.y });
+        };
+
+        g_SceneCallbacks.pfnTilemapGetTile = [](CScriptEntity* pEntity, Vec2i cell, int property) -> int
+        {
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            const quark::STile* pTile = pTilemap ? pTilemap->FindTile({ cell.x, cell.y }) : nullptr;
+            if (!pTile)
+            {
+                return -1;
+            }
+            switch (static_cast<ETilemapTileProperty>(property))
+            {
+                case ETilemapTileProperty::SPRITE:
+                    return pTile->m_Sprite.m_Sprite;
+                case ETilemapTileProperty::TILESET:
+                    return pTile->m_Sprite.m_Tileset;
+                case ETilemapTileProperty::RULE_TILE:
+                    return pTile->m_RuleTile;
+            }
+            return -1;
+        };
+
+        g_SceneCallbacks.pfnTilemapFindRuleTile = [](CScriptEntity* pEntity, const char* pName) -> int
+        {
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            if (!pTilemap || !pName)
+            {
+                return -1;
+            }
+            const auto it = std::find_if(pTilemap->m_vRuleTiles.begin(), pTilemap->m_vRuleTiles.end(),
+                                         [pName](const quark::SRuleTile& ruleTile)
+                                         {
+                                             return ruleTile.m_Name == pName;
+                                         });
+            return it != pTilemap->m_vRuleTiles.end() ? static_cast<int>(it - pTilemap->m_vRuleTiles.begin()) : -1;
+        };
+
+        g_SceneCallbacks.pfnTilemapWorldToCell = [](CScriptEntity* pEntity, Vec3 position) -> Vec2i
+        {
+            const CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            if (!pScene || !pTilemap)
+            {
+                return { 0, 0 };
+            }
+            const Mat4 inverse = MatrixInvert(quark::ComposeWorld(*pScene, *pEntity->GetRawEntity()));
+            const Vec3 local = Vec3(inverse * position);
+            const quark::STileCoord cell = quark::tilemaps::CellFromLocal({ local.x, local.y }, pTilemap->m_CellSize);
+            return { cell.m_X, cell.m_Y };
+        };
+
+        g_SceneCallbacks.pfnTilemapCellToWorld = [](CScriptEntity* pEntity, Vec2i cell) -> Vec3
+        {
+            const CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            if (!pScene || !pTilemap)
+            {
+                return { 0.0f, 0.0f, 0.0f };
+            }
+            const Vec2 size = quark::tilemaps::ClampCellSize(pTilemap->m_CellSize);
+            const Vec2 center = quark::tilemaps::CellMin({ cell.x, cell.y }, size) + size * 0.5f;
+            return Vec3(quark::ComposeWorld(*pScene, *pEntity->GetRawEntity()) * Vec3{ center.x, center.y, 0.0f });
+        };
+
+        g_SceneCallbacks.pfnTilemapClearAll = [](CScriptEntity* pEntity)
+        {
+            if (CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity))
+            {
+                pTilemap->m_Tiles.clear();
+            }
+        };
+
+        g_SceneCallbacks.pfnTilemapGetTileCount = [](CScriptEntity* pEntity) -> int
+        {
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            return pTilemap ? static_cast<int>(pTilemap->m_Tiles.size()) : 0;
         };
 
         g_SceneCallbacks.pfnSpriteGetSortingLayer = [](CScriptEntity* pEntity) -> const char*
         {
             const CSpriteRendererComponent* pRenderer = FindScriptComponent<CSpriteRendererComponent>(pEntity);
-            return pRenderer ? pRenderer->m_SortingLayer.c_str() : "";
+            const std::string* pName =
+                pRenderer ? quark::CSortingLayers::Get().FindName(pRenderer->m_SortingLayerId) : nullptr;
+            return pName ? pName->c_str() : "";
         };
 
         g_SceneCallbacks.pfnAudioSetClip = [](CScriptEntity* pEntity, const char* pClip)

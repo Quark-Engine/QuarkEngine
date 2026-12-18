@@ -33,6 +33,7 @@ public:
     static CEntity Camera(CScene& scene, int parentIndex);
     static CEntity ParticleSystem(CScene& scene, int parentIndex);
     static CEntity Sprite(CScene& scene, const std::string& sprite, int parentIndex = -1);
+    static CEntity Tilemap(CScene& scene, int parentIndex);
     static CEntity Empty(CScene& scene, int parentIndex);
     static CEntity UiWidget(CScene& scene, EGuiWidgetType widgetType, int parentIndex = -1);
     static CEntity Canvas(CScene& scene, ECanvasRenderMode mode = ECanvasRenderMode::WORLD_SPACE, int parentIndex = -1);

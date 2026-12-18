@@ -9,13 +9,25 @@
 namespace quark
 {
     constexpr const char* DEFAULT_SORTING_LAYER = "Default";
+    constexpr int DEFAULT_SORTING_LAYER_ID = 0;
+
+    struct SSortingLayer
+    {
+        std::string m_Name;
+        int m_Id = DEFAULT_SORTING_LAYER_ID;
+
+        bool operator==(const SSortingLayer& other) const = default;
+    };
 
     struct SSortingLayerSettings
     {
-        std::vector<std::string> m_vNames = { DEFAULT_SORTING_LAYER };
+        std::vector<SSortingLayer> m_vLayers = { { DEFAULT_SORTING_LAYER, DEFAULT_SORTING_LAYER_ID } };
 
         std::string MakeUniqueName(const std::string& baseName) const;
         int FindLayer(const std::string& name) const;
+        int FindLayerById(int id) const;
+        int AddLayer(const std::string& baseName);
+        bool Rename(int id, const std::string& name);
         nlohmann::json ToJson() const;
         void FromJson(const nlohmann::json& json);
     };
@@ -33,7 +45,10 @@ namespace quark
         {
             return m_Settings;
         }
-        int GetRank(const std::string& name) const;
+        int GetRank(int id) const;
+        const std::string* FindName(int id) const;
+        int ReadLayer(const nlohmann::json& json) const;
+        void WriteLayer(nlohmann::json& json, int id) const;
 
     private:
         SSortingLayerSettings m_Settings;

@@ -9,6 +9,7 @@
 #include "shared_model_cache.h"
 #include "engine/particle_settings.h"
 #include "engine/sorting_layers.h"
+#include "engine/tilemap_rules.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -96,6 +97,8 @@ enum EComponentType
     COMPONENT_RIGIDBODY_2D,
     COMPONENT_BOX_COLLIDER_2D,
     COMPONENT_CIRCLE_COLLIDER_2D,
+    COMPONENT_TILEMAP,
+    COMPONENT_TILEMAP_COLLIDER_2D,
     COMPONENT_COUNT
 };
 
@@ -1254,7 +1257,7 @@ public:
     Color m_Color = { 255, 255, 255, 255 };
     bool m_FlipX = false;
     bool m_FlipY = false;
-    std::string m_SortingLayer = quark::DEFAULT_SORTING_LAYER;
+    int m_SortingLayerId = quark::DEFAULT_SORTING_LAYER_ID;
     int m_OrderInLayer = 0;
 
     CSpriteRendererComponent() : IComponent(COMPONENT_SPRITE_RENDERER, "Sprite Renderer")
@@ -1423,6 +1426,63 @@ public:
 
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+};
+
+class CTilemapCollider2DComponent : public CCollider2DComponent
+{
+public:
+    CTilemapCollider2DComponent() : CCollider2DComponent(COMPONENT_TILEMAP_COLLIDER_2D, "Tilemap Collider 2D")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_TILEMAP_COLLIDER_2D;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Tilemap Collider 2D";
+    }
+};
+
+class CTilemapComponent : public IComponent
+{
+public:
+    std::vector<std::string> m_vTilesets;
+    std::vector<quark::SRuleTile> m_vRuleTiles;
+    Vec2 m_CellSize = { 1.0f, 1.0f };
+    Color m_Color = { 255, 255, 255, 255 };
+    int m_SortingLayerId = quark::DEFAULT_SORTING_LAYER_ID;
+    int m_OrderInLayer = 0;
+    quark::TTileCells m_Tiles;
+
+    CTilemapComponent() : IComponent(COMPONENT_TILEMAP, "Tilemap")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_TILEMAP;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Tilemap";
+    }
+
+    const quark::STile* FindTile(const quark::STileCoord& cell) const;
+    bool IsValidTile(const quark::STile& tile) const;
+    bool SetTile(const quark::STileCoord& cell, const quark::STile& tile);
+    bool EraseTile(const quark::STileCoord& cell);
+    void RefreshRuleTiles();
+    void RemoveTileset(int tileset);
+    void RemoveRuleTile(int ruleTile);
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+
+private:
+    void RefreshAround(const quark::STileCoord& cell);
 };
 
 enum class EUiTextFontStyle : int
@@ -2531,6 +2591,14 @@ private:
         else if constexpr (std::is_same_v<T, CCircleCollider2DComponent>)
         {
             return COMPONENT_CIRCLE_COLLIDER_2D;
+        }
+        else if constexpr (std::is_same_v<T, CTilemapComponent>)
+        {
+            return COMPONENT_TILEMAP;
+        }
+        else if constexpr (std::is_same_v<T, CTilemapCollider2DComponent>)
+        {
+            return COMPONENT_TILEMAP_COLLIDER_2D;
         }
         else
         {

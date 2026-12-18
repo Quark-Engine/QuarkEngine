@@ -188,6 +188,16 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CCircleCollider2DComponent>();
          });
+    seed("Tilemap",
+         []()
+         {
+             return std::make_shared<CTilemapComponent>();
+         });
+    seed("Tilemap Collider 2D",
+         []()
+         {
+             return std::make_shared<CTilemapCollider2DComponent>();
+         });
     seed("Aspect Ratio Fitter",
          []()
          {

@@ -25,6 +25,7 @@ namespace quark
         SSprite GetSprite(const std::string& path, int spriteIndex);
         SSprite GetSprite(const CSpriteRendererComponent& renderer);
         int GetSpriteCount(const std::string& path);
+        int GetSheetColumns(const std::string& path);
         void Invalidate();
         void ApplyPendingReload();
         void Shutdown();

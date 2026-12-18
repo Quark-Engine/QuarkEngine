@@ -6,6 +6,7 @@
 #include "editor/editor_scene_picker.h"
 #include "editor/editor_scene_view2d.h"
 #include "editor/editor_state.h"
+#include "editor/editor_tilemap_brush.h"
 #include "editor/editor_utils.h"
 #include "camera.h"
 #include "engine/transform.h"
@@ -592,6 +593,15 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
     if (viewport.m_WindowSize.x <= 0 || viewport.m_WindowSize.y <= 0)
     {
         return;
+    }
+
+    if (editor.m_Ui.m_TilemapEdit.m_Tool != ETilemapTool::NONE)
+    {
+        CTilemapBrush::Update(editor, camera.GetCamera());
+        if (CTilemapBrush::IsActive(editor))
+        {
+            return;
+        }
     }
 
     const bool isGizmoBusy =

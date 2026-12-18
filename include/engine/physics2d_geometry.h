@@ -69,6 +69,7 @@ namespace quark::physics2d
     SShape MakeCircle(const Vec2& center, float radius);
     SShape MakeBox(const Vec2& center, const Vec2& size, float angle);
     SShape MakeShape(const CCollider2DComponent& collider, const Mat4& world);
+    SShape MakeWorldQuad(const std::array<Vec3, 4>& aCorners);
     SShape MoveShape(const SShape& shape, const Vec2& pivot, const Vec2& translation, float angle);
     SBounds ComputeBounds(const SShape& shape);
     SMassData ComputeMass(const SShape& shape);

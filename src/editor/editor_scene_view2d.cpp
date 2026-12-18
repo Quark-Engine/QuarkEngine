@@ -2,18 +2,21 @@
 
 #include "component.h"
 #include "editor/editor_scene_picker.h"
+#include "editor/editor_tilemap_brush.h"
 #include "editor/editor_utils.h"
 #include "engine/canvas_system.h"
 #include "engine/physics2d_geometry.h"
 #include "engine/sorted_renderer.h"
 #include "engine/sprite_geometry.h"
 #include "engine/sprite_system.h"
+#include "engine/tilemap_geometry.h"
 #include "engine/transform.h"
 
 #include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 namespace
@@ -119,6 +122,17 @@ namespace
             {
                 for (const Vec3& corner :
                      quark::sprites::WorldCorners(sprite, pRenderer->m_FlipX, pRenderer->m_FlipY, world))
+                {
+                    bounds.Add(corner);
+                }
+            }
+        }
+        if (const CTilemapComponent* pTilemap = entity.Get<CTilemapComponent>())
+        {
+            if (const auto rect = quark::tilemaps::ComputeBounds(pTilemap->m_Tiles))
+            {
+                for (const Vec3& corner :
+                     quark::tilemaps::RectCorners(*rect, pTilemap->m_CellSize, { 0.0f, 0.0f }, world))
                 {
                     bounds.Add(corner);
                 }
@@ -251,6 +265,21 @@ namespace
         return -1;
     }
 
+    bool RaycastTilemap(const CScene& scene, int entityIndex, const Ray& ray, float& outDistance)
+    {
+        const CTilemapComponent* pTilemap =
+            scene.m_vEntities[static_cast<size_t>(entityIndex)].Get<CTilemapComponent>();
+        float distance = FLT_MAX;
+        const std::optional<Vec2> local =
+            quark::tilemaps::RayToLocal(ray, quark::ComposeWorld(scene, entityIndex), &distance);
+        if (!pTilemap || !local || !pTilemap->FindTile(quark::tilemaps::CellFromLocal(*local, pTilemap->m_CellSize)))
+        {
+            return false;
+        }
+        outDistance = distance;
+        return true;
+    }
+
     int PickWorldEntity(const CEditor& editor, const Camera3D& camera)
     {
         const CScene& scene = editor.m_Scene;
@@ -265,6 +294,10 @@ namespace
         {
             const CEntity& entity = scene.m_vEntities[static_cast<size_t>(it->m_EntityIndex)];
             if (it->m_pSprite && CScenePicker::RaycastSprite(scene, entity, ray, pickedDistance))
+            {
+                pickedIndex = it->m_EntityIndex;
+            }
+            else if (it->m_pTilemap && RaycastTilemap(scene, it->m_EntityIndex, ray, pickedDistance))
             {
                 pickedIndex = it->m_EntityIndex;
             }
@@ -291,6 +324,33 @@ namespace
         for (size_t i = 0; i < vPoints.size(); ++i)
         {
             DrawLine3D(vPoints[i], vPoints[(i + 1) % vPoints.size()], color);
+        }
+    }
+
+    void DrawTilemapSelection(const CEditor& editor, int entityIndex, const Mat4& world, Color selectionColor)
+    {
+        const CEntity& entity = editor.m_Scene.m_vEntities[static_cast<size_t>(entityIndex)];
+        const CTilemapComponent* pTilemap = entity.Get<CTilemapComponent>();
+        if (!pTilemap)
+        {
+            return;
+        }
+        const auto bounds = quark::tilemaps::ComputeBounds(pTilemap->m_Tiles);
+        if (bounds && pTilemap->m_Enabled && editor.m_Preferences.m_ShowSelectionVisualization)
+        {
+            const auto aCorners = quark::tilemaps::RectCorners(*bounds, pTilemap->m_CellSize, { 0.0f, 0.0f }, world);
+            DrawClosedLine({ aCorners.begin(), aCorners.end() }, selectionColor);
+        }
+        const CTilemapCollider2DComponent* pCollider = entity.Get<CTilemapCollider2DComponent>();
+        if (!pCollider || !pCollider->m_Enabled)
+        {
+            return;
+        }
+        for (const quark::tilemaps::SCellRect& rect : quark::tilemaps::MergeCells(pTilemap->m_Tiles))
+        {
+            const auto aCorners = quark::tilemaps::RectCorners(rect, pTilemap->m_CellSize, pCollider->m_Offset, world);
+            DrawClosedLine({ aCorners.begin(), aCorners.end() },
+                           pCollider->m_IsTrigger ? TRIGGER_COLOR : COLLIDER_COLOR);
         }
     }
 } // anonymous
@@ -438,6 +498,10 @@ void CSceneView2D::DrawSelection(const CEditor& editor)
         }
         const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
         const Mat4 world = quark::ComposeWorld(scene, i);
+        const Color selectionColor = { static_cast<unsigned char>(editor.m_Preferences.m_SelectionRed),
+                                       static_cast<unsigned char>(editor.m_Preferences.m_SelectionGreen),
+                                       static_cast<unsigned char>(editor.m_Preferences.m_SelectionBlue),
+                                       static_cast<unsigned char>(i == scene.m_Selected ? 255 : 150) };
         const CSpriteRendererComponent* pRenderer = entity.Get<CSpriteRendererComponent>();
         if (pRenderer && pRenderer->m_Enabled && editor.m_Preferences.m_ShowSelectionVisualization)
         {
@@ -446,13 +510,10 @@ void CSceneView2D::DrawSelection(const CEditor& editor)
             {
                 const auto aCorners =
                     quark::sprites::WorldCorners(sprite, pRenderer->m_FlipX, pRenderer->m_FlipY, world);
-                DrawClosedLine({ aCorners.begin(), aCorners.end() },
-                               { static_cast<unsigned char>(editor.m_Preferences.m_SelectionRed),
-                                 static_cast<unsigned char>(editor.m_Preferences.m_SelectionGreen),
-                                 static_cast<unsigned char>(editor.m_Preferences.m_SelectionBlue),
-                                 static_cast<unsigned char>(i == scene.m_Selected ? 255 : 150) });
+                DrawClosedLine({ aCorners.begin(), aCorners.end() }, selectionColor);
             }
         }
+        DrawTilemapSelection(editor, i, world, selectionColor);
         const CCollider2DComponent* apColliders[] = { entity.Get<CBoxCollider2DComponent>(),
                                                       entity.Get<CCircleCollider2DComponent>() };
         for (const CCollider2DComponent* pCollider : apColliders)
@@ -474,4 +535,5 @@ void CSceneView2D::DrawSelection(const CEditor& editor)
             DrawClosedLine(vPoints, pCollider->m_IsTrigger ? TRIGGER_COLOR : COLLIDER_COLOR);
         }
     }
+    CTilemapBrush::Draw(editor);
 }

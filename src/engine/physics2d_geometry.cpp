@@ -259,6 +259,10 @@ namespace quark::physics2d
             const Vec3 transformed = Vec3(world * Vec3{ point.x, point.y, 0.0f });
             return Vec2{ transformed.x, transformed.y };
         };
+        if (collider.GetType() == COMPONENT_TILEMAP_COLLIDER_2D)
+        {
+            return {};
+        }
         if (collider.GetType() == COMPONENT_CIRCLE_COLLIDER_2D)
         {
             const float scale = std::max(std::hypot(world.m[0], world.m[1]), std::hypot(world.m[4], world.m[5]));
@@ -266,10 +270,23 @@ namespace quark::physics2d
             return radius > 0.0f ? MakeCircle(transformPoint(collider.m_Offset), radius) : SShape{};
         }
         const Vec2 size = static_cast<const CBoxCollider2DComponent&>(collider).m_Size;
-        SShape shape = MakeBox(collider.m_Offset, size, 0.0f);
-        for (Vec2& point : shape.m_aPoints)
+        const SShape box = MakeBox(collider.m_Offset, size, 0.0f);
+        std::array<Vec3, 4> aCorners = {};
+        for (size_t i = 0; i < aCorners.size(); ++i)
         {
-            point = transformPoint(point);
+            const Vec2 point = transformPoint(box.m_aPoints[i]);
+            aCorners[i] = { point.x, point.y, 0.0f };
+        }
+        return MakeWorldQuad(aCorners);
+    }
+
+    SShape MakeWorldQuad(const std::array<Vec3, 4>& aCorners)
+    {
+        SShape shape;
+        shape.m_PointCount = 4;
+        for (size_t i = 0; i < aCorners.size(); ++i)
+        {
+            shape.m_aPoints[i] = { aCorners[i].x, aCorners[i].y };
         }
         const float area = Cross(shape.m_aPoints[1] - shape.m_aPoints[0], shape.m_aPoints[3] - shape.m_aPoints[0]);
         if (std::fabs(area) < MIN_AREA || !std::isfinite(area))

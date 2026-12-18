@@ -115,11 +115,19 @@ namespace quark::sprites
     void AppendQuad(const SSprite& sprite, bool flipX, bool flipY, Color color, const Mat4& world,
                     std::vector<ColoredVertex3D>& vOutVertices)
     {
+        if (sprite.m_IsValid)
+        {
+            AppendQuad(sprite, WorldCorners(sprite, flipX, flipY, world), flipX, flipY, color, vOutVertices);
+        }
+    }
+
+    void AppendQuad(const SSprite& sprite, const std::array<Vec3, 4>& aCorners, bool flipX, bool flipY, Color color,
+                    std::vector<ColoredVertex3D>& vOutVertices)
+    {
         if (!sprite.m_IsValid)
         {
             return;
         }
-        const std::array<Vec3, 4> aCorners = WorldCorners(sprite, flipX, flipY, world);
         const float textureWidth = static_cast<float>(sprite.m_Texture.width);
         const float textureHeight = static_cast<float>(sprite.m_Texture.height);
         float left = (sprite.m_Source.x + TEXEL_INSET) / textureWidth;

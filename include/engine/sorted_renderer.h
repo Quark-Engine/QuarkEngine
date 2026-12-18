@@ -9,6 +9,7 @@
 class CParticleSystemComponent;
 class CScene;
 class CSpriteRendererComponent;
+class CTilemapComponent;
 
 namespace quark
 {
@@ -16,6 +17,7 @@ namespace quark
     {
         const CSpriteRendererComponent* m_pSprite = nullptr;
         const CParticleSystemComponent* m_pParticles = nullptr;
+        const CTilemapComponent* m_pTilemap = nullptr;
         int m_EntityIndex = -1;
         int m_LayerRank = 0;
         int m_OrderInLayer = 0;
@@ -34,6 +36,7 @@ namespace quark
 
     private:
         void FlushSprites(const Texture2D& texture);
+        void AppendTilemap(const CTilemapComponent& tilemap, const Mat4& world, Texture2D& batchTexture);
 
         std::vector<ColoredVertex3D> m_vVertices;
     };

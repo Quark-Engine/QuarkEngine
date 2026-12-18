@@ -677,3 +677,43 @@ TEST(SdkApi, CoroutinesWaitResumeAndStop)
 
     CHECK(!CCoroutineScript().StartCoroutine(CCoroutine()).IsRunning());
 }
+
+TEST(SdkApi, TilemapPaintsAndReadsCells)
+{
+    CScene scene;
+    CEntity& level = AddNamedEntity(scene, "Level");
+    level.GetTransformComponent()->m_Position = { 10.0f, 0.0f, 0.0f };
+    CTilemapComponent& tilemap = AddComponent<CTilemapComponent>(level);
+    tilemap.m_vTilesets = { "Square", "Circle" };
+    tilemap.m_CellSize = { 2.0f, 2.0f };
+    quark::SRuleTile ground;
+    ground.m_Name = "Ground";
+    ground.m_Default = { 1, 0 };
+    tilemap.m_vRuleTiles.push_back(ground);
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    CScriptEntity* pLevel = Scene::FindEntityByName("Level");
+    CHECK(Tilemap::SetTile(pLevel, Vec2i{ 1, -2 }, 0, 0));
+    CHECK(!Tilemap::SetTile(pLevel, Vec2i{ 1, -2 }, 0, 0));
+    CHECK(!Tilemap::SetTile(pLevel, Vec2i{ 0, 0 }, 0, 7));
+    CHECK(Tilemap::HasTile(pLevel, Vec2i{ 1, -2 }));
+    CHECK(Tilemap::GetTileset(pLevel, Vec2i{ 1, -2 }) == 0);
+    CHECK(Tilemap::GetRuleTile(pLevel, Vec2i{ 1, -2 }) == -1);
+    CHECK(Tilemap::FindRuleTile(pLevel, "Ground") == 0);
+    CHECK(Tilemap::FindRuleTile(pLevel, "Missing") == -1);
+    CHECK(Tilemap::SetRuleTile(pLevel, Vec2i{ 3, 3 }, "Ground"));
+    CHECK(!Tilemap::SetRuleTile(pLevel, Vec2i{ 3, 4 }, "Missing"));
+    CHECK(Tilemap::GetRuleTile(pLevel, Vec2i{ 3, 3 }) == 0);
+    CHECK(Tilemap::GetTileset(pLevel, Vec2i{ 3, 3 }) == 1);
+    CHECK(Tilemap::GetTileCount(pLevel) == 2);
+    const Vec2i cell = Tilemap::WorldToCell(pLevel, Vec3{ 13.5f, -0.5f, 4.0f });
+    CHECK(cell.x == 1 && cell.y == -1);
+    CHECK(Near(Tilemap::GetCellCenterWorld(pLevel, Vec2i{ 1, -1 }), Vec3{ 13.0f, -1.0f, 0.0f }));
+    CHECK(Tilemap::ClearTile(pLevel, Vec2i{ 1, -2 }));
+    CHECK(!Tilemap::ClearTile(pLevel, Vec2i{ 1, -2 }));
+    CHECK(Tilemap::GetSprite(pLevel, Vec2i{ 1, -2 }) == -1);
+    Tilemap::ClearAllTiles(pLevel);
+    CHECK(Tilemap::GetTileCount(pLevel) == 0);
+    engine.StopPlay(scene);
+}

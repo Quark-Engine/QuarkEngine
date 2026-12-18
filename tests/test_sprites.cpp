@@ -46,13 +46,13 @@ namespace
         std::filesystem::path m_Path;
     };
 
-    void AddSprite(CScene& scene, const std::string& layer, int order, float depth)
+    void AddSprite(CScene& scene, int layerId, int order, float depth)
     {
         CEntity entity(static_cast<int>(scene.m_vEntities.size()));
         entity.GetTransformComponent()->m_Position = { 0.0f, 0.0f, depth };
         auto pRenderer = std::make_shared<CSpriteRendererComponent>();
         pRenderer->m_Sprite = "Square";
-        pRenderer->m_SortingLayer = layer;
+        pRenderer->m_SortingLayerId = layerId;
         pRenderer->m_OrderInLayer = order;
         entity.GetComponents()->AddComponent(pRenderer);
         scene.m_vEntities.push_back(std::move(entity));
@@ -154,15 +154,17 @@ TEST(sprites, texture_meta_round_trip)
 TEST(sprites, draw_order)
 {
     quark::SSortingLayerSettings layers;
-    layers.m_vNames = { "Background", "Default", "Front" };
+    layers.FromJson({ "Background", "Default", "Front" });
     quark::CSortingLayers::Get().SetSettings(layers);
+    const int background = layers.m_vLayers[0].m_Id;
+    const int front = layers.m_vLayers[2].m_Id;
     CScene scene;
-    AddSprite(scene, "Front", 0, -5.0f);
-    AddSprite(scene, "Default", 5, 0.0f);
-    AddSprite(scene, "Default", 0, 1.0f);
-    AddSprite(scene, "Default", 0, 0.0f);
-    AddSprite(scene, "Background", 100, 5.0f);
-    AddSprite(scene, "Removed Layer", 0, 2.0f);
+    AddSprite(scene, front, 0, -5.0f);
+    AddSprite(scene, quark::DEFAULT_SORTING_LAYER_ID, 5, 0.0f);
+    AddSprite(scene, quark::DEFAULT_SORTING_LAYER_ID, 0, 1.0f);
+    AddSprite(scene, quark::DEFAULT_SORTING_LAYER_ID, 0, 0.0f);
+    AddSprite(scene, background, 100, 5.0f);
+    AddSprite(scene, 99, 0, 2.0f);
     Camera3D camera = {};
     camera.position = { 0.0f, 0.0f, 10.0f };
     camera.up = { 0.0f, 1.0f, 0.0f };
@@ -179,12 +181,15 @@ TEST(sprites, draw_order)
 
 TEST(sprites, renderer_round_trip)
 {
+    quark::SSortingLayerSettings layers;
+    const int front = layers.AddLayer("Front");
+    quark::CSortingLayers::Get().SetSettings(layers);
     CSpriteRendererComponent renderer;
     renderer.m_Sprite = "hero.png";
     renderer.m_SpriteIndex = 3;
     renderer.m_Color = { 10, 20, 30, 40 };
     renderer.m_FlipX = true;
-    renderer.m_SortingLayer = "Front";
+    renderer.m_SortingLayerId = front;
     renderer.m_OrderInLayer = -4;
     nlohmann::json json = nlohmann::json::object();
     renderer.Serialize(json);
@@ -194,16 +199,57 @@ TEST(sprites, renderer_round_trip)
     CHECK(loaded.m_SpriteIndex == 3);
     CHECK(loaded.m_Color.g == 20 && loaded.m_Color.a == 40);
     CHECK(loaded.m_FlipX && !loaded.m_FlipY);
-    CHECK(loaded.m_SortingLayer == "Front");
+    CHECK(json["sorting_layer"] == "Front");
+    CHECK(loaded.m_SortingLayerId == front);
     CHECK(loaded.m_OrderInLayer == -4);
+    quark::CSortingLayers::Get().SetSettings({});
+}
+
+TEST(sprites, renamed_sorting_layer_keeps_objects)
+{
+    quark::SSortingLayerSettings layers;
+    const int front = layers.AddLayer("Front");
+    quark::CSortingLayers::Get().SetSettings(layers);
+    CSpriteRendererComponent renderer;
+    renderer.m_SortingLayerId = front;
+    nlohmann::json json = nlohmann::json::object();
+    renderer.Serialize(json);
+    CHECK(layers.Rename(front, "Top"));
+    CHECK(!layers.Rename(front, quark::DEFAULT_SORTING_LAYER));
+    CHECK(!layers.Rename(quark::DEFAULT_SORTING_LAYER_ID, "Base"));
+    quark::CSortingLayers::Get().SetSettings(layers);
+    CSpriteRendererComponent loaded;
+    loaded.Deserialize(json);
+    CHECK(loaded.m_SortingLayerId == front);
+    CHECK(*quark::CSortingLayers::Get().FindName(loaded.m_SortingLayerId) == "Top");
+    quark::CSortingLayers::Get().SetSettings({});
+}
+
+TEST(sprites, sorting_layer_read_from_old_name)
+{
+    quark::SSortingLayerSettings layers;
+    layers.FromJson({ "Back", "Default", "Front" });
+    quark::CSortingLayers::Get().SetSettings(layers);
+    CHECK(quark::CSortingLayers::Get().ReadLayer({ { "sorting_layer", "Front" } }) == layers.m_vLayers[2].m_Id);
+    CHECK(quark::CSortingLayers::Get().ReadLayer({ { "sorting_layer", "Gone" } }) == quark::DEFAULT_SORTING_LAYER_ID);
+    CHECK(quark::CSortingLayers::Get().ReadLayer({ { "sorting_layer_id", 42 } }) == 42);
+    CHECK(quark::CSortingLayers::Get().FindName(42) == nullptr);
+    CHECK(quark::CSortingLayers::Get().GetRank(42) == 1);
+    quark::CSortingLayers::Get().SetSettings({});
 }
 
 TEST(sprites, sorting_layers_from_json)
 {
     quark::SSortingLayerSettings layers;
     layers.FromJson({ "Back", "", "Back", 5, "Front" });
-    CHECK((layers.m_vNames == std::vector<std::string>{ "Default", "Back", "Front" }));
+    CHECK((layers.m_vLayers == std::vector<quark::SSortingLayer>{ { "Default", 0 }, { "Back", 1 }, { "Front", 2 } }));
     CHECK(layers.MakeUniqueName("Back") == "Back 1");
+    layers.FromJson(layers.ToJson());
+    CHECK((layers.m_vLayers == std::vector<quark::SSortingLayer>{ { "Default", 0 }, { "Back", 1 }, { "Front", 2 } }));
+    layers.FromJson(nlohmann::json::array({ { { "name", "Top" }, { "id", 7 } },
+                                            { { "name", "Default" }, { "id", 3 } },
+                                            { { "name", "Low" }, { "id", 7 } } }));
+    CHECK((layers.m_vLayers == std::vector<quark::SSortingLayer>{ { "Top", 7 }, { "Default", 0 }, { "Low", 8 } }));
     layers.FromJson(nlohmann::json());
-    CHECK((layers.m_vNames == std::vector<std::string>{ "Default" }));
+    CHECK((layers.m_vLayers == std::vector<quark::SSortingLayer>{ { "Default", 0 } }));
 }

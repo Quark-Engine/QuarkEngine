@@ -3086,6 +3086,14 @@ namespace quark::script
         ORDER_IN_LAYER = 4 ///< Drawing order inside the sorting layer.
     };
 
+    /** @brief Tile values read by Tilemap::GetSprite(), GetTileset() and GetRuleTile(). */
+    enum class ETilemapTileProperty
+    {
+        SPRITE = 0,   ///< Index of the drawn sprite in its tileset.
+        TILESET = 1,  ///< Index of the tileset of the drawn sprite.
+        RULE_TILE = 2 ///< Index of the Rule Tile, or -1 for a plain tile.
+    };
+
     /**
      * @brief Scene, timer, event, camera and UI callback table filled by the engine.
      *
@@ -4152,6 +4160,70 @@ namespace quark::script
          * @return Name of the sorting layer; valid until the layer changes.
          */
         const char* (*pfnSpriteGetSortingLayer)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements Tilemap::SetTile() and Tilemap::SetRuleTile().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param cell Cell coordinates.
+         * @param tileset Tileset index, or -1 to place the Rule Tile instead.
+         * @param sprite Sprite index in the tileset, or the Rule Tile index when tileset is -1.
+         * @return True when the cell changed.
+         */
+        bool (*pfnTilemapSetTile)(CScriptEntity* pEntity, Vec2i cell, int tileset, int sprite) = nullptr;
+        /**
+         * @brief Implements Tilemap::ClearTile().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param cell Cell coordinates.
+         * @return True when a tile was removed.
+         */
+        bool (*pfnTilemapClearTile)(CScriptEntity* pEntity, Vec2i cell) = nullptr;
+        /**
+         * @brief Implements the Tilemap tile getters.
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param cell Cell coordinates.
+         * @param property ETilemapTileProperty as a number.
+         * @return Requested value, or -1 for an empty cell.
+         */
+        int (*pfnTilemapGetTile)(CScriptEntity* pEntity, Vec2i cell, int property) = nullptr;
+        /**
+         * @brief Implements Tilemap::FindRuleTile().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param pName Name of the Rule Tile.
+         * @return Rule Tile index, or -1 when no Rule Tile has that name.
+         */
+        int (*pfnTilemapFindRuleTile)(CScriptEntity* pEntity, const char* pName) = nullptr;
+        /**
+         * @brief Implements Tilemap::WorldToCell().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param position World position.
+         * @return Cell that contains the position.
+         */
+        Vec2i (*pfnTilemapWorldToCell)(CScriptEntity* pEntity, Vec3 position) = nullptr;
+        /**
+         * @brief Implements Tilemap::GetCellCenterWorld().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param cell Cell coordinates.
+         * @return World position of the cell center.
+         */
+        Vec3 (*pfnTilemapCellToWorld)(CScriptEntity* pEntity, Vec2i cell) = nullptr;
+        /**
+         * @brief Implements Tilemap::ClearAllTiles().
+         *
+         * @param pEntity Entity with a Tilemap.
+         */
+        void (*pfnTilemapClearAll)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements Tilemap::GetTileCount().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @return Number of painted cells.
+         */
+        int (*pfnTilemapGetTileCount)(CScriptEntity* pEntity) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -9867,8 +9939,8 @@ namespace quark::script
          * @brief Moves the sprite to a sorting layer.
          *
          * @param pEntity Entity with a Sprite Renderer. Null is ignored.
-         * @param layer Name of a sorting layer of the project settings. Unknown names sort like
-         *              Default.
+         * @param layer Name of a sorting layer of the project settings. Unknown names leave the
+         *              layer unchanged.
          */
         static void SetSortingLayer(CScriptEntity* pEntity, const std::string& layer)
         {
@@ -9919,6 +9991,213 @@ namespace quark::script
             return g_SceneCallbacks.pfnSpriteGetProperty && pEntity
                 ? g_SceneCallbacks.pfnSpriteGetProperty(pEntity, static_cast<int>(property))
                 : 0;
+        }
+    };
+
+    /**
+     * @brief Reads and paints the cells of an entity's Tilemap, like Tilemap in Unity.
+     *
+     * Cells are counted from the Tilemap origin; cell (0, 0) spans one Cell Size up and to the
+     * right of it. Painted cells are drawn and collide (with a Tilemap Collider 2D) from the next
+     * frame on.
+     *
+     * @code
+     * const Vec2i cell = Tilemap::WorldToCell(m_Level, hitPoint);
+     * if (Tilemap::HasTile(m_Level, cell))
+     * {
+     *     Tilemap::ClearTile(m_Level, cell);
+     * }
+     * Tilemap::SetRuleTile(m_Level, { 4, 2 }, "Ground");
+     * @endcode
+     */
+    class Tilemap
+    {
+    public:
+        /**
+         * @brief Paints a sprite from one of the Tilemap's tilesets.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param cell Cell coordinates.
+         * @param sprite Index of the sprite in the tileset, counted from the top left. An index
+         *               past the last sprite paints a cell that draws nothing.
+         * @param tileset Index of the tileset in the Tilemap inspector, counted from 0.
+         * @return True when the cell changed; false for an unknown tileset.
+         */
+        static bool SetTile(CScriptEntity* pEntity, Vec2i cell, int sprite, int tileset = 0)
+        {
+            return g_SceneCallbacks.pfnTilemapSetTile && pEntity && tileset >= 0 &&
+                g_SceneCallbacks.pfnTilemapSetTile(pEntity, cell, tileset, sprite);
+        }
+
+        /**
+         * @brief Paints a Rule Tile; its sprite and the sprites of its neighbors follow the rules.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param cell Cell coordinates.
+         * @param ruleTile Index of the Rule Tile, counted from 0.
+         * @return True when the cell changed; false for an unknown Rule Tile.
+         */
+        static bool SetRuleTile(CScriptEntity* pEntity, Vec2i cell, int ruleTile)
+        {
+            return g_SceneCallbacks.pfnTilemapSetTile && pEntity && ruleTile >= 0 &&
+                g_SceneCallbacks.pfnTilemapSetTile(pEntity, cell, -1, ruleTile);
+        }
+
+        /**
+         * @brief Paints a Rule Tile found by name.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param cell Cell coordinates.
+         * @param name Name of the Rule Tile in the Tilemap inspector.
+         * @return True when the cell changed; false when no Rule Tile has that name.
+         */
+        static bool SetRuleTile(CScriptEntity* pEntity, Vec2i cell, const std::string& name)
+        {
+            return SetRuleTile(pEntity, cell, FindRuleTile(pEntity, name));
+        }
+
+        /**
+         * @brief Removes the tile from a cell.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param cell Cell coordinates.
+         * @return True when a tile was removed.
+         */
+        static bool ClearTile(CScriptEntity* pEntity, Vec2i cell)
+        {
+            return g_SceneCallbacks.pfnTilemapClearTile && pEntity &&
+                g_SceneCallbacks.pfnTilemapClearTile(pEntity, cell);
+        }
+
+        /**
+         * @brief Removes every tile.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         */
+        static void ClearAllTiles(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnTilemapClearAll && pEntity)
+            {
+                g_SceneCallbacks.pfnTilemapClearAll(pEntity);
+            }
+        }
+
+        /**
+         * @brief Checks whether a cell has a tile.
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @return True when the cell is painted.
+         */
+        static bool HasTile(CScriptEntity* pEntity, Vec2i cell)
+        {
+            return GetSprite(pEntity, cell) >= 0;
+        }
+
+        /**
+         * @brief Gets the sprite drawn in a cell; for a Rule Tile, the sprite its rules chose.
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @return Sprite index in its tileset, or -1 for an empty cell.
+         */
+        static int GetSprite(CScriptEntity* pEntity, Vec2i cell)
+        {
+            return GetTileValue(pEntity, cell, ETilemapTileProperty::SPRITE);
+        }
+
+        /**
+         * @brief Gets the tileset of the sprite drawn in a cell.
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @return Tileset index, or -1 for an empty cell.
+         */
+        static int GetTileset(CScriptEntity* pEntity, Vec2i cell)
+        {
+            return GetTileValue(pEntity, cell, ETilemapTileProperty::TILESET);
+        }
+
+        /**
+         * @brief Gets the Rule Tile painted in a cell.
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @return Rule Tile index, or -1 for an empty cell or a plain tile.
+         */
+        static int GetRuleTile(CScriptEntity* pEntity, Vec2i cell)
+        {
+            return GetTileValue(pEntity, cell, ETilemapTileProperty::RULE_TILE);
+        }
+
+        /**
+         * @brief Finds a Rule Tile by name.
+         *
+         * @param pEntity Entity to query.
+         * @param name Name of the Rule Tile in the Tilemap inspector.
+         * @return Rule Tile index, or -1 when no Rule Tile has that name.
+         */
+        static int FindRuleTile(CScriptEntity* pEntity, const std::string& name)
+        {
+            return g_SceneCallbacks.pfnTilemapFindRuleTile && pEntity
+                ? g_SceneCallbacks.pfnTilemapFindRuleTile(pEntity, name.c_str())
+                : -1;
+        }
+
+        /**
+         * @brief Gets the number of painted cells.
+         *
+         * @param pEntity Entity to query.
+         * @return Tile count; 0 without a Tilemap.
+         */
+        static int GetTileCount(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnTilemapGetTileCount && pEntity ? g_SceneCallbacks.pfnTilemapGetTileCount(pEntity)
+                                                                      : 0;
+        }
+
+        /**
+         * @brief Converts a world position to the cell that contains it.
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param position World position; its depth is ignored.
+         * @return Cell coordinates; (0, 0) without a Tilemap.
+         */
+        static Vec2i WorldToCell(CScriptEntity* pEntity, const Vec3& position)
+        {
+            return g_SceneCallbacks.pfnTilemapWorldToCell && pEntity
+                ? g_SceneCallbacks.pfnTilemapWorldToCell(pEntity, position)
+                : Vec2i{ 0, 0 };
+        }
+
+        /**
+         * @brief Gets the world position of the center of a cell.
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param cell Cell coordinates.
+         * @return World position; the origin without a Tilemap.
+         */
+        static Vec3 GetCellCenterWorld(CScriptEntity* pEntity, Vec2i cell)
+        {
+            return g_SceneCallbacks.pfnTilemapCellToWorld && pEntity
+                ? g_SceneCallbacks.pfnTilemapCellToWorld(pEntity, cell)
+                : Vec3{ 0.0f, 0.0f, 0.0f };
+        }
+
+    private:
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnTilemapGetTile().
+         *
+         * @param pEntity Entity to query.
+         * @param cell Cell coordinates.
+         * @param property Value to read.
+         * @return Requested value, or -1 for an empty cell.
+         */
+        static int GetTileValue(CScriptEntity* pEntity, Vec2i cell, ETilemapTileProperty property)
+        {
+            return g_SceneCallbacks.pfnTilemapGetTile && pEntity
+                ? g_SceneCallbacks.pfnTilemapGetTile(pEntity, cell, static_cast<int>(property))
+                : -1;
         }
     };
 
@@ -10967,6 +11246,7 @@ using AudioSource = ::quark::script::AudioSource;           ///< Global alias of
 using AudioListener = ::quark::script::AudioListener;       ///< Global alias of quark::script::AudioListener.
 using ParticleSystem = ::quark::script::ParticleSystem;     ///< Global alias of quark::script::ParticleSystem.
 using SpriteRenderer = ::quark::script::SpriteRenderer;     ///< Global alias of quark::script::SpriteRenderer.
+using Tilemap = ::quark::script::Tilemap;                   ///< Global alias of quark::script::Tilemap.
 using Rigidbody2D = ::quark::script::Rigidbody2D;           ///< Global alias of quark::script::Rigidbody2D.
 using Physics2D = ::quark::script::Physics2D;               ///< Global alias of quark::script::Physics2D.
 using EBodyType2D = ::quark::script::EBodyType2D;           ///< Global alias of quark::script::EBodyType2D.

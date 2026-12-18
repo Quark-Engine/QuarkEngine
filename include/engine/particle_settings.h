@@ -189,7 +189,7 @@ namespace quark
         EParticleSortMode m_SortMode = EParticleSortMode::BY_DISTANCE;
         float m_LengthScale = 2.0f;
         float m_SpeedScale = 0.0f;
-        std::string m_SortingLayer = DEFAULT_SORTING_LAYER;
+        int m_SortingLayerId = DEFAULT_SORTING_LAYER_ID;
         int m_OrderInLayer = 0;
     };
 

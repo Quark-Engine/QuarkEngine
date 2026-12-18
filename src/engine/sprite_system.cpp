@@ -80,6 +80,23 @@ namespace quark
             : 0;
     }
 
+    int CSpriteSystem::GetSheetColumns(const std::string& path)
+    {
+        if (path.empty())
+        {
+            return 0;
+        }
+        const SEntry& entry = Acquire(path);
+        if (entry.m_Texture.id == 0)
+        {
+            return 0;
+        }
+        const int spriteCount = sprites::CountSprites(entry.m_Meta, entry.m_Texture.width, entry.m_Texture.height);
+        const int columns =
+            sprites::ComputeSliceGrid(entry.m_Meta, entry.m_Texture.width, entry.m_Texture.height).m_Columns;
+        return spriteCount > 1 ? std::max(1, columns) : 1;
+    }
+
     void CSpriteSystem::Invalidate()
     {
         m_ReloadPending = true;

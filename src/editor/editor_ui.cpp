@@ -3290,6 +3290,16 @@ void CEditor::DrawCreate2DObjectMenu(int parentIndex)
             m_Scene.SelectEntity(entityIndex, false);
         }
     }
+    ImGui::Separator();
+    if (ImGui::MenuItem("Tilemap"))
+    {
+        SaveState();
+        CEntity entity = CEntityFactory::Tilemap(m_Scene, parentIndex);
+        m_Scene.m_vEntities.push_back(std::move(entity));
+        const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
+        DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
+        m_Scene.SelectEntity(entityIndex, false);
+    }
     ImGui::EndMenu();
 }
 
@@ -3322,14 +3332,14 @@ void CEditor::DrawSortingLayerSettings()
 
     const float buttonSize = ImGui::GetFrameHeight();
     const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-    const size_t layerCount = layers.m_vNames.size();
+    const size_t layerCount = layers.m_vLayers.size();
     size_t removedLayer = layerCount;
     size_t movedLayer = layerCount;
     size_t moveTarget = layerCount;
     for (size_t layer = 0; layer < layerCount; ++layer)
     {
-        std::string& name = layers.m_vNames[layer];
-        const bool isDefault = name == quark::DEFAULT_SORTING_LAYER;
+        const quark::SSortingLayer& sortingLayer = layers.m_vLayers[layer];
+        const bool isDefault = sortingLayer.m_Id == quark::DEFAULT_SORTING_LAYER_ID;
         ImGui::PushID(static_cast<int>(layer));
         ImGui::BeginDisabled(layer == 0);
         if (ImGui::ArrowButton("##up", ImGuiDir_Up))
@@ -3349,12 +3359,11 @@ void CEditor::DrawSortingLayerSettings()
         ImGui::SameLine(0.0f, spacing);
         ImGui::BeginDisabled(isDefault);
         std::array<char, 64> aBuffer = {};
-        name.copy(aBuffer.data(), aBuffer.size() - 1);
+        sortingLayer.m_Name.copy(aBuffer.data(), aBuffer.size() - 1);
         ImGui::SetNextItemWidth(-(buttonSize + spacing));
-        if (ImGui::InputText("##name", aBuffer.data(), aBuffer.size()) &&
-            std::strcmp(aBuffer.data(), quark::DEFAULT_SORTING_LAYER) != 0)
+        if (ImGui::InputText("##name", aBuffer.data(), aBuffer.size()))
         {
-            name = aBuffer.data();
+            layers.Rename(sortingLayer.m_Id, aBuffer.data());
         }
         ImGui::SameLine(0.0f, spacing);
         if (ImGui::Button("-", ImVec2(buttonSize, buttonSize)))
@@ -3366,15 +3375,15 @@ void CEditor::DrawSortingLayerSettings()
     }
     if (movedLayer < layerCount)
     {
-        std::swap(layers.m_vNames[movedLayer], layers.m_vNames[moveTarget]);
+        std::swap(layers.m_vLayers[movedLayer], layers.m_vLayers[moveTarget]);
     }
     if (removedLayer < layerCount)
     {
-        layers.m_vNames.erase(layers.m_vNames.begin() + static_cast<std::ptrdiff_t>(removedLayer));
+        layers.m_vLayers.erase(layers.m_vLayers.begin() + static_cast<std::ptrdiff_t>(removedLayer));
     }
     if (ImGui::Button(lang.Word("add_sorting_layer")))
     {
-        layers.m_vNames.push_back(layers.MakeUniqueName("New Layer"));
+        layers.AddLayer("New Layer");
     }
 }
 

@@ -141,6 +141,8 @@ namespace quark::physics2d
         };
 
         static std::vector<SCollider> CollectColliders(const CScene& scene, const std::vector<int>& vBodyByEntity);
+        static void AppendTilemapColliders(const CScene& scene, int entityIndex, const std::vector<int>& vBodyByEntity,
+                                           std::vector<SCollider>& vOutColliders);
 
         std::vector<int> BuildBodies(CScene& scene);
         void ComputeMasses();

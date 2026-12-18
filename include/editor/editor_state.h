@@ -4,6 +4,7 @@
 #include "QuarkCore/QuarkCore.hpp"
 #include "../entity.h"
 #include "editor_particle_preview.h"
+#include "engine/tilemap_geometry.h"
 
 #include "imgui.h"
 #include "ImGuizmo.h"
@@ -153,6 +154,34 @@ struct SHierarchyUiState
     int m_SelectionAnchorIndex = -1;
     std::vector<int> m_vVisibleOrder;
     std::vector<std::vector<int>> m_vvChildrenByParent;
+};
+
+enum class ETilemapTool
+{
+    NONE,
+    PAINT,
+    BOX,
+    FILL,
+    ERASE,
+    PICK
+};
+
+struct STilemapEditState
+{
+    ETilemapTool m_Tool = ETilemapTool::NONE;
+    int m_EntityId = -1;
+    quark::STile m_Brush;
+    int m_PaletteSource = 0;
+    int m_SelectedRuleTile = -1;
+    int m_RuleTemplateTileset = 0;
+    int m_RuleTemplateSprite = 0;
+    bool m_HasHover = false;
+    bool m_Stroking = false;
+    bool m_StrokeSaved = false;
+    bool m_StrokeErases = false;
+    quark::STileCoord m_HoverCell;
+    quark::STileCoord m_LastCell;
+    quark::STileCoord m_BoxStart;
 };
 
 struct SInspectorUiState
@@ -414,6 +443,7 @@ public:
     SModalState m_Modal;
     SInterfaceStyleState m_InterfaceStyle;
     SGizmoState m_Gizmo;
+    STilemapEditState m_TilemapEdit;
 
     CViewportState m_Viewport;
     CViewportState m_GameViewport;

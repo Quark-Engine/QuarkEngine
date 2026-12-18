@@ -47,6 +47,7 @@ public:
     static void DrawSpriteRendererComponent(CEditor& editor, CEntity& entity, CSpriteRendererComponent* pRenderer);
     static void DrawRigidbody2DComponent(CEditor& editor, CEntity& entity, CRigidbody2DComponent* pBody);
     static void DrawCollider2DComponent(CEditor& editor, CEntity& entity, CCollider2DComponent* pCollider);
+    static void DrawTilemapComponent(CEditor& editor, CEntity& entity, CTilemapComponent* pTilemap);
     static void DrawAspectRatioFitterComponent(CEditor& editor, CEntity& entity, CAspectRatioFitterComponent* pFitter);
     static void DrawContentSizeFitterComponent(CEditor& editor, CEntity& entity, CContentSizeFitterComponent* pFitter);
     static void DrawLayoutElementComponent(CEditor& editor, CEntity& entity, CLayoutElementComponent* pElement);

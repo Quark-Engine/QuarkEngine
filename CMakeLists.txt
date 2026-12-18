@@ -165,6 +165,9 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/sorted_renderer.cpp
     src/engine/sorting_layers.cpp
     src/engine/sprite_component.cpp
+    src/engine/tilemap_component.cpp
+    src/engine/tilemap_geometry.cpp
+    src/engine/tilemap_rules.cpp
     src/engine/sprite_geometry.cpp
     src/engine/sprite_system.cpp
     src/engine/process_runner.cpp
@@ -453,6 +456,9 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/sorted_renderer.cpp
         src/engine/sorting_layers.cpp
         src/engine/sprite_component.cpp
+        src/engine/tilemap_component.cpp
+        src/engine/tilemap_geometry.cpp
+        src/engine/tilemap_rules.cpp
         src/engine/sprite_geometry.cpp
         src/engine/sprite_system.cpp
         src/engine/process_runner.cpp
@@ -545,6 +551,7 @@ if(BUILD_ENGINE)
         src/editor/editor_scene_file.cpp
         src/editor/editor_scene_picker.cpp
         src/editor/editor_scene_view2d.cpp
+        src/editor/editor_tilemap_brush.cpp
         src/editor/editor_status_bar.cpp
         src/editor/editor_theme.cpp
         src/editor/editor_ui.cpp
@@ -953,6 +960,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_particles.cpp
         tests/test_physics2d.cpp
         tests/test_sprites.cpp
+        tests/test_tilemap.cpp
     )
 
     target_include_directories(QuarkEngineTests PRIVATE

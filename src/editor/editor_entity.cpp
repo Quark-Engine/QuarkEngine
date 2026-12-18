@@ -3,6 +3,7 @@
 #include "engine/entity_resources.h"
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
+#include "engine/sprite_system.h"
 #include "models.h"
 #include "nlohmann/json.hpp"
 
@@ -163,6 +164,16 @@ CEntity CEntityFactory::Sprite(CScene& scene, const std::string& sprite, int par
     auto pRenderer = std::make_shared<CSpriteRendererComponent>();
     pRenderer->m_Sprite = sprite;
     entity.GetComponents()->AddComponent(std::move(pRenderer));
+    return entity;
+}
+
+CEntity CEntityFactory::Tilemap(CScene& scene, int parentIndex)
+{
+    CEntity entity = Empty(scene, parentIndex);
+    entity.m_Name = scene.MakeUniqueName("Tilemap");
+    auto pTilemap = std::make_shared<CTilemapComponent>();
+    pTilemap->m_vTilesets = { quark::CSpriteSystem::BUILTIN_SPRITES[0] };
+    entity.GetComponents()->AddComponent(std::move(pTilemap));
     return entity;
 }
 

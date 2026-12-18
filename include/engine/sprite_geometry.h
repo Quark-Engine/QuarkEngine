@@ -36,6 +36,8 @@ namespace quark
         std::array<Vec3, 4> WorldCorners(const SSprite& sprite, bool flipX, bool flipY, const Mat4& world);
         void AppendQuad(const SSprite& sprite, bool flipX, bool flipY, Color color, const Mat4& world,
                         std::vector<ColoredVertex3D>& vOutVertices);
+        void AppendQuad(const SSprite& sprite, const std::array<Vec3, 4>& aCorners, bool flipX, bool flipY, Color color,
+                        std::vector<ColoredVertex3D>& vOutVertices);
     } // sprites
 } // quark
 

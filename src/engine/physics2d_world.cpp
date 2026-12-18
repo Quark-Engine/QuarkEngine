@@ -26,6 +26,7 @@ namespace quark::physics2d
         constexpr float MOVE_TOLERANCE = 0.0001f;
         constexpr float MAX_SPEED = 100000.0f;
         constexpr int MAX_HIERARCHY_DEPTH = 64;
+        constexpr int TILE_PIECES_PER_ENTITY = 8192;
 
         struct SSoftness
         {
@@ -325,6 +326,40 @@ namespace quark::physics2d
         return vBodyByEntity;
     }
 
+    void CPhysicsWorld2D::AppendTilemapColliders(const CScene& scene, int entityIndex,
+                                                 const std::vector<int>& vBodyByEntity,
+                                                 std::vector<SCollider>& vOutColliders)
+    {
+        const CEntity& entity = scene.m_vEntities[static_cast<size_t>(entityIndex)];
+        const CTilemapCollider2DComponent* pCollider = entity.Get<CTilemapCollider2DComponent>();
+        const CTilemapComponent* pTilemap = entity.Get<CTilemapComponent>();
+        if (!pCollider || !pCollider->m_Enabled || !pTilemap || !entity.GetTransformComponent())
+        {
+            return;
+        }
+        const Mat4 world = ComposeWorld(scene, entityIndex);
+        const int body = FindBody(scene, entityIndex, vBodyByEntity);
+        int piece = 0;
+        for (const tilemaps::SCellRect& rect : tilemaps::MergeCells(pTilemap->m_Tiles))
+        {
+            SCollider collider;
+            collider.m_Shape =
+                MakeWorldQuad(tilemaps::RectCorners(rect, pTilemap->m_CellSize, pCollider->m_Offset, world));
+            if (collider.m_Shape.m_PointCount == 0)
+            {
+                continue;
+            }
+            collider.m_pComponent = pCollider;
+            collider.m_Key = -1 - (entity.m_Id * TILE_PIECES_PER_ENTITY + piece % TILE_PIECES_PER_ENTITY);
+            collider.m_EntityId = entity.m_Id;
+            collider.m_Layer = entity.m_Layer;
+            collider.m_Body = body;
+            collider.m_Bounds = ComputeBounds(collider.m_Shape);
+            vOutColliders.push_back(collider);
+            ++piece;
+        }
+    }
+
     std::vector<CPhysicsWorld2D::SCollider> CPhysicsWorld2D::CollectColliders(const CScene& scene,
                                                                               const std::vector<int>& vBodyByEntity)
     {
@@ -355,6 +390,7 @@ namespace quark::physics2d
                 collider.m_Bounds = ComputeBounds(collider.m_Shape);
                 vColliders.push_back(collider);
             }
+            AppendTilemapColliders(scene, i, vBodyByEntity, vColliders);
         }
         return vColliders;
     }

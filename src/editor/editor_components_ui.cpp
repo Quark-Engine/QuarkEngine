@@ -5,6 +5,8 @@
 #include "scripting/script_engine.h"
 #include "editor/editor_utils.h"
 #include "editor/editor_scene_drop.h"
+#include "editor/editor_theme.h"
+#include "editor/editor_tilemap_brush.h"
 #include "editor/editor_viewers.h"
 #include "editor/editor_desktop.h"
 #include "imgui.h"
@@ -25,11 +27,15 @@
 #include "qcImGui.h"
 #include "engine/canvas_system.h"
 #include <algorithm>
+#include <array>
+#include <cfloat>
+#include <cmath>
 #include <filesystem>
 #include <functional>
 #include <span>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -137,7 +143,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
                 const bool canReset = componentType >= COMPONENT_TEXT &&
-                    componentType <= COMPONENT_CIRCLE_COLLIDER_2D && componentType != COMPONENT_UI;
+                    componentType <= COMPONENT_TILEMAP_COLLIDER_2D && componentType != COMPONENT_UI;
                 if (ImGui::MenuItem("Reset", nullptr, false, canReset))
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToReset = static_cast<int>(i);
@@ -273,8 +279,12 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                     case COMPONENT_RIGIDBODY_2D:
                         DrawRigidbody2DComponent(editor, entity, static_cast<CRigidbody2DComponent*>(pComp.get()));
                         break;
+                    case COMPONENT_TILEMAP:
+                        DrawTilemapComponent(editor, entity, static_cast<CTilemapComponent*>(pComp.get()));
+                        break;
                     case COMPONENT_BOX_COLLIDER_2D:
                     case COMPONENT_CIRCLE_COLLIDER_2D:
+                    case COMPONENT_TILEMAP_COLLIDER_2D:
                         DrawCollider2DComponent(editor, entity, static_cast<CCollider2DComponent*>(pComp.get()));
                         break;
                     case COMPONENT_ASPECT_RATIO_FITTER:
@@ -2302,15 +2312,23 @@ namespace
         return changed;
     }
 
+    float AxisFieldWidth(float labelsWidth, int fieldCount)
+    {
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float gaps = style.ItemInnerSpacing.x * static_cast<float>(fieldCount * 3 - 2);
+        const float border = std::max(1.0f, style.FrameBorderSize) * 2.0f;
+        const float available = ImGui::GetContentRegionAvail().x - labelsWidth - gaps - border;
+        return std::max(24.0f, std::floor(available / static_cast<float>(fieldCount)));
+    }
+
     bool PropertyPair(SPropertyGrid& grid, const char* pLabel, float& first, float& second, float speed,
                       const char* pFirstLabel, const char* pSecondLabel, int indentLevel = 0)
     {
         PropertyLabel(pLabel, indentLevel);
         ImGui::PushID(pLabel);
         const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-        const float available = ImGui::GetContentRegionAvail().x;
-        const float labelsWidth = ImGui::CalcTextSize(pFirstLabel).x + ImGui::CalcTextSize(pSecondLabel).x;
-        const float fieldWidth = std::max(24.0f, (available - labelsWidth - spacing * 4.0f) * 0.5f);
+        const float fieldWidth =
+            AxisFieldWidth(ImGui::CalcTextSize(pFirstLabel).x + ImGui::CalcTextSize(pSecondLabel).x, 2);
         bool changed = false;
         ImGui::TextUnformatted(pFirstLabel);
         ImGui::SameLine(0.0f, spacing);
@@ -2341,10 +2359,13 @@ namespace
         PropertyLabel(pLabel, indentLevel);
         ImGui::PushID(pLabel);
         const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-        const float available = ImGui::GetContentRegionAvail().x;
-        const float labelsWidth = ImGui::CalcTextSize("XYZ").x;
-        const float fieldWidth = std::max(24.0f, (available - labelsWidth - spacing * 7.0f) / 3.0f);
         const char* apAxisLabels[3] = { "X", "Y", "Z" };
+        float labelsWidth = 0.0f;
+        for (const char* pAxisLabel : apAxisLabels)
+        {
+            labelsWidth += ImGui::CalcTextSize(pAxisLabel).x;
+        }
+        const float fieldWidth = AxisFieldWidth(labelsWidth, 3);
         float* apValues[3] = { &value.x, &value.y, &value.z };
         bool changed = false;
         for (int axis = 0; axis < 3; ++axis)
@@ -5089,7 +5110,9 @@ namespace
             { "Physics 2D", "Rigidbody 2D", "Rigidbody 2D", false },
             { "Physics 2D", "Box Collider 2D", "Box Collider 2D", false },
             { "Physics 2D", "Circle Collider 2D", "Circle Collider 2D", false },
+            { "Physics 2D", "Tilemap Collider 2D", "Tilemap Collider 2D", false },
             { "Rendering", "Sprite Renderer", "Sprite Renderer", false },
+            { "Rendering", "Tilemap", "Tilemap", false },
             { "Rendering", "Camera", "Camera", false },
             { "Rendering", lang.Word("light"), "Light", false },
             { "Rendering", lang.Word("text"), "3D Text", false },
@@ -5487,21 +5510,24 @@ namespace
         ImGui::PopID();
     }
 
-    void PropertySortingLayer(SPropertyGrid& grid, std::string& layerName, int& orderInLayer)
+    void PropertySortingLayer(SPropertyGrid& grid, int& layerId, int& orderInLayer)
     {
-        const quark::SSortingLayerSettings& layers = quark::CSortingLayers::Get().GetSettings();
+        const quark::CSortingLayers& sortingLayers = quark::CSortingLayers::Get();
         PropertyLabel("Sorting Layer", 0);
-        const std::string preview = layers.FindLayer(layerName) >= 0 ? layerName : layerName + " (missing)";
+        const std::string* pName = sortingLayers.FindName(layerId);
+        const std::string preview = pName ? *pName : "(missing)";
         if (ImGui::BeginCombo("##SortingLayer", preview.c_str()))
         {
-            for (const std::string& name : layers.m_vNames)
+            for (const quark::SSortingLayer& layer : sortingLayers.GetSettings().m_vLayers)
             {
-                if (ImGui::Selectable(name.c_str(), name == layerName) && name != layerName)
+                ImGui::PushID(layer.m_Id);
+                if (ImGui::Selectable(layer.m_Name.c_str(), layer.m_Id == layerId) && layer.m_Id != layerId)
                 {
                     grid.m_pEditor->SaveState();
-                    layerName = name;
+                    layerId = layer.m_Id;
                     grid.m_Changed = true;
                 }
+                ImGui::PopID();
             }
             ImGui::Separator();
             if (ImGui::Selectable("Add Sorting Layer..."))
@@ -5513,9 +5539,10 @@ namespace
         PropertyInt(grid, "Order in Layer", orderInLayer, MIN_ORDER_IN_LAYER, MAX_ORDER_IN_LAYER);
     }
 
-    void DrawSpriteSheetPicker(SPropertyGrid& grid, CSpriteRendererComponent& renderer, int spriteCount)
+    bool DrawSpriteSheetPicker(const std::string& path, int& selectedIndex, int spriteCount)
     {
         constexpr float THUMBNAIL_SIZE = 36.0f;
+        bool changed = false;
         constexpr float PICKER_HEIGHT = 140.0f;
         ImGui::BeginChild("##SpriteSheet", ImVec2(0.0f, PICKER_HEIGHT), ImGuiChildFlags_Borders);
         const float spacing = ImGui::GetStyle().ItemSpacing.x;
@@ -5529,7 +5556,7 @@ namespace
             for (int index = clipper.DisplayStart * columns;
                  index < std::min(clipper.DisplayEnd * columns, spriteCount); ++index)
             {
-                const quark::SSprite sprite = quark::CSpriteSystem::Get().GetSprite(renderer.m_Sprite, index);
+                const quark::SSprite sprite = quark::CSpriteSystem::Get().GetSprite(path, index);
                 const ImTextureID textureId = QcImGuiGetTextureId(&sprite.m_Texture);
                 if (textureId == ImTextureID_Invalid)
                 {
@@ -5544,7 +5571,7 @@ namespace
                 const ImVec2 uvMax(uvMin.x + sprite.m_Source.width / static_cast<float>(sprite.m_Texture.width),
                                    uvMin.y + sprite.m_Source.height / static_cast<float>(sprite.m_Texture.height));
                 ImGui::PushID(index);
-                const bool isSelected = index == renderer.m_SpriteIndex;
+                const bool isSelected = index == selectedIndex;
                 if (isSelected)
                 {
                     ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
@@ -5553,9 +5580,8 @@ namespace
                                        uvMin, uvMax) &&
                     !isSelected)
                 {
-                    grid.m_pEditor->SaveState();
-                    renderer.m_SpriteIndex = index;
-                    grid.m_Changed = true;
+                    selectedIndex = index;
+                    changed = true;
                 }
                 if (isSelected)
                 {
@@ -5568,6 +5594,473 @@ namespace
             }
         }
         ImGui::EndChild();
+        return changed;
+    }
+
+    bool TileSpriteThumbnail(const char* pId, const quark::SSprite& sprite, float size)
+    {
+        const ImTextureID textureId = sprite.m_IsValid ? QcImGuiGetTextureId(&sprite.m_Texture) : ImTextureID_Invalid;
+        if (textureId == ImTextureID_Invalid)
+        {
+            return ImGui::Button(
+                pId,
+                ImVec2(size + ImGui::GetStyle().FramePadding.x * 2.0f, size + ImGui::GetStyle().FramePadding.y * 2.0f));
+        }
+        const float width = static_cast<float>(sprite.m_Texture.width);
+        const float height = static_cast<float>(sprite.m_Texture.height);
+        const ImVec2 uvMin(sprite.m_Source.x / width, sprite.m_Source.y / height);
+        const ImVec2 uvMax(uvMin.x + sprite.m_Source.width / width, uvMin.y + sprite.m_Source.height / height);
+        return ImGui::ImageButton(pId, ImTextureRef(textureId), ImVec2(size, size), uvMin, uvMax);
+    }
+
+    std::string TilesetLabel(const CTilemapComponent& tilemap, int tileset)
+    {
+        const std::string& path = tilemap.m_vTilesets[static_cast<size_t>(tileset)];
+        const std::string name = path.empty() ? std::string("None") : std::filesystem::path(path).stem().string();
+        return std::to_string(tileset + 1) + ": " + name;
+    }
+
+    bool TileSpriteField(const char* pId, const CTilemapComponent& tilemap, quark::STileSprite& sprite, float size)
+    {
+        constexpr float POPUP_WIDTH = 320.0f;
+        ImGui::PushID(pId);
+        if (TileSpriteThumbnail("##sprite", CTilemapBrush::GetTileSprite(tilemap, sprite), size))
+        {
+            ImGui::OpenPopup("##TileSpritePopup");
+        }
+        ImGui::SetItemTooltip("Click to choose the sprite.");
+        bool changed = false;
+        ImGui::SetNextWindowSize(ImVec2(POPUP_WIDTH, 0.0f));
+        if (ImGui::BeginPopup("##TileSpritePopup"))
+        {
+            const int tilesetCount = static_cast<int>(tilemap.m_vTilesets.size());
+            if (tilesetCount == 0)
+            {
+                ImGui::TextDisabled("Add a Tileset first.");
+            }
+            else
+            {
+                int tileset = std::clamp(sprite.m_Tileset, 0, tilesetCount - 1);
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                if (ImGui::BeginCombo("##Tileset", TilesetLabel(tilemap, tileset).c_str()))
+                {
+                    for (int i = 0; i < tilesetCount; ++i)
+                    {
+                        if (ImGui::Selectable(TilesetLabel(tilemap, i).c_str(), i == tileset))
+                        {
+                            tileset = i;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                const std::string& path = tilemap.m_vTilesets[static_cast<size_t>(tileset)];
+                const int spriteCount = quark::CSpriteSystem::Get().GetSpriteCount(path);
+                int index = tileset == sprite.m_Tileset ? sprite.m_Sprite : -1;
+                if (spriteCount > 0 && DrawSpriteSheetPicker(path, index, spriteCount))
+                {
+                    sprite = { tileset, index };
+                    changed = true;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+        return changed;
+    }
+
+    bool DrawNeighborGrid(const CTilemapComponent& tilemap, quark::STileRule& rule, float cellSize)
+    {
+        constexpr int CENTER_CELL = 4;
+        const ImVec4 thisColor(0.45f, 0.9f, 0.45f, 1.0f);
+        const ImVec4 notThisColor(1.0f, 0.4f, 0.4f, 1.0f);
+        const float spacing = 2.0f;
+        bool changed = false;
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(spacing, spacing));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
+        ImGui::BeginGroup();
+        int neighbor = 0;
+        for (int cell = 0; cell < quark::tilemaps::BLOCK_SIZE * quark::tilemaps::BLOCK_SIZE; ++cell)
+        {
+            if (cell % quark::tilemaps::BLOCK_SIZE != 0)
+            {
+                ImGui::SameLine();
+            }
+            ImGui::PushID(cell);
+            if (cell == CENTER_CELL)
+            {
+                changed |= TileSpriteField("##output", tilemap, rule.m_Sprite, cellSize);
+                ImGui::PopID();
+                continue;
+            }
+            quark::ETileNeighbor& state = rule.m_aNeighbors[static_cast<size_t>(neighbor++)];
+            const char* pLabel = state == quark::ETileNeighbor::SAME ? "+"
+                : state == quark::ETileNeighbor::NOT_SAME            ? "x"
+                                                                     : "";
+            ImGui::PushStyleColor(ImGuiCol_Text, state == quark::ETileNeighbor::SAME ? thisColor : notThisColor);
+            if (ImGui::Button(pLabel, ImVec2(cellSize, cellSize)))
+            {
+                state = static_cast<quark::ETileNeighbor>((static_cast<int>(state) + 1) % 3);
+                changed = true;
+            }
+            ImGui::PopStyleColor();
+            ImGui::SetItemTooltip("Empty: any neighbor. +: same Rule Tile. x: anything else.");
+            ImGui::PopID();
+        }
+        ImGui::EndGroup();
+        ImGui::PopStyleVar(2);
+        return changed;
+    }
+
+    bool DrawRuleTemplatePopup(CEditor& editor, CTilemapComponent& tilemap, quark::SRuleTile& ruleTile)
+    {
+        constexpr float POPUP_WIDTH = 340.0f;
+        STilemapEditState& state = editor.m_Ui.m_TilemapEdit;
+        bool changed = false;
+        ImGui::SetNextWindowSize(ImVec2(POPUP_WIDTH, 0.0f));
+        if (!ImGui::BeginPopup("##RuleTemplate"))
+        {
+            return false;
+        }
+        const int tilesetCount = static_cast<int>(tilemap.m_vTilesets.size());
+        if (tilesetCount == 0)
+        {
+            ImGui::TextDisabled("Add a Tileset first.");
+            ImGui::EndPopup();
+            return false;
+        }
+        ImGui::TextWrapped("Pick the top left tile of a 3x3 block: corners, edges and the center.");
+        state.m_RuleTemplateTileset = std::clamp(state.m_RuleTemplateTileset, 0, tilesetCount - 1);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::BeginCombo("##TemplateTileset", TilesetLabel(tilemap, state.m_RuleTemplateTileset).c_str()))
+        {
+            for (int i = 0; i < tilesetCount; ++i)
+            {
+                if (ImGui::Selectable(TilesetLabel(tilemap, i).c_str(), i == state.m_RuleTemplateTileset))
+                {
+                    state.m_RuleTemplateTileset = i;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        const std::string& path = tilemap.m_vTilesets[static_cast<size_t>(state.m_RuleTemplateTileset)];
+        const int spriteCount = quark::CSpriteSystem::Get().GetSpriteCount(path);
+        const int columns = quark::CSpriteSystem::Get().GetSheetColumns(path);
+        if (spriteCount > 0)
+        {
+            DrawSpriteSheetPicker(path, state.m_RuleTemplateSprite, spriteCount);
+        }
+        const bool canMake = quark::tilemaps::CanMakeBlockRules(state.m_RuleTemplateSprite, columns, spriteCount);
+        if (!canMake)
+        {
+            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "A 3x3 block does not fit from this tile.");
+        }
+        ImGui::BeginDisabled(!canMake);
+        if (ImGui::Button("Generate Rules", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        {
+            editor.SaveState();
+            ruleTile = quark::tilemaps::MakeBlockRuleTile(ruleTile.m_Name, state.m_RuleTemplateTileset,
+                                                          state.m_RuleTemplateSprite, columns);
+            changed = true;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndDisabled();
+        ImGui::EndPopup();
+        return changed;
+    }
+
+    bool DrawRuleTileEditor(CEditor& editor, CTilemapComponent& tilemap, quark::SRuleTile& ruleTile)
+    {
+        constexpr float CELL_SIZE = 22.0f;
+        bool changed = false;
+        std::array<char, 64> aName = {};
+        ruleTile.m_Name.copy(aName.data(), aName.size() - 1);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::InputTextWithHint("##RuleTileName", "Name", aName.data(), aName.size()))
+        {
+            ruleTile.m_Name = aName.data();
+            editor.m_SceneDirty = true;
+        }
+        if (ImGui::IsItemActivated())
+        {
+            editor.SaveState();
+        }
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Default Sprite");
+        ImGui::SameLine();
+        quark::STileSprite defaultSprite = ruleTile.m_Default;
+        if (TileSpriteField("##Default", tilemap, defaultSprite, CELL_SIZE))
+        {
+            editor.SaveState();
+            ruleTile.m_Default = defaultSprite;
+            changed = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("3x3 Template..."))
+        {
+            ImGui::OpenPopup("##RuleTemplate");
+        }
+        changed |= DrawRuleTemplatePopup(editor, tilemap, ruleTile);
+        ImGui::TextDisabled("Rules are checked from the top; the first match wins.");
+        int movedRule = -1;
+        int moveTarget = -1;
+        int removedRule = -1;
+        const int ruleCount = static_cast<int>(ruleTile.m_vRules.size());
+        for (int i = 0; i < ruleCount; ++i)
+        {
+            ImGui::PushID(i);
+            ImGui::Separator();
+            quark::STileRule rule = ruleTile.m_vRules[static_cast<size_t>(i)];
+            if (DrawNeighborGrid(tilemap, rule, CELL_SIZE))
+            {
+                editor.SaveState();
+                ruleTile.m_vRules[static_cast<size_t>(i)] = rule;
+                changed = true;
+            }
+            ImGui::SameLine();
+            ImGui::BeginGroup();
+            ImGui::BeginDisabled(i == 0);
+            if (ImGui::ArrowButton("##up", ImGuiDir_Up))
+            {
+                movedRule = i;
+                moveTarget = i - 1;
+            }
+            ImGui::EndDisabled();
+            ImGui::BeginDisabled(i + 1 == ruleCount);
+            if (ImGui::ArrowButton("##down", ImGuiDir_Down))
+            {
+                movedRule = i;
+                moveTarget = i + 1;
+            }
+            ImGui::EndDisabled();
+            if (ImGui::Button("-", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+            {
+                removedRule = i;
+            }
+            ImGui::EndGroup();
+            ImGui::PopID();
+        }
+        if (movedRule >= 0)
+        {
+            editor.SaveState();
+            std::swap(ruleTile.m_vRules[static_cast<size_t>(movedRule)],
+                      ruleTile.m_vRules[static_cast<size_t>(moveTarget)]);
+            changed = true;
+        }
+        if (removedRule >= 0)
+        {
+            editor.SaveState();
+            ruleTile.m_vRules.erase(ruleTile.m_vRules.begin() + removedRule);
+            changed = true;
+        }
+        if (ImGui::Button("Add Rule", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        {
+            editor.SaveState();
+            quark::STileRule rule;
+            rule.m_Sprite = ruleTile.m_Default;
+            ruleTile.m_vRules.push_back(rule);
+            changed = true;
+        }
+        return changed;
+    }
+
+    void DrawRuleTilePalette(CEditor& editor, const CEntity& entity, CTilemapComponent& tilemap, SPropertyGrid& grid)
+    {
+        constexpr float THUMBNAIL_SIZE = 36.0f;
+        STilemapEditState& state = editor.m_Ui.m_TilemapEdit;
+        const int ruleTileCount = static_cast<int>(tilemap.m_vRuleTiles.size());
+        if (ruleTileCount == 0)
+        {
+            ImGui::TextDisabled("No Rule Tiles yet.");
+        }
+        const float buttonWidth = THUMBNAIL_SIZE + ImGui::GetStyle().FramePadding.x * 2.0f;
+        const float itemSpacing = ImGui::GetStyle().ItemSpacing.x;
+        const int columns = std::max(
+            1, static_cast<int>((ImGui::GetContentRegionAvail().x + itemSpacing) / (buttonWidth + itemSpacing)));
+        for (int i = 0; i < ruleTileCount; ++i)
+        {
+            if (i % columns != 0)
+            {
+                ImGui::SameLine();
+            }
+            ImGui::PushID(i);
+            const quark::SRuleTile& ruleTile = tilemap.m_vRuleTiles[static_cast<size_t>(i)];
+            const bool isSelected = state.m_Brush.m_RuleTile == i;
+            if (TileSpriteThumbnail("##rule", CTilemapBrush::GetTileSprite(tilemap, ruleTile.m_Default),
+                                    THUMBNAIL_SIZE))
+            {
+                state.m_Brush = { ruleTile.m_Default, i };
+                state.m_SelectedRuleTile = i;
+                if (editor.m_Scene2DMode && !editor.m_IsPlaying && state.m_EntityId != entity.m_Id)
+                {
+                    CTilemapBrush::Start(editor, entity, ETilemapTool::PAINT);
+                }
+            }
+            if (isSelected)
+            {
+                ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                    ImGui::GetColorU32(ImGuiCol_CheckMark), 0.0f, 2.0f);
+            }
+            ImGui::SetItemTooltip("%s", ruleTile.m_Name.c_str());
+            ImGui::PopID();
+        }
+        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+        const float halfWidth = std::floor((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
+        if (ImGui::Button("Add Rule Tile", ImVec2(halfWidth, 0.0f)))
+        {
+            editor.SaveState();
+            quark::SRuleTile ruleTile;
+            ruleTile.m_Name = "Rule Tile " + std::to_string(ruleTileCount + 1);
+            tilemap.m_vRuleTiles.push_back(ruleTile);
+            state.m_SelectedRuleTile = ruleTileCount;
+            grid.m_Changed = true;
+        }
+        ImGui::SameLine(0.0f, spacing);
+        const bool hasSelection = state.m_SelectedRuleTile >= 0 && state.m_SelectedRuleTile < ruleTileCount;
+        ImGui::BeginDisabled(!hasSelection);
+        if (ImGui::Button("Remove Rule Tile", ImVec2(halfWidth, 0.0f)))
+        {
+            editor.SaveState();
+            tilemap.RemoveRuleTile(state.m_SelectedRuleTile);
+            if (state.m_Brush.m_RuleTile >= state.m_SelectedRuleTile)
+            {
+                state.m_Brush.m_RuleTile = quark::tilemaps::NO_RULE_TILE;
+            }
+            state.m_SelectedRuleTile = -1;
+            grid.m_Changed = true;
+        }
+        ImGui::EndDisabled();
+        if (state.m_SelectedRuleTile >= 0 && state.m_SelectedRuleTile < static_cast<int>(tilemap.m_vRuleTiles.size()))
+        {
+            ImGui::SeparatorText("Rule Tile");
+            ImGui::PushID(state.m_SelectedRuleTile);
+            if (DrawRuleTileEditor(editor, tilemap,
+                                   tilemap.m_vRuleTiles[static_cast<size_t>(state.m_SelectedRuleTile)]))
+            {
+                tilemap.RefreshRuleTiles();
+                grid.m_Changed = true;
+            }
+            ImGui::PopID();
+        }
+    }
+
+    void DrawTilePalette(CEditor& editor, const CEntity& entity, CTilemapComponent& tilemap, SPropertyGrid& grid)
+    {
+        struct SToolButton
+        {
+            ETilemapTool m_Tool;
+            const char* m_pLabel;
+            const char* m_pTooltip;
+        };
+        const SToolButton aTools[] = {
+            { ETilemapTool::PAINT, "Paint", "Paint tiles with the selected tile. Hold Shift to erase." },
+            { ETilemapTool::BOX, "Box", "Fill a rectangle with the selected tile. Hold Shift to erase." },
+            { ETilemapTool::FILL, "Fill", "Fill the connected area under the cursor. Hold Shift to erase it." },
+            { ETilemapTool::ERASE, "Erase", "Erase tiles." },
+            { ETilemapTool::PICK, "Pick", "Pick a tile from the Scene view." },
+        };
+        STilemapEditState& state = editor.m_Ui.m_TilemapEdit;
+        const bool isEditing = state.m_Tool != ETilemapTool::NONE && state.m_EntityId == entity.m_Id;
+        ImGui::SeparatorText("Tile Palette");
+        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+        const float toolCount = static_cast<float>(IM_ARRAYSIZE(aTools));
+        const float buttonWidth =
+            std::floor((ImGui::GetContentRegionAvail().x - spacing * (toolCount - 1.0f)) / toolCount);
+        ImGui::BeginDisabled(!editor.m_Scene2DMode || editor.m_IsPlaying);
+        for (const SToolButton& tool : aTools)
+        {
+            if (&tool != aTools)
+            {
+                ImGui::SameLine(0.0f, spacing);
+            }
+            const bool isActive = isEditing && state.m_Tool == tool.m_Tool;
+            if (isActive)
+            {
+                CThemeManager::PushAccentButton();
+            }
+            if (ImGui::Button(tool.m_pLabel, ImVec2(buttonWidth, 0.0f)))
+            {
+                if (isActive)
+                {
+                    CTilemapBrush::Stop(editor);
+                }
+                else
+                {
+                    CTilemapBrush::Start(editor, entity, tool.m_Tool);
+                }
+            }
+            if (isActive)
+            {
+                CThemeManager::PopVariant();
+            }
+            ImGui::SetItemTooltip("%s Esc stops painting.", tool.m_pTooltip);
+        }
+        ImGui::EndDisabled();
+        if (!editor.m_Scene2DMode)
+        {
+            ImGui::TextDisabled("Switch the Scene view to 2D to paint tiles.");
+        }
+        const int tilesetCount = static_cast<int>(tilemap.m_vTilesets.size());
+        state.m_PaletteSource = std::clamp(state.m_PaletteSource, 0, tilesetCount);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        const std::string preview =
+            state.m_PaletteSource == tilesetCount ? "Rule Tiles" : TilesetLabel(tilemap, state.m_PaletteSource);
+        if (ImGui::BeginCombo("##PaletteSource", preview.c_str()))
+        {
+            for (int i = 0; i < tilesetCount; ++i)
+            {
+                if (ImGui::Selectable(TilesetLabel(tilemap, i).c_str(), i == state.m_PaletteSource))
+                {
+                    state.m_PaletteSource = i;
+                }
+            }
+            if (ImGui::Selectable("Rule Tiles", state.m_PaletteSource == tilesetCount))
+            {
+                state.m_PaletteSource = tilesetCount;
+            }
+            ImGui::EndCombo();
+        }
+        if (state.m_PaletteSource == tilesetCount)
+        {
+            DrawRuleTilePalette(editor, entity, tilemap, grid);
+        }
+        else
+        {
+            const std::string& path = tilemap.m_vTilesets[static_cast<size_t>(state.m_PaletteSource)];
+            const int spriteCount = quark::CSpriteSystem::Get().GetSpriteCount(path);
+            if (spriteCount > 0)
+            {
+                int tile = !state.m_Brush.IsRuleTile() && state.m_Brush.m_Sprite.m_Tileset == state.m_PaletteSource
+                    ? state.m_Brush.m_Sprite.m_Sprite
+                    : -1;
+                if (DrawSpriteSheetPicker(path, tile, spriteCount))
+                {
+                    state.m_Brush = { { state.m_PaletteSource, tile }, quark::tilemaps::NO_RULE_TILE };
+                    if (editor.m_Scene2DMode && !editor.m_IsPlaying &&
+                        (!isEditing || state.m_Tool == ETilemapTool::ERASE || state.m_Tool == ETilemapTool::PICK))
+                    {
+                        CTilemapBrush::Start(editor, entity, ETilemapTool::PAINT);
+                    }
+                }
+            }
+            else if (!path.empty())
+            {
+                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Tileset not found: %s", path.c_str());
+            }
+            else
+            {
+                ImGui::TextDisabled("Assign an image to this Tileset.");
+            }
+        }
+        ImGui::TextDisabled("Tiles: %zu", tilemap.m_Tiles.size());
+        ImGui::BeginDisabled(tilemap.m_Tiles.empty());
+        if (ImGui::Button("Clear All Tiles", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        {
+            editor.SaveState();
+            tilemap.m_Tiles.clear();
+            grid.m_Changed = true;
+        }
+        ImGui::EndDisabled();
     }
 
     void DrawParticleMain(SPropertyGrid& grid, quark::SParticleMainModule& main)
@@ -5751,7 +6244,7 @@ namespace
         PropertyTexture(grid, "Texture", renderer.m_Texture, "Default Particle");
         PropertyEnum(grid, "Blending", renderer.m_BlendMode, apBlendModes, IM_ARRAYSIZE(apBlendModes));
         PropertyEnum(grid, "Sort Mode", renderer.m_SortMode, apSortModes, IM_ARRAYSIZE(apSortModes));
-        PropertySortingLayer(grid, renderer.m_SortingLayer, renderer.m_OrderInLayer);
+        PropertySortingLayer(grid, renderer.m_SortingLayerId, renderer.m_OrderInLayer);
         EndParticleModule();
     }
 } // anonymous
@@ -5804,7 +6297,13 @@ void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& e
     {
         PropertyInt(grid, "Sprite Index", pRenderer->m_SpriteIndex, 0, spriteCount - 1);
         ImGui::EndTable();
-        DrawSpriteSheetPicker(grid, *pRenderer, spriteCount);
+        int spriteIndex = pRenderer->m_SpriteIndex;
+        if (DrawSpriteSheetPicker(pRenderer->m_Sprite, spriteIndex, spriteCount))
+        {
+            editor.SaveState();
+            pRenderer->m_SpriteIndex = spriteIndex;
+            grid.m_Changed = true;
+        }
         if (!BeginPropertyGrid("##SpriteRendererDisplay"))
         {
             return;
@@ -5814,12 +6313,67 @@ void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& e
     PropertyCheckbox(grid, "Flip X", pRenderer->m_FlipX);
     PropertyCheckbox(grid, "Flip Y", pRenderer->m_FlipY);
     PropertySpacer();
-    PropertySortingLayer(grid, pRenderer->m_SortingLayer, pRenderer->m_OrderInLayer);
+    PropertySortingLayer(grid, pRenderer->m_SortingLayerId, pRenderer->m_OrderInLayer);
     ImGui::EndTable();
     if (!pRenderer->m_Sprite.empty() && spriteCount == 0)
     {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Sprite not found: %s", pRenderer->m_Sprite.c_str());
     }
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+}
+
+void CComponentUIHelper::DrawTilemapComponent(CEditor& editor, CEntity& entity, CTilemapComponent* pTilemap)
+{
+    if (!pTilemap || !BeginPropertyGrid("##TilemapProperties"))
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    for (size_t i = 0; i < pTilemap->m_vTilesets.size(); ++i)
+    {
+        const std::string label = "Tileset " + std::to_string(i + 1);
+        PropertyTexture(grid, label.c_str(), pTilemap->m_vTilesets[i], "None (Sprite)",
+                        quark::CSpriteSystem::BUILTIN_SPRITES);
+    }
+    if (PropertyVec2(grid, "Cell Size", pTilemap->m_CellSize, 0.01f))
+    {
+        pTilemap->m_CellSize = quark::tilemaps::ClampCellSize(pTilemap->m_CellSize);
+    }
+    PropertyColor(grid, "Color", pTilemap->m_Color);
+    PropertySpacer();
+    PropertySortingLayer(grid, pTilemap->m_SortingLayerId, pTilemap->m_OrderInLayer);
+    ImGui::EndTable();
+    STilemapEditState& state = editor.m_Ui.m_TilemapEdit;
+    const int tilesetCount = static_cast<int>(pTilemap->m_vTilesets.size());
+    const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+    const float halfWidth = std::floor((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
+    if (ImGui::Button("Add Tileset", ImVec2(halfWidth, 0.0f)))
+    {
+        editor.SaveState();
+        pTilemap->m_vTilesets.emplace_back();
+        state.m_PaletteSource = tilesetCount;
+        grid.m_Changed = true;
+    }
+    ImGui::SameLine(0.0f, spacing);
+    ImGui::BeginDisabled(state.m_PaletteSource >= tilesetCount);
+    if (ImGui::Button("Remove Tileset", ImVec2(halfWidth, 0.0f)))
+    {
+        editor.SaveState();
+        const int removed = state.m_PaletteSource;
+        pTilemap->RemoveTileset(removed);
+        if (!state.m_Brush.IsRuleTile() && state.m_Brush.m_Sprite.m_Tileset >= removed)
+        {
+            state.m_Brush.m_Sprite = {};
+        }
+        grid.m_Changed = true;
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("Removes the Tileset shown in the palette and its tiles.");
+    DrawTilePalette(editor, entity, *pTilemap, grid);
     if (grid.m_Changed)
     {
         editor.m_SceneDirty = true;
@@ -5891,7 +6445,7 @@ void CComponentUIHelper::DrawCollider2DComponent(CEditor& editor, CEntity& entit
             size = { std::max(size.x, MIN_SIZE), std::max(size.y, MIN_SIZE) };
         }
     }
-    else
+    else if (pCollider->GetType() == COMPONENT_CIRCLE_COLLIDER_2D)
     {
         PropertyFloat(grid, "Radius", static_cast<CCircleCollider2DComponent*>(pCollider)->m_Radius, 0.01f, MIN_SIZE,
                       MAX_SIZE);
@@ -5899,7 +6453,12 @@ void CComponentUIHelper::DrawCollider2DComponent(CEditor& editor, CEntity& entit
     PropertyFloat(grid, "Friction", pCollider->m_Friction, 0.01f, 0.0f, MAX_SIZE);
     PropertySlider(grid, "Bounciness", pCollider->m_Bounciness, 0.0f, 1.0f);
     ImGui::EndTable();
-    if (entity.Get<CSpriteRendererComponent>() &&
+    const bool isTilemapCollider = pCollider->GetType() == COMPONENT_TILEMAP_COLLIDER_2D;
+    if (isTilemapCollider && !entity.Get<CTilemapComponent>())
+    {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Add a Tilemap to this object to use this collider.");
+    }
+    if (!isTilemapCollider && entity.Get<CSpriteRendererComponent>() &&
         ImGui::Button("Fit to Sprite", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
     {
         editor.SaveState();
