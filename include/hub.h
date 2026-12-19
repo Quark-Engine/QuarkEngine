@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+class CUpdateNotice;
+
 struct SHubProject
 {
     std::string m_Name;
@@ -61,7 +63,7 @@ public:
     CHubApp(const CHubApp&) = delete;
     CHubApp& operator=(const CHubApp&) = delete;
 
-    std::string Run(CPreferences& preferences);
+    std::string Run(CPreferences& preferences, CUpdateNotice& updateNotice);
 
     const SHubState& State() const
     {
@@ -93,6 +95,7 @@ private:
     void DrawFadeOverlay(float fade);
     void DrawProjectCard(int index);
     void DrawProjectList();
+    void DrawUpdateBanner();
     void DrawBetaBanner();
     void DrawHeader();
     void DrawCreatePopup();
@@ -107,6 +110,8 @@ private:
     bool m_ShouldExit = false;
 
     CPreferences* m_pPreferences = nullptr;
+
+    CUpdateNotice* m_pUpdateNotice = nullptr;
 };
 
 #endif // __HUB_H__

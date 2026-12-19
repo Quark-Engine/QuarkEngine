@@ -1000,5 +1000,15 @@
     "uses_texture":  "Усă куракан текстура:",
     "uses_material_texture":  "Усă куракан материал/текстура:",
     "uses_material":  "Усă куракан материал:",
-    "used_by_material":  "Усă куракан материал:"
+    "used_by_material":  "Усă куракан материал:",
+    "update_banner_title":  "Çĕнĕ версие илме пулать",
+    "update_banner_message":  "Quark Engine-ăн çĕнĕ версийĕ тухрĕ. Юлашки тӳрлетӳсемпе май-шайсене илес тесен çĕнетĕр.",
+    "update_download":  "Тиесе ил",
+    "update_release_notes":  "Улшăнусен списокĕ",
+    "update_later":  "Кайран",
+    "update_changelog_empty":  "Ку версин улшăнусен списокĕ çук.",
+    "update_open_on_github":  "GitHub-ра уç",
+    "update_skip_version":  "Ку версие сиктерсе хăвар",
+    "update_available_short":  "Çĕнетӳ пур",
+    "check_for_updates":  "Уçнă чухне çĕнетӳсене тĕрĕсле"
 }

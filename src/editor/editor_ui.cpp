@@ -43,6 +43,7 @@
 #include "editor/editor_status_bar.h"
 #include "editor/editor_theme.h"
 #include "editor/editor_utils.h"
+#include "update_notice.h"
 #include "editor/editor_viewers.h"
 #include "engine/sorting_layers.h"
 #include "engine/sprite_system.h"
@@ -449,6 +450,10 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
 
     DrawAboutModal();
     DrawPreferencesUi(camera, pPluginCtx);
+    if (m_pUpdateNotice)
+    {
+        m_pUpdateNotice->DrawChangelogPopup();
+    }
     DrawConfirmationModals();
     DrawBuildSettingsModal();
     DrawProjectSettingsModal();
@@ -756,8 +761,52 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             ImGui::EndMenu();
         }
 
+        DrawUpdateMenu();
         ImGui::EndMainMenuBar();
     }
+}
+
+void CEditor::DrawUpdateMenu()
+{
+    if (!m_pUpdateNotice)
+    {
+        return;
+    }
+    m_pUpdateNotice->Poll();
+    if (!m_pUpdateNotice->HasUpdate(m_Preferences))
+    {
+        return;
+    }
+
+    const quark::SUpdateInfo& info = m_pUpdateNotice->Info();
+    const std::string label =
+        std::string(lang.Word("update_available_short")) + " " + info.m_LatestVersion + "##editor_update_menu";
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float labelWidth = ImGui::CalcTextSize(label.c_str(), nullptr, true).x + style.FramePadding.x * 2.0f;
+    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowWidth() - labelWidth - style.ItemSpacing.x));
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.45f, 0.72f, 1.0f, 1.0f));
+    const bool open = ImGui::BeginMenu(label.c_str());
+    ImGui::PopStyleColor();
+    if (!open)
+    {
+        return;
+    }
+    ImGui::TextDisabled("%s -> %s", info.m_CurrentVersion.c_str(), info.m_LatestVersion.c_str());
+    ImGui::Separator();
+    if (ImGui::MenuItem(lang.Word("update_release_notes")))
+    {
+        m_pUpdateNotice->OpenChangelog();
+    }
+    if (!m_pUpdateNotice->DownloadUrl().empty() && ImGui::MenuItem(lang.Word("update_download")))
+    {
+        m_pUpdateNotice->OpenDownload();
+    }
+    ImGui::Separator();
+    if (ImGui::MenuItem(lang.Word("update_skip_version")))
+    {
+        m_pUpdateNotice->Skip(m_Preferences);
+    }
+    ImGui::EndMenu();
 }
 
 void CEditor::DrawTopToolbar(CFlyCamera& camera)
@@ -2668,6 +2717,14 @@ bool CEditor::DrawPreferencesGeneralTab()
     changed |= ImGui::Checkbox(lang.Word("focus_camera_on_selection"), &m_Preferences.m_FocusOnSelection);
     changed |= ImGui::Checkbox(lang.Word("confirm_exit_unsaved"), &m_Preferences.m_ConfirmExit);
     changed |= ImGui::Checkbox(lang.Word("open_last_project"), &m_Preferences.m_OpenLastProject);
+    if (ImGui::Checkbox(lang.Word("check_for_updates"), &m_Preferences.m_CheckForUpdates))
+    {
+        changed = true;
+        if (m_pUpdateNotice)
+        {
+            m_pUpdateNotice->Start(m_Preferences);
+        }
+    }
 
     return changed;
 }

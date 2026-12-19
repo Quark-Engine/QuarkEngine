@@ -1000,5 +1000,15 @@
     "uses_texture":  "Използва текстура:",
     "uses_material_texture":  "Използва материал/текстура:",
     "uses_material":  "Използва материал:",
-    "used_by_material":  "Използва се от материал:"
+    "used_by_material":  "Използва се от материал:",
+    "update_banner_title":  "Налична е нова версия",
+    "update_banner_message":  "Излезе нова версия на Quark Engine. Обновете, за да получите най-новите корекции и възможности.",
+    "update_download":  "Изтегляне",
+    "update_release_notes":  "Бележки по версията",
+    "update_later":  "По-късно",
+    "update_changelog_empty":  "Тази версия няма списък с промени.",
+    "update_open_on_github":  "Отваряне в GitHub",
+    "update_skip_version":  "Пропускане на тази версия",
+    "update_available_short":  "Налична актуализация",
+    "check_for_updates":  "Проверка за актуализации при стартиране"
 }

@@ -1000,5 +1000,15 @@
     "uses_texture":  "İstifadə etdiyi tekstur:",
     "uses_material_texture":  "İstifadə etdiyi material/tekstur:",
     "uses_material":  "İstifadə etdiyi material:",
-    "used_by_material":  "İstifadə edən material:"
+    "used_by_material":  "İstifadə edən material:",
+    "update_banner_title":  "Yeni versiya mövcuddur",
+    "update_banner_message":  "Quark Engine-in yeni versiyası çıxıb. Son düzəlişləri və imkanları almaq üçün yeniləyin.",
+    "update_download":  "Yüklə",
+    "update_release_notes":  "Buraxılış qeydləri",
+    "update_later":  "Sonra",
+    "update_changelog_empty":  "Bu buraxılışın dəyişikliklər siyahısı yoxdur.",
+    "update_open_on_github":  "GitHub-da aç",
+    "update_skip_version":  "Bu versiyanı keç",
+    "update_available_short":  "Yeniləmə mövcuddur",
+    "check_for_updates":  "Başlanğıcda yeniləmələri yoxla"
 }

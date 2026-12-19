@@ -1041,5 +1041,15 @@
     "uses_texture": "Uses texture:",
     "uses_material_texture": "Uses material/texture:",
     "uses_material": "Uses material:",
-    "used_by_material": "Used by material:"
+    "used_by_material": "Used by material:",
+    "update_banner_title": "New version available",
+    "update_banner_message": "A new version of Quark Engine has been released. Update to get the latest fixes and features.",
+    "update_download": "Download",
+    "update_release_notes": "Changelog",
+    "update_later": "Later",
+    "update_changelog_empty": "This release has no changelog.",
+    "update_open_on_github": "Open on GitHub",
+    "update_skip_version": "Skip this version",
+    "update_available_short": "Update available",
+    "check_for_updates": "Check for updates on startup"
 }

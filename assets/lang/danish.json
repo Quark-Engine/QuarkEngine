@@ -1000,5 +1000,15 @@
     "uses_texture":  "Bruger tekstur:",
     "uses_material_texture":  "Bruger materiale/tekstur:",
     "uses_material":  "Bruger materiale:",
-    "used_by_material":  "Brugt af materiale:"
+    "used_by_material":  "Brugt af materiale:",
+    "update_banner_title":  "Ny version tilgængelig",
+    "update_banner_message":  "En ny version af Quark Engine er udkommet. Opdater for at få de nyeste rettelser og funktioner.",
+    "update_download":  "Download",
+    "update_release_notes":  "Udgivelsesnoter",
+    "update_later":  "Senere",
+    "update_changelog_empty":  "Denne udgivelse har ingen ændringslog.",
+    "update_open_on_github":  "Åbn på GitHub",
+    "update_skip_version":  "Spring denne version over",
+    "update_available_short":  "Opdatering tilgængelig",
+    "check_for_updates":  "Søg efter opdateringer ved opstart"
 }

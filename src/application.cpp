@@ -463,6 +463,12 @@ void CApplication::Initialize()
         }
     }
 
+    if (!m_Headless)
+    {
+        m_UpdateNotice.Start(m_Editor.m_Preferences);
+        m_Editor.m_pUpdateNotice = &m_UpdateNotice;
+    }
+
     m_ProjectPath = m_Options.m_ProjectPath;
 
     if (m_ProjectPath.empty() && !m_Headless)
@@ -474,7 +480,7 @@ void CApplication::Initialize()
         }
         else
         {
-            m_ProjectPath = m_Hub.Run(m_Editor.m_Preferences);
+            m_ProjectPath = m_Hub.Run(m_Editor.m_Preferences, m_UpdateNotice);
         }
         if (m_ProjectPath.empty())
         {
@@ -1571,6 +1577,7 @@ void CApplication::Unload()
 
     m_PluginBridge.Reset();
     m_Editor.m_pPluginManager = nullptr;
+    m_Editor.m_pUpdateNotice = nullptr;
 
     if (m_WindowOpen)
     {

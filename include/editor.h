@@ -32,6 +32,7 @@
 
 class CFlyCamera;
 class CPluginManager;
+class CUpdateNotice;
 
 struct SPluginContext;
 
@@ -176,6 +177,7 @@ public:
     bool m_UndoScopeActive = false;
 
     CPluginManager* m_pPluginManager = nullptr;
+    CUpdateNotice* m_pUpdateNotice = nullptr;
 
     std::filesystem::path m_CurrentAssetPath;
 
@@ -236,6 +238,7 @@ private:
     void StartSnapshotRestore(const quark::SSceneSnapshot& snapshot, bool playRestore);
     void StartHistoryRestore(bool undo);
     void DrawMainMenuBar(SPluginContext* pCtx, ImGuiID dockspaceId, CFlyCamera& camera);
+    void DrawUpdateMenu();
     void DrawTopToolbar(CFlyCamera& camera);
     void DrawHierarchyPanel(SPluginContext* pCtx);
     void DrawInspectorPanel(Shader shader, SPluginContext* pCtx);

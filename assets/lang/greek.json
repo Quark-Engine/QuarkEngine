@@ -1000,5 +1000,15 @@
     "uses_texture":  "Χρησιμοποιεί υφή:",
     "uses_material_texture":  "Χρησιμοποιεί υλικό/υφή:",
     "uses_material":  "Χρησιμοποιεί υλικό:",
-    "used_by_material":  "Χρησιμοποιείται από υλικό:"
+    "used_by_material":  "Χρησιμοποιείται από υλικό:",
+    "update_banner_title":  "Διαθέσιμη νέα έκδοση",
+    "update_banner_message":  "Κυκλοφόρησε νέα έκδοση του Quark Engine. Ενημερώστε για να λάβετε τις πιο πρόσφατες διορθώσεις και λειτουργίες.",
+    "update_download":  "Λήψη",
+    "update_release_notes":  "Σημειώσεις έκδοσης",
+    "update_later":  "Αργότερα",
+    "update_changelog_empty":  "Αυτή η έκδοση δεν έχει λίστα αλλαγών.",
+    "update_open_on_github":  "Άνοιγμα στο GitHub",
+    "update_skip_version":  "Παράλειψη αυτής της έκδοσης",
+    "update_available_short":  "Διαθέσιμη ενημέρωση",
+    "check_for_updates":  "Έλεγχος για ενημερώσεις κατά την εκκίνηση"
 }

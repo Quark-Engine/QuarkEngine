@@ -1000,5 +1000,15 @@
     "uses_texture":  "يستخدم النسيج:",
     "uses_material_texture":  "يستخدم المادة/النسيج:",
     "uses_material":  "يستخدم المادة:",
-    "used_by_material":  "مستخدم من المادة:"
+    "used_by_material":  "مستخدم من المادة:",
+    "update_banner_title":  "يتوفر إصدار جديد",
+    "update_banner_message":  "صدر إصدار جديد من Quark Engine. حدّث للحصول على أحدث الإصلاحات والميزات.",
+    "update_download":  "تنزيل",
+    "update_release_notes":  "ملاحظات الإصدار",
+    "update_later":  "لاحقًا",
+    "update_changelog_empty":  "لا يحتوي هذا الإصدار على سجل تغييرات.",
+    "update_open_on_github":  "فتح على GitHub",
+    "update_skip_version":  "تخطي هذا الإصدار",
+    "update_available_short":  "يتوفر تحديث",
+    "check_for_updates":  "التحقق من التحديثات عند بدء التشغيل"
 }

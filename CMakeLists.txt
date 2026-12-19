@@ -470,6 +470,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/sprite_geometry.cpp
         src/engine/sprite_system.cpp
         src/engine/process_runner.cpp
+        src/engine/update_checker.cpp
         src/engine/bitmap_font.cpp
         src/assets/texture_metadata_store.cpp
         src/engine/component_factory_registry.cpp
@@ -586,6 +587,7 @@ if(BUILD_ENGINE)
         src/engine/material_loader.cpp
         src/hub.cpp
         src/language_manager.cpp
+        src/update_notice.cpp
         src/main.cpp
         src/project_loading_screen.cpp
         src/models.cpp
@@ -977,6 +979,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_tilemap.cpp
         tests/test_animator.cpp
         tests/test_version.cpp
+        tests/test_update_checker.cpp
         tests/test_renderer_backend.cpp
     )
 

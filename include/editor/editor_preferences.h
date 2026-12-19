@@ -75,6 +75,8 @@ public:
     int m_TextureFilter = 1;
     bool m_ConfirmExit = true;
     bool m_OpenLastProject = false;
+    bool m_CheckForUpdates = true;
+    std::string m_SkippedUpdateVersion;
     std::string m_LastProjectPath;
     bool m_ShowHierarchy = true;
     bool m_ShowInspector = true;

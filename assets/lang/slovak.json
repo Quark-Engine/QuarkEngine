@@ -1000,5 +1000,15 @@
     "uses_texture":  "Používa textúru:",
     "uses_material_texture":  "Používa materiál/textúru:",
     "uses_material":  "Používa materiál:",
-    "used_by_material":  "Používa materiál:"
+    "used_by_material":  "Používa materiál:",
+    "update_banner_title":  "Je dostupná nová verzia",
+    "update_banner_message":  "Vyšla nová verzia Quark Engine. Aktualizujte a získajte najnovšie opravy a funkcie.",
+    "update_download":  "Stiahnuť",
+    "update_release_notes":  "Poznámky k vydaniu",
+    "update_later":  "Neskôr",
+    "update_changelog_empty":  "Toto vydanie nemá zoznam zmien.",
+    "update_open_on_github":  "Otvoriť na GitHube",
+    "update_skip_version":  "Preskočiť túto verziu",
+    "update_available_short":  "Je dostupná aktualizácia",
+    "check_for_updates":  "Kontrolovať aktualizácie pri spustení"
 }

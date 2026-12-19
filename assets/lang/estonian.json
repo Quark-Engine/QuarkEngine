@@ -1000,5 +1000,15 @@
     "uses_texture":  "Kasutab tekstuuri:",
     "uses_material_texture":  "Kasutab materjali/tekstuuri:",
     "uses_material":  "Kasutab materjali:",
-    "used_by_material":  "Kasutab materjal:"
+    "used_by_material":  "Kasutab materjal:",
+    "update_banner_title":  "Uus versioon on saadaval",
+    "update_banner_message":  "Quark Engine'ist on ilmunud uus versioon. Värskenda, et saada uusimad parandused ja funktsioonid.",
+    "update_download":  "Laadi alla",
+    "update_release_notes":  "Väljalaske märkmed",
+    "update_later":  "Hiljem",
+    "update_changelog_empty":  "Sellel väljalaskel pole muudatuste logi.",
+    "update_open_on_github":  "Ava GitHubis",
+    "update_skip_version":  "Jäta see versioon vahele",
+    "update_available_short":  "Värskendus on saadaval",
+    "check_for_updates":  "Kontrolli käivitamisel värskendusi"
 }

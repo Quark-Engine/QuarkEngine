@@ -1000,5 +1000,15 @@
     "uses_texture":  "Gebruikt textuur:",
     "uses_material_texture":  "Gebruikt materiaal/textuur:",
     "uses_material":  "Gebruikt materiaal:",
-    "used_by_material":  "Gebruikt door materiaal:"
+    "used_by_material":  "Gebruikt door materiaal:",
+    "update_banner_title":  "Nieuwe versie beschikbaar",
+    "update_banner_message":  "Er is een nieuwe versie van Quark Engine uitgebracht. Werk bij voor de nieuwste oplossingen en functies.",
+    "update_download":  "Downloaden",
+    "update_release_notes":  "Release-opmerkingen",
+    "update_later":  "Later",
+    "update_changelog_empty":  "Deze release heeft geen changelog.",
+    "update_open_on_github":  "Openen op GitHub",
+    "update_skip_version":  "Deze versie overslaan",
+    "update_available_short":  "Update beschikbaar",
+    "check_for_updates":  "Bij opstarten op updates controleren"
 }

@@ -1000,5 +1000,15 @@
     "uses_texture":  "Folosește textura:",
     "uses_material_texture":  "Folosește materialul/textura:",
     "uses_material":  "Folosește materialul:",
-    "used_by_material":  "Folosit de materialul:"
+    "used_by_material":  "Folosit de materialul:",
+    "update_banner_title":  "Este disponibilă o versiune nouă",
+    "update_banner_message":  "A apărut o versiune nouă de Quark Engine. Actualizați pentru a primi cele mai noi remedieri și funcții.",
+    "update_download":  "Descarcă",
+    "update_release_notes":  "Note de lansare",
+    "update_later":  "Mai târziu",
+    "update_changelog_empty":  "Această versiune nu are o listă de modificări.",
+    "update_open_on_github":  "Deschide pe GitHub",
+    "update_skip_version":  "Omite această versiune",
+    "update_available_short":  "Actualizare disponibilă",
+    "check_for_updates":  "Caută actualizări la pornire"
 }

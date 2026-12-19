@@ -1000,5 +1000,15 @@
     "uses_texture":  "Колдонгон текстурасы:",
     "uses_material_texture":  "Колдонгон материалы/текстурасы:",
     "uses_material":  "Колдонгон материалы:",
-    "used_by_material":  "Колдонгон материал:"
+    "used_by_material":  "Колдонгон материал:",
+    "update_banner_title":  "Жаңы версия жеткиликтүү",
+    "update_banner_message":  "Quark Engine'дин жаңы версиясы чыкты. Акыркы оңдоолорду жана мүмкүнчүлүктөрдү алуу үчүн жаңыртыңыз.",
+    "update_download":  "Жүктөп алуу",
+    "update_release_notes":  "Өзгөрүүлөрдүн тизмеси",
+    "update_later":  "Кийинчерээк",
+    "update_changelog_empty":  "Бул чыгарылыштын өзгөрүүлөр тизмеси жок.",
+    "update_open_on_github":  "GitHub'да ачуу",
+    "update_skip_version":  "Бул версияны өткөрүп жиберүү",
+    "update_available_short":  "Жаңыртуу жеткиликтүү",
+    "check_for_updates":  "Иштетүүдө жаңыртууларды текшерүү"
 }

@@ -1000,5 +1000,15 @@
     "uses_texture":  "使用テクスチャ:",
     "uses_material_texture":  "使用マテリアル/テクスチャ:",
     "uses_material":  "使用マテリアル:",
-    "used_by_material":  "使用元のマテリアル:"
+    "used_by_material":  "使用元のマテリアル:",
+    "update_banner_title":  "新しいバージョンがあります",
+    "update_banner_message":  "Quark Engine の新しいバージョンがリリースされました。最新の修正と機能を利用するには更新してください。",
+    "update_download":  "ダウンロード",
+    "update_release_notes":  "リリースノート",
+    "update_later":  "後で",
+    "update_changelog_empty":  "このリリースには変更履歴がありません。",
+    "update_open_on_github":  "GitHub で開く",
+    "update_skip_version":  "このバージョンをスキップ",
+    "update_available_short":  "アップデートがあります",
+    "check_for_updates":  "起動時にアップデートを確認"
 }

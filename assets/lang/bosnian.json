@@ -1000,5 +1000,15 @@
     "uses_texture":  "Koristi teksturu:",
     "uses_material_texture":  "Koristi materijal/teksturu:",
     "uses_material":  "Koristi materijal:",
-    "used_by_material":  "Koristi ga materijal:"
+    "used_by_material":  "Koristi ga materijal:",
+    "update_banner_title":  "Dostupna je nova verzija",
+    "update_banner_message":  "Izašla je nova verzija Quark Engine-a. Ažurirajte da dobijete najnovije ispravke i mogućnosti.",
+    "update_download":  "Preuzmi",
+    "update_release_notes":  "Bilješke o izdanju",
+    "update_later":  "Kasnije",
+    "update_changelog_empty":  "Ovo izdanje nema popis izmjena.",
+    "update_open_on_github":  "Otvori na GitHub-u",
+    "update_skip_version":  "Preskoči ovu verziju",
+    "update_available_short":  "Dostupno ažuriranje",
+    "check_for_updates":  "Provjeri ažuriranja pri pokretanju"
 }

@@ -1000,5 +1000,15 @@
     "uses_texture":  "使用纹理：",
     "uses_material_texture":  "使用材质/纹理：",
     "uses_material":  "使用材质：",
-    "used_by_material":  "被以下材质使用："
+    "used_by_material":  "被以下材质使用：",
+    "update_banner_title":  "有新版本可用",
+    "update_banner_message":  "Quark Engine 已发布新版本。请更新以获取最新的修复和功能。",
+    "update_download":  "下载",
+    "update_release_notes":  "发行说明",
+    "update_later":  "稍后",
+    "update_changelog_empty":  "此版本没有更新日志。",
+    "update_open_on_github":  "在 GitHub 上打开",
+    "update_skip_version":  "跳过此版本",
+    "update_available_short":  "有可用更新",
+    "check_for_updates":  "启动时检查更新"
 }

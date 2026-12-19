@@ -1000,5 +1000,15 @@
     "uses_texture":  "사용 텍스처:",
     "uses_material_texture":  "사용 머티리얼/텍스처:",
     "uses_material":  "사용 머티리얼:",
-    "used_by_material":  "사용하는 머티리얼:"
+    "used_by_material":  "사용하는 머티리얼:",
+    "update_banner_title":  "새 버전 사용 가능",
+    "update_banner_message":  "Quark Engine의 새 버전이 출시되었습니다. 최신 수정 사항과 기능을 사용하려면 업데이트하세요.",
+    "update_download":  "다운로드",
+    "update_release_notes":  "릴리스 노트",
+    "update_later":  "나중에",
+    "update_changelog_empty":  "이 릴리스에는 변경 사항이 없습니다.",
+    "update_open_on_github":  "GitHub에서 열기",
+    "update_skip_version":  "이 버전 건너뛰기",
+    "update_available_short":  "업데이트 사용 가능",
+    "check_for_updates":  "시작 시 업데이트 확인"
 }

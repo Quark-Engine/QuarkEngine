@@ -26,6 +26,7 @@
 #include "editor/editor_theme.h"
 #include "editor/editor_preferences.h"
 #include "project.h"
+#include "update_notice.h"
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
@@ -557,6 +558,75 @@ void CHubApp::DrawProjectCard(int index)
     ImGui::PopID();
 }
 
+void CHubApp::DrawUpdateBanner()
+{
+    if (!m_pUpdateNotice || !m_pPreferences || !m_pUpdateNotice->IsBannerVisible(*m_pPreferences))
+    {
+        return;
+    }
+    const quark::SUpdateInfo& info = m_pUpdateNotice->Info();
+    constexpr float PADDING = 10.0f;
+    constexpr float ROUNDING = 6.0f;
+    constexpr float ACCENT_WIDTH = 4.0f;
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float textLeft = PADDING + ACCENT_WIDTH;
+    const float wrapWidth = std::max(1.0f, width - textLeft - PADDING);
+    const char* pMessage = lang.Word("update_banner_message");
+    const float titleHeight = ImGui::GetTextLineHeight();
+    const float messageHeight = ImGui::CalcTextSize(pMessage, nullptr, false, wrapWidth).y;
+    const float buttonHeight = ImGui::GetFrameHeight();
+    const float lineGap = style.ItemSpacing.y * 0.5f;
+    const float height = PADDING * 2.0f + titleHeight + lineGap + messageHeight + style.ItemSpacing.y + buttonHeight;
+    const ImVec2 end(origin.x + width, origin.y + height);
+    ImDrawList* pDrawList = ImGui::GetWindowDrawList();
+    pDrawList->AddRectFilled(origin, end, IM_COL32(70, 150, 240, 38), ROUNDING);
+    pDrawList->AddRect(origin, end, IM_COL32(70, 150, 240, 150), ROUNDING);
+    pDrawList->AddRectFilled(origin, ImVec2(origin.x + ACCENT_WIDTH, end.y), IM_COL32(70, 150, 240, 230), ROUNDING,
+                             ImDrawFlags_RoundTopLeft | ImDrawFlags_RoundBottomLeft);
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + textLeft, origin.y + PADDING));
+    ImGui::TextColored(ImVec4(0.45f, 0.72f, 1.0f, 1.0f), "%s", lang.Word("update_banner_title"));
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s -> %s", info.m_CurrentVersion.c_str(), info.m_LatestVersion.c_str());
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + textLeft, origin.y + PADDING + titleHeight + lineGap));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrapWidth);
+    ImGui::TextUnformatted(pMessage);
+    ImGui::PopTextWrapPos();
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + textLeft, end.y - PADDING - buttonHeight));
+    if (!m_pUpdateNotice->DownloadUrl().empty())
+    {
+        const std::string label = std::string(lang.Word("update_download")) + "##hub_update_download";
+        if (ThemedButton(label.c_str(), ImVec2(0.0f, 0.0f), "primary"))
+        {
+            m_pUpdateNotice->OpenDownload();
+        }
+        ImGui::SameLine();
+    }
+    if (!info.m_vChangelog.empty() || !info.m_ReleaseUrl.empty())
+    {
+        const std::string label = std::string(lang.Word("update_release_notes")) + "##hub_update_notes";
+        if (ImGui::Button(label.c_str()))
+        {
+            m_pUpdateNotice->OpenChangelog();
+        }
+        ImGui::SameLine();
+    }
+    const std::string skipLabel = std::string(lang.Word("update_skip_version")) + "##hub_update_skip";
+    if (ImGui::Button(skipLabel.c_str()))
+    {
+        m_pUpdateNotice->Skip(*m_pPreferences);
+    }
+    ImGui::SameLine();
+    const std::string laterLabel = std::string(lang.Word("update_later")) + "##hub_update_later";
+    if (ImGui::Button(laterLabel.c_str()))
+    {
+        m_pUpdateNotice->Dismiss();
+    }
+    ImGui::SetCursorScreenPos(ImVec2(origin.x, end.y));
+    ImGui::Dummy(ImVec2(width, style.ItemSpacing.y));
+}
+
 void CHubApp::DrawBetaBanner()
 {
     if (!quark::IsBetaVersion(QUARK_ENGINE_VERSION))
@@ -598,6 +668,7 @@ void CHubApp::DrawBetaBanner()
 void CHubApp::DrawProjectList()
 {
     const float bannerTop = ImGui::GetCursorPosY();
+    DrawUpdateBanner();
     DrawBetaBanner();
     const float bannerHeight = ImGui::GetCursorPosY() - bannerTop;
     ImGui::BeginChild("##list", ImVec2(0, static_cast<float>(GetScreenHeight()) - 90 - bannerHeight), false);
@@ -1179,9 +1250,10 @@ void CHubApp::DrawPluginManager()
     ImGui::End();
 }
 
-std::string CHubApp::Run(CPreferences& preferences)
+std::string CHubApp::Run(CPreferences& preferences, CUpdateNotice& updateNotice)
 {
     m_pPreferences = &preferences;
+    m_pUpdateNotice = &updateNotice;
 
     fs::create_directories(ProjectsRoot());
 
@@ -1220,6 +1292,7 @@ std::string CHubApp::Run(CPreferences& preferences)
         {
             break;
         }
+        m_pUpdateNotice->Poll();
         BeginDrawing();
         ClearBackground(ToQuarkColor(ImGui::GetStyle().Colors[ImGuiCol_WindowBg]));
         QcImGuiBegin();
@@ -1246,6 +1319,7 @@ std::string CHubApp::Run(CPreferences& preferences)
         DrawRenamePopup();
         DrawDeletePopup();
         DrawVersionWarningPopup();
+        m_pUpdateNotice->DrawChangelogPopup();
         DrawPluginManager();
         if (fadeStartTime >= 0.0)
         {
@@ -1262,6 +1336,7 @@ std::string CHubApp::Run(CPreferences& preferences)
     }
 
     m_pPreferences = nullptr;
+    m_pUpdateNotice = nullptr;
     return m_PendingResult;
 }
 
