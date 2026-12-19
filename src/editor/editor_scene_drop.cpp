@@ -73,6 +73,60 @@ namespace
         return quark::CSceneDocument::ParsePrefab(buffer.str()).m_IsValid;
     }
 
+    bool IsInsideDirectory(const fs::path& path, const fs::path& directory)
+    {
+        std::error_code ec;
+        const fs::path relative = fs::relative(fs::absolute(path, ec), fs::absolute(directory, ec), ec);
+        return !ec && !relative.empty() && *relative.begin() != "..";
+    }
+
+    bool HaveSameContents(const fs::path& lhs, const fs::path& rhs)
+    {
+        std::error_code ec;
+        if (fs::file_size(lhs, ec) != fs::file_size(rhs, ec) || ec)
+        {
+            return false;
+        }
+        std::ifstream lhsFile(lhs, std::ios::binary);
+        std::ifstream rhsFile(rhs, std::ios::binary);
+        return std::equal(std::istreambuf_iterator<char>(lhsFile), std::istreambuf_iterator<char>(),
+                          std::istreambuf_iterator<char>(rhsFile));
+    }
+
+    fs::path ImportTextureIntoProject(const CEditor& editor, const fs::path& texturePath)
+    {
+        const fs::path resourceDir = fs::path(editor.m_ProjectPath) / "resources";
+        if (editor.m_ProjectPath.empty() || IsInsideDirectory(texturePath, resourceDir))
+        {
+            return texturePath;
+        }
+
+        std::error_code ec;
+        const std::string stem = texturePath.stem().string();
+        const std::string ext = texturePath.extension().string();
+        fs::path destination = resourceDir / texturePath.filename();
+        for (int suffix = 1; fs::exists(destination, ec); ++suffix)
+        {
+            if (HaveSameContents(texturePath, destination))
+            {
+                return destination;
+            }
+            destination = resourceDir / (stem + "_" + std::to_string(suffix) + ext);
+        }
+
+        fs::create_directories(resourceDir, ec);
+        if (!fs::copy_file(texturePath, destination, fs::copy_options::none, ec) || ec)
+        {
+            return {};
+        }
+        const fs::path metaSource = texturePath.string() + ".meta";
+        if (fs::exists(metaSource, ec))
+        {
+            fs::copy_file(metaSource, destination.string() + ".meta", fs::copy_options::overwrite_existing, ec);
+        }
+        return destination;
+    }
+
     std::string LowerExtension(const fs::path& path)
     {
         std::string ext = path.extension().string();
@@ -175,19 +229,40 @@ bool CSceneAssetDrop::ApplyTextureToEntitySlot(CEditor& editor, CEntity& entity,
         return false;
     }
 
-    const std::string fileName = texturePath.filename().string();
-    const std::string assetName = CAssetLibrary::AssetNameForPath(fs::path(editor.m_ProjectPath), texturePath);
-
-    int matchedIndex = -1;
-    for (size_t i = 1; i < editor.m_Assets.TextureCount(); ++i)
+    const fs::path projectTexturePath = ImportTextureIntoProject(editor, texturePath);
+    if (projectTexturePath.empty())
     {
-        const auto& texEntry = editor.m_Assets.TextureByIndex(i);
-        if (texEntry.m_Name == assetName || texEntry.m_Name == fileName ||
-            fs::path(texEntry.m_Name).filename().string() == fileName)
+        editor.SetStatusMessage(
+            TextFormat("Could not import %s into the project", texturePath.filename().string().c_str()));
+        return false;
+    }
+    const bool imported = projectTexturePath != texturePath;
+    const std::string fileName = projectTexturePath.filename().string();
+    const std::string assetName = CAssetLibrary::AssetNameForPath(fs::path(editor.m_ProjectPath), projectTexturePath);
+
+    auto findTexture = [&]()
+    {
+        for (size_t i = 1; i < editor.m_Assets.TextureCount(); ++i)
         {
-            matchedIndex = static_cast<int>(i);
-            break;
+            if (editor.m_Assets.TextureByIndex(i).m_Name == assetName)
+            {
+                return static_cast<int>(i);
+            }
         }
+        return -1;
+    };
+
+    int matchedIndex = findTexture();
+    if (matchedIndex < 0 && !editor.m_ProjectPath.empty())
+    {
+        editor.m_Assets.Refresh(editor.m_ProjectPath, editor.m_Scene);
+        editor.m_Ui.m_AssetBrowser.m_AssetListCacheDirty = true;
+        matchedIndex = findTexture();
+    }
+    if (imported)
+    {
+        TraceLog(LogLevel::Info, "EDITOR",
+                 TextFormat("Imported %s into the project as %s", texturePath.string().c_str(), assetName.c_str()));
     }
 
     Texture2D tex = { 0 };
@@ -200,11 +275,11 @@ bool CSceneAssetDrop::ApplyTextureToEntitySlot(CEditor& editor, CEntity& entity,
     else
     {
         std::error_code ec;
-        if (!fs::is_regular_file(texturePath, ec) || ec)
+        if (!fs::is_regular_file(projectTexturePath, ec) || ec)
         {
             return false;
         }
-        const Texture2D* pLoaded = editor.m_Textures.Load(texturePath.string());
+        const Texture2D* pLoaded = editor.m_Textures.Load(projectTexturePath.string());
         if (!pLoaded || !pLoaded->valid)
         {
             return false;
