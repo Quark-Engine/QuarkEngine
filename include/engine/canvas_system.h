@@ -86,7 +86,8 @@ namespace quark::ui
                                        float maxDistance = 1000.0f);
         SCanvasHitResult PickScreenSpaceUiElement(CScene& scene, const SUiViewport& viewport, const Vec2& screenPoint);
 
-        void UpdateInteraction(CScene& scene, const SUiViewport& viewport, const Camera3D& camera, bool interactive);
+        void UpdateInteraction(CScene& scene, const SUiViewport& viewport, const Camera3D& camera, bool interactive,
+                               const SUiViewport* pWorldViewport = nullptr);
 
         void UpdateCanvasTextures(CScene& scene);
 

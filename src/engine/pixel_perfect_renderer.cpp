@@ -19,18 +19,15 @@ namespace quark
         return nullptr;
     }
 
-    ui::SUiViewport CPixelPerfectRenderer::MakeUiViewport(const SPixelPerfectFrame& frame)
+    ui::SUiViewport CPixelPerfectRenderer::MakeUiViewport(const SPixelPerfectFrame& frame,
+                                                          const ui::SUiViewport& outerViewport)
     {
-        ui::SUiViewport viewport({ frame.m_Destination.x, frame.m_Destination.y },
+        const Vec2 outerScale = outerViewport.m_PointerScale;
+        ui::SUiViewport viewport({ outerViewport.m_WindowPos.x + frame.m_Destination.x / outerScale.x,
+                                   outerViewport.m_WindowPos.y + frame.m_Destination.y / outerScale.y },
                                  { static_cast<float>(frame.m_TargetWidth), static_cast<float>(frame.m_TargetHeight) });
-        viewport.m_PointerScale = { 1.0f / frame.m_Zoom, 1.0f / frame.m_Zoom };
+        viewport.m_PointerScale = { outerScale.x / frame.m_Zoom, outerScale.y / frame.m_Zoom };
         return viewport;
-    }
-
-    Vec2 CPixelPerfectRenderer::ScreenToTarget(const SPixelPerfectFrame& frame, const Vec2& screenPoint)
-    {
-        return { (screenPoint.x - frame.m_Destination.x) / frame.m_Zoom,
-                 (screenPoint.y - frame.m_Destination.y) / frame.m_Zoom };
     }
 
     bool CPixelPerfectRenderer::BeginFrame(const SPixelPerfectFrame& frame)
@@ -56,6 +53,15 @@ namespace quark
     void CPixelPerfectRenderer::EndFrame(const SPixelPerfectFrame& frame)
     {
         EndTextureMode();
+        Present(frame);
+    }
+
+    void CPixelPerfectRenderer::Present(const SPixelPerfectFrame& frame)
+    {
+        if (m_Target.id == 0)
+        {
+            return;
+        }
         ClearBackground(BLACK);
         const float width = static_cast<float>(m_Target.texture.width);
         const float height = static_cast<float>(m_Target.texture.height);

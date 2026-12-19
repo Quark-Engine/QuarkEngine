@@ -13,11 +13,11 @@ namespace quark
     {
     public:
         static const CPixelPerfectCameraComponent* FindActiveCamera(const CScene& scene);
-        static ui::SUiViewport MakeUiViewport(const SPixelPerfectFrame& frame);
-        static Vec2 ScreenToTarget(const SPixelPerfectFrame& frame, const Vec2& screenPoint);
+        static ui::SUiViewport MakeUiViewport(const SPixelPerfectFrame& frame, const ui::SUiViewport& outerViewport);
 
         bool BeginFrame(const SPixelPerfectFrame& frame);
         void EndFrame(const SPixelPerfectFrame& frame);
+        void Present(const SPixelPerfectFrame& frame);
         void Unload();
 
     private:

@@ -2586,7 +2586,7 @@ namespace quark::ui
     }
 
     void CCanvasSystem::UpdateInteraction(CScene& scene, const SUiViewport& viewport, const Camera3D& camera,
-                                          bool interactive)
+                                          bool interactive, const SUiViewport* pWorldViewport)
     {
         if (!interactive || viewport.m_WindowSize.x <= 0.0f || viewport.m_WindowSize.y <= 0.0f)
         {
@@ -2611,14 +2611,29 @@ namespace quark::ui
         const bool mouseInside = rawMouse.x >= viewport.m_WindowPos.x &&
             rawMouse.x <= viewport.m_WindowPos.x + viewport.m_WindowSize.x && rawMouse.y >= viewport.m_WindowPos.y &&
             rawMouse.y <= viewport.m_WindowPos.y + viewport.m_WindowSize.y;
+        const SUiViewport& worldViewport = pWorldViewport ? *pWorldViewport : viewport;
+        const Vec2 worldMouse = worldViewport.ToViewportSpace(GetMousePosition());
+        const bool worldMouseInside = worldMouse.x >= worldViewport.m_WindowPos.x &&
+            worldMouse.x <= worldViewport.m_WindowPos.x + worldViewport.m_WindowSize.x &&
+            worldMouse.y >= worldViewport.m_WindowPos.y &&
+            worldMouse.y <= worldViewport.m_WindowPos.y + worldViewport.m_WindowSize.y;
+        const auto resolvePointer = [&](int canvasEntityIndex, Vec2& outCanvasPoint, Vec2& outCanvasSize)
+        {
+            const CCanvasComponent* pCanvas = canvasEntityIndex >= 0 && canvasEntityIndex < entityCount
+                ? scene.m_vEntities[canvasEntityIndex].GetCanvasComponent()
+                : nullptr;
+            const bool worldSpace = pCanvas && pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE;
+            return ResolvePointerOnCanvas(scene, canvasEntityIndex, worldSpace ? worldViewport : viewport, camera,
+                                          worldSpace ? worldMouse : rawMouse, outCanvasPoint, outCanvasSize);
+        };
         SCanvasHitResult hit;
         if (mouseInside)
         {
             hit = PickScreenSpaceUiElement(scene, viewport, rawMouse);
-            if (!hit.m_Hit)
-            {
-                hit = PickUiElement(scene, ScreenToWorldRay(viewport, rawMouse, camera), camera);
-            }
+        }
+        if (!hit.m_Hit && worldMouseInside)
+        {
+            hit = PickUiElement(scene, ScreenToWorldRay(worldViewport, worldMouse, camera), camera);
         }
 
         const int currentHovered = hit.m_Hit ? FindEventHandlerIndex(scene, hit.m_HitEntityIndex) : -1;
@@ -2762,8 +2777,7 @@ namespace quark::ui
                 Vec2 canvasPoint = { 0.0f, 0.0f };
                 Vec2 canvasSize = { 0.0f, 0.0f };
                 if (pSlider && pSlider->m_Enabled && IsSelectableInteractable(scene, pressedIndex) &&
-                    ResolvePointerOnCanvas(scene, FindCanvasForEntity(scene, pressedIndex), viewport, camera, rawMouse,
-                                           canvasPoint, canvasSize))
+                    resolvePointer(FindCanvasForEntity(scene, pressedIndex), canvasPoint, canvasSize))
                 {
                     BeginSliderDrag(scene, pressedIndex, canvasPoint, canvasSize);
                 }
@@ -2795,8 +2809,7 @@ namespace quark::ui
             Vec2 canvasPoint = { 0.0f, 0.0f };
             Vec2 canvasSize = { 0.0f, 0.0f };
             if (pSlider && pSlider->m_Enabled && IsSelectableInteractable(scene, pressedIndex) &&
-                ResolvePointerOnCanvas(scene, FindCanvasForEntity(scene, pressedIndex), viewport, camera, rawMouse,
-                                       canvasPoint, canvasSize))
+                resolvePointer(FindCanvasForEntity(scene, pressedIndex), canvasPoint, canvasSize))
             {
                 UpdateSliderDrag(scene, pressedIndex, canvasPoint, canvasSize);
             }

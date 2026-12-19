@@ -622,22 +622,21 @@ extern "C"
 
             preferences.m_SkyboxEnabled = skyboxPreference;
 
-            const Vec2 targetMouse = pixelPerfectActive
-                ? quark::CPixelPerfectRenderer::ScreenToTarget(pixelFrame, GetMousePosition())
-                : GetMousePosition();
-            quark::gui::RenderSceneGui(scene, targetMouse, true);
+            if (pixelPerfectActive)
             {
-                const quark::ui::SUiViewport renderViewport(
-                    { 0.0f, 0.0f }, { static_cast<float>(screenWidth), static_cast<float>(screenHeight) });
-                quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(scene, renderViewport, targetMouse, true,
+                pixelPerfectRenderer.EndFrame(pixelFrame);
+            }
+            const Vec2 mousePosition = GetMousePosition();
+            quark::gui::RenderSceneGui(scene, mousePosition, true);
+            {
+                const quark::ui::SUiViewport windowViewport(
+                    { 0.0f, 0.0f }, { static_cast<float>(windowWidth), static_cast<float>(windowHeight) });
+                quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(scene, windowViewport, mousePosition, true,
                                                                           camera, EUiCanvasViewport::RUNTIME);
-                if (pixelPerfectActive)
-                {
-                    pixelPerfectRenderer.EndFrame(pixelFrame);
-                }
-                const quark::ui::SUiViewport interactionViewport =
-                    pixelPerfectActive ? quark::CPixelPerfectRenderer::MakeUiViewport(pixelFrame) : renderViewport;
-                quark::ui::CCanvasSystem::Get().UpdateInteraction(scene, interactionViewport, camera, true);
+                const quark::ui::SUiViewport worldViewport = pixelPerfectActive
+                    ? quark::CPixelPerfectRenderer::MakeUiViewport(pixelFrame, windowViewport)
+                    : windowViewport;
+                quark::ui::CCanvasSystem::Get().UpdateInteraction(scene, windowViewport, camera, true, &worldViewport);
                 if (runtimeConsole.IsOpen())
                 {
                     runtimeConsole.Draw();

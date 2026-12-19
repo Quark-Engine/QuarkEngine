@@ -1241,21 +1241,21 @@ void CApplication::RenderFrame()
         IsRenderTextureValid(gameViewport.m_RenderTexture))
     {
         const auto game3dStart = std::chrono::steady_clock::now();
-        BeginTextureMode(gameViewport.m_RenderTexture);
-        if (!m_Editor.m_GameCameraAvailable)
-        {
-            ClearBackground(Color{ 35, 35, 35, 255 });
-        }
-        else
+        const int gameTextureWidth = gameViewport.m_RenderTexture.texture.width;
+        const int gameTextureHeight = gameViewport.m_RenderTexture.texture.height;
+        const CPixelPerfectCameraComponent* pPixelPerfect =
+            m_Editor.m_GameCameraAvailable ? quark::CPixelPerfectRenderer::FindActiveCamera(m_Editor.m_Scene) : nullptr;
+        const SPixelPerfectFrame pixelFrame =
+            pPixelPerfect ? pPixelPerfect->ComputeFrame(gameTextureWidth, gameTextureHeight) : SPixelPerfectFrame{};
+        const auto renderGameScene = [&](int targetWidth, int targetHeight)
         {
             ClearBackground(gameBackground.m_SolidColor
                                 ? gameBackground.m_Color
                                 : Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
                                          static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
                                          static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundBlue), 255 });
-            const float viewportWidth = static_cast<float>(gameViewport.m_RenderTexture.texture.width);
-            const float viewportHeight = static_cast<float>(gameViewport.m_RenderTexture.texture.height);
-            const float aspectRatio = viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
+            const float aspectRatio =
+                targetHeight > 0 ? static_cast<float>(targetWidth) / static_cast<float>(targetHeight) : 1.0f;
             const bool skyboxPreference = m_Editor.m_Preferences.m_SkyboxEnabled;
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference && !gameBackground.m_SolidColor;
             BeginMode3D(gameCamera);
@@ -1268,6 +1268,25 @@ void CApplication::RenderFrame()
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
             }
             EndMode3D();
+        };
+        const bool pixelPerfectActive = pPixelPerfect && m_GamePixelPerfect.BeginFrame(pixelFrame);
+        if (pixelPerfectActive)
+        {
+            renderGameScene(pixelFrame.m_TargetWidth, pixelFrame.m_TargetHeight);
+            EndTextureMode();
+        }
+        BeginTextureMode(gameViewport.m_RenderTexture);
+        if (!m_Editor.m_GameCameraAvailable)
+        {
+            ClearBackground(Color{ 35, 35, 35, 255 });
+        }
+        else if (pixelPerfectActive)
+        {
+            m_GamePixelPerfect.Present(pixelFrame);
+        }
+        else
+        {
+            renderGameScene(gameTextureWidth, gameTextureHeight);
         }
         {
             const Vec2 rawMouse = GetMousePosition();
@@ -1285,8 +1304,12 @@ void CApplication::RenderFrame()
             quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(m_Editor.m_Scene, gameViewport, localMouse,
                                                                       gameGuiInteractive, gameCamera,
                                                                       EUiCanvasViewport::EDITOR_GAME);
-            quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, gameViewport, gameCamera,
-                                                              gameGuiInteractive);
+            const quark::ui::SUiViewport gameUiViewport(gameViewport);
+            const quark::ui::SUiViewport worldUiViewport = pixelPerfectActive
+                ? quark::CPixelPerfectRenderer::MakeUiViewport(pixelFrame, gameUiViewport)
+                : gameUiViewport;
+            quark::ui::CCanvasSystem::Get().UpdateInteraction(m_Editor.m_Scene, gameUiViewport, gameCamera,
+                                                              gameGuiInteractive, &worldUiViewport);
         }
         EndTextureMode();
         if (m_Editor.m_GameCameraAvailable)
@@ -1569,6 +1592,7 @@ void CApplication::Unload()
     m_PluginManager.UnloadAll();
     m_Editor.Unload();
     m_SceneRenderer.Unload();
+    m_GamePixelPerfect.Unload();
     quark::CAudioSystem::Get().Shutdown();
     quark::CParticleSystem::Get().Shutdown();
     quark::CSpriteSystem::Get().Shutdown();

@@ -7,6 +7,7 @@
 #include "camera.h"
 #include "command_line.h"
 #include "editor/editor.h"
+#include "engine/pixel_perfect_renderer.h"
 #include "hub.h"
 #include "plugins/plugin_manager.h"
 #include "update_notice.h"
@@ -50,6 +51,7 @@ private:
     CPluginManager m_PluginManager;
     CPluginBridge m_PluginBridge;
     CSceneRenderer m_SceneRenderer;
+    quark::CPixelPerfectRenderer m_GamePixelPerfect;
 
     std::string m_ProjectPath;
     std::string m_ActiveFontLanguage;
