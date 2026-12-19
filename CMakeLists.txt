@@ -369,6 +369,15 @@ if(BUILD_ENGINE)
                 $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/Vulkan/lib/SPIRV-Tools-optd.dll,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/Vulkan/lib/SPIRV-Tools-opt.dll>
                 $<TARGET_FILE_DIR:${PROJECT_NAME}>/SPIRV-Tools-opt.dll
         )
+        if(TARGET CURL::libcurl)
+            add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    $<TARGET_FILE:CURL::libcurl>
+                    $<TARGET_FILE:OpenSSL::SSL>
+                    $<TARGET_FILE:OpenSSL::Crypto>
+                    $<TARGET_FILE_DIR:${PROJECT_NAME}>
+            )
+        endif()
     endif()
 
     if(UNIX)
@@ -416,6 +425,18 @@ if(BUILD_ENGINE)
                 COMMAND ${CMAKE_COMMAND} -E create_symlink $<TARGET_FILE_NAME:OpenAL::OpenAL> $<TARGET_FILE_DIR:${PROJECT_NAME}>/libopenal.so.1
                 COMMENT "Creating shared library symlinks next to ${PROJECT_NAME} (Linux)..."
             )
+            if(TARGET CURL::libcurl)
+                add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        $<TARGET_FILE:CURL::libcurl>
+                        $<TARGET_FILE_DIR:${PROJECT_NAME}>
+                    COMMAND ${CMAKE_COMMAND} -E rm -f
+                        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                    COMMAND ${CMAKE_COMMAND} -E create_symlink
+                        "$<TARGET_FILE_NAME:CURL::libcurl>"
+                        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                )
+            endif()
         endif()
     endif()
 endif()
@@ -509,6 +530,15 @@ if(QUARK_BUILD_TESTS)
                 $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/Vulkan/lib/SPIRV-Tools-optd.dll,${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/Vulkan/lib/SPIRV-Tools-opt.dll>
                 $<TARGET_FILE_DIR:QuarkEngineTests>/SPIRV-Tools-opt.dll
         )
+        if(TARGET CURL::libcurl)
+            add_custom_command(TARGET QuarkEngineTests POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    $<TARGET_FILE:CURL::libcurl>
+                    $<TARGET_FILE:OpenSSL::SSL>
+                    $<TARGET_FILE:OpenSSL::Crypto>
+                    $<TARGET_FILE_DIR:QuarkEngineTests>
+            )
+        endif()
     elseif(UNIX)
         add_custom_command(TARGET QuarkEngineTests POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -575,6 +605,18 @@ if(QUARK_BUILD_TESTS)
                     "$<TARGET_FILE_DIR:QuarkEngineTests>/libopenal.so.1"
                 COMMENT "Creating Linux runtime library compatibility symlinks for tests..."
             )
+            if(TARGET CURL::libcurl)
+                add_custom_command(TARGET QuarkEngineTests POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        $<TARGET_FILE:CURL::libcurl>
+                        $<TARGET_FILE_DIR:QuarkEngineTests>
+                    COMMAND ${CMAKE_COMMAND} -E rm -f
+                        "$<TARGET_FILE_DIR:QuarkEngineTests>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                    COMMAND ${CMAKE_COMMAND} -E create_symlink
+                        "$<TARGET_FILE_NAME:CURL::libcurl>"
+                        "$<TARGET_FILE_DIR:QuarkEngineTests>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                )
+            endif()
         endif()
     endif()
 endif()
