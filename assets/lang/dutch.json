@@ -270,5 +270,18 @@
     "move_error": "Verplaatsfout",
 
     "version_mismatch": "Versieverschil",
-    "version_mismatch_msg": "Dit project is opgeslagen met engineversie %s,\nmaar de huidige engineversie is %s.\n\nHet openen kan problemen of gegevensverlies veroorzaken."
+    "version_mismatch_msg": "Dit project is opgeslagen met engineversie %s,\nmaar de huidige engineversie is %s.\n\nHet openen kan problemen of gegevensverlies veroorzaken.",
+    "update_banner_title": "Nieuwe versie beschikbaar",
+    "update_banner_message": "Er is een nieuwe versie van Quark Engine uitgebracht. Werk bij voor de nieuwste oplossingen en functies.",
+    "update_download": "Downloaden",
+    "update_release_notes": "Release-opmerkingen",
+    "update_later": "Later",
+    "update_changelog_empty": "Deze release heeft geen changelog.",
+    "update_open_on_github": "Openen op GitHub",
+    "update_skip_version": "Deze versie overslaan",
+    "update_available_short": "Update beschikbaar",
+    "check_for_updates": "Bij opstarten op updates controleren",
+    "update_build_title": "Nieuwe build beschikbaar",
+    "update_build_message": "Er is een nieuwe build van deze versie uitgebracht. Download deze voor de nieuwste oplossingen.",
+    "update_build_short": "Nieuwe build"
 }

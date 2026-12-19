@@ -270,5 +270,18 @@
     "move_error": "Flyttefeil",
 
     "version_mismatch": "Versjonskonflikt",
-    "version_mismatch_msg": "Dette prosjektet ble lagret med motorversjon %s,\nmen gjeldende motorversjon er %s.\n\nÅ åpne det kan føre til problemer eller tap av data."
+    "version_mismatch_msg": "Dette prosjektet ble lagret med motorversjon %s,\nmen gjeldende motorversjon er %s.\n\nÅ åpne det kan føre til problemer eller tap av data.",
+    "update_banner_title": "Ny versjon tilgjengelig",
+    "update_banner_message": "En ny versjon av Quark Engine er utgitt. Oppdater for å få de nyeste rettelsene og funksjonene.",
+    "update_download": "Last ned",
+    "update_release_notes": "Versjonsmerknader",
+    "update_later": "Senere",
+    "update_changelog_empty": "Denne utgivelsen har ingen endringslogg.",
+    "update_open_on_github": "Åpne på GitHub",
+    "update_skip_version": "Hopp over denne versjonen",
+    "update_available_short": "Oppdatering tilgjengelig",
+    "check_for_updates": "Se etter oppdateringer ved oppstart",
+    "update_build_title": "Nytt bygg tilgjengelig",
+    "update_build_message": "Et nytt bygg av denne versjonen er utgitt. Last det ned for å få de nyeste rettelsene.",
+    "update_build_short": "Nytt bygg"
 }

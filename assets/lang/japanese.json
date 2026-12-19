@@ -271,5 +271,18 @@
     "move_error": "移動エラー",
 
     "version_mismatch": "バージョンの不一致",
-    "version_mismatch_msg": "このプロジェクトはエンジンバージョン %s で保存されましたが、\n現在のエンジンバージョンは %s です。\n\n開くと問題やデータ損失が発生する可能性があります。"
+    "version_mismatch_msg": "このプロジェクトはエンジンバージョン %s で保存されましたが、\n現在のエンジンバージョンは %s です。\n\n開くと問題やデータ損失が発生する可能性があります。",
+    "update_banner_title": "新しいバージョンがあります",
+    "update_banner_message": "Quark Engine の新しいバージョンがリリースされました。最新の修正と機能を利用するには更新してください。",
+    "update_download": "ダウンロード",
+    "update_release_notes": "リリースノート",
+    "update_later": "後で",
+    "update_changelog_empty": "このリリースには変更履歴がありません。",
+    "update_open_on_github": "GitHub で開く",
+    "update_skip_version": "このバージョンをスキップ",
+    "update_available_short": "アップデートがあります",
+    "check_for_updates": "起動時にアップデートを確認",
+    "update_build_title": "新しいビルドがあります",
+    "update_build_message": "このバージョンの新しいビルドがリリースされました。最新の修正を入手するにはダウンロードしてください。",
+    "update_build_short": "新しいビルド"
 }

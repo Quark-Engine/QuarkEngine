@@ -270,5 +270,18 @@
     "move_error": "خطای انتقال",
 
     "version_mismatch": "ناسازگاری نسخه",
-    "version_mismatch_msg": "این پروژه با نسخه %s موتور ذخیره شده است،\nاما نسخه فعلی موتور %s است.\n\nباز کردن آن ممکن است باعث مشکل یا از دست رفتن داده‌ها شود."
+    "version_mismatch_msg": "این پروژه با نسخه %s موتور ذخیره شده است،\nاما نسخه فعلی موتور %s است.\n\nباز کردن آن ممکن است باعث مشکل یا از دست رفتن داده‌ها شود.",
+    "update_banner_title": "نسخه جدید در دسترس است",
+    "update_banner_message": "نسخه جدیدی از Quark Engine منتشر شده است. برای دریافت آخرین اصلاحات و قابلیت‌ها به‌روزرسانی کنید.",
+    "update_download": "دانلود",
+    "update_release_notes": "یادداشت‌های انتشار",
+    "update_later": "بعداً",
+    "update_changelog_empty": "این نسخه فهرست تغییرات ندارد.",
+    "update_open_on_github": "باز کردن در GitHub",
+    "update_skip_version": "رد کردن این نسخه",
+    "update_available_short": "به‌روزرسانی در دسترس است",
+    "check_for_updates": "بررسی به‌روزرسانی‌ها هنگام شروع",
+    "update_build_title": "بیلد جدید در دسترس است",
+    "update_build_message": "بیلد جدیدی از این نسخه منتشر شده است. برای دریافت آخرین اصلاحات آن را دانلود کنید.",
+    "update_build_short": "بیلد جدید"
 }

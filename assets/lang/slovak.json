@@ -270,5 +270,18 @@
     "move_error": "Chyba presunu",
 
     "version_mismatch": "Nezhoda verzií",
-    "version_mismatch_msg": "Tento projekt bol uložený vo verzii enginu %s,\nale aktuálna verzia enginu je %s.\n\nJeho otvorenie môže spôsobiť problémy alebo stratu údajov."
+    "version_mismatch_msg": "Tento projekt bol uložený vo verzii enginu %s,\nale aktuálna verzia enginu je %s.\n\nJeho otvorenie môže spôsobiť problémy alebo stratu údajov.",
+    "update_banner_title": "Je dostupná nová verzia",
+    "update_banner_message": "Vyšla nová verzia Quark Engine. Aktualizujte a získajte najnovšie opravy a funkcie.",
+    "update_download": "Stiahnuť",
+    "update_release_notes": "Poznámky k vydaniu",
+    "update_later": "Neskôr",
+    "update_changelog_empty": "Toto vydanie nemá zoznam zmien.",
+    "update_open_on_github": "Otvoriť na GitHube",
+    "update_skip_version": "Preskočiť túto verziu",
+    "update_available_short": "Je dostupná aktualizácia",
+    "check_for_updates": "Kontrolovať aktualizácie pri spustení",
+    "update_build_title": "Je k dispozícii nové zostavenie",
+    "update_build_message": "Bolo vydané nové zostavenie tejto verzie. Stiahnite si ho a získajte najnovšie opravy.",
+    "update_build_short": "Nové zostavenie"
 }

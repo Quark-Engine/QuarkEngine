@@ -270,5 +270,18 @@
     "move_error": "Куҫару йӑнӑшӗ",
 
     "version_mismatch": "Верси килӗшмест",
-    "version_mismatch_msg": "Ку проект движок %s версипе упранӑ,\nанчах движокӑн халӗхи версийӗ — %s.\n\nУҫни йывӑрлӑха е даннӑйсем ҫухалма кӑларма пултарать."
+    "version_mismatch_msg": "Ку проект движок %s версипе упранӑ,\nанчах движокӑн халӗхи версийӗ — %s.\n\nУҫни йывӑрлӑха е даннӑйсем ҫухалма кӑларма пултарать.",
+    "update_banner_title": "Çĕнĕ версие илме пулать",
+    "update_banner_message": "Quark Engine-ăн çĕнĕ версийĕ тухрĕ. Юлашки тӳрлетӳсемпе май-шайсене илес тесен çĕнетĕр.",
+    "update_download": "Тиесе ил",
+    "update_release_notes": "Улшăнусен списокĕ",
+    "update_later": "Кайран",
+    "update_changelog_empty": "Ку версин улшăнусен списокĕ çук.",
+    "update_open_on_github": "GitHub-ра уç",
+    "update_skip_version": "Ку версие сиктерсе хăвар",
+    "update_available_short": "Çĕнетӳ пур",
+    "check_for_updates": "Уçнă чухне çĕнетӳсене тĕрĕсле",
+    "update_build_title": "Ҫӗнӗ пухӑм пур",
+    "update_build_message": "Ку версин ҫӗнӗ пухӑмӗ тухрӗ. Юлашки тӳрлетӳсене илме ӑна тиесе илӗр.",
+    "update_build_short": "Ҫӗнӗ пухӑм"
 }

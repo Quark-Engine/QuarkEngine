@@ -270,5 +270,18 @@
     "move_error": "Greška pri premještanju",
 
     "version_mismatch": "Nepodudaranje verzija",
-    "version_mismatch_msg": "Ovaj projekat je sačuvan s verzijom motora %s,\nali trenutna verzija motora je %s.\n\nOtvaranje može uzrokovati probleme ili gubitak podataka."
+    "version_mismatch_msg": "Ovaj projekat je sačuvan s verzijom motora %s,\nali trenutna verzija motora je %s.\n\nOtvaranje može uzrokovati probleme ili gubitak podataka.",
+    "update_banner_title": "Dostupna je nova verzija",
+    "update_banner_message": "Izašla je nova verzija Quark Engine-a. Ažurirajte da dobijete najnovije ispravke i mogućnosti.",
+    "update_download": "Preuzmi",
+    "update_release_notes": "Bilješke o izdanju",
+    "update_later": "Kasnije",
+    "update_changelog_empty": "Ovo izdanje nema popis izmjena.",
+    "update_open_on_github": "Otvori na GitHub-u",
+    "update_skip_version": "Preskoči ovu verziju",
+    "update_available_short": "Dostupno ažuriranje",
+    "check_for_updates": "Provjeri ažuriranja pri pokretanju",
+    "update_build_title": "Dostupan je novi build",
+    "update_build_message": "Objavljen je novi build ove verzije. Preuzmite ga da dobijete najnovije ispravke.",
+    "update_build_short": "Novi build"
 }

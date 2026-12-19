@@ -215,9 +215,11 @@ if(BUILD_ENGINE)
         src/engine/scene_document.cpp
         src/engine/scene_runtime.cpp
         src/engine/material_texture_restore.cpp
+        src/engine/update_checker.cpp
         src/entity.cpp
         src/hub.cpp
         src/language_manager.cpp
+        src/update_notice.cpp
         src/lighting.cpp
         src/main.cpp
         src/models.cpp
@@ -430,6 +432,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_scene_document.cpp
         tests/test_direct_texture.cpp
         tests/test_cpu_task_pool.cpp
+        tests/test_update_checker.cpp
         src/component.cpp
         src/editable_mesh.cpp
         src/engine/cpu_task_pool.cpp
@@ -437,6 +440,7 @@ if(QUARK_BUILD_TESTS)
         src/engine/material_texture_restore.cpp
         src/engine/transform.cpp
         src/engine/component_factory_registry.cpp
+        src/engine/update_checker.cpp
         src/entity.cpp
         src/editor/editor_hierarchy_utils.cpp
         src/lighting.cpp

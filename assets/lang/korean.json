@@ -271,5 +271,18 @@
     "move_error": "이동 오류",
 
     "version_mismatch": "버전 불일치",
-    "version_mismatch_msg": "이 프로젝트는 엔진 버전 %s(으)로 저장되었지만,\n현재 엔진 버전은 %s입니다.\n\n열면 문제가 발생하거나 데이터가 손실될 수 있습니다."
+    "version_mismatch_msg": "이 프로젝트는 엔진 버전 %s(으)로 저장되었지만,\n현재 엔진 버전은 %s입니다.\n\n열면 문제가 발생하거나 데이터가 손실될 수 있습니다.",
+    "update_banner_title": "새 버전 사용 가능",
+    "update_banner_message": "Quark Engine의 새 버전이 출시되었습니다. 최신 수정 사항과 기능을 사용하려면 업데이트하세요.",
+    "update_download": "다운로드",
+    "update_release_notes": "릴리스 노트",
+    "update_later": "나중에",
+    "update_changelog_empty": "이 릴리스에는 변경 사항이 없습니다.",
+    "update_open_on_github": "GitHub에서 열기",
+    "update_skip_version": "이 버전 건너뛰기",
+    "update_available_short": "업데이트 사용 가능",
+    "check_for_updates": "시작 시 업데이트 확인",
+    "update_build_title": "새 빌드를 사용할 수 있습니다",
+    "update_build_message": "이 버전의 새 빌드가 출시되었습니다. 최신 수정 사항을 받으려면 다운로드하세요.",
+    "update_build_short": "새 빌드"
 }

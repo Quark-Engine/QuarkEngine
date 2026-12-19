@@ -270,5 +270,18 @@
     "move_error": "Eroare la mutare",
 
     "version_mismatch": "Versiuni incompatibile",
-    "version_mismatch_msg": "Acest proiect a fost salvat cu versiunea de motor %s,\ndar versiunea curentă a motorului este %s.\n\nDeschiderea lui poate cauza probleme sau pierderi de date."
+    "version_mismatch_msg": "Acest proiect a fost salvat cu versiunea de motor %s,\ndar versiunea curentă a motorului este %s.\n\nDeschiderea lui poate cauza probleme sau pierderi de date.",
+    "update_banner_title": "Este disponibilă o versiune nouă",
+    "update_banner_message": "A apărut o versiune nouă de Quark Engine. Actualizați pentru a primi cele mai noi remedieri și funcții.",
+    "update_download": "Descarcă",
+    "update_release_notes": "Note de lansare",
+    "update_later": "Mai târziu",
+    "update_changelog_empty": "Această versiune nu are o listă de modificări.",
+    "update_open_on_github": "Deschide pe GitHub",
+    "update_skip_version": "Omite această versiune",
+    "update_available_short": "Actualizare disponibilă",
+    "check_for_updates": "Caută actualizări la pornire",
+    "update_build_title": "Este disponibil un build nou",
+    "update_build_message": "A fost lansat un build nou al acestei versiuni. Descărcați-l pentru a obține cele mai recente remedieri.",
+    "update_build_short": "Build nou"
 }

@@ -270,5 +270,18 @@
     "move_error": "移动错误",
 
     "version_mismatch": "版本不匹配",
-    "version_mismatch_msg": "此项目使用引擎版本 %s 保存，\n但当前引擎版本为 %s。\n\n打开它可能会导致问题或数据丢失。"
+    "version_mismatch_msg": "此项目使用引擎版本 %s 保存，\n但当前引擎版本为 %s。\n\n打开它可能会导致问题或数据丢失。",
+    "update_banner_title": "有新版本可用",
+    "update_banner_message": "Quark Engine 已发布新版本。请更新以获取最新的修复和功能。",
+    "update_download": "下载",
+    "update_release_notes": "发行说明",
+    "update_later": "稍后",
+    "update_changelog_empty": "此版本没有更新日志。",
+    "update_open_on_github": "在 GitHub 上打开",
+    "update_skip_version": "跳过此版本",
+    "update_available_short": "有可用更新",
+    "check_for_updates": "启动时检查更新",
+    "update_build_title": "有新的构建版本可用",
+    "update_build_message": "此版本已发布新的构建。请下载以获取最新的修复。",
+    "update_build_short": "新构建"
 }

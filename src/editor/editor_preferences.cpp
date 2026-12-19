@@ -70,6 +70,14 @@ static void ReadPreferences(CPreferences& preferences, const json& data)
     if (pPreferences->contains("texture_filter")) preferences.m_TextureFilter = (*pPreferences)["texture_filter"].get<int>();
     if (pPreferences->contains("confirm_exit")) preferences.m_ConfirmExit = (*pPreferences)["confirm_exit"].get<bool>();
     if (pPreferences->contains("open_last_project")) preferences.m_OpenLastProject = (*pPreferences)["open_last_project"].get<bool>();
+    if (pPreferences->contains("check_for_updates") && (*pPreferences)["check_for_updates"].is_boolean())
+    {
+        preferences.m_CheckForUpdates = (*pPreferences)["check_for_updates"].get<bool>();
+    }
+    if (pPreferences->contains("skipped_update_version") && (*pPreferences)["skipped_update_version"].is_string())
+    {
+        preferences.m_SkippedUpdateVersion = (*pPreferences)["skipped_update_version"].get<std::string>();
+    }
     if (pPreferences->contains("last_project_path")) preferences.m_LastProjectPath = (*pPreferences)["last_project_path"].get<std::string>();
     if (pPreferences->contains("show_hierarchy")) preferences.m_ShowHierarchy = (*pPreferences)["show_hierarchy"].get<bool>();
     if (pPreferences->contains("show_inspector")) preferences.m_ShowInspector = (*pPreferences)["show_inspector"].get<bool>();
@@ -165,6 +173,8 @@ void CPreferences::Save() const
         {"texture_filter", m_TextureFilter},
         {"confirm_exit", m_ConfirmExit},
         {"open_last_project", m_OpenLastProject},
+        {"check_for_updates", m_CheckForUpdates},
+        {"skipped_update_version", m_SkippedUpdateVersion},
         {"last_project_path", m_LastProjectPath},
         {"show_hierarchy", m_ShowHierarchy},
         {"show_inspector", m_ShowInspector},

@@ -270,5 +270,18 @@
     "move_error": "خطأ في النقل",
 
     "version_mismatch": "عدم تطابق الإصدار",
-    "version_mismatch_msg": "تم حفظ هذا المشروع بإصدار المحرك %s،\nلكن إصدار المحرك الحالي هو %s.\n\nقد يؤدي فتحه إلى مشكلات أو فقدان البيانات."
+    "version_mismatch_msg": "تم حفظ هذا المشروع بإصدار المحرك %s،\nلكن إصدار المحرك الحالي هو %s.\n\nقد يؤدي فتحه إلى مشكلات أو فقدان البيانات.",
+    "update_banner_title": "يتوفر إصدار جديد",
+    "update_banner_message": "صدر إصدار جديد من Quark Engine. حدّث للحصول على أحدث الإصلاحات والميزات.",
+    "update_download": "تنزيل",
+    "update_release_notes": "ملاحظات الإصدار",
+    "update_later": "لاحقًا",
+    "update_changelog_empty": "لا يحتوي هذا الإصدار على سجل تغييرات.",
+    "update_open_on_github": "فتح على GitHub",
+    "update_skip_version": "تخطي هذا الإصدار",
+    "update_available_short": "يتوفر تحديث",
+    "check_for_updates": "التحقق من التحديثات عند بدء التشغيل",
+    "update_build_title": "يتوفر إصدار بناء جديد",
+    "update_build_message": "تم إصدار بناء جديد لهذا الإصدار. نزّله للحصول على أحدث الإصلاحات.",
+    "update_build_short": "بناء جديد"
 }

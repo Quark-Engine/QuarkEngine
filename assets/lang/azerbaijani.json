@@ -270,5 +270,18 @@
     "move_error": "Köçürmə xətası",
 
     "version_mismatch": "Versiya uyğunsuzluğu",
-    "version_mismatch_msg": "Bu layihə mühərrikin %s versiyası ilə saxlanılıb,\namma cari mühərrik versiyası %s-dir.\n\nOnu açmaq problemlərə və ya məlumat itkisinə səbəb ola bilər."
+    "version_mismatch_msg": "Bu layihə mühərrikin %s versiyası ilə saxlanılıb,\namma cari mühərrik versiyası %s-dir.\n\nOnu açmaq problemlərə və ya məlumat itkisinə səbəb ola bilər.",
+    "update_banner_title": "Yeni versiya mövcuddur",
+    "update_banner_message": "Quark Engine-in yeni versiyası çıxıb. Son düzəlişləri və imkanları almaq üçün yeniləyin.",
+    "update_download": "Yüklə",
+    "update_release_notes": "Buraxılış qeydləri",
+    "update_later": "Sonra",
+    "update_changelog_empty": "Bu buraxılışın dəyişikliklər siyahısı yoxdur.",
+    "update_open_on_github": "GitHub-da aç",
+    "update_skip_version": "Bu versiyanı keç",
+    "update_available_short": "Yeniləmə mövcuddur",
+    "check_for_updates": "Başlanğıcda yeniləmələri yoxla",
+    "update_build_title": "Yeni yığım mövcuddur",
+    "update_build_message": "Bu versiyanın yeni yığımı buraxılıb. Ən son düzəlişləri almaq üçün onu yükləyin.",
+    "update_build_short": "Yeni yığım"
 }

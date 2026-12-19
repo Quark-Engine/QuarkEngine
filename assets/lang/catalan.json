@@ -270,5 +270,18 @@
     "move_error": "Error de moviment",
 
     "version_mismatch": "Versions incompatibles",
-    "version_mismatch_msg": "Aquest projecte es va desar amb la versió del motor %s,\nperò la versió actual del motor és %s.\n\nObrir-lo pot causar problemes o pèrdua de dades."
+    "version_mismatch_msg": "Aquest projecte es va desar amb la versió del motor %s,\nperò la versió actual del motor és %s.\n\nObrir-lo pot causar problemes o pèrdua de dades.",
+    "update_banner_title": "Nova versió disponible",
+    "update_banner_message": "S'ha publicat una nova versió de Quark Engine. Actualitza per obtenir les últimes correccions i funcions.",
+    "update_download": "Baixa",
+    "update_release_notes": "Notes de la versió",
+    "update_later": "Més tard",
+    "update_changelog_empty": "Aquesta versió no té registre de canvis.",
+    "update_open_on_github": "Obre a GitHub",
+    "update_skip_version": "Omet aquesta versió",
+    "update_available_short": "Actualització disponible",
+    "check_for_updates": "Cerca actualitzacions en iniciar",
+    "update_build_title": "Hi ha una nova compilació disponible",
+    "update_build_message": "S'ha publicat una nova compilació d'aquesta versió. Baixeu-la per obtenir les correccions més recents.",
+    "update_build_short": "Nova compilació"
 }

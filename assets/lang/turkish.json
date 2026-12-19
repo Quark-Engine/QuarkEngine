@@ -270,5 +270,18 @@
     "move_error": "Taşıma Hatası",
 
     "version_mismatch": "Sürüm Uyuşmazlığı",
-    "version_mismatch_msg": "Bu proje %s motor sürümüyle kaydedildi,\nancak geçerli motor sürümü %s.\n\nAçmak sorunlara veya veri kaybına neden olabilir."
+    "version_mismatch_msg": "Bu proje %s motor sürümüyle kaydedildi,\nancak geçerli motor sürümü %s.\n\nAçmak sorunlara veya veri kaybına neden olabilir.",
+    "update_banner_title": "Yeni sürüm mevcut",
+    "update_banner_message": "Quark Engine'in yeni bir sürümü yayınlandı. En son düzeltmeleri ve özellikleri almak için güncelleyin.",
+    "update_download": "İndir",
+    "update_release_notes": "Sürüm notları",
+    "update_later": "Daha sonra",
+    "update_changelog_empty": "Bu sürümün değişiklik günlüğü yok.",
+    "update_open_on_github": "GitHub'da aç",
+    "update_skip_version": "Bu sürümü atla",
+    "update_available_short": "Güncelleme mevcut",
+    "check_for_updates": "Başlangıçta güncellemeleri denetle",
+    "update_build_title": "Yeni derleme mevcut",
+    "update_build_message": "Bu sürümün yeni bir derlemesi yayınlandı. En son düzeltmeleri almak için indirin.",
+    "update_build_short": "Yeni derleme"
 }

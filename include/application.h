@@ -8,6 +8,7 @@
 #include "editor/editor.h"
 #include "hub.h"
 #include "plugins/plugin_manager.h"
+#include "update_notice.h"
 
 #include <string>
 
@@ -37,6 +38,7 @@ private:
     CEditor m_Editor;
     CFlyCamera m_Camera;
     CHubApp m_Hub;
+    CUpdateNotice m_UpdateNotice;
 
     CPluginManager m_PluginManager;
     CPluginBridge m_PluginBridge;

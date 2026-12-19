@@ -271,5 +271,18 @@
     "move_error": "Move Error",
 
     "version_mismatch": "Version Mismatch",
-    "version_mismatch_msg": "This project was saved with engine version %s,\nbut the current engine version is %s.\n\nOpening it may cause issues or data loss."
+    "version_mismatch_msg": "This project was saved with engine version %s,\nbut the current engine version is %s.\n\nOpening it may cause issues or data loss.",
+    "update_banner_title": "New version available",
+    "update_banner_message": "A new version of Quark Engine has been released. Update to get the latest fixes and features.",
+    "update_download": "Download",
+    "update_release_notes": "Changelog",
+    "update_later": "Later",
+    "update_changelog_empty": "This release has no changelog.",
+    "update_open_on_github": "Open on GitHub",
+    "update_skip_version": "Skip this version",
+    "update_available_short": "Update available",
+    "check_for_updates": "Check for updates on startup",
+    "update_build_title": "New build available",
+    "update_build_message": "A new build of this version has been released. Download it to get the latest fixes.",
+    "update_build_short": "New build"
 }

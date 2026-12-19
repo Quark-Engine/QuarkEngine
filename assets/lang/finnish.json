@@ -270,5 +270,18 @@
     "move_error": "Siirtovirhe",
 
     "version_mismatch": "Versioiden ristiriita",
-    "version_mismatch_msg": "Tämä projekti tallennettiin moottorin versiolla %s,\nmutta moottorin nykyinen versio on %s.\n\nAvaaminen voi aiheuttaa ongelmia tai tietojen menetyksen."
+    "version_mismatch_msg": "Tämä projekti tallennettiin moottorin versiolla %s,\nmutta moottorin nykyinen versio on %s.\n\nAvaaminen voi aiheuttaa ongelmia tai tietojen menetyksen.",
+    "update_banner_title": "Uusi versio saatavilla",
+    "update_banner_message": "Quark Enginesta on julkaistu uusi versio. Päivitä saadaksesi uusimmat korjaukset ja ominaisuudet.",
+    "update_download": "Lataa",
+    "update_release_notes": "Julkaisutiedot",
+    "update_later": "Myöhemmin",
+    "update_changelog_empty": "Tällä julkaisulla ei ole muutoslokia.",
+    "update_open_on_github": "Avaa GitHubissa",
+    "update_skip_version": "Ohita tämä versio",
+    "update_available_short": "Päivitys saatavilla",
+    "check_for_updates": "Tarkista päivitykset käynnistettäessä",
+    "update_build_title": "Uusi koontiversio saatavilla",
+    "update_build_message": "Tästä versiosta on julkaistu uusi koontiversio. Lataa se saadaksesi uusimmat korjaukset.",
+    "update_build_short": "Uusi koontiversio"
 }

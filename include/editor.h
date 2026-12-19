@@ -25,6 +25,7 @@
 
 class CFlyCamera;
 class CPluginManager;
+class CUpdateNotice;
 
 struct SPluginContext;
 
@@ -91,6 +92,7 @@ public:
     std::stack<quark::SSceneSnapshot> m_RedoStack;
 
     CPluginManager* m_pPluginManager = nullptr;
+    CUpdateNotice* m_pUpdateNotice = nullptr;
 
     std::filesystem::path m_CurrentAssetPath;
 
@@ -106,6 +108,7 @@ public:
 private:
     void StartHistoryRestore(bool undo);
     void DrawMainMenuBar(SPluginContext* pCtx, ImGuiID dockspaceId);
+    void DrawUpdateMenu();
     void DrawHierarchyPanel(SPluginContext* pCtx);
     void DrawInspectorPanel(Shader shader, SPluginContext* pCtx);
     void DrawScenePanel(CFlyCamera& camera, SPluginContext* pCtx);

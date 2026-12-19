@@ -270,5 +270,18 @@
     "move_error": "Áthelyezési hiba",
 
     "version_mismatch": "Verzióeltérés",
-    "version_mismatch_msg": "Ez a projekt a(z) %s motorverzióval lett mentve,\nde a jelenlegi motorverzió: %s.\n\nA megnyitás problémákat vagy adatvesztést okozhat."
+    "version_mismatch_msg": "Ez a projekt a(z) %s motorverzióval lett mentve,\nde a jelenlegi motorverzió: %s.\n\nA megnyitás problémákat vagy adatvesztést okozhat.",
+    "update_banner_title": "Új verzió érhető el",
+    "update_banner_message": "Megjelent a Quark Engine új verziója. Frissíts a legújabb javításokért és funkciókért.",
+    "update_download": "Letöltés",
+    "update_release_notes": "Kiadási megjegyzések",
+    "update_later": "Később",
+    "update_changelog_empty": "Ehhez a kiadáshoz nincs változásnapló.",
+    "update_open_on_github": "Megnyitás a GitHubon",
+    "update_skip_version": "Verzió kihagyása",
+    "update_available_short": "Frissítés érhető el",
+    "check_for_updates": "Frissítések keresése indításkor",
+    "update_build_title": "Új build érhető el",
+    "update_build_message": "Megjelent ennek a verziónak egy új buildje. Töltse le a legújabb javításokért.",
+    "update_build_short": "Új build"
 }
