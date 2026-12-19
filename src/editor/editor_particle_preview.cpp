@@ -8,6 +8,7 @@
 #include "engine/transform.h"
 #include "entity.h"
 #include "imgui.h"
+#include "language_manager.h"
 #include "scene.h"
 
 #include <algorithm>
@@ -173,10 +174,13 @@ void CParticlePreview::DrawOverlay(CEditor& editor, const CViewportState& viewpo
                 time = std::max(time, pEmitter->GetTime());
             }
         }
-        ImGui::TextUnformatted("Particle Effect");
+        ImGui::TextUnformatted(CLanguageManager::Get().Word("particle_effect"));
         const float buttonWidth = (ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2.0f) / 3.0f;
         const bool paused = IsPaused(editor);
-        if (ImGui::Button(paused || m_Stopped ? "Play##particles" : "Pause##particles", ImVec2(buttonWidth, 0.0f)))
+        ImGui::PushID("particles");
+        if (ImGui::Button(paused || m_Stopped ? CLanguageManager::Get().Word("play")
+                                              : CLanguageManager::Get().Word("pause"),
+                          ImVec2(buttonWidth, 0.0f)))
         {
             m_Stopped = false;
             for (const int entityIndex : m_vEntities)
@@ -196,18 +200,19 @@ void CParticlePreview::DrawOverlay(CEditor& editor, const CViewportState& viewpo
             }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Restart##particles", ImVec2(buttonWidth, 0.0f)))
+        if (ImGui::Button(CLanguageManager::Get().Word("restart"), ImVec2(buttonWidth, 0.0f)))
         {
             Restart(editor);
         }
         ImGui::SameLine();
-        if (ImGui::Button("Stop##particles", ImVec2(buttonWidth, 0.0f)))
+        if (ImGui::Button(CLanguageManager::Get().Word("stop"), ImVec2(buttonWidth, 0.0f)))
         {
             Restart(editor);
             m_Stopped = true;
         }
-        ImGui::Text("Playback Time  %.2f", time);
-        ImGui::Text("Particles  %d", particleCount);
+        ImGui::PopID();
+        ImGui::Text(CLanguageManager::Get().Word("playback_time_n"), time);
+        ImGui::Text(CLanguageManager::Get().Word("particles_n"), particleCount);
     }
     ImGui::EndChild();
     ImGui::PopStyleVar(2);

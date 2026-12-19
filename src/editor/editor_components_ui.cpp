@@ -145,7 +145,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             {
                 const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_ANIMATOR &&
                     componentType != COMPONENT_UI;
-                if (ImGui::MenuItem("Reset", nullptr, false, canReset))
+                if (ImGui::MenuItem(lang.Word("reset"), nullptr, false, canReset))
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToReset = static_cast<int>(i);
                 }
@@ -154,12 +154,12 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToRemove = static_cast<int>(i);
                 }
-                if (ImGui::MenuItem("Move Up", nullptr, false, i > 0))
+                if (ImGui::MenuItem(lang.Word("move_up"), nullptr, false, i > 0))
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToMove = static_cast<int>(i);
                     editor.m_Ui.m_Inspector.m_ComponentMoveDirection = -1;
                 }
-                if (ImGui::MenuItem("Move Down", nullptr, false, i + 1 < componentCount))
+                if (ImGui::MenuItem(lang.Word("move_down"), nullptr, false, i + 1 < componentCount))
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToMove = static_cast<int>(i);
                     editor.m_Ui.m_Inspector.m_ComponentMoveDirection = 1;
@@ -484,10 +484,9 @@ void CComponentUIHelper::DrawMeshComponent(CEditor& editor, CEntity& entity, CMe
         ImGui::Text("%s: %s", lang.Word("asset"), lang.Word("none"));
     }
 
-    const char* apObjectTypeNames[] = {
-        lang.Word("cube"),       lang.Word("sphere"), lang.Word("cone"), lang.Word("cylinder"),
-        lang.Word("hemisphere"), lang.Word("torus"),  "Capsule"
-    };
+    const char* apObjectTypeNames[] = { lang.Word("cube"),     lang.Word("sphere"),     lang.Word("cone"),
+                                        lang.Word("cylinder"), lang.Word("hemisphere"), lang.Word("torus"),
+                                        lang.Word("capsule") };
 
     int currentObjectTypeIndex = static_cast<int>(pMesh->m_Type);
     bool isProceduralAsset = pMesh->m_pAsset && pMesh->m_pAsset->m_IsProcedural;
@@ -706,7 +705,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         return;
     }
 
-    ImGui::Text("Material slots: %d", pMesh->m_Model.materialCount);
+    ImGui::Text(lang.Word("material_slots_n"), pMesh->m_Model.materialCount);
     for (int slot = 0; slot < pMesh->m_Model.materialCount; ++slot)
     {
         const int materialIndex = slot;
@@ -720,7 +719,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         const bool hasNormal = material.maps && material.maps[MATERIAL_MAP_NORMAL].texture.valid;
         const bool hasRoughness = material.maps && material.maps[MATERIAL_MAP_ROUGHNESS].texture.valid;
         const bool hasMetallic = material.maps && material.maps[MATERIAL_MAP_METALNESS].texture.valid;
-        ImGui::Text("Slot %d: Albedo %s | Normal %s | Roughness %s | Metallic %s", slot, hasAlbedo ? "yes" : "no",
+        ImGui::Text(lang.Word("slot_n_albedo_n_normal_n_roughness_n_met"), slot, hasAlbedo ? "yes" : "no",
                     hasNormal ? "yes" : "no", hasRoughness ? "yes" : "no", hasMetallic ? "yes" : "no");
     }
 
@@ -750,7 +749,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
     {
         pMat->m_vMaterialSlotSources.resize(pMesh->m_Model.materialCount);
         ImGui::Separator();
-        ImGui::Text("Material assignment by slot");
+        ImGui::Text("%s", lang.Word("material_assignment_by_slot"));
         for (int slot = 0; slot < pMesh->m_Model.materialCount; ++slot)
         {
             int slotMaterialIndex = 0;
@@ -764,7 +763,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
             }
 
             ImGui::PushID(slot);
-            ImGui::Text("Slot %d", slot);
+            ImGui::Text(lang.Word("slot_n"), slot);
             ImGui::SameLine();
             if (ImGui::Combo("##slot_material", &slotMaterialIndex, picker.m_vMaterialNames.data(),
                              static_cast<int>(picker.m_vMaterialNames.size())))
@@ -878,7 +877,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
         }
     }
 
-    ImGui::Text("Direct texture");
+    ImGui::Text("%s", lang.Word("direct_texture"));
     if (!vTextureNames.empty() &&
         ImGui::Combo("##direct_texture", &editor.m_Ui.m_Inspector.m_SelectedTextureIndex, vTextureNames.data(),
                      static_cast<int>(vTextureNames.size())))
@@ -918,7 +917,7 @@ void CComponentUIHelper::DrawMaterialComponent(CEditor& editor, CEntity& entity,
             break;
         }
     }
-    ImGui::Text("Normal map");
+    ImGui::Text("%s", lang.Word("normal_map"));
     if (!vTextureNames.empty() &&
         ImGui::Combo("##normal_map", &editor.m_Ui.m_Inspector.m_SelectedNormalIndex, vTextureNames.data(),
                      static_cast<int>(vTextureNames.size())))
@@ -1345,9 +1344,14 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
     const auto drawMaterialRow = [&]()
     {
-        drawRowLabel("Material");
+        drawRowLabel(lang.Word("material"));
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const char* apMaterialPresets[] = { "None (Physic Material)", "Default", "Bouncy", "Ice", "Rubber", "Metal" };
+        const char* apMaterialPresets[] = { lang.Word("none_physic_material"),
+                                            lang.Word("default"),
+                                            lang.Word("bouncy"),
+                                            lang.Word("ice"),
+                                            lang.Word("rubber"),
+                                            lang.Word("metal") };
         int preset = static_cast<int>(pCollision->m_MaterialPreset);
         if (ImGui::Combo("##ColMaterial", &preset, apMaterialPresets, IM_ARRAYSIZE(apMaterialPresets)))
         {
@@ -1359,9 +1363,10 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
     if (beginColliderTable("##ColliderHeaderTable"))
     {
-        drawRowLabel("Type");
+        drawRowLabel(lang.Word("type"));
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const char* apColliderTypes[] = { "Box Collider", "Sphere Collider", "Capsule Collider", "Mesh Collider" };
+        const char* apColliderTypes[] = { lang.Word("box_collider"), lang.Word("sphere_collider"),
+                                          lang.Word("capsule_collider"), lang.Word("mesh_collider") };
         int colliderType = static_cast<int>(pCollision->m_ColliderType);
         if (ImGui::Combo("##ColType", &colliderType, apColliderTypes, IM_ARRAYSIZE(apColliderTypes)))
         {
@@ -1371,7 +1376,7 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
             changed = true;
         }
 
-        drawRowLabel("Visualize");
+        drawRowLabel(lang.Word("visualize"));
         if (ImGui::Checkbox("##ColVisualize", &pCollision->m_Visualize))
         {
             editor.SaveState();
@@ -1382,14 +1387,14 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
         {
             case COLLIDER_BOX:
             {
-                drawRowLabel("Is Trigger");
+                drawRowLabel(lang.Word("is_trigger"));
                 if (ImGui::Checkbox("##ColIsTrigger", &pCollision->m_IsTrigger))
                 {
                     editor.SaveState();
                     changed = true;
                 }
 
-                drawRowLabel("Provides Contacts");
+                drawRowLabel(lang.Word("provides_contacts"));
                 if (ImGui::Checkbox("##ColProvidesContacts", &pCollision->m_ProvidesContacts))
                 {
                     editor.SaveState();
@@ -1398,14 +1403,14 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
                 drawMaterialRow();
 
-                drawRowLabel("Center");
+                drawRowLabel(lang.Word("center"));
                 if (drawVec3Field("ColBoxCenter", pCollision->m_Center, 0.05f, -10000.0f, 10000.0f))
                 {
                     pCollision->m_Dirty = true;
                     changed = true;
                 }
 
-                drawRowLabel("Size");
+                drawRowLabel(lang.Word("size"));
                 if (drawVec3Field("ColBoxSize", pCollision->m_Size, 0.05f, 0.001f, 10000.0f))
                 {
                     pCollision->m_Size.x = std::max(0.001f, pCollision->m_Size.x);
@@ -1419,14 +1424,14 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
             case COLLIDER_SPHERE:
             {
-                drawRowLabel("Is Trigger");
+                drawRowLabel(lang.Word("is_trigger"));
                 if (ImGui::Checkbox("##ColIsTrigger", &pCollision->m_IsTrigger))
                 {
                     editor.SaveState();
                     changed = true;
                 }
 
-                drawRowLabel("Provides Contacts");
+                drawRowLabel(lang.Word("provides_contacts"));
                 if (ImGui::Checkbox("##ColProvidesContacts", &pCollision->m_ProvidesContacts))
                 {
                     editor.SaveState();
@@ -1435,14 +1440,14 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
                 drawMaterialRow();
 
-                drawRowLabel("Center");
+                drawRowLabel(lang.Word("center"));
                 if (drawVec3Field("ColSphereCenter", pCollision->m_Center, 0.05f, -10000.0f, 10000.0f))
                 {
                     pCollision->m_Dirty = true;
                     changed = true;
                 }
 
-                drawRowLabel("Radius");
+                drawRowLabel(lang.Word("radius"));
                 ImGui::SetNextItemWidth(-FLT_MIN);
                 float radius = pCollision->m_Radius;
                 if (ImGui::DragFloat("##ColSphereRadius", &radius, 0.02f, 0.001f, 10000.0f, "%g"))
@@ -1460,14 +1465,14 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
             case COLLIDER_CAPSULE:
             {
-                drawRowLabel("Is Trigger");
+                drawRowLabel(lang.Word("is_trigger"));
                 if (ImGui::Checkbox("##ColIsTrigger", &pCollision->m_IsTrigger))
                 {
                     editor.SaveState();
                     changed = true;
                 }
 
-                drawRowLabel("Provides Contacts");
+                drawRowLabel(lang.Word("provides_contacts"));
                 if (ImGui::Checkbox("##ColProvidesContacts", &pCollision->m_ProvidesContacts))
                 {
                     editor.SaveState();
@@ -1476,14 +1481,14 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
                 drawMaterialRow();
 
-                drawRowLabel("Center");
+                drawRowLabel(lang.Word("center"));
                 if (drawVec3Field("ColCapCenter", pCollision->m_Center, 0.05f, -10000.0f, 10000.0f))
                 {
                     pCollision->m_Dirty = true;
                     changed = true;
                 }
 
-                drawRowLabel("Radius");
+                drawRowLabel(lang.Word("radius"));
                 ImGui::SetNextItemWidth(-FLT_MIN);
                 float radius = pCollision->m_Radius;
                 if (ImGui::DragFloat("##ColCapRadius", &radius, 0.02f, 0.001f, 10000.0f, "%g"))
@@ -1497,7 +1502,7 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
                     editor.SaveState();
                 }
 
-                drawRowLabel("Height");
+                drawRowLabel(lang.Word("height"));
                 ImGui::SetNextItemWidth(-FLT_MIN);
                 float height = pCollision->m_Height;
                 if (ImGui::DragFloat("##ColCapHeight", &height, 0.05f, 0.01f, 10000.0f, "%g"))
@@ -1511,9 +1516,9 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
                     editor.SaveState();
                 }
 
-                drawRowLabel("Direction");
+                drawRowLabel(lang.Word("direction"));
                 ImGui::SetNextItemWidth(-FLT_MIN);
-                const char* apDirections[] = { "X-Axis", "Y-Axis", "Z-Axis" };
+                const char* apDirections[] = { lang.Word("x_axis"), lang.Word("y_axis"), lang.Word("z_axis") };
                 int direction = static_cast<int>(pCollision->m_Direction);
                 if (ImGui::Combo("##ColCapDir", &direction, apDirections, IM_ARRAYSIZE(apDirections)))
                 {
@@ -1527,21 +1532,21 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
             case COLLIDER_MESH:
             {
-                drawRowLabel("Convex");
+                drawRowLabel(lang.Word("convex"));
                 if (ImGui::Checkbox("##ColMeshConvex", &pCollision->m_Convex))
                 {
                     editor.SaveState();
                     changed = true;
                 }
 
-                drawRowLabel("Is Trigger");
+                drawRowLabel(lang.Word("is_trigger"));
                 if (ImGui::Checkbox("##ColIsTrigger", &pCollision->m_IsTrigger))
                 {
                     editor.SaveState();
                     changed = true;
                 }
 
-                drawRowLabel("Provides Contacts");
+                drawRowLabel(lang.Word("provides_contacts"));
                 if (ImGui::Checkbox("##ColProvidesContacts", &pCollision->m_ProvidesContacts))
                 {
                     editor.SaveState();
@@ -1550,9 +1555,9 @@ void CComponentUIHelper::DrawCollisionComponent(CEditor& editor, CEntity& entity
 
                 drawMaterialRow();
 
-                drawRowLabel("Mesh");
+                drawRowLabel(lang.Word("mesh"));
                 const CMeshComponent* pMeshComp = entity.GetMeshComponent();
-                std::string meshLabel = "None (Mesh)";
+                std::string meshLabel = lang.Word("none_mesh");
                 if (pMeshComp)
                 {
                     meshLabel =
@@ -1588,7 +1593,7 @@ void CComponentUIHelper::Draw3dTextComponent(CEditor& editor, CEntity& entity, C
     char aBuf[256] = {};
     std::snprintf(aBuf, sizeof(aBuf), "%s", pText->m_Text.c_str());
 
-    if (ImGui::InputText("Text", aBuf, sizeof(aBuf), ImGuiInputTextFlags_EnterReturnsTrue))
+    if (ImGui::InputText(lang.Word("text"), aBuf, sizeof(aBuf), ImGuiInputTextFlags_EnterReturnsTrue))
     {
         editor.SaveState();
         pText->m_Text = aBuf;
@@ -1606,9 +1611,9 @@ void CComponentUIHelper::Draw3dTextComponent(CEditor& editor, CEntity& entity, C
         }
     };
 
-    drag("Size", pText->m_Size, 0.01f, 0.05f, 10.f);
-    drag("Thickness", pText->m_Thickness, 0.01f, 0.01f, 5.f);
-    drag("Letter Spacing", pText->m_LetterSpacing, 0.005f, 0.f, 100);
+    drag(lang.Word("size"), pText->m_Size, 0.01f, 0.05f, 10.f);
+    drag(lang.Word("thickness"), pText->m_Thickness, 0.01f, 0.01f, 5.f);
+    drag(lang.Word("letter_spacing"), pText->m_LetterSpacing, 0.005f, 0.f, 100);
 
     ImGui::Separator();
 
@@ -1652,7 +1657,7 @@ void CComponentUIHelper::Draw3dTextComponent(CEditor& editor, CEntity& entity, C
         }
     }
 
-    ImGui::Text("Font");
+    ImGui::Text("%s", lang.Word("font"));
     if (!fonts.m_vFontNames.empty())
     {
         if (ImGui::Combo("##font", &fonts.m_SelectedIndex, fonts.m_vFontNames.data(),
@@ -1666,7 +1671,7 @@ void CComponentUIHelper::Draw3dTextComponent(CEditor& editor, CEntity& entity, C
     }
     else
     {
-        ImGui::TextDisabled("No fonts selected");
+        ImGui::TextDisabled("%s", lang.Word("no_fonts_selected"));
     }
 
     if (!pText->m_FontPath.empty() && ImGui::IsItemHovered())
@@ -1792,7 +1797,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
     };
 
     std::vector<std::string> vScriptNames;
-    vScriptNames.push_back("None (Script)");
+    vScriptNames.push_back(lang.Word("none_script"));
     int selectedIndex = 0;
 
     for (size_t i = 0; i < vAvailable.size(); ++i)
@@ -1834,7 +1839,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
             ImGui::TableSetColumnIndex(1);
         };
 
-        drawRowLabel("Script", true);
+        drawRowLabel(lang.Word("script"), true);
         ImGui::SetNextItemWidth(-FLT_MIN);
         int comboIndex = selectedIndex;
         if (ImGui::Combo("##script_class", &comboIndex, vScriptNamePtrs.data(),
@@ -1976,7 +1981,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                     }
                     case quark::script::EScriptFieldType::ENTITY_REF:
                     {
-                        std::string currentLabel = "None (Entity)";
+                        std::string currentLabel = lang.Word("none_entity");
                         if (field.m_EntityIdValue >= 0)
                         {
                             for (const auto& candidate : editor.m_Scene.m_vEntities)
@@ -1991,7 +1996,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                         ImGui::SetNextItemWidth(-FLT_MIN);
                         if (ImGui::BeginCombo("##entity_ref", currentLabel.c_str()))
                         {
-                            if (ImGui::Selectable("None (Entity)", field.m_EntityIdValue < 0))
+                            if (ImGui::Selectable(lang.Word("none_entity"), field.m_EntityIdValue < 0))
                             {
                                 editor.SaveState();
                                 field.m_EntityIdValue = -1;
@@ -2049,7 +2054,7 @@ void CComponentUIHelper::DrawScriptComponent(CEditor& editor, CEntity& entity, C
                             ImGui::GetWindowDrawList()->AddText(ImVec2(hintMin.x + ImGui::GetStyle().FramePadding.x,
                                                                        hintMin.y + ImGui::GetStyle().FramePadding.y),
                                                                 ImGui::GetColorU32(ImGuiCol_TextDisabled),
-                                                                "None (Prefab)");
+                                                                lang.Word("none_prefab"));
                         }
                         const std::filesystem::path& draggedAsset = editor.m_Ui.m_AssetBrowser.m_Drag.m_FilePath;
                         if (editor.m_Ui.m_Layout.m_FileDragging &&
@@ -2202,6 +2207,16 @@ namespace
     constexpr int MIN_ORDER_IN_LAYER = -32768;
     constexpr int MAX_ORDER_IN_LAYER = 32767;
     const char* const A_BUILTIN_SPRITES[] = { "UISprite", "Background", "Knob", "Checkmark", "UIMask" };
+
+    template <size_t N> std::array<const char*, N> TranslatedNames(const char* const (&apKeys)[N])
+    {
+        std::array<const char*, N> apNames{};
+        for (size_t i = 0; i < N; ++i)
+        {
+            apNames[i] = lang.Word(apKeys[i]);
+        }
+        return apNames;
+    }
 
     bool BeginPropertyGrid(const char* pId)
     {
@@ -2400,9 +2415,9 @@ namespace
         ImGui::PushID(pLabel);
         bool editedFirst = first;
         bool editedSecond = second;
-        bool changed = ImGui::Checkbox("Width", &editedFirst);
+        bool changed = ImGui::Checkbox(lang.Word("width"), &editedFirst);
         ImGui::SameLine();
-        changed |= ImGui::Checkbox("Height", &editedSecond);
+        changed |= ImGui::Checkbox(lang.Word("height"), &editedSecond);
         ImGui::PopID();
         if (changed)
         {
@@ -2590,7 +2605,8 @@ namespace
         {
             return typeLabel;
         };
-        const bool changed = EntityReferenceCombo(grid, entityId, "None (" + typeLabel + ")", fnFilter, fnLabel);
+        const bool changed = EntityReferenceCombo(
+            grid, entityId, TextFormat(lang.Word("none_of_type"), typeLabel.c_str()), fnFilter, fnLabel);
         ImGui::PopID();
         return changed;
     }
@@ -2652,12 +2668,12 @@ namespace
         CEditor& editor = *grid.m_pEditor;
         quark::CAudioSystem& audio = quark::CAudioSystem::Get();
         const bool previewing = audio.IsPreviewPlaying(clipPath);
-        const std::string preview =
-            clipPath.empty() ? std::string("None (Audio Clip)") : std::filesystem::path(clipPath).stem().string();
+        const std::string preview = clipPath.empty() ? std::string(lang.Word("none_audio_clip"))
+                                                     : std::filesystem::path(clipPath).stem().string();
         const ImGuiStyle& style = ImGui::GetStyle();
         const float spacing = style.ItemInnerSpacing.x;
         const float browseWidth = ImGui::CalcTextSize("...").x + style.FramePadding.x * 2.0f;
-        const float previewWidth = ImGui::CalcTextSize("Stop").x + style.FramePadding.x * 2.0f;
+        const float previewWidth = ImGui::CalcTextSize(lang.Word("stop")).x + style.FramePadding.x * 2.0f;
         ImGui::SetNextItemWidth(
             std::max(40.0f, ImGui::GetContentRegionAvail().x - browseWidth - previewWidth - spacing * 2.0f));
         bool changed = false;
@@ -2678,7 +2694,7 @@ namespace
             {
                 RefreshProjectFiles(editor, vClips, &quark::audio::IsSupportedClipExtension);
             }
-            if (ImGui::Selectable("None (Audio Clip)", clipPath.empty()))
+            if (ImGui::Selectable(lang.Word("none_audio_clip"), clipPath.empty()))
             {
                 assign("");
             }
@@ -2729,7 +2745,7 @@ namespace
         }
         ImGui::SameLine(0.0f, spacing);
         ImGui::BeginDisabled(clipPath.empty());
-        if (ImGui::Button(previewing ? "Stop" : "Play", ImVec2(previewWidth, 0.0f)))
+        if (ImGui::Button(previewing ? lang.Word("stop") : lang.Word("play"), ImVec2(previewWidth, 0.0f)))
         {
             if (previewing)
             {
@@ -2743,7 +2759,7 @@ namespace
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         {
-            ImGui::SetTooltip("Preview the clip");
+            ImGui::SetTooltip("%s", lang.Word("preview_the_clip"));
         }
         ImGui::PopID();
         if (changed)
@@ -2758,8 +2774,8 @@ namespace
         PropertyLabel(pLabel, indentLevel);
         ImGui::PushID(pLabel);
         CEditor& editor = *grid.m_pEditor;
-        const std::string preview =
-            spritePath.empty() ? std::string("None (Sprite)") : std::filesystem::path(spritePath).stem().string();
+        const std::string preview = spritePath.empty() ? std::string(lang.Word("none_sprite"))
+                                                       : std::filesystem::path(spritePath).stem().string();
         const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
         const float browseWidth = ImGui::CalcTextSize("...").x + ImGui::GetStyle().FramePadding.x * 2.0f;
         ImGui::SetNextItemWidth(std::max(40.0f, ImGui::GetContentRegionAvail().x - browseWidth - spacing));
@@ -2779,7 +2795,7 @@ namespace
             {
                 RefreshSpritePaths(editor);
             }
-            if (ImGui::Selectable("None (Sprite)", spritePath.empty()))
+            if (ImGui::Selectable(lang.Word("none_sprite"), spritePath.empty()))
             {
                 assign("");
             }
@@ -2843,7 +2859,7 @@ namespace
         if (vCalls.empty())
         {
             ImGui::AlignTextToFramePadding();
-            ImGui::TextDisabled("List is Empty");
+            ImGui::TextDisabled("%s", lang.Word("list_is_empty"));
         }
         const TEntityFilter fnHasScript = [](const CEntity& candidate)
         {
@@ -2851,7 +2867,7 @@ namespace
         };
         const TEntityTypeLabel fnScriptLabel = [](const CEntity&)
         {
-            return std::string("Script");
+            return std::string(lang.Word("script"));
         };
         for (size_t callIndex = 0; callIndex < vCalls.size(); ++callIndex)
         {
@@ -2859,12 +2875,13 @@ namespace
             ImGui::PushID(static_cast<int>(callIndex));
             const float halfWidth = (ImGui::GetContentRegionAvail().x - style.ItemSpacing.x) * 0.5f;
             ImGui::SetNextItemWidth(halfWidth);
-            changed |= EntityReferenceCombo(grid, call.m_TargetEntityId, "Self (Script)", fnHasScript, fnScriptLabel);
+            changed |=
+                EntityReferenceCombo(grid, call.m_TargetEntityId, lang.Word("self_script"), fnHasScript, fnScriptLabel);
             ImGui::SameLine();
             ImGui::SetNextItemWidth(-FLT_MIN);
             char aAction[256] = {};
             std::snprintf(aAction, sizeof(aAction), "%s", call.m_Action.c_str());
-            if (ImGui::InputTextWithHint("##action", "Action", aAction, sizeof(aAction)))
+            if (ImGui::InputTextWithHint("##action", lang.Word("action"), aAction, sizeof(aAction)))
             {
                 call.m_Action = aAction;
                 changed = true;
@@ -2900,16 +2917,17 @@ namespace
         return changed;
     }
 
-    const char* const A_TRANSITION_NAMES[] = { "None", "Color Tint", "Sprite Swap", "Animation" };
-    const char* const A_NAVIGATION_NAMES[] = { "None", "Horizontal", "Vertical", "Automatic", "Explicit" };
-    const char* const A_CHILD_ALIGNMENT_NAMES[] = { "Upper Left",  "Upper Center",  "Upper Right",
-                                                    "Middle Left", "Middle Center", "Middle Right",
-                                                    "Lower Left",  "Lower Center",  "Lower Right" };
+    const char* const A_TRANSITION_KEYS[] = { "none", "color_tint", "sprite_swap", "animation" };
+    const char* const A_NAVIGATION_KEYS[] = { "none", "horizontal", "vertical", "automatic", "explicit" };
+    const char* const A_CHILD_ALIGNMENT_KEYS[] = { "upper_left",  "upper_center",  "upper_right",
+                                                   "middle_left", "middle_center", "middle_right",
+                                                   "lower_left",  "lower_center",  "lower_right" };
 
     void DrawSelectableProperties(SPropertyGrid& grid, SUiSelectable& selectable)
     {
-        PropertyCheckbox(grid, "Interactable", selectable.m_Interactable);
-        PropertyEnum(grid, "Transition", selectable.m_Transition, A_TRANSITION_NAMES, IM_ARRAYSIZE(A_TRANSITION_NAMES));
+        PropertyCheckbox(grid, lang.Word("interactable"), selectable.m_Interactable);
+        PropertyEnum(grid, lang.Word("transition"), selectable.m_Transition, TranslatedNames(A_TRANSITION_KEYS).data(),
+                     IM_ARRAYSIZE(A_TRANSITION_KEYS));
         const TEntityFilter fnImageFilter = [](const CEntity& candidate)
         {
             return candidate.GetImageComponent() != nullptr;
@@ -2919,49 +2937,53 @@ namespace
             case EUiTransition::NONE:
                 break;
             case EUiTransition::COLOR_TINT:
-                PropertyEntityReference(grid, "Target Graphic", selectable.m_TargetGraphicId, "Graphic",
+                PropertyEntityReference(grid, lang.Word("target_graphic"), selectable.m_TargetGraphicId, "Graphic",
                                         IsGraphicEntity, 1, GraphicTypeLabel);
-                PropertyColor(grid, "Normal Color", selectable.m_Colors.m_NormalColor, 1);
-                PropertyColor(grid, "Highlighted Color", selectable.m_Colors.m_HighlightedColor, 1);
-                PropertyColor(grid, "Pressed Color", selectable.m_Colors.m_PressedColor, 1);
-                PropertyColor(grid, "Selected Color", selectable.m_Colors.m_SelectedColor, 1);
-                PropertyColor(grid, "Disabled Color", selectable.m_Colors.m_DisabledColor, 1);
-                PropertySlider(grid, "Color Multiplier", selectable.m_Colors.m_ColorMultiplier, 1.0f, 5.0f, 1);
-                PropertyFloat(grid, "Fade Duration", selectable.m_Colors.m_FadeDuration, 0.01f, 0.0f, 10.0f, 1);
+                PropertyColor(grid, lang.Word("normal_color"), selectable.m_Colors.m_NormalColor, 1);
+                PropertyColor(grid, lang.Word("highlighted_color"), selectable.m_Colors.m_HighlightedColor, 1);
+                PropertyColor(grid, lang.Word("pressed_color"), selectable.m_Colors.m_PressedColor, 1);
+                PropertyColor(grid, lang.Word("selected_color"), selectable.m_Colors.m_SelectedColor, 1);
+                PropertyColor(grid, lang.Word("disabled_color"), selectable.m_Colors.m_DisabledColor, 1);
+                PropertySlider(grid, lang.Word("color_multiplier"), selectable.m_Colors.m_ColorMultiplier, 1.0f, 5.0f,
+                               1);
+                PropertyFloat(grid, lang.Word("fade_duration"), selectable.m_Colors.m_FadeDuration, 0.01f, 0.0f, 10.0f,
+                              1);
                 break;
             case EUiTransition::SPRITE_SWAP:
-                PropertyEntityReference(grid, "Target Graphic", selectable.m_TargetGraphicId, "Image", fnImageFilter,
-                                        1);
-                PropertySprite(grid, "Highlighted Sprite", selectable.m_SpriteState.m_HighlightedSprite, 1);
-                PropertySprite(grid, "Pressed Sprite", selectable.m_SpriteState.m_PressedSprite, 1);
-                PropertySprite(grid, "Selected Sprite", selectable.m_SpriteState.m_SelectedSprite, 1);
-                PropertySprite(grid, "Disabled Sprite", selectable.m_SpriteState.m_DisabledSprite, 1);
+                PropertyEntityReference(grid, lang.Word("target_graphic"), selectable.m_TargetGraphicId, "Image",
+                                        fnImageFilter, 1);
+                PropertySprite(grid, lang.Word("highlighted_sprite"), selectable.m_SpriteState.m_HighlightedSprite, 1);
+                PropertySprite(grid, lang.Word("pressed_sprite"), selectable.m_SpriteState.m_PressedSprite, 1);
+                PropertySprite(grid, lang.Word("selected_sprite"), selectable.m_SpriteState.m_SelectedSprite, 1);
+                PropertySprite(grid, lang.Word("disabled_sprite"), selectable.m_SpriteState.m_DisabledSprite, 1);
                 break;
             case EUiTransition::ANIMATION:
-                PropertyText(grid, "Normal Trigger", selectable.m_AnimationTriggers.m_NormalTrigger, 1);
-                PropertyText(grid, "Highlighted Trigger", selectable.m_AnimationTriggers.m_HighlightedTrigger, 1);
-                PropertyText(grid, "Pressed Trigger", selectable.m_AnimationTriggers.m_PressedTrigger, 1);
-                PropertyText(grid, "Selected Trigger", selectable.m_AnimationTriggers.m_SelectedTrigger, 1);
-                PropertyText(grid, "Disabled Trigger", selectable.m_AnimationTriggers.m_DisabledTrigger, 1);
+                PropertyText(grid, lang.Word("normal_trigger"), selectable.m_AnimationTriggers.m_NormalTrigger, 1);
+                PropertyText(grid, lang.Word("highlighted_trigger"),
+                             selectable.m_AnimationTriggers.m_HighlightedTrigger, 1);
+                PropertyText(grid, lang.Word("pressed_trigger"), selectable.m_AnimationTriggers.m_PressedTrigger, 1);
+                PropertyText(grid, lang.Word("selected_trigger"), selectable.m_AnimationTriggers.m_SelectedTrigger, 1);
+                PropertyText(grid, lang.Word("disabled_trigger"), selectable.m_AnimationTriggers.m_DisabledTrigger, 1);
                 break;
         }
 
         PropertySpacer();
         SUiNavigation& navigation = selectable.m_Navigation;
-        PropertyEnum(grid, "Navigation", navigation.m_Mode, A_NAVIGATION_NAMES, IM_ARRAYSIZE(A_NAVIGATION_NAMES));
+        PropertyEnum(grid, lang.Word("navigation"), navigation.m_Mode, TranslatedNames(A_NAVIGATION_KEYS).data(),
+                     IM_ARRAYSIZE(A_NAVIGATION_KEYS));
         if (navigation.m_Mode == EUiNavigation::HORIZONTAL || navigation.m_Mode == EUiNavigation::VERTICAL)
         {
-            PropertyCheckbox(grid, "Wrap Around", navigation.m_WrapAround, 1);
+            PropertyCheckbox(grid, lang.Word("wrap_around"), navigation.m_WrapAround, 1);
         }
         if (navigation.m_Mode == EUiNavigation::EXPLICIT)
         {
-            PropertyEntityReference(grid, "Select On Up", navigation.m_aSelectOnIds[0], "Selectable",
+            PropertyEntityReference(grid, lang.Word("select_on_up"), navigation.m_aSelectOnIds[0], "Selectable",
                                     IsSelectableEntity, 1);
-            PropertyEntityReference(grid, "Select On Down", navigation.m_aSelectOnIds[2], "Selectable",
+            PropertyEntityReference(grid, lang.Word("select_on_down"), navigation.m_aSelectOnIds[2], "Selectable",
                                     IsSelectableEntity, 1);
-            PropertyEntityReference(grid, "Select On Left", navigation.m_aSelectOnIds[3], "Selectable",
+            PropertyEntityReference(grid, lang.Word("select_on_left"), navigation.m_aSelectOnIds[3], "Selectable",
                                     IsSelectableEntity, 1);
-            PropertyEntityReference(grid, "Select On Right", navigation.m_aSelectOnIds[1], "Selectable",
+            PropertyEntityReference(grid, lang.Word("select_on_right"), navigation.m_aSelectOnIds[1], "Selectable",
                                     IsSelectableEntity, 1);
         }
     }
@@ -2997,10 +3019,10 @@ namespace
                 break;
             }
         }
-        const std::string preview = isDefault ? std::string("Default (Rubik)")
+        const std::string preview = isDefault ? std::string(lang.Word("default_rubik"))
                                               : (selectedIndex >= 0 ? fonts.m_vFonts[selectedIndex].first : fontStem);
 
-        PropertyLabel("Font", 0);
+        PropertyLabel(lang.Word("font"), 0);
         ImGui::PushID("Font");
         bool changed = false;
         const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
@@ -3008,7 +3030,7 @@ namespace
         ImGui::SetNextItemWidth(std::max(40.0f, ImGui::GetContentRegionAvail().x - browseWidth - spacing));
         if (ImGui::BeginCombo("##font", preview.c_str(), ImGuiComboFlags_HeightLarge))
         {
-            if (ImGui::Selectable("Default (Rubik)", isDefault) && !isDefault)
+            if (ImGui::Selectable(lang.Word("default_rubik"), isDefault) && !isDefault)
             {
                 editor.SaveState();
                 font = "Default (Rubik)";
@@ -3062,14 +3084,14 @@ namespace
             picker.m_NeedsUpdate = false;
         }
         const bool isNone = material.empty() || material == "None" || material == "None (Material)";
-        const std::string preview =
-            isNone ? std::string("None (Material)") : std::filesystem::path(material).filename().generic_string();
-        PropertyLabel("Material", 0);
+        const std::string preview = isNone ? std::string(lang.Word("none_material"))
+                                           : std::filesystem::path(material).filename().generic_string();
+        PropertyLabel(lang.Word("material"), 0);
         ImGui::PushID("Material");
         bool changed = false;
         if (ImGui::BeginCombo("##material", preview.c_str()))
         {
-            if (ImGui::Selectable("None (Material)", isNone) && !isNone)
+            if (ImGui::Selectable(lang.Word("none_material"), isNone) && !isNone)
             {
                 editor.SaveState();
                 material = "None (Material)";
@@ -3104,12 +3126,12 @@ namespace
 
     bool DrawPaddingRows(SPropertyGrid& grid, SUiLayoutPadding& padding)
     {
-        PropertyLabel("Padding", 0);
+        PropertyLabel(lang.Word("slice_padding"), 0);
         bool changed = false;
-        changed |= PropertyFloat(grid, "Left", padding.m_Left, 1.0f, 0.0f, 0.0f, 1);
-        changed |= PropertyFloat(grid, "Right", padding.m_Right, 1.0f, 0.0f, 0.0f, 1);
-        changed |= PropertyFloat(grid, "Top", padding.m_Top, 1.0f, 0.0f, 0.0f, 1);
-        changed |= PropertyFloat(grid, "Bottom", padding.m_Bottom, 1.0f, 0.0f, 0.0f, 1);
+        changed |= PropertyFloat(grid, lang.Word("left"), padding.m_Left, 1.0f, 0.0f, 0.0f, 1);
+        changed |= PropertyFloat(grid, lang.Word("right"), padding.m_Right, 1.0f, 0.0f, 0.0f, 1);
+        changed |= PropertyFloat(grid, lang.Word("top"), padding.m_Top, 1.0f, 0.0f, 0.0f, 1);
+        changed |= PropertyFloat(grid, lang.Word("bottom"), padding.m_Bottom, 1.0f, 0.0f, 0.0f, 1);
         return changed;
     }
 } // anonymous
@@ -3261,8 +3283,8 @@ namespace
         if (ImGui::BeginPopup("##AnchorPresetsPopup"))
         {
             const ImGuiIO& io = ImGui::GetIO();
-            ImGui::TextUnformatted("Anchor Presets");
-            ImGui::TextDisabled("Shift: Also set pivot     Alt: Also set position");
+            ImGui::TextUnformatted(lang.Word("anchor_presets"));
+            ImGui::TextDisabled("%s", lang.Word("shift_also_set_pivot_alt_also_set_positi"));
             ImGui::Separator();
             const float cellSize = 44.0f;
             const float captionWidth = 52.0f;
@@ -3372,7 +3394,7 @@ namespace
         if (stretchX)
         {
             float left = offsetMin.x;
-            if (DrawLabeledFloatColumn(editor, "Left", left, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("left"), left, columnWidth))
             {
                 pRectTransform->SetOffsetMin({ left, offsetMin.y });
                 changed = true;
@@ -3381,7 +3403,7 @@ namespace
         else
         {
             float positionX = pRectTransform->m_AnchoredPosition.x;
-            if (DrawLabeledFloatColumn(editor, "Pos X", positionX, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("pos_x"), positionX, columnWidth))
             {
                 pRectTransform->m_AnchoredPosition.x = positionX;
                 changed = true;
@@ -3393,7 +3415,7 @@ namespace
         if (stretchY)
         {
             float top = -offsetMax.y;
-            if (DrawLabeledFloatColumn(editor, "Top", top, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("top"), top, columnWidth))
             {
                 pRectTransform->SetOffsetMax({ offsetMax.x, -top });
                 changed = true;
@@ -3402,21 +3424,21 @@ namespace
         else
         {
             float positionY = pRectTransform->m_AnchoredPosition.y;
-            if (DrawLabeledFloatColumn(editor, "Pos Y", positionY, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("pos_y"), positionY, columnWidth))
             {
                 pRectTransform->m_AnchoredPosition.y = positionY;
                 changed = true;
             }
         }
         ImGui::TableNextColumn();
-        changed |= DrawLabeledFloatColumn(editor, "Pos Z", pRectTransform->m_PositionZ, columnWidth);
+        changed |= DrawLabeledFloatColumn(editor, lang.Word("pos_z"), pRectTransform->m_PositionZ, columnWidth);
         offsetMin = pRectTransform->GetOffsetMin();
         offsetMax = pRectTransform->GetOffsetMax();
         ImGui::TableNextColumn();
         if (stretchX)
         {
             float right = -offsetMax.x;
-            if (DrawLabeledFloatColumn(editor, "Right", right, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("right"), right, columnWidth))
             {
                 pRectTransform->SetOffsetMax({ -right, offsetMax.y });
                 changed = true;
@@ -3425,7 +3447,7 @@ namespace
         else
         {
             float width = pRectTransform->m_Size.x;
-            if (DrawLabeledFloatColumn(editor, "Width", width, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("width"), width, columnWidth))
             {
                 pRectTransform->m_Size.x = width;
                 changed = true;
@@ -3436,7 +3458,7 @@ namespace
         if (stretchY)
         {
             float bottom = offsetMin.y;
-            if (DrawLabeledFloatColumn(editor, "Bottom", bottom, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("bottom"), bottom, columnWidth))
             {
                 pRectTransform->SetOffsetMin({ offsetMin.x, bottom });
                 changed = true;
@@ -3445,7 +3467,7 @@ namespace
         else
         {
             float height = pRectTransform->m_Size.y;
-            if (DrawLabeledFloatColumn(editor, "Height", height, columnWidth))
+            if (DrawLabeledFloatColumn(editor, lang.Word("height"), height, columnWidth))
             {
                 pRectTransform->m_Size.y = height;
                 changed = true;
@@ -3454,14 +3476,14 @@ namespace
         ImGui::EndTable();
 
         SPropertyGrid grid{ &editor, &entity };
-        if (ImGui::TreeNodeEx("Anchors", ImGuiTreeNodeFlags_SpanAvailWidth))
+        if (ImGui::TreeNodeEx(lang.Word("anchors"), ImGuiTreeNodeFlags_SpanAvailWidth))
         {
             if (BeginPropertyGrid("##RectAnchors"))
             {
                 Vec2 anchorMin = pRectTransform->m_AnchorMin;
                 Vec2 anchorMax = pRectTransform->m_AnchorMax;
-                const bool minChanged = PropertyVec2(grid, "Min", anchorMin, 0.01f);
-                const bool maxChanged = PropertyVec2(grid, "Max", anchorMax, 0.01f);
+                const bool minChanged = PropertyVec2(grid, lang.Word("min"), anchorMin, 0.01f);
+                const bool maxChanged = PropertyVec2(grid, lang.Word("max"), anchorMax, 0.01f);
                 if (minChanged || maxChanged)
                 {
                     ApplyAnchorPreset(*pRectTransform, 0,
@@ -3478,7 +3500,7 @@ namespace
         if (BeginPropertyGrid("##RectProperties"))
         {
             Vec2 pivot = pRectTransform->m_Pivot;
-            if (PropertyVec2(grid, "Pivot", pivot, 0.01f))
+            if (PropertyVec2(grid, lang.Word("pivot"), pivot, 0.01f))
             {
                 const Rectangle before = pRectTransform->CalculateLocalRect(parentSize);
                 pRectTransform->m_Pivot = pivot;
@@ -3488,14 +3510,14 @@ namespace
             }
             PropertySpacer();
             Vec3 rotation = { pRectTransform->m_RotationX, pRectTransform->m_RotationY, pRectTransform->m_Rotation2D };
-            if (PropertyVec3(grid, "Rotation", rotation, 0.5f))
+            if (PropertyVec3(grid, lang.Word("rotation"), rotation, 0.5f))
             {
                 pRectTransform->m_RotationX = rotation.x;
                 pRectTransform->m_RotationY = rotation.y;
                 pRectTransform->m_Rotation2D = rotation.z;
             }
             Vec3 scale = { pRectTransform->m_Scale2D.x, pRectTransform->m_Scale2D.y, pRectTransform->m_ScaleZ };
-            if (PropertyVec3(grid, "Scale", scale, 0.01f))
+            if (PropertyVec3(grid, lang.Word("scale"), scale, 0.01f))
             {
                 pRectTransform->m_Scale2D = { scale.x, scale.y };
                 pRectTransform->m_ScaleZ = scale.z;
@@ -3520,7 +3542,7 @@ void CComponentUIHelper::DrawUiRectTransformComponent(CEditor& editor, CEntity& 
     const bool drivenByCanvas = pCanvas && pCanvas->m_RenderMode != ECanvasRenderMode::WORLD_SPACE;
     if (drivenByCanvas)
     {
-        ImGui::TextDisabled("Some values driven by Canvas.");
+        ImGui::TextDisabled("%s", lang.Word("some_values_driven_by_canvas"));
         ImGui::BeginDisabled();
     }
     DrawRectTransformFields(editor, entity, pRectTransform);
@@ -3537,22 +3559,22 @@ void CComponentUIHelper::DrawCameraComponent(CEditor& editor, CEntity& entity, C
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    const char* const apClearFlags[] = { "Skybox", "Solid Color" };
-    PropertyEnum(grid, "Clear Flags", pCamera->m_ClearFlags, apClearFlags, IM_ARRAYSIZE(apClearFlags));
+    const char* const apClearFlags[] = { lang.Word("skybox"), lang.Word("solid_color") };
+    PropertyEnum(grid, lang.Word("clear_flags"), pCamera->m_ClearFlags, apClearFlags, IM_ARRAYSIZE(apClearFlags));
     if (pCamera->m_ClearFlags == ECameraClearFlags::SOLID_COLOR)
     {
-        PropertyColor(grid, "Background", pCamera->m_BackgroundColor);
+        PropertyColor(grid, lang.Word("background"), pCamera->m_BackgroundColor);
     }
     PropertySpacer();
-    const char* const apProjections[] = { "Perspective", "Orthographic" };
-    PropertyEnum(grid, "Projection", pCamera->m_Projection, apProjections, IM_ARRAYSIZE(apProjections));
+    const char* const apProjections[] = { lang.Word("perspective"), lang.Word("orthographic") };
+    PropertyEnum(grid, lang.Word("projection"), pCamera->m_Projection, apProjections, IM_ARRAYSIZE(apProjections));
     if (pCamera->IsOrthographic())
     {
-        PropertyFloat(grid, "Size", pCamera->m_OrthographicSize, 0.05f, 0.01f, 100000.0f, 1);
+        PropertyFloat(grid, lang.Word("size"), pCamera->m_OrthographicSize, 0.05f, 0.01f, 100000.0f, 1);
     }
     else
     {
-        PropertySlider(grid, "Field of View", pCamera->m_FieldOfView, 1.0f, 179.0f, 1);
+        PropertySlider(grid, lang.Word("field_of_view"), pCamera->m_FieldOfView, 1.0f, 179.0f, 1);
     }
     ImGui::EndTable();
     if (grid.m_Changed)
@@ -3568,8 +3590,9 @@ void CComponentUIHelper::DrawCanvasComponent(CEditor& editor, CEntity& entity, C
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    const char* const apRenderModes[] = { "Screen Space - Overlay", "Screen Space - Camera", "World Space" };
-    PropertyEnum(grid, "Render Mode", pCanvas->m_RenderMode, apRenderModes, IM_ARRAYSIZE(apRenderModes));
+    const char* const apRenderModes[] = { lang.Word("screen_space_overlay"), lang.Word("screen_space_camera"),
+                                          lang.Word("world_space") };
+    PropertyEnum(grid, lang.Word("render_mode"), pCanvas->m_RenderMode, apRenderModes, IM_ARRAYSIZE(apRenderModes));
     const TEntityFilter fnCameraFilter = [](const CEntity& candidate)
     {
         return candidate.GetCameraComponent() != nullptr;
@@ -3578,28 +3601,31 @@ void CComponentUIHelper::DrawCanvasComponent(CEditor& editor, CEntity& entity, C
     switch (pCanvas->m_RenderMode)
     {
         case ECanvasRenderMode::SCREEN_SPACE_OVERLAY:
-            PropertyCheckbox(grid, "Pixel Perfect", pCanvas->m_PixelPerfect);
-            PropertyInt(grid, "Sort Order", pCanvas->m_SortingOrder, 0, 0);
-            PropertyInt(grid, "Target Display", pCanvas->m_TargetDisplay, 0, 7);
+            PropertyCheckbox(grid, lang.Word("pixel_perfect"), pCanvas->m_PixelPerfect);
+            PropertyInt(grid, lang.Word("sort_order"), pCanvas->m_SortingOrder, 0, 0);
+            PropertyInt(grid, lang.Word("target_display"), pCanvas->m_TargetDisplay, 0, 7);
             break;
         case ECanvasRenderMode::SCREEN_SPACE_CAMERA:
-            PropertyCheckbox(grid, "Pixel Perfect", pCanvas->m_PixelPerfect);
-            PropertyEntityReference(grid, "Render Camera", pCanvas->m_RenderCameraEntityId, "Camera", fnCameraFilter);
+            PropertyCheckbox(grid, lang.Word("pixel_perfect"), pCanvas->m_PixelPerfect);
+            PropertyEntityReference(grid, lang.Word("render_camera"), pCanvas->m_RenderCameraEntityId, "Camera",
+                                    fnCameraFilter);
             if (pCanvas->m_RenderCameraEntityId >= 0)
             {
-                PropertyFloat(grid, "Plane Distance", pCanvas->m_PlaneDistance, 0.5f, 0.01f, 100000.0f);
-                PropertyText(grid, "Sorting Layer", pCanvas->m_SortingLayer);
-                PropertyInt(grid, "Order in Layer", pCanvas->m_SortingOrder, 0, 0);
+                PropertyFloat(grid, lang.Word("plane_distance"), pCanvas->m_PlaneDistance, 0.5f, 0.01f, 100000.0f);
+                PropertyText(grid, lang.Word("sorting_layer"), pCanvas->m_SortingLayer);
+                PropertyInt(grid, lang.Word("order_in_layer"), pCanvas->m_SortingOrder, 0, 0);
             }
             break;
         case ECanvasRenderMode::WORLD_SPACE:
-            PropertyEntityReference(grid, "Event Camera", pCanvas->m_EventCameraEntityId, "Camera", fnCameraFilter);
-            PropertyText(grid, "Sorting Layer", pCanvas->m_SortingLayer);
-            PropertyInt(grid, "Order in Layer", pCanvas->m_SortingOrder, 0, 0);
+            PropertyEntityReference(grid, lang.Word("event_camera"), pCanvas->m_EventCameraEntityId, "Camera",
+                                    fnCameraFilter);
+            PropertyText(grid, lang.Word("sorting_layer"), pCanvas->m_SortingLayer);
+            PropertyInt(grid, lang.Word("order_in_layer"), pCanvas->m_SortingOrder, 0, 0);
             break;
     }
     int channel = std::clamp(pCanvas->m_AdditionalShaderChannels, 0, IM_ARRAYSIZE(apShaderChannels) - 1);
-    PropertyEnum(grid, "Additional Shader Channels", channel, apShaderChannels, IM_ARRAYSIZE(apShaderChannels));
+    PropertyEnum(grid, lang.Word("additional_shader_channels"), channel, apShaderChannels,
+                 IM_ARRAYSIZE(apShaderChannels));
     pCanvas->m_AdditionalShaderChannels = channel;
     ImGui::EndTable();
     if (grid.m_Changed)
@@ -3620,8 +3646,10 @@ void CComponentUIHelper::DrawCanvasScalerComponent(CEditor& editor, CEntity& ent
     const bool worldSpace = pCanvas && pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE;
     if (worldSpace)
     {
-        PropertyFloat(grid, "Dynamic Pixels Per Unit", pScaler->m_DynamicPixelsPerUnit, 0.05f, 0.01f, 1000.0f);
-        PropertyFloat(grid, "Reference Pixels Per Unit", pScaler->m_ReferencePixelsPerUnit, 1.0f, 0.01f, 100000.0f);
+        PropertyFloat(grid, lang.Word("dynamic_pixels_per_unit"), pScaler->m_DynamicPixelsPerUnit, 0.05f, 0.01f,
+                      1000.0f);
+        PropertyFloat(grid, lang.Word("reference_pixels_per_unit"), pScaler->m_ReferencePixelsPerUnit, 1.0f, 0.01f,
+                      100000.0f);
         ImGui::EndTable();
         if (grid.m_Changed)
         {
@@ -3629,43 +3657,47 @@ void CComponentUIHelper::DrawCanvasScalerComponent(CEditor& editor, CEntity& ent
         }
         return;
     }
-    const char* const apScaleModes[] = { "Constant Pixel Size", "Scale With Screen Size", "Constant Physical Size" };
-    PropertyEnum(grid, "UI Scale Mode", pScaler->m_ScaleMode, apScaleModes, IM_ARRAYSIZE(apScaleModes));
+    const char* const apScaleModes[] = { lang.Word("constant_pixel_size"), lang.Word("scale_with_screen_size"),
+                                         lang.Word("constant_physical_size") };
+    PropertyEnum(grid, lang.Word("ui_scale_mode"), pScaler->m_ScaleMode, apScaleModes, IM_ARRAYSIZE(apScaleModes));
     switch (pScaler->m_ScaleMode)
     {
         case ECanvasScaleMode::CONSTANT_PIXEL_SIZE:
-            PropertyFloat(grid, "Scale Factor", pScaler->m_ScaleFactor, 0.01f, 0.01f, 100.0f);
+            PropertyFloat(grid, lang.Word("scale_factor"), pScaler->m_ScaleFactor, 0.01f, 0.01f, 100.0f);
             break;
         case ECanvasScaleMode::SCALE_WITH_SCREEN_SIZE:
         {
-            PropertyVec2(grid, "Reference Resolution", pScaler->m_ReferenceResolution, 1.0f);
+            PropertyVec2(grid, lang.Word("reference_resolution"), pScaler->m_ReferenceResolution, 1.0f);
             pScaler->m_ReferenceResolution.x = std::max(1.0f, pScaler->m_ReferenceResolution.x);
             pScaler->m_ReferenceResolution.y = std::max(1.0f, pScaler->m_ReferenceResolution.y);
-            const char* const apMatchModes[] = { "Match Width Or Height", "Expand", "Shrink" };
-            PropertyEnum(grid, "Screen Match Mode", pScaler->m_ScreenMatchMode, apMatchModes,
+            const char* const apMatchModes[] = { lang.Word("match_width_or_height"), lang.Word("expand"),
+                                                 lang.Word("shrink") };
+            PropertyEnum(grid, lang.Word("screen_match_mode"), pScaler->m_ScreenMatchMode, apMatchModes,
                          IM_ARRAYSIZE(apMatchModes));
             if (pScaler->m_ScreenMatchMode == ECanvasScreenMatchMode::MATCH_WIDTH_OR_HEIGHT)
             {
-                PropertySlider(grid, "Match", pScaler->m_MatchWidthOrHeight, 0.0f, 1.0f, 1);
+                PropertySlider(grid, lang.Word("match"), pScaler->m_MatchWidthOrHeight, 0.0f, 1.0f, 1);
                 PropertyLabel("", 1);
                 const float captionStart = ImGui::GetCursorPosX();
                 const float captionWidth = ImGui::GetContentRegionAvail().x;
-                ImGui::TextDisabled("Width");
+                ImGui::TextDisabled("%s", lang.Word("width"));
                 ImGui::SameLine(captionStart + std::max(0.0f, captionWidth - ImGui::CalcTextSize("Height").x));
-                ImGui::TextDisabled("Height");
+                ImGui::TextDisabled("%s", lang.Word("height"));
             }
             break;
         }
         case ECanvasScaleMode::CONSTANT_PHYSICAL_SIZE:
         {
-            const char* const apUnits[] = { "Centimeters", "Millimeters", "Inches", "Points", "Picas" };
-            PropertyEnum(grid, "Physical Unit", pScaler->m_PhysicalUnit, apUnits, IM_ARRAYSIZE(apUnits));
-            PropertyFloat(grid, "Fallback Screen DPI", pScaler->m_FallbackScreenDpi, 1.0f, 1.0f, 10000.0f);
-            PropertyFloat(grid, "Default Sprite DPI", pScaler->m_DefaultSpriteDpi, 1.0f, 1.0f, 10000.0f);
+            const char* const apUnits[] = { lang.Word("centimeters"), lang.Word("millimeters"), lang.Word("inches"),
+                                            lang.Word("points"), lang.Word("picas") };
+            PropertyEnum(grid, lang.Word("physical_unit"), pScaler->m_PhysicalUnit, apUnits, IM_ARRAYSIZE(apUnits));
+            PropertyFloat(grid, lang.Word("fallback_screen_dpi"), pScaler->m_FallbackScreenDpi, 1.0f, 1.0f, 10000.0f);
+            PropertyFloat(grid, lang.Word("default_sprite_dpi"), pScaler->m_DefaultSpriteDpi, 1.0f, 1.0f, 10000.0f);
             break;
         }
     }
-    PropertyFloat(grid, "Reference Pixels Per Unit", pScaler->m_ReferencePixelsPerUnit, 1.0f, 0.01f, 100000.0f);
+    PropertyFloat(grid, lang.Word("reference_pixels_per_unit"), pScaler->m_ReferencePixelsPerUnit, 1.0f, 0.01f,
+                  100000.0f);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -3681,12 +3713,13 @@ void CComponentUIHelper::DrawGraphicRaycasterComponent(CEditor& editor, CEntity&
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyCheckbox(grid, "Ignore Reversed Graphics", pRaycaster->m_IgnoreReversedGraphics);
-    const char* const apBlocking[] = { "None", "Two D", "Three D", "All" };
-    PropertyEnum(grid, "Blocking Objects", pRaycaster->m_BlockingObjects, apBlocking, IM_ARRAYSIZE(apBlocking));
-    const char* const apMask[] = { "Nothing", "Everything" };
+    PropertyCheckbox(grid, lang.Word("ignore_reversed_graphics"), pRaycaster->m_IgnoreReversedGraphics);
+    const char* const apBlocking[] = { lang.Word("none"), lang.Word("two_d"), lang.Word("three_d"), lang.Word("all") };
+    PropertyEnum(grid, lang.Word("blocking_objects"), pRaycaster->m_BlockingObjects, apBlocking,
+                 IM_ARRAYSIZE(apBlocking));
+    const char* const apMask[] = { lang.Word("nothing"), lang.Word("everything") };
     int maskIndex = pRaycaster->m_BlockingMask == 0 ? 0 : 1;
-    if (PropertyEnum(grid, "Blocking Mask", maskIndex, apMask, IM_ARRAYSIZE(apMask)))
+    if (PropertyEnum(grid, lang.Word("blocking_mask"), maskIndex, apMask, IM_ARRAYSIZE(apMask)))
     {
         pRaycaster->m_BlockingMask = maskIndex == 0 ? 0 : -1;
     }
@@ -3704,15 +3737,15 @@ void CComponentUIHelper::DrawImageComponent(CEditor& editor, CEntity& entity, CI
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertySprite(grid, "Source Image", pImage->m_SourceTexture);
-    PropertyColor(grid, "Color", pImage->m_Color);
+    PropertySprite(grid, lang.Word("source_image"), pImage->m_SourceTexture);
+    PropertyColor(grid, lang.Word("color"), pImage->m_Color);
     DrawMaterialRow(grid, pImage->m_Material);
-    PropertyCheckbox(grid, "Raycast Target", pImage->m_RaycastTarget);
+    PropertyCheckbox(grid, lang.Word("raycast_target"), pImage->m_RaycastTarget);
     if (ImGui::IsItemHovered())
     {
-        ImGui::SetTooltip("Left, Bottom, Right, Top");
+        ImGui::SetTooltip("%s", lang.Word("left_bottom_right_top"));
     }
-    PropertyLabel("Raycast Padding", 0);
+    PropertyLabel(lang.Word("raycast_padding"), 0);
     ImGui::PushID("RaycastPadding");
     float aPadding[4] = { pImage->m_aRaycastPadding[0], pImage->m_aRaycastPadding[1], pImage->m_aRaycastPadding[2],
                           pImage->m_aRaycastPadding[3] };
@@ -3723,25 +3756,26 @@ void CComponentUIHelper::DrawImageComponent(CEditor& editor, CEntity& entity, CI
     }
     TrackActivation(grid);
     ImGui::PopID();
-    PropertyCheckbox(grid, "Maskable", pImage->m_Maskable);
+    PropertyCheckbox(grid, lang.Word("maskable"), pImage->m_Maskable);
 
     if (!pImage->m_SourceTexture.empty())
     {
-        const char* const apImageTypes[] = { "Simple", "Sliced", "Tiled", "Filled" };
-        PropertyEnum(grid, "Image Type", pImage->m_ImageType, apImageTypes, IM_ARRAYSIZE(apImageTypes));
+        const char* const apImageTypes[] = { lang.Word("simple"), lang.Word("sliced"), lang.Word("tiled"),
+                                             lang.Word("filled") };
+        PropertyEnum(grid, lang.Word("image_type"), pImage->m_ImageType, apImageTypes, IM_ARRAYSIZE(apImageTypes));
         switch (pImage->m_ImageType)
         {
             case EUiImageType::SIMPLE:
-                PropertyCheckbox(grid, "Use Sprite Mesh", pImage->m_UseSpriteMesh, 1);
-                PropertyCheckbox(grid, "Preserve Aspect", pImage->m_PreserveAspect, 1);
+                PropertyCheckbox(grid, lang.Word("use_sprite_mesh"), pImage->m_UseSpriteMesh, 1);
+                PropertyCheckbox(grid, lang.Word("preserve_aspect"), pImage->m_PreserveAspect, 1);
                 break;
             case EUiImageType::SLICED:
             case EUiImageType::TILED:
             {
-                PropertyCheckbox(grid, "Fill Center", pImage->m_FillCenter, 1);
-                PropertyFloat(grid, "Pixels Per Unit Multiplier", pImage->m_PixelsPerUnitMultiplier, 0.01f, 0.01f,
-                              1000.0f, 1);
-                PropertyLabel("Border (L, B, R, T)", 1);
+                PropertyCheckbox(grid, lang.Word("fill_center"), pImage->m_FillCenter, 1);
+                PropertyFloat(grid, lang.Word("pixels_per_unit_multiplier"), pImage->m_PixelsPerUnitMultiplier, 0.01f,
+                              0.01f, 1000.0f, 1);
+                PropertyLabel(lang.Word("border_l_b_r_t"), 1);
                 ImGui::PushID("Border");
                 float aBorder[4] = { pImage->m_aBorder[0], pImage->m_aBorder[1], pImage->m_aBorder[2],
                                      pImage->m_aBorder[3] };
@@ -3759,18 +3793,22 @@ void CComponentUIHelper::DrawImageComponent(CEditor& editor, CEntity& entity, CI
             }
             case EUiImageType::FILLED:
             {
-                const char* const apFillMethods[] = { "Horizontal", "Vertical", "Radial 90", "Radial 180",
-                                                      "Radial 360" };
-                if (PropertyEnum(grid, "Fill Method", pImage->m_FillMethod, apFillMethods, IM_ARRAYSIZE(apFillMethods),
-                                 1))
+                const char* const apFillMethods[] = { lang.Word("horizontal"), lang.Word("vertical"),
+                                                      lang.Word("radial_90"), lang.Word("radial_180"),
+                                                      lang.Word("radial_360") };
+                if (PropertyEnum(grid, lang.Word("fill_method"), pImage->m_FillMethod, apFillMethods,
+                                 IM_ARRAYSIZE(apFillMethods), 1))
                 {
                     pImage->m_FillOrigin = 0;
                 }
-                const char* const apHorizontalOrigins[] = { "Left", "Right" };
-                const char* const apVerticalOrigins[] = { "Bottom", "Top" };
-                const char* const apRadial90Origins[] = { "Bottom Left", "Top Left", "Top Right", "Bottom Right" };
-                const char* const apRadial180Origins[] = { "Bottom", "Left", "Top", "Right" };
-                const char* const apRadial360Origins[] = { "Bottom", "Right", "Top", "Left" };
+                const char* const apHorizontalOrigins[] = { lang.Word("left"), lang.Word("right") };
+                const char* const apVerticalOrigins[] = { lang.Word("bottom"), lang.Word("top") };
+                const char* const apRadial90Origins[] = { lang.Word("bottom_left"), lang.Word("top_left"),
+                                                          lang.Word("top_right"), lang.Word("bottom_right") };
+                const char* const apRadial180Origins[] = { lang.Word("bottom"), lang.Word("left"), lang.Word("top"),
+                                                           lang.Word("right") };
+                const char* const apRadial360Origins[] = { lang.Word("bottom"), lang.Word("right"), lang.Word("top"),
+                                                           lang.Word("left") };
                 const char* const* apOrigins = apRadial360Origins;
                 int originCount = 4;
                 switch (pImage->m_FillMethod)
@@ -3792,14 +3830,14 @@ void CComponentUIHelper::DrawImageComponent(CEditor& editor, CEntity& entity, CI
                     case EUiFillMethod::RADIAL_360:
                         break;
                 }
-                PropertyEnum(grid, "Fill Origin", pImage->m_FillOrigin, apOrigins, originCount, 1);
-                PropertySlider(grid, "Fill Amount", pImage->m_FillAmount, 0.0f, 1.0f, 1);
+                PropertyEnum(grid, lang.Word("fill_origin"), pImage->m_FillOrigin, apOrigins, originCount, 1);
+                PropertySlider(grid, lang.Word("fill_amount"), pImage->m_FillAmount, 0.0f, 1.0f, 1);
                 if (pImage->m_FillMethod != EUiFillMethod::HORIZONTAL &&
                     pImage->m_FillMethod != EUiFillMethod::VERTICAL)
                 {
-                    PropertyCheckbox(grid, "Clockwise", pImage->m_FillClockwise, 1);
+                    PropertyCheckbox(grid, lang.Word("clockwise"), pImage->m_FillClockwise, 1);
                 }
-                PropertyCheckbox(grid, "Preserve Aspect", pImage->m_PreserveAspect, 1);
+                PropertyCheckbox(grid, lang.Word("preserve_aspect"), pImage->m_PreserveAspect, 1);
                 break;
             }
         }
@@ -3808,11 +3846,12 @@ void CComponentUIHelper::DrawImageComponent(CEditor& editor, CEntity& entity, CI
 
     if (!pImage->m_SourceTexture.empty() && pImage->m_ImageType == EUiImageType::SIMPLE)
     {
-        const float buttonWidth = ImGui::CalcTextSize("Set Native Size").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        const float buttonWidth =
+            ImGui::CalcTextSize(lang.Word("set_native_size")).x + ImGui::GetStyle().FramePadding.x * 2.0f;
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth);
         const bool hasTexture = pImage->m_TextureLoaded && pImage->m_RuntimeTexture.width > 0;
         ImGui::BeginDisabled(!hasTexture);
-        if (ImGui::Button("Set Native Size"))
+        if (ImGui::Button(lang.Word("set_native_size")))
         {
             if (auto* pRect = entity.GetRectTransformComponent())
             {
@@ -3838,9 +3877,9 @@ void CComponentUIHelper::DrawPanelComponent(CEditor& editor, CEntity& entity, CP
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertySprite(grid, "Source Image", pPanel->m_BackgroundImage);
-    PropertyColor(grid, "Color", pPanel->m_BackgroundColor);
-    PropertyCheckbox(grid, "Raycast Target", pPanel->m_RaycastTarget);
+    PropertySprite(grid, lang.Word("source_image"), pPanel->m_BackgroundImage);
+    PropertyColor(grid, lang.Word("color"), pPanel->m_BackgroundColor);
+    PropertyCheckbox(grid, lang.Word("raycast_target"), pPanel->m_RaycastTarget);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -3855,7 +3894,7 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CEntity& entity, C
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    ImGui::TextUnformatted("Text");
+    ImGui::TextUnformatted(lang.Word("text"));
     char aText[4096] = {};
     std::snprintf(aText, sizeof(aText), "%s", pText->m_Text.c_str());
     if (ImGui::InputTextMultiline("##Text", aText, sizeof(aText), ImVec2(-FLT_MIN, 82.0f)))
@@ -3866,23 +3905,24 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CEntity& entity, C
     TrackActivation(grid);
 
     ImGui::Spacing();
-    ImGui::TextUnformatted("Character");
+    ImGui::TextUnformatted(lang.Word("character"));
     if (BeginPropertyGrid("##TextCharacter"))
     {
         DrawFontRow(grid, pText->m_Font);
-        const char* const apFontStyles[] = { "Normal", "Bold", "Italic", "Bold And Italic" };
-        PropertyEnum(grid, "Font Style", pText->m_FontStyle, apFontStyles, IM_ARRAYSIZE(apFontStyles));
-        PropertyFloat(grid, "Font Size", pText->m_FontSize, 0.2f, 1.0f, 512.0f);
-        PropertyFloat(grid, "Line Spacing", pText->m_LineSpacing, 0.01f, 0.0f, 10.0f);
-        PropertyCheckbox(grid, "Rich Text", pText->m_RichText);
+        const char* const apFontStyles[] = { lang.Word("normal"), lang.Word("bold"), lang.Word("italic"),
+                                             lang.Word("bold_and_italic") };
+        PropertyEnum(grid, lang.Word("font_style"), pText->m_FontStyle, apFontStyles, IM_ARRAYSIZE(apFontStyles));
+        PropertyFloat(grid, lang.Word("font_size"), pText->m_FontSize, 0.2f, 1.0f, 512.0f);
+        PropertyFloat(grid, lang.Word("line_spacing"), pText->m_LineSpacing, 0.01f, 0.0f, 10.0f);
+        PropertyCheckbox(grid, lang.Word("rich_text"), pText->m_RichText);
         ImGui::EndTable();
     }
 
     ImGui::Spacing();
-    ImGui::TextUnformatted("Paragraph");
+    ImGui::TextUnformatted(lang.Word("paragraph"));
     if (BeginPropertyGrid("##TextParagraph"))
     {
-        PropertyLabel("Alignment", 0);
+        PropertyLabel(lang.Word("alignment"), 0);
         ImGui::PushID("Alignment");
         const char* const apHorizontalIcons[] = { "L", "C", "R" };
         const char* const apVerticalIcons[] = { "T", "M", "B" };
@@ -3928,33 +3968,33 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CEntity& entity, C
             }
         }
         ImGui::PopID();
-        PropertyCheckbox(grid, "Align By Geometry", pText->m_AlignByGeometry);
-        const char* const apHorizontalOverflow[] = { "Wrap", "Overflow" };
-        const char* const apVerticalOverflow[] = { "Truncate", "Overflow" };
+        PropertyCheckbox(grid, lang.Word("align_by_geometry"), pText->m_AlignByGeometry);
+        const char* const apHorizontalOverflow[] = { lang.Word("wrap"), lang.Word("overflow") };
+        const char* const apVerticalOverflow[] = { lang.Word("truncate"), lang.Word("overflow") };
         int horizontalOverflow = pText->m_HorizontalOverflow == EUiTextOverflow::WRAP ? 0 : 1;
-        if (PropertyEnum(grid, "Horizontal Overflow", horizontalOverflow, apHorizontalOverflow,
+        if (PropertyEnum(grid, lang.Word("horizontal_overflow"), horizontalOverflow, apHorizontalOverflow,
                          IM_ARRAYSIZE(apHorizontalOverflow)))
         {
             pText->m_HorizontalOverflow = horizontalOverflow == 0 ? EUiTextOverflow::WRAP : EUiTextOverflow::TRUNCATE;
         }
         int verticalOverflow = pText->m_VerticalOverflow == EUiTextOverflow::TRUNCATE ? 0 : 1;
-        if (PropertyEnum(grid, "Vertical Overflow", verticalOverflow, apVerticalOverflow,
+        if (PropertyEnum(grid, lang.Word("vertical_overflow"), verticalOverflow, apVerticalOverflow,
                          IM_ARRAYSIZE(apVerticalOverflow)))
         {
             pText->m_VerticalOverflow = verticalOverflow == 0 ? EUiTextOverflow::TRUNCATE : EUiTextOverflow::WRAP;
         }
-        PropertyCheckbox(grid, "Best Fit", pText->m_BestFit);
+        PropertyCheckbox(grid, lang.Word("best_fit"), pText->m_BestFit);
         if (pText->m_BestFit)
         {
-            PropertyInt(grid, "Min Size", pText->m_BestFitMinSize, 0, 300, 1);
-            PropertyInt(grid, "Max Size", pText->m_BestFitMaxSize, 1, 300, 1);
+            PropertyInt(grid, lang.Word("min_size"), pText->m_BestFitMinSize, 0, 300, 1);
+            PropertyInt(grid, lang.Word("max_size"), pText->m_BestFitMaxSize, 1, 300, 1);
             pText->m_BestFitMaxSize = std::max(pText->m_BestFitMaxSize, pText->m_BestFitMinSize);
         }
         PropertySpacer();
-        PropertyColor(grid, "Color", pText->m_Color);
+        PropertyColor(grid, lang.Word("color"), pText->m_Color);
         DrawMaterialRow(grid, pText->m_Material);
-        PropertyCheckbox(grid, "Raycast Target", pText->m_RaycastTarget);
-        PropertyCheckbox(grid, "Maskable", pText->m_Maskable);
+        PropertyCheckbox(grid, lang.Word("raycast_target"), pText->m_RaycastTarget);
+        PropertyCheckbox(grid, lang.Word("maskable"), pText->m_Maskable);
         ImGui::EndTable();
     }
     if (grid.m_Changed)
@@ -3975,7 +4015,7 @@ void CComponentUIHelper::DrawButtonComponent(CEditor& editor, CEntity& entity, C
         DrawSelectableProperties(grid, pButton->m_Selectable);
         ImGui::EndTable();
     }
-    DrawPersistentCalls(grid, "On Click ()", pButton->m_vOnClick);
+    DrawPersistentCalls(grid, lang.Word("on_click"), pButton->m_vOnClick);
     if (grid.m_Changed)
     {
         editor.m_SceneDirty = true;
@@ -3997,34 +4037,36 @@ void CComponentUIHelper::DrawSliderComponent(CEditor& editor, CEntity& entity, C
         {
             return candidate.GetRectTransformComponent() != nullptr;
         };
-        PropertyEntityReference(grid, "Fill Rect", pSlider->m_FillRectId, "Rect Transform", fnRectFilter);
-        PropertyEntityReference(grid, "Handle Rect", pSlider->m_HandleRectId, "Rect Transform", fnRectFilter);
+        PropertyEntityReference(grid, lang.Word("fill_rect"), pSlider->m_FillRectId, "Rect Transform", fnRectFilter);
+        PropertyEntityReference(grid, lang.Word("handle_rect"), pSlider->m_HandleRectId, "Rect Transform",
+                                fnRectFilter);
         PropertySpacer();
-        const char* const apDirections[] = { "Left To Right", "Right To Left", "Bottom To Top", "Top To Bottom" };
-        PropertyEnum(grid, "Direction", pSlider->m_Direction, apDirections, IM_ARRAYSIZE(apDirections));
+        const char* const apDirections[] = { lang.Word("left_to_right"), lang.Word("right_to_left"),
+                                             lang.Word("bottom_to_top"), lang.Word("top_to_bottom") };
+        PropertyEnum(grid, lang.Word("direction"), pSlider->m_Direction, apDirections, IM_ARRAYSIZE(apDirections));
         float minValue = pSlider->m_MinValue;
         float maxValue = pSlider->m_MaxValue;
-        const bool minChanged = PropertyFloat(grid, "Min Value", minValue, 0.01f, 0.0f, 0.0f);
-        const bool maxChanged = PropertyFloat(grid, "Max Value", maxValue, 0.01f, 0.0f, 0.0f);
+        const bool minChanged = PropertyFloat(grid, lang.Word("min_value"), minValue, 0.01f, 0.0f, 0.0f);
+        const bool maxChanged = PropertyFloat(grid, lang.Word("max_value"), maxValue, 0.01f, 0.0f, 0.0f);
         if (minChanged || maxChanged)
         {
             pSlider->m_MinValue = pSlider->m_WholeNumbers ? std::round(minValue) : minValue;
             pSlider->m_MaxValue = pSlider->m_WholeNumbers ? std::round(maxValue) : maxValue;
             pSlider->m_Value = pSlider->ClampValue(pSlider->m_Value);
         }
-        if (PropertyCheckbox(grid, "Whole Numbers", pSlider->m_WholeNumbers))
+        if (PropertyCheckbox(grid, lang.Word("whole_numbers"), pSlider->m_WholeNumbers))
         {
             pSlider->m_Value = pSlider->ClampValue(pSlider->m_Value);
         }
         float value = pSlider->m_Value;
-        if (PropertySlider(grid, "Value", value, std::min(pSlider->m_MinValue, pSlider->m_MaxValue),
+        if (PropertySlider(grid, lang.Word("value"), value, std::min(pSlider->m_MinValue, pSlider->m_MaxValue),
                            std::max(pSlider->m_MinValue, pSlider->m_MaxValue)))
         {
             pSlider->m_Value = pSlider->ClampValue(value);
         }
         ImGui::EndTable();
     }
-    DrawPersistentCalls(grid, "On Value Changed (Single)", pSlider->m_vOnValueChanged);
+    DrawPersistentCalls(grid, lang.Word("on_value_changed_single"), pSlider->m_vOnValueChanged);
     if (grid.m_Changed)
     {
         editor.m_SceneDirty = true;
@@ -4042,19 +4084,20 @@ void CComponentUIHelper::DrawToggleComponent(CEditor& editor, CEntity& entity, C
     {
         DrawSelectableProperties(grid, pToggle->m_Selectable);
         PropertySpacer();
-        PropertyCheckbox(grid, "Is On", pToggle->m_IsOn);
-        const char* const apToggleTransitions[] = { "None", "Fade" };
-        PropertyEnum(grid, "Toggle Transition", pToggle->m_ToggleTransition, apToggleTransitions,
+        PropertyCheckbox(grid, lang.Word("is_on"), pToggle->m_IsOn);
+        const char* const apToggleTransitions[] = { lang.Word("none"), lang.Word("fade") };
+        PropertyEnum(grid, lang.Word("toggle_transition"), pToggle->m_ToggleTransition, apToggleTransitions,
                      IM_ARRAYSIZE(apToggleTransitions));
-        PropertyEntityReference(grid, "Graphic", pToggle->m_GraphicId, "Graphic", IsGraphicEntity, 0, GraphicTypeLabel);
+        PropertyEntityReference(grid, lang.Word("graphic"), pToggle->m_GraphicId, "Graphic", IsGraphicEntity, 0,
+                                GraphicTypeLabel);
         const TEntityFilter fnGroupFilter = [](const CEntity& candidate)
         {
             return HasComponentType(candidate, COMPONENT_TOGGLE_GROUP);
         };
-        PropertyEntityReference(grid, "Group", pToggle->m_GroupId, "Toggle Group", fnGroupFilter);
+        PropertyEntityReference(grid, lang.Word("group"), pToggle->m_GroupId, "Toggle Group", fnGroupFilter);
         ImGui::EndTable();
     }
-    DrawPersistentCalls(grid, "On Value Changed (Boolean)", pToggle->m_vOnValueChanged);
+    DrawPersistentCalls(grid, lang.Word("on_value_changed_boolean"), pToggle->m_vOnValueChanged);
     if (grid.m_Changed)
     {
         pToggle->m_GraphicStateApplied = false;
@@ -4069,7 +4112,7 @@ void CComponentUIHelper::DrawToggleGroupComponent(CEditor& editor, CEntity& enti
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyCheckbox(grid, "Allow Switch Off", pGroup->m_AllowSwitchOff);
+    PropertyCheckbox(grid, lang.Word("allow_switch_off"), pGroup->m_AllowSwitchOff);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4084,22 +4127,24 @@ void CComponentUIHelper::DrawProgressBarComponent(CEditor& editor, CEntity& enti
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    const char* const apDirections[] = { "Left To Right", "Right To Left", "Bottom To Top", "Top To Bottom" };
-    PropertyEnum(grid, "Direction", pProgressBar->m_Direction, apDirections, IM_ARRAYSIZE(apDirections));
-    PropertyFloat(grid, "Min Value", pProgressBar->m_MinValue, 0.01f, 0.0f, 0.0f);
-    PropertyFloat(grid, "Max Value", pProgressBar->m_MaxValue, 0.01f, 0.0f, 0.0f);
-    PropertySlider(grid, "Value", pProgressBar->m_Value, std::min(pProgressBar->m_MinValue, pProgressBar->m_MaxValue),
+    const char* const apDirections[] = { lang.Word("left_to_right"), lang.Word("right_to_left"),
+                                         lang.Word("bottom_to_top"), lang.Word("top_to_bottom") };
+    PropertyEnum(grid, lang.Word("direction"), pProgressBar->m_Direction, apDirections, IM_ARRAYSIZE(apDirections));
+    PropertyFloat(grid, lang.Word("min_value"), pProgressBar->m_MinValue, 0.01f, 0.0f, 0.0f);
+    PropertyFloat(grid, lang.Word("max_value"), pProgressBar->m_MaxValue, 0.01f, 0.0f, 0.0f);
+    PropertySlider(grid, lang.Word("value"), pProgressBar->m_Value,
+                   std::min(pProgressBar->m_MinValue, pProgressBar->m_MaxValue),
                    std::max(pProgressBar->m_MinValue, pProgressBar->m_MaxValue));
     PropertySpacer();
-    PropertyColor(grid, "Background Color", pProgressBar->m_BackgroundColor);
-    PropertyColor(grid, "Fill Color", pProgressBar->m_FillColor);
-    PropertyColor(grid, "Border Color", pProgressBar->m_BorderColor);
-    PropertyCheckbox(grid, "Show Percentage", pProgressBar->m_ShowPercentageText);
+    PropertyColor(grid, lang.Word("background_color"), pProgressBar->m_BackgroundColor);
+    PropertyColor(grid, lang.Word("fill_color"), pProgressBar->m_FillColor);
+    PropertyColor(grid, lang.Word("border_color"), pProgressBar->m_BorderColor);
+    PropertyCheckbox(grid, lang.Word("show_percentage"), pProgressBar->m_ShowPercentageText);
     if (pProgressBar->m_ShowPercentageText)
     {
-        PropertyColor(grid, "Text Color", pProgressBar->m_TextColor, 1);
+        PropertyColor(grid, lang.Word("text_color"), pProgressBar->m_TextColor, 1);
     }
-    PropertyCheckbox(grid, "Raycast Target", pProgressBar->m_RaycastTarget);
+    PropertyCheckbox(grid, lang.Word("raycast_target"), pProgressBar->m_RaycastTarget);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4118,32 +4163,33 @@ void CComponentUIHelper::DrawScrollViewComponent(CEditor& editor, CEntity& entit
     {
         return candidate.GetRectTransformComponent() != nullptr;
     };
-    PropertyEntityReference(grid, "Content", pScrollView->m_ContentEntityId, "Rect Transform", fnRectFilter);
-    PropertyCheckbox(grid, "Horizontal", pScrollView->m_Horizontal);
-    PropertyCheckbox(grid, "Vertical", pScrollView->m_Vertical);
-    const char* const apMovementTypes[] = { "Unrestricted", "Elastic", "Clamped" };
-    PropertyEnum(grid, "Movement Type", pScrollView->m_MovementType, apMovementTypes, IM_ARRAYSIZE(apMovementTypes));
+    PropertyEntityReference(grid, lang.Word("content"), pScrollView->m_ContentEntityId, "Rect Transform", fnRectFilter);
+    PropertyCheckbox(grid, lang.Word("horizontal"), pScrollView->m_Horizontal);
+    PropertyCheckbox(grid, lang.Word("vertical"), pScrollView->m_Vertical);
+    const char* const apMovementTypes[] = { lang.Word("unrestricted"), lang.Word("elastic"), lang.Word("clamped") };
+    PropertyEnum(grid, lang.Word("movement_type"), pScrollView->m_MovementType, apMovementTypes,
+                 IM_ARRAYSIZE(apMovementTypes));
     if (pScrollView->m_MovementType == 1)
     {
-        PropertyFloat(grid, "Elasticity", pScrollView->m_Elasticity, 0.01f, 0.0f, 10.0f, 1);
+        PropertyFloat(grid, lang.Word("elasticity"), pScrollView->m_Elasticity, 0.01f, 0.0f, 10.0f, 1);
     }
-    PropertyCheckbox(grid, "Inertia", pScrollView->m_Inertia);
+    PropertyCheckbox(grid, lang.Word("inertia"), pScrollView->m_Inertia);
     if (pScrollView->m_Inertia)
     {
-        PropertyFloat(grid, "Deceleration Rate", pScrollView->m_DecelerationRate, 0.001f, 0.0f, 1.0f, 1);
+        PropertyFloat(grid, lang.Word("deceleration_rate"), pScrollView->m_DecelerationRate, 0.001f, 0.0f, 1.0f, 1);
     }
-    PropertyFloat(grid, "Scroll Sensitivity", pScrollView->m_ScrollSensitivity, 0.5f, 0.0f, 1000.0f);
+    PropertyFloat(grid, lang.Word("scroll_sensitivity"), pScrollView->m_ScrollSensitivity, 0.5f, 0.0f, 1000.0f);
     if (pScrollView->m_ContentEntityId < 0)
     {
-        PropertyVec2(grid, "Content Size", pScrollView->m_ContentSize, 1.0f);
+        PropertyVec2(grid, lang.Word("content_size"), pScrollView->m_ContentSize, 1.0f);
     }
     PropertySpacer();
-    PropertyCheckbox(grid, "Horizontal Scrollbar", pScrollView->m_ShowHorizontalScrollbar);
-    PropertyCheckbox(grid, "Vertical Scrollbar", pScrollView->m_ShowVerticalScrollbar);
-    PropertyColor(grid, "Background Color", pScrollView->m_BackgroundColor);
-    PropertyColor(grid, "Scrollbar Track Color", pScrollView->m_ScrollbarTrackColor);
-    PropertyColor(grid, "Scrollbar Thumb Color", pScrollView->m_ScrollbarThumbColor);
-    PropertyCheckbox(grid, "Raycast Target", pScrollView->m_RaycastTarget);
+    PropertyCheckbox(grid, lang.Word("horizontal_scrollbar"), pScrollView->m_ShowHorizontalScrollbar);
+    PropertyCheckbox(grid, lang.Word("vertical_scrollbar"), pScrollView->m_ShowVerticalScrollbar);
+    PropertyColor(grid, lang.Word("background_color"), pScrollView->m_BackgroundColor);
+    PropertyColor(grid, lang.Word("scrollbar_track_color"), pScrollView->m_ScrollbarTrackColor);
+    PropertyColor(grid, lang.Word("scrollbar_thumb_color"), pScrollView->m_ScrollbarThumbColor);
+    PropertyCheckbox(grid, lang.Word("raycast_target"), pScrollView->m_RaycastTarget);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4162,13 +4208,15 @@ namespace
         }
         SPropertyGrid grid{ &editor, &entity };
         DrawPaddingRows(grid, layout.m_Padding);
-        PropertyFloat(grid, "Spacing", layout.m_Spacing, 0.5f, 0.0f, 0.0f);
-        PropertyEnum(grid, "Child Alignment", layout.m_ChildAlignment, A_CHILD_ALIGNMENT_NAMES,
-                     IM_ARRAYSIZE(A_CHILD_ALIGNMENT_NAMES));
-        PropertyCheckbox(grid, "Reverse Arrangement", layout.m_ReverseArrangement);
-        PropertyBoolPair(grid, "Control Child Size", layout.m_ChildControlWidth, layout.m_ChildControlHeight);
-        PropertyBoolPair(grid, "Use Child Scale", layout.m_ChildScaleWidth, layout.m_ChildScaleHeight);
-        PropertyBoolPair(grid, "Child Force Expand", layout.m_ChildForceExpandWidth, layout.m_ChildForceExpandHeight);
+        PropertyFloat(grid, lang.Word("spacing"), layout.m_Spacing, 0.5f, 0.0f, 0.0f);
+        PropertyEnum(grid, lang.Word("child_alignment"), layout.m_ChildAlignment,
+                     TranslatedNames(A_CHILD_ALIGNMENT_KEYS).data(), IM_ARRAYSIZE(A_CHILD_ALIGNMENT_KEYS));
+        PropertyCheckbox(grid, lang.Word("reverse_arrangement"), layout.m_ReverseArrangement);
+        PropertyBoolPair(grid, lang.Word("control_child_size"), layout.m_ChildControlWidth,
+                         layout.m_ChildControlHeight);
+        PropertyBoolPair(grid, lang.Word("use_child_scale"), layout.m_ChildScaleWidth, layout.m_ChildScaleHeight);
+        PropertyBoolPair(grid, lang.Word("child_force_expand"), layout.m_ChildForceExpandWidth,
+                         layout.m_ChildForceExpandHeight);
         ImGui::EndTable();
         if (grid.m_Changed)
         {
@@ -4203,19 +4251,21 @@ void CComponentUIHelper::DrawGridLayoutComponent(CEditor& editor, CEntity& entit
     }
     SPropertyGrid grid{ &editor, &entity };
     DrawPaddingRows(grid, pLayout->m_Padding);
-    PropertyVec2(grid, "Cell Size", pLayout->m_CellSize, 0.5f);
-    PropertyVec2(grid, "Spacing", pLayout->m_Spacing, 0.5f);
-    const char* const apCorners[] = { "Upper Left", "Upper Right", "Lower Left", "Lower Right" };
-    PropertyEnum(grid, "Start Corner", pLayout->m_StartCorner, apCorners, IM_ARRAYSIZE(apCorners));
-    const char* const apAxes[] = { "Horizontal", "Vertical" };
-    PropertyEnum(grid, "Start Axis", pLayout->m_StartAxis, apAxes, IM_ARRAYSIZE(apAxes));
-    PropertyEnum(grid, "Child Alignment", pLayout->m_ChildAlignment, A_CHILD_ALIGNMENT_NAMES,
-                 IM_ARRAYSIZE(A_CHILD_ALIGNMENT_NAMES));
-    const char* const apConstraints[] = { "Flexible", "Fixed Column Count", "Fixed Row Count" };
-    PropertyEnum(grid, "Constraint", pLayout->m_Constraint, apConstraints, IM_ARRAYSIZE(apConstraints));
+    PropertyVec2(grid, lang.Word("cell_size"), pLayout->m_CellSize, 0.5f);
+    PropertyVec2(grid, lang.Word("spacing"), pLayout->m_Spacing, 0.5f);
+    const char* const apCorners[] = { lang.Word("upper_left"), lang.Word("upper_right"), lang.Word("lower_left"),
+                                      lang.Word("lower_right") };
+    PropertyEnum(grid, lang.Word("start_corner"), pLayout->m_StartCorner, apCorners, IM_ARRAYSIZE(apCorners));
+    const char* const apAxes[] = { lang.Word("horizontal"), lang.Word("vertical") };
+    PropertyEnum(grid, lang.Word("start_axis"), pLayout->m_StartAxis, apAxes, IM_ARRAYSIZE(apAxes));
+    PropertyEnum(grid, lang.Word("child_alignment"), pLayout->m_ChildAlignment,
+                 TranslatedNames(A_CHILD_ALIGNMENT_KEYS).data(), IM_ARRAYSIZE(A_CHILD_ALIGNMENT_KEYS));
+    const char* const apConstraints[] = { lang.Word("flexible"), lang.Word("fixed_column_count"),
+                                          lang.Word("fixed_row_count") };
+    PropertyEnum(grid, lang.Word("constraint"), pLayout->m_Constraint, apConstraints, IM_ARRAYSIZE(apConstraints));
     if (pLayout->m_Constraint != EUiGridConstraint::FLEXIBLE)
     {
-        PropertyInt(grid, "Constraint Count", pLayout->m_ConstraintCount, 1, 10000, 1);
+        PropertyInt(grid, lang.Word("constraint_count"), pLayout->m_ConstraintCount, 1, 10000, 1);
     }
     ImGui::EndTable();
     if (grid.m_Changed)
@@ -4231,10 +4281,10 @@ void CComponentUIHelper::DrawCanvasGroupComponent(CEditor& editor, CEntity& enti
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertySlider(grid, "Alpha", pGroup->m_Alpha, 0.0f, 1.0f);
-    PropertyCheckbox(grid, "Interactable", pGroup->m_Interactable);
-    PropertyCheckbox(grid, "Blocks Raycasts", pGroup->m_BlocksRaycasts);
-    PropertyCheckbox(grid, "Ignore Parent Groups", pGroup->m_IgnoreParentGroups);
+    PropertySlider(grid, lang.Word("alpha"), pGroup->m_Alpha, 0.0f, 1.0f);
+    PropertyCheckbox(grid, lang.Word("interactable"), pGroup->m_Interactable);
+    PropertyCheckbox(grid, lang.Word("blocks_raycasts"), pGroup->m_BlocksRaycasts);
+    PropertyCheckbox(grid, lang.Word("ignore_parent_groups"), pGroup->m_IgnoreParentGroups);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4249,7 +4299,7 @@ void CComponentUIHelper::DrawMaskComponent(CEditor& editor, CEntity& entity, CMa
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyCheckbox(grid, "Show Mask Graphic", pMask->m_ShowMaskGraphic);
+    PropertyCheckbox(grid, lang.Word("show_mask_graphic"), pMask->m_ShowMaskGraphic);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4264,7 +4314,7 @@ void CComponentUIHelper::DrawRectMask2DComponent(CEditor& editor, CEntity& entit
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyLabel("Padding", 0);
+    PropertyLabel(lang.Word("slice_padding"), 0);
     ImGui::PushID("Padding");
     float aPadding[4] = { pRectMask->m_aPadding[0], pRectMask->m_aPadding[1], pRectMask->m_aPadding[2],
                           pRectMask->m_aPadding[3] };
@@ -4275,11 +4325,11 @@ void CComponentUIHelper::DrawRectMask2DComponent(CEditor& editor, CEntity& entit
     }
     if (ImGui::IsItemHovered())
     {
-        ImGui::SetTooltip("Left, Bottom, Right, Top");
+        ImGui::SetTooltip("%s", lang.Word("left_bottom_right_top"));
     }
     TrackActivation(grid);
     ImGui::PopID();
-    PropertyLabel("Softness", 0);
+    PropertyLabel(lang.Word("softness"), 0);
     ImGui::PushID("Softness");
     int aSoftness[2] = { pRectMask->m_aSoftness[0], pRectMask->m_aSoftness[1] };
     if (ImGui::DragInt2("##softness", aSoftness, 0.25f, 0, 10000))
@@ -4305,7 +4355,7 @@ void CComponentUIHelper::DrawPixelPerfectCameraComponent(CEditor& editor, CEntit
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyLabel("Reference Resolution", 0);
+    PropertyLabel(lang.Word("reference_resolution"), 0);
     ImGui::PushID("ReferenceResolution");
     int aResolution[2] = { pPixelPerfect->m_ReferenceResolutionX, pPixelPerfect->m_ReferenceResolutionY };
     if (ImGui::DragInt2("##reference_resolution", aResolution, 1.0f, 1, 16384))
@@ -4316,8 +4366,9 @@ void CComponentUIHelper::DrawPixelPerfectCameraComponent(CEditor& editor, CEntit
     }
     TrackActivation(grid);
     ImGui::PopID();
-    const char* const apCropFrames[] = { "None", "Pillarbox", "Letterbox", "Windowbox", "Stretch Fill" };
-    PropertyEnum(grid, "Crop Frame", pPixelPerfect->m_CropFrame, apCropFrames, IM_ARRAYSIZE(apCropFrames));
+    const char* const apCropFrames[] = { lang.Word("none"), lang.Word("pillarbox"), lang.Word("letterbox"),
+                                         lang.Word("windowbox"), lang.Word("stretch_fill") };
+    PropertyEnum(grid, lang.Word("crop_frame"), pPixelPerfect->m_CropFrame, apCropFrames, IM_ARRAYSIZE(apCropFrames));
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4332,27 +4383,29 @@ void CComponentUIHelper::DrawAudioSourceComponent(CEditor& editor, CEntity& enti
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyAudioClip(grid, "AudioClip", pAudio->m_Clip);
-    PropertyCheckbox(grid, "Mute", pAudio->m_Mute);
-    PropertyCheckbox(grid, "Play On Awake", pAudio->m_PlayOnAwake);
-    PropertyCheckbox(grid, "Loop", pAudio->m_Loop);
-    PropertySlider(grid, "Volume", pAudio->m_Volume, 0.0f, 1.0f);
-    PropertySlider(grid, "Pitch", pAudio->m_Pitch, CAudioSourceComponent::MIN_PITCH, CAudioSourceComponent::MAX_PITCH);
-    PropertySlider(grid, "Stereo Pan", pAudio->m_StereoPan, -1.0f, 1.0f);
-    PropertySlider(grid, "Spatial Blend", pAudio->m_SpatialBlend, 0.0f, 1.0f);
+    PropertyAudioClip(grid, lang.Word("audioclip"), pAudio->m_Clip);
+    PropertyCheckbox(grid, lang.Word("mute"), pAudio->m_Mute);
+    PropertyCheckbox(grid, lang.Word("play_on_awake"), pAudio->m_PlayOnAwake);
+    PropertyCheckbox(grid, lang.Word("loop"), pAudio->m_Loop);
+    PropertySlider(grid, lang.Word("volume"), pAudio->m_Volume, 0.0f, 1.0f);
+    PropertySlider(grid, lang.Word("pitch"), pAudio->m_Pitch, CAudioSourceComponent::MIN_PITCH,
+                   CAudioSourceComponent::MAX_PITCH);
+    PropertySlider(grid, lang.Word("stereo_pan"), pAudio->m_StereoPan, -1.0f, 1.0f);
+    PropertySlider(grid, lang.Word("spatial_blend"), pAudio->m_SpatialBlend, 0.0f, 1.0f);
     ImGui::EndTable();
 
-    if (ImGui::TreeNodeEx("3D Sound Settings", ImGuiTreeNodeFlags_SpanAvailWidth))
+    if (ImGui::TreeNodeEx(lang.Word("n3d_sound_settings"), ImGuiTreeNodeFlags_SpanAvailWidth))
     {
         if (BeginPropertyGrid("##AudioSource3D"))
         {
-            const char* const apRolloffModes[] = { "Logarithmic Rolloff", "Linear Rolloff" };
-            PropertyEnum(grid, "Volume Rolloff", pAudio->m_RolloffMode, apRolloffModes, IM_ARRAYSIZE(apRolloffModes));
-            if (PropertyFloat(grid, "Min Distance", pAudio->m_MinDistance, 0.1f, 0.0f, 1000000.0f))
+            const char* const apRolloffModes[] = { lang.Word("logarithmic_rolloff"), lang.Word("linear_rolloff") };
+            PropertyEnum(grid, lang.Word("volume_rolloff"), pAudio->m_RolloffMode, apRolloffModes,
+                         IM_ARRAYSIZE(apRolloffModes));
+            if (PropertyFloat(grid, lang.Word("min_distance"), pAudio->m_MinDistance, 0.1f, 0.0f, 1000000.0f))
             {
                 pAudio->m_MaxDistance = std::max(pAudio->m_MaxDistance, pAudio->m_MinDistance);
             }
-            if (PropertyFloat(grid, "Max Distance", pAudio->m_MaxDistance, 0.5f, 0.0f, 1000000.0f))
+            if (PropertyFloat(grid, lang.Word("max_distance"), pAudio->m_MaxDistance, 0.5f, 0.0f, 1000000.0f))
             {
                 pAudio->m_MaxDistance = std::max(pAudio->m_MaxDistance, pAudio->m_MinDistance);
             }
@@ -4374,10 +4427,11 @@ void CComponentUIHelper::DrawAspectRatioFitterComponent(CEditor& editor, CEntity
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    const char* const apModes[] = { "None", "Width Controls Height", "Height Controls Width", "Fit In Parent",
-                                    "Envelope Parent" };
-    PropertyEnum(grid, "Aspect Mode", pFitter->m_AspectMode, apModes, IM_ARRAYSIZE(apModes));
-    PropertyFloat(grid, "Aspect Ratio", pFitter->m_AspectRatio, 0.01f, 0.001f, 1000.0f);
+    const char* const apModes[] = { lang.Word("none"), lang.Word("width_controls_height"),
+                                    lang.Word("height_controls_width"), lang.Word("fit_in_parent"),
+                                    lang.Word("envelope_parent") };
+    PropertyEnum(grid, lang.Word("aspect_mode"), pFitter->m_AspectMode, apModes, IM_ARRAYSIZE(apModes));
+    PropertyFloat(grid, lang.Word("aspect_ratio"), pFitter->m_AspectRatio, 0.01f, 0.001f, 1000.0f);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4393,9 +4447,9 @@ void CComponentUIHelper::DrawContentSizeFitterComponent(CEditor& editor, CEntity
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    const char* const apFitModes[] = { "Unconstrained", "Min Size", "Preferred Size" };
-    PropertyEnum(grid, "Horizontal Fit", pFitter->m_HorizontalFit, apFitModes, IM_ARRAYSIZE(apFitModes));
-    PropertyEnum(grid, "Vertical Fit", pFitter->m_VerticalFit, apFitModes, IM_ARRAYSIZE(apFitModes));
+    const char* const apFitModes[] = { lang.Word("unconstrained"), lang.Word("min_size"), lang.Word("preferred_size") };
+    PropertyEnum(grid, lang.Word("horizontal_fit"), pFitter->m_HorizontalFit, apFitModes, IM_ARRAYSIZE(apFitModes));
+    PropertyEnum(grid, lang.Word("vertical_fit"), pFitter->m_VerticalFit, apFitModes, IM_ARRAYSIZE(apFitModes));
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4410,7 +4464,7 @@ void CComponentUIHelper::DrawLayoutElementComponent(CEditor& editor, CEntity& en
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyCheckbox(grid, "Ignore Layout", pElement->m_IgnoreLayout);
+    PropertyCheckbox(grid, lang.Word("ignore_layout"), pElement->m_IgnoreLayout);
     if (!pElement->m_IgnoreLayout)
     {
         const auto optionalRow = [&](const char* pLabel, float& value, float defaultValue)
@@ -4443,14 +4497,14 @@ void CComponentUIHelper::DrawLayoutElementComponent(CEditor& editor, CEntity& en
             const CUiRectTransformComponent* pRect = entity.GetRectTransformComponent();
             return pRect ? pRect->m_Size : Vec2{ 0.0f, 0.0f };
         }();
-        optionalRow("Min Width", pElement->m_MinWidth, currentSize.x);
-        optionalRow("Min Height", pElement->m_MinHeight, currentSize.y);
-        optionalRow("Preferred Width", pElement->m_PreferredWidth, currentSize.x);
-        optionalRow("Preferred Height", pElement->m_PreferredHeight, currentSize.y);
-        optionalRow("Flexible Width", pElement->m_FlexibleWidth, 1.0f);
-        optionalRow("Flexible Height", pElement->m_FlexibleHeight, 1.0f);
+        optionalRow(lang.Word("min_width"), pElement->m_MinWidth, currentSize.x);
+        optionalRow(lang.Word("min_height"), pElement->m_MinHeight, currentSize.y);
+        optionalRow(lang.Word("preferred_width"), pElement->m_PreferredWidth, currentSize.x);
+        optionalRow(lang.Word("preferred_height"), pElement->m_PreferredHeight, currentSize.y);
+        optionalRow(lang.Word("flexible_width"), pElement->m_FlexibleWidth, 1.0f);
+        optionalRow(lang.Word("flexible_height"), pElement->m_FlexibleHeight, 1.0f);
     }
-    PropertyInt(grid, "Layout Priority", pElement->m_LayoutPriority, 0, 0);
+    PropertyInt(grid, lang.Word("layout_priority"), pElement->m_LayoutPriority, 0, 0);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4466,9 +4520,9 @@ void CComponentUIHelper::DrawEffectComponent(CEditor& editor, CEntity& entity, C
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    PropertyColor(grid, "Effect Color", effectColor);
-    PropertyVec2(grid, "Effect Distance", effectDistance, 0.1f);
-    PropertyCheckbox(grid, "Use Graphic Alpha", useGraphicAlpha);
+    PropertyColor(grid, lang.Word("effect_color"), effectColor);
+    PropertyVec2(grid, lang.Word("effect_distance"), effectDistance, 0.1f);
+    PropertyCheckbox(grid, lang.Word("use_graphic_alpha"), useGraphicAlpha);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -4495,7 +4549,7 @@ void CComponentUIHelper::DrawEventTriggerComponent(CEditor& editor, CEntity& ent
         const std::string title = std::string(apEventNames[eventIndex]) + " (BaseEventData)";
         DrawPersistentCalls(grid, title.c_str(), entry.m_vCalls);
         ImGui::SameLine();
-        if (ImGui::SmallButton("Remove"))
+        if (ImGui::SmallButton(lang.Word("remove")))
         {
             entryToRemove = static_cast<int>(entryIndex);
         }
@@ -4508,7 +4562,7 @@ void CComponentUIHelper::DrawEventTriggerComponent(CEditor& editor, CEntity& ent
         grid.m_Changed = true;
     }
     ImGui::Spacing();
-    if (ImGui::Button("Add New Event Type", ImVec2(-FLT_MIN, 0.0f)))
+    if (ImGui::Button(lang.Word("add_new_event_type"), ImVec2(-FLT_MIN, 0.0f)))
     {
         ImGui::OpenPopup("##AddEventType");
     }
@@ -4565,9 +4619,9 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
 
     bool changed = false;
 
-    const char* apWidgetTypes[] = { "Button", "Inputfield", "Combo" };
+    const char* apWidgetTypes[] = { lang.Word("button"), lang.Word("inputfield"), lang.Word("combo") };
     int currentType = static_cast<int>(pUi->m_WidgetType);
-    if (ImGui::Combo("Widget Type", &currentType, apWidgetTypes, IM_ARRAYSIZE(apWidgetTypes)))
+    if (ImGui::Combo(lang.Word("widget_type"), &currentType, apWidgetTypes, IM_ARRAYSIZE(apWidgetTypes)))
     {
         editor.SaveState();
         pUi->m_WidgetType = static_cast<EGuiWidgetType>(currentType);
@@ -4621,37 +4675,38 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
         ImGui::Spacing();
         ImGui::Separator();
         bool interactable = pUi->m_Interactable;
-        if (ImGui::Checkbox("Interactable", &interactable))
+        if (ImGui::Checkbox(lang.Word("interactable"), &interactable))
         {
             editor.SaveState();
             pUi->m_Interactable = interactable;
             changed = true;
         }
 
-        const char* apTransitionOptions[] = { "None", "Color Tint" };
+        const char* apTransitionOptions[] = { lang.Word("none"), lang.Word("color_tint") };
         int transition = static_cast<int>(pUi->m_Transition);
-        if (ImGui::Combo("Transition", &transition, apTransitionOptions, IM_ARRAYSIZE(apTransitionOptions)))
+        if (ImGui::Combo(lang.Word("transition"), &transition, apTransitionOptions, IM_ARRAYSIZE(apTransitionOptions)))
         {
             editor.SaveState();
             pUi->m_Transition = static_cast<EGuiButtonTransition>(transition);
             changed = true;
         }
 
-        const char* apTargetGraphics[] = { "Button Background" };
+        const char* apTargetGraphics[] = { lang.Word("button_background") };
         int targetGraphic = 0;
         ImGui::BeginDisabled();
-        ImGui::Combo("Target Graphic", &targetGraphic, apTargetGraphics, IM_ARRAYSIZE(apTargetGraphics));
+        ImGui::Combo(lang.Word("target_graphic"), &targetGraphic, apTargetGraphics, IM_ARRAYSIZE(apTargetGraphics));
         ImGui::EndDisabled();
 
         ImGui::BeginDisabled(pUi->m_Transition == EGuiButtonTransition::NONE);
-        changed |= EditGuiColor4(editor, "Normal Color", pUi->m_NormalColor);
-        changed |= EditGuiColor4(editor, "Highlighted Color", pUi->m_HighlightedColor);
-        changed |= EditGuiColor4(editor, "Pressed Color", pUi->m_PressedColor);
-        changed |= EditGuiColor4(editor, "Selected Color", pUi->m_SelectedColor);
-        changed |= EditGuiColor4(editor, "Disabled Color", pUi->m_DisabledColor);
+        changed |= EditGuiColor4(editor, lang.Word("normal_color"), pUi->m_NormalColor);
+        changed |= EditGuiColor4(editor, lang.Word("highlighted_color"), pUi->m_HighlightedColor);
+        changed |= EditGuiColor4(editor, lang.Word("pressed_color"), pUi->m_PressedColor);
+        changed |= EditGuiColor4(editor, lang.Word("selected_color"), pUi->m_SelectedColor);
+        changed |= EditGuiColor4(editor, lang.Word("disabled_color"), pUi->m_DisabledColor);
 
         float colorMultiplier = pUi->m_ColorMultiplier;
-        const bool colorMultChanged = ImGui::SliderFloat("Color Multiplier", &colorMultiplier, 0.0f, 2.0f, "%.2f");
+        const bool colorMultChanged =
+            ImGui::SliderFloat(lang.Word("color_multiplier"), &colorMultiplier, 0.0f, 2.0f, "%.2f");
         if (ImGui::IsItemActivated())
         {
             editor.SaveState();
@@ -4663,7 +4718,8 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
         }
 
         float fadeDuration = pUi->m_FadeDuration;
-        const bool fadeDurationChanged = ImGui::SliderFloat("Fade Duration", &fadeDuration, 0.0f, 1.0f, "%.2f s");
+        const bool fadeDurationChanged =
+            ImGui::SliderFloat(lang.Word("fade_duration"), &fadeDuration, 0.0f, 1.0f, "%.2f s");
         if (ImGui::IsItemActivated())
         {
             editor.SaveState();
@@ -4677,15 +4733,15 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
 
         ImGui::Spacing();
         ImGui::Separator();
-        const char* apNavigationOptions[] = { "Automatic", "None" };
+        const char* apNavigationOptions[] = { lang.Word("automatic"), lang.Word("none") };
         int navigation = static_cast<int>(pUi->m_Navigation);
-        if (ImGui::Combo("Navigation", &navigation, apNavigationOptions, IM_ARRAYSIZE(apNavigationOptions)))
+        if (ImGui::Combo(lang.Word("navigation"), &navigation, apNavigationOptions, IM_ARRAYSIZE(apNavigationOptions)))
         {
             editor.SaveState();
             pUi->m_Navigation = static_cast<EGuiButtonNavigation>(navigation);
             changed = true;
         }
-        if (ImGui::Button("Visualize", ImVec2(-1.0f, 0.0f)))
+        if (ImGui::Button(lang.Word("visualize"), ImVec2(-1.0f, 0.0f)))
         {
             editor.SaveState();
             pUi->m_ShowNavigationVisualization = !pUi->m_ShowNavigationVisualization;
@@ -4697,7 +4753,7 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
     {
         char aPhBuf[256] = {};
         std::snprintf(aPhBuf, sizeof(aPhBuf), "%s", pUi->m_Placeholder.c_str());
-        const bool phChanged = ImGui::InputText("Placeholder", aPhBuf, sizeof(aPhBuf));
+        const bool phChanged = ImGui::InputText(lang.Word("placeholder"), aPhBuf, sizeof(aPhBuf));
         if (ImGui::IsItemActivated())
         {
             editor.SaveState();
@@ -4711,7 +4767,7 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
     else if (pUi->m_WidgetType == EGuiWidgetType::COMBO)
     {
         ImGui::Spacing();
-        ImGui::TextDisabled("Combo Items");
+        ImGui::TextDisabled("%s", lang.Word("combo_items"));
         int removeIdx = -1;
         for (int i = 0; i < static_cast<int>(pUi->m_vItems.size()); ++i)
         {
@@ -4746,7 +4802,7 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
             }
             changed = true;
         }
-        if (ImGui::Button("+ Add Item", ImVec2(-1.0f, 0.0f)))
+        if (ImGui::Button(lang.Word("add_item"), ImVec2(-1.0f, 0.0f)))
         {
             editor.SaveState();
             pUi->m_vItems.push_back("New Item " + std::to_string(pUi->m_vItems.size() + 1));
@@ -4756,7 +4812,7 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
         {
             int sel = std::clamp(pUi->m_SelectedIndex, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
             const bool selChanged =
-                ImGui::SliderInt("Selected Index", &sel, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
+                ImGui::SliderInt(lang.Word("selected_index"), &sel, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
             if (ImGui::IsItemActivated())
             {
                 editor.SaveState();
@@ -4773,7 +4829,7 @@ void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiCo
     if (pUi->m_WidgetType == EGuiWidgetType::BUTTON)
     {
         ImGui::Spacing();
-        ImGui::TextDisabled("Clicks in Play Mode: %d", pUi->m_RuntimeDesc.m_ClickCount);
+        ImGui::TextDisabled(lang.Word("clicks_in_play_mode_n"), pUi->m_RuntimeDesc.m_ClickCount);
     }
 
     if (changed)
@@ -4858,7 +4914,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
 
     if (beginPropertyTable("##RigidbodyMainTable"))
     {
-        drawRowLabel("Mass");
+        drawRowLabel(lang.Word("mass"));
         ImGui::SetNextItemWidth(-FLT_MIN);
         float mass = pBody->m_Mass;
         if (ImGui::DragFloat("##RbMass", &mass, 0.1f, 0.001f, 100000.0f, "%g"))
@@ -4871,7 +4927,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
             editor.SaveState();
         }
 
-        drawRowLabel("Drag");
+        drawRowLabel(lang.Word("drag"));
         ImGui::SetNextItemWidth(-FLT_MIN);
         float drag = pBody->m_LinearDrag;
         if (ImGui::DragFloat("##RbDrag", &drag, 0.01f, 0.0f, 10000.0f, "%g"))
@@ -4884,7 +4940,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
             editor.SaveState();
         }
 
-        drawRowLabel("Angular Drag");
+        drawRowLabel(lang.Word("angular_drag"));
         ImGui::SetNextItemWidth(-FLT_MIN);
         float angularDrag = pBody->m_AngularDrag;
         if (ImGui::DragFloat("##RbAngularDrag", &angularDrag, 0.05f, 0.0f, 10000.0f, "%g"))
@@ -4897,7 +4953,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
             editor.SaveState();
         }
 
-        drawRowLabel("Use Gravity");
+        drawRowLabel(lang.Word("use_gravity"));
         if (ImGui::Checkbox("##RbUseGravity", &pBody->m_UseGravity))
         {
             editor.SaveState();
@@ -4906,7 +4962,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
 
         if (pBody->m_UseGravity)
         {
-            drawRowLabel("Gravity Scale");
+            drawRowLabel(lang.Word("gravity_scale"));
             ImGui::SetNextItemWidth(-FLT_MIN);
             float gravScale = pBody->m_GravityScale;
             if (ImGui::DragFloat("##RbGravityScale", &gravScale, 0.05f, -100.0f, 100.0f, "%g"))
@@ -4920,16 +4976,16 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
             }
         }
 
-        drawRowLabel("Is Kinematic");
+        drawRowLabel(lang.Word("is_kinematic"));
         if (ImGui::Checkbox("##RbIsKinematic", &pBody->m_IsKinematic))
         {
             editor.SaveState();
             changed = true;
         }
 
-        drawRowLabel("Interpolate");
+        drawRowLabel(lang.Word("interpolate"));
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const char* apInterpolateModes[] = { "None", "Interpolate", "Extrapolate" };
+        const char* apInterpolateModes[] = { lang.Word("none"), lang.Word("interpolate"), lang.Word("extrapolate") };
         int interpolateMode = static_cast<int>(pBody->m_Interpolate);
         if (ImGui::Combo("##RbInterpolate", &interpolateMode, apInterpolateModes, IM_ARRAYSIZE(apInterpolateModes)))
         {
@@ -4938,9 +4994,10 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
             changed = true;
         }
 
-        drawRowLabel("Collision Detection");
+        drawRowLabel(lang.Word("collision_detection"));
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const char* apCollisionModes[] = { "Discrete", "Continuous", "Continuous Dynamic", "Continuous Speculative" };
+        const char* apCollisionModes[] = { lang.Word("discrete"), lang.Word("continuous"),
+                                           lang.Word("continuous_dynamic"), lang.Word("continuous_speculative") };
         int collisionMode = static_cast<int>(pBody->m_CollisionDetection);
         if (ImGui::Combo("##RbCollisionDetection", &collisionMode, apCollisionModes, IM_ARRAYSIZE(apCollisionModes)))
         {
@@ -4957,7 +5014,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
     {
         if (beginPropertyTable("##RigidbodyConstraintsTable"))
         {
-            drawRowLabel("Freeze Position", 12.0f);
+            drawRowLabel(lang.Word("freeze_position"), 12.0f);
             if (ImGui::Checkbox("X##RbFreezePosX", &pBody->m_FreezePositionX))
             {
                 editor.SaveState();
@@ -4976,7 +5033,7 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
                 changed = true;
             }
 
-            drawRowLabel("Freeze Rotation", 12.0f);
+            drawRowLabel(lang.Word("freeze_rotation"), 12.0f);
             if (ImGui::Checkbox("X##RbFreezeRotX", &pBody->m_FreezeRotationX))
             {
                 editor.SaveState();
@@ -5035,32 +5092,32 @@ void CComponentUIHelper::DrawRigidbodyComponent(CEditor& editor, CEntity& entity
         ImGui::BeginDisabled(true);
         if (beginPropertyTable("##RigidbodyInfoTable"))
         {
-            drawRowLabel("Speed", 12.0f);
+            drawRowLabel(lang.Word("speed"), 12.0f);
             ImGui::SetNextItemWidth(-FLT_MIN);
             float speed = pBody->m_Velocity.length();
             ImGui::InputFloat("##RbInfoSpeed", &speed, 0.0f, 0.0f, "%g", ImGuiInputTextFlags_ReadOnly);
 
-            drawRowLabel("Velocity", 12.0f);
+            drawRowLabel(lang.Word("velocity"), 12.0f);
             drawReadOnlyVec3("RbInfoVel", pBody->m_Velocity);
 
-            drawRowLabel("Angular Velocity", 12.0f);
+            drawRowLabel(lang.Word("angular_velocity"), 12.0f);
             drawReadOnlyVec3("RbInfoAngVel", pBody->m_AngularVelocity);
 
-            drawRowLabel("Inertia Tensor", 12.0f);
+            drawRowLabel(lang.Word("inertia_tensor"), 12.0f);
             drawReadOnlyVec3("RbInfoInertia", inertia);
 
-            drawRowLabel("Inertia Tensor Rotation", 12.0f);
+            drawRowLabel(lang.Word("inertia_tensor_rotation"), 12.0f);
             drawReadOnlyVec3("RbInfoInertiaRot", inertiaRotation);
 
-            drawRowLabel("Local Center of Mass", 12.0f);
+            drawRowLabel(lang.Word("local_center_of_mass"), 12.0f);
             drawReadOnlyVec3("RbInfoLocalCom", localCom);
 
-            drawRowLabel("World Center of Mass", 12.0f);
+            drawRowLabel(lang.Word("world_center_of_mass"), 12.0f);
             drawReadOnlyVec3("RbInfoWorldCom", worldCom);
 
-            drawRowLabel("Sleep State", 12.0f);
+            drawRowLabel(lang.Word("sleep_state"), 12.0f);
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(pBody->m_IsSleeping ? "Sleeping" : "Awake");
+            ImGui::TextUnformatted(pBody->m_IsSleeping ? lang.Word("rb_sleeping") : lang.Word("awake"));
 
             ImGui::EndTable();
         }
@@ -5109,54 +5166,54 @@ namespace
         const SBuiltInEntry aBuiltIns[] = {
             { "", "Mesh", "Mesh", false },
             { "", lang.Word("material"), "Material", false },
-            { "Physics", lang.Word("collision"), "Collision", false },
-            { "Physics", "Rigidbody", "Rigidbody", false },
-            { "Physics 2D", "Rigidbody 2D", "Rigidbody 2D", false },
-            { "Physics 2D", "Box Collider 2D", "Box Collider 2D", false },
-            { "Physics 2D", "Circle Collider 2D", "Circle Collider 2D", false },
-            { "Physics 2D", "Tilemap Collider 2D", "Tilemap Collider 2D", false },
-            { "Rendering", "Sprite Renderer", "Sprite Renderer", false },
-            { "Rendering", "Tilemap", "Tilemap", false },
-            { "Animation", "Animator", "Animator", false },
-            { "Rendering", "Camera", "Camera", false },
-            { "Rendering", lang.Word("light"), "Light", false },
-            { "Rendering", lang.Word("text"), "3D Text", false },
-            { "Rendering", "Pixel Perfect Camera", "Pixel Perfect Camera", false },
-            { "Audio", "Audio Source", "Audio Source", false },
-            { "Audio", "Audio Listener", "Audio Listener", false },
-            { "Effects", "Particle System", "Particle System", false },
-            { "UI", "Canvas", "Canvas", false },
-            { "UI", "Canvas Scaler", "Canvas Scaler", false },
-            { "UI", "Rect Transform", "Rect Transform", true },
-            { "UI", "Image", "Image", true },
-            { "UI", "Panel", "Panel", true },
-            { "UI", "Text", "Text", true },
-            { "UI", "Button", "Button", true },
-            { "UI", "Toggle", "Toggle", true },
-            { "UI", "Toggle Group", "Toggle Group", false },
-            { "UI", "Slider", "Slider", true },
-            { "UI", "Scroll View", "Scroll View", true },
-            { "UI", "Progress Bar", "Progress Bar", true },
-            { "UI", "Mask", "Mask", true },
-            { "UI", "Rect Mask 2D", "Rect Mask 2D", true },
-            { "UI", "Canvas Group", "Canvas Group", false },
-            { "UI", "Legacy UI", "UI", false },
-            { "UI/Effects", "Shadow", "Shadow", true },
-            { "UI/Effects", "Outline", "Outline", true },
-            { "Layout", "Horizontal Layout Group", "Horizontal Layout Group", true },
-            { "Layout", "Vertical Layout Group", "Vertical Layout Group", true },
-            { "Layout", "Grid Layout Group", "Grid Layout Group", true },
-            { "Layout", "Layout Element", "Layout Element", true },
-            { "Layout", "Content Size Fitter", "Content Size Fitter", true },
-            { "Layout", "Aspect Ratio Fitter", "Aspect Ratio Fitter", true },
-            { "Event", "Graphic Raycaster", "Graphic Raycaster", false },
-            { "Event", "Event Trigger", "Event Trigger", false },
+            { "physics", lang.Word("collision"), "Collision", false },
+            { "physics", "Rigidbody", "Rigidbody", false },
+            { "physics_2d", "Rigidbody 2D", "Rigidbody 2D", false },
+            { "physics_2d", "Box Collider 2D", "Box Collider 2D", false },
+            { "physics_2d", "Circle Collider 2D", "Circle Collider 2D", false },
+            { "physics_2d", "Tilemap Collider 2D", "Tilemap Collider 2D", false },
+            { "rendering", "Sprite Renderer", "Sprite Renderer", false },
+            { "rendering", "Tilemap", "Tilemap", false },
+            { "animation", "Animator", "Animator", false },
+            { "rendering", "Camera", "Camera", false },
+            { "rendering", lang.Word("light"), "Light", false },
+            { "rendering", lang.Word("text"), "3D Text", false },
+            { "rendering", "Pixel Perfect Camera", "Pixel Perfect Camera", false },
+            { "audio", "Audio Source", "Audio Source", false },
+            { "audio", "Audio Listener", "Audio Listener", false },
+            { "effects", "Particle System", "Particle System", false },
+            { "ui", "Canvas", "Canvas", false },
+            { "ui", "Canvas Scaler", "Canvas Scaler", false },
+            { "ui", "Rect Transform", "Rect Transform", true },
+            { "ui", "Image", "Image", true },
+            { "ui", "Panel", "Panel", true },
+            { "ui", "Text", "Text", true },
+            { "ui", "Button", "Button", true },
+            { "ui", "Toggle", "Toggle", true },
+            { "ui", "Toggle Group", "Toggle Group", false },
+            { "ui", "Slider", "Slider", true },
+            { "ui", "Scroll View", "Scroll View", true },
+            { "ui", "Progress Bar", "Progress Bar", true },
+            { "ui", "Mask", "Mask", true },
+            { "ui", "Rect Mask 2D", "Rect Mask 2D", true },
+            { "ui", "Canvas Group", "Canvas Group", false },
+            { "ui", "Legacy UI", "UI", false },
+            { "ui_effects", "Shadow", "Shadow", true },
+            { "ui_effects", "Outline", "Outline", true },
+            { "layout", "Horizontal Layout Group", "Horizontal Layout Group", true },
+            { "layout", "Vertical Layout Group", "Vertical Layout Group", true },
+            { "layout", "Grid Layout Group", "Grid Layout Group", true },
+            { "layout", "Layout Element", "Layout Element", true },
+            { "layout", "Content Size Fitter", "Content Size Fitter", true },
+            { "layout", "Aspect Ratio Fitter", "Aspect Ratio Fitter", true },
+            { "event", "Graphic Raycaster", "Graphic Raycaster", false },
+            { "event", "Event Trigger", "Event Trigger", false },
         };
         std::vector<SAddComponentEntry> vEntries;
         for (const SBuiltInEntry& builtIn : aBuiltIns)
         {
             SAddComponentEntry entry;
-            entry.m_Category = builtIn.m_pCategory;
+            entry.m_Category = *builtIn.m_pCategory ? lang.Word(builtIn.m_pCategory) : "";
             entry.m_Label = builtIn.m_pLabel;
             entry.m_TypeName = builtIn.m_pTypeName;
             entry.m_RequiresRect = builtIn.m_RequiresRect;
@@ -5169,7 +5226,7 @@ namespace
         for (const quark::script::SParsedScriptInfo& info : quark::script::CScriptEngine::Get().GetAvailableScripts())
         {
             SAddComponentEntry entry;
-            entry.m_Category = "Scripts";
+            entry.m_Category = lang.Word("scripts");
             entry.m_Label = info.m_ClassName;
             entry.m_TypeName = "Script";
             entry.m_ScriptClass = info.m_ClassName;
@@ -5310,7 +5367,7 @@ namespace
 
 namespace
 {
-    const char* const A_SIMULATION_SPACES[] = { "Local", "World" };
+    const char* const A_SIMULATION_SPACE_KEYS[] = { "local", "world" };
 
     bool BeginParticleModule(SPropertyGrid& grid, const char* pLabel, bool* pEnabled, bool openByDefault = false)
     {
@@ -5413,7 +5470,9 @@ namespace
             ImGui::SameLine(0.0f, spacing);
         }
         const float constant = range.m_Min;
-        if (DrawRandomModeButton(grid, "Constant", "Random Between Two Constants", range.m_Random) && range.m_Random)
+        if (DrawRandomModeButton(grid, lang.Word("constant"), lang.Word("random_between_two_constants"),
+                                 range.m_Random) &&
+            range.m_Random)
         {
             range.m_Max = constant;
         }
@@ -5430,7 +5489,7 @@ namespace
         PropertyLabel("", 0);
         ImGui::PushID("ColorMode");
         int mode = range.m_Random ? 1 : 0;
-        const char* const apModes[] = { "Color", "Random Between Two Colors" };
+        const char* const apModes[] = { lang.Word("color"), lang.Word("random_between_two_colors") };
         if (ImGui::Combo("##mode", &mode, apModes, IM_ARRAYSIZE(apModes)) && (mode == 1) != range.m_Random)
         {
             grid.m_pEditor->SaveState();
@@ -5518,7 +5577,7 @@ namespace
     void PropertySortingLayer(SPropertyGrid& grid, int& layerId, int& orderInLayer)
     {
         const quark::CSortingLayers& sortingLayers = quark::CSortingLayers::Get();
-        PropertyLabel("Sorting Layer", 0);
+        PropertyLabel(lang.Word("sorting_layer"), 0);
         const std::string* pName = sortingLayers.FindName(layerId);
         const std::string preview = pName ? *pName : "(missing)";
         if (ImGui::BeginCombo("##SortingLayer", preview.c_str()))
@@ -5535,13 +5594,13 @@ namespace
                 ImGui::PopID();
             }
             ImGui::Separator();
-            if (ImGui::Selectable("Add Sorting Layer..."))
+            if (ImGui::Selectable(lang.Word("add_sorting_layer_2")))
             {
                 grid.m_pEditor->OpenSortingLayerSettings();
             }
             ImGui::EndCombo();
         }
-        PropertyInt(grid, "Order in Layer", orderInLayer, MIN_ORDER_IN_LAYER, MAX_ORDER_IN_LAYER);
+        PropertyInt(grid, lang.Word("order_in_layer"), orderInLayer, MIN_ORDER_IN_LAYER, MAX_ORDER_IN_LAYER);
     }
 
     bool DrawSpriteSheetPicker(const std::string& path, int& selectedIndex, int spriteCount)
@@ -5647,36 +5706,37 @@ namespace
         const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
         const float buttonWidth = width > 0.0f ? std::floor((width - spacing * 3.0f) / 4.0f) : 0.0f;
         const int previous = transform;
-        if (ImGui::Button("Rot L", ImVec2(buttonWidth, 0.0f)))
+        if (ImGui::Button(lang.Word("rot_l"), ImVec2(buttonWidth, 0.0f)))
         {
             transform = quark::tilemaps::RotateTransform(transform, 1);
         }
-        ImGui::SetItemTooltip("Rotate 90 degrees counterclockwise ([).");
+        ImGui::SetItemTooltip("%s", lang.Word("rotate_90_degrees_counterclockwise"));
         ImGui::SameLine(0.0f, spacing);
-        if (ImGui::Button("Rot R", ImVec2(buttonWidth, 0.0f)))
+        if (ImGui::Button(lang.Word("rot_r"), ImVec2(buttonWidth, 0.0f)))
         {
             transform = quark::tilemaps::RotateTransform(transform, -1);
         }
-        ImGui::SetItemTooltip("Rotate 90 degrees clockwise (]).");
+        ImGui::SetItemTooltip("%s", lang.Word("rotate_90_degrees_clockwise"));
         ImGui::SameLine(0.0f, spacing);
-        if (ImGui::Button("Flip X", ImVec2(buttonWidth, 0.0f)))
+        if (ImGui::Button(lang.Word("flip_x"), ImVec2(buttonWidth, 0.0f)))
         {
             transform = quark::tilemaps::FlipTransform(transform, true);
         }
-        ImGui::SetItemTooltip("Mirror horizontally (Shift+[).");
+        ImGui::SetItemTooltip("%s", lang.Word("mirror_horizontally_shift"));
         ImGui::SameLine(0.0f, spacing);
-        if (ImGui::Button("Flip Y", ImVec2(buttonWidth, 0.0f)))
+        if (ImGui::Button(lang.Word("flip_y"), ImVec2(buttonWidth, 0.0f)))
         {
             transform = quark::tilemaps::FlipTransform(transform, false);
         }
-        ImGui::SetItemTooltip("Mirror vertically (Shift+]).");
+        ImGui::SetItemTooltip("%s", lang.Word("mirror_vertically_shift"));
         return transform != previous;
     }
 
     std::string TilesetLabel(const CTilemapComponent& tilemap, int tileset)
     {
         const std::string& path = tilemap.m_vTilesets[static_cast<size_t>(tileset)];
-        const std::string name = path.empty() ? std::string("None") : std::filesystem::path(path).stem().string();
+        const std::string name =
+            path.empty() ? std::string(lang.Word("none")) : std::filesystem::path(path).stem().string();
         return std::to_string(tileset + 1) + ": " + name;
     }
 
@@ -5688,7 +5748,7 @@ namespace
         {
             ImGui::OpenPopup("##TileSpritePopup");
         }
-        ImGui::SetItemTooltip("Click to choose the sprite, rotation and flip.");
+        ImGui::SetItemTooltip("%s", lang.Word("click_to_choose_the_sprite_rotation_and"));
         bool changed = false;
         ImGui::SetNextWindowSize(ImVec2(POPUP_WIDTH, 0.0f));
         if (ImGui::BeginPopup("##TileSpritePopup"))
@@ -5696,7 +5756,7 @@ namespace
             const int tilesetCount = static_cast<int>(tilemap.m_vTilesets.size());
             if (tilesetCount == 0)
             {
-                ImGui::TextDisabled("Add a Tileset first.");
+                ImGui::TextDisabled("%s", lang.Word("add_a_tileset_first"));
             }
             else
             {
@@ -5765,7 +5825,7 @@ namespace
                 changed = true;
             }
             ImGui::PopStyleColor();
-            ImGui::SetItemTooltip("Empty: any neighbor. +: same Rule Tile. x: anything else.");
+            ImGui::SetItemTooltip("%s", lang.Word("empty_any_neighbor_same_rule_tile_x_anyt"));
             ImGui::PopID();
         }
         ImGui::EndGroup();
@@ -5786,14 +5846,13 @@ namespace
         const int tilesetCount = static_cast<int>(tilemap.m_vTilesets.size());
         if (tilesetCount == 0)
         {
-            ImGui::TextDisabled("Add a Tileset first.");
+            ImGui::TextDisabled("%s", lang.Word("add_a_tileset_first"));
             ImGui::EndPopup();
             return false;
         }
-        ImGui::TextWrapped("Pick the top left tile of a 3x3 block: corners, edges and the center.");
-        ImGui::Checkbox("Inner corners", &state.m_RuleTemplateInnerCorners);
-        ImGui::SetItemTooltip("Uses the 2x2 block right of the 3x3 block for inner corners. Each of its tiles is the "
-                              "corner of a hole in that spot.");
+        ImGui::TextWrapped("%s", lang.Word("pick_the_top_left_tile_of_a_3x3_block_co"));
+        ImGui::Checkbox(lang.Word("inner_corners"), &state.m_RuleTemplateInnerCorners);
+        ImGui::SetItemTooltip("%s", lang.Word("rule_template_inner_corners_hint"));
         state.m_RuleTemplateTileset = std::clamp(state.m_RuleTemplateTileset, 0, tilesetCount - 1);
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ImGui::BeginCombo("##TemplateTileset", TilesetLabel(tilemap, state.m_RuleTemplateTileset).c_str()))
@@ -5818,13 +5877,12 @@ namespace
                                                                 state.m_RuleTemplateInnerCorners);
         if (!canMake)
         {
-            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f),
-                               state.m_RuleTemplateInnerCorners
-                                   ? "A 3x3 block and the 2x2 inner corners do not fit from this tile."
-                                   : "A 3x3 block does not fit from this tile.");
+            ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s",
+                               state.m_RuleTemplateInnerCorners ? lang.Word("a_3x3_block_and_the_2x2_inner_corners_do")
+                                                                : lang.Word("a_3x3_block_does_not_fit_from_this_tile"));
         }
         ImGui::BeginDisabled(!canMake);
-        if (ImGui::Button("Generate Rules", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        if (ImGui::Button(lang.Word("generate_rules"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             editor.SaveState();
             ruleTile = quark::tilemaps::MakeBlockRuleTile(ruleTile.m_Name, state.m_RuleTemplateTileset,
@@ -5845,7 +5903,7 @@ namespace
         std::array<char, 64> aName = {};
         ruleTile.m_Name.copy(aName.data(), aName.size() - 1);
         ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ImGui::InputTextWithHint("##RuleTileName", "Name", aName.data(), aName.size()))
+        if (ImGui::InputTextWithHint("##RuleTileName", lang.Word("name"), aName.data(), aName.size()))
         {
             ruleTile.m_Name = aName.data();
             editor.m_SceneDirty = true;
@@ -5855,7 +5913,7 @@ namespace
             editor.SaveState();
         }
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Default Sprite");
+        ImGui::TextUnformatted(lang.Word("default_sprite"));
         ImGui::SameLine();
         quark::STileSprite defaultSprite = ruleTile.m_Default;
         if (TileSpriteField("##Default", tilemap, defaultSprite, CELL_SIZE))
@@ -5865,12 +5923,12 @@ namespace
             changed = true;
         }
         ImGui::SameLine();
-        if (ImGui::Button("3x3 Template..."))
+        if (ImGui::Button(lang.Word("n3x3_template")))
         {
             ImGui::OpenPopup("##RuleTemplate");
         }
         changed |= DrawRuleTemplatePopup(editor, tilemap, ruleTile);
-        ImGui::TextDisabled("Rules are checked from the top; the first match wins.");
+        ImGui::TextDisabled("%s", lang.Word("rules_are_checked_from_the_top_the_first"));
         int movedRule = -1;
         int moveTarget = -1;
         int removedRule = -1;
@@ -5922,7 +5980,7 @@ namespace
             ruleTile.m_vRules.erase(ruleTile.m_vRules.begin() + removedRule);
             changed = true;
         }
-        if (ImGui::Button("Add Rule", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        if (ImGui::Button(lang.Word("add_rule"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             editor.SaveState();
             quark::STileRule rule;
@@ -5940,7 +5998,7 @@ namespace
         const int ruleTileCount = static_cast<int>(tilemap.m_vRuleTiles.size());
         if (ruleTileCount == 0)
         {
-            ImGui::TextDisabled("No Rule Tiles yet.");
+            ImGui::TextDisabled("%s", lang.Word("no_rule_tiles_yet"));
         }
         const float buttonWidth = THUMBNAIL_SIZE + ImGui::GetStyle().FramePadding.x * 2.0f;
         const float itemSpacing = ImGui::GetStyle().ItemSpacing.x;
@@ -5975,7 +6033,7 @@ namespace
         }
         const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
         const float halfWidth = std::floor((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
-        if (ImGui::Button("Add Rule Tile", ImVec2(halfWidth, 0.0f)))
+        if (ImGui::Button(lang.Word("add_rule_tile"), ImVec2(halfWidth, 0.0f)))
         {
             editor.SaveState();
             quark::SRuleTile ruleTile;
@@ -5987,7 +6045,7 @@ namespace
         ImGui::SameLine(0.0f, spacing);
         const bool hasSelection = state.m_SelectedRuleTile >= 0 && state.m_SelectedRuleTile < ruleTileCount;
         ImGui::BeginDisabled(!hasSelection);
-        if (ImGui::Button("Remove Rule Tile", ImVec2(halfWidth, 0.0f)))
+        if (ImGui::Button(lang.Word("remove_rule_tile"), ImVec2(halfWidth, 0.0f)))
         {
             editor.SaveState();
             tilemap.RemoveRuleTile(state.m_SelectedRuleTile);
@@ -6001,7 +6059,7 @@ namespace
         ImGui::EndDisabled();
         if (state.m_SelectedRuleTile >= 0 && state.m_SelectedRuleTile < static_cast<int>(tilemap.m_vRuleTiles.size()))
         {
-            ImGui::SeparatorText("Rule Tile");
+            ImGui::SeparatorText(lang.Word("rule_tile"));
             ImGui::PushID(state.m_SelectedRuleTile);
             if (DrawRuleTileEditor(editor, tilemap,
                                    tilemap.m_vRuleTiles[static_cast<size_t>(state.m_SelectedRuleTile)]))
@@ -6017,7 +6075,7 @@ namespace
     {
         bool custom = !animation.m_vFrames.empty();
         bool changed = false;
-        if (ImGui::Checkbox("Custom frames", &custom))
+        if (ImGui::Checkbox(lang.Word("custom_frames"), &custom))
         {
             animation.m_vFrames.clear();
             const int length = std::max(animation.m_FrameCount, 1);
@@ -6027,7 +6085,7 @@ namespace
             }
             changed = true;
         }
-        ImGui::SetItemTooltip("Play any sprites of the first sprite's tileset, in any order.");
+        ImGui::SetItemTooltip("%s", lang.Word("play_any_sprites_of_the_first_sprite_s_t"));
         if (!custom)
         {
             return changed;
@@ -6067,19 +6125,19 @@ namespace
             changed = true;
         }
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip("Add a frame. Right-click a frame to remove it.");
+        ImGui::SetItemTooltip("%s", lang.Word("add_a_frame_right_click_a_frame_to_remov"));
         return changed;
     }
 
     void DrawTileAnimations(CEditor& editor, CTilemapComponent& tilemap, SPropertyGrid& grid)
     {
         constexpr float THUMBNAIL_SIZE = 22.0f;
-        if (!ImGui::CollapsingHeader("Animated Tiles"))
+        if (!ImGui::CollapsingHeader(lang.Word("animated_tiles")))
         {
             return;
         }
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Tiles with the first sprite play the next sprites of the sheet, or custom frames.");
+        ImGui::TextDisabled("%s", lang.Word("tiles_with_the_first_sprite_play_the_nex"));
         ImGui::PopTextWrapPos();
         int removed = -1;
         for (int i = 0; i < static_cast<int>(tilemap.m_vAnimations.size()); ++i)
@@ -6136,7 +6194,7 @@ namespace
             grid.m_Changed = true;
         }
         ImGui::BeginDisabled(tilemap.m_vTilesets.empty());
-        if (ImGui::Button("Add Animated Tile", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        if (ImGui::Button(lang.Word("add_animated_tile"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             editor.SaveState();
             quark::STileAnimation animation;
@@ -6148,18 +6206,18 @@ namespace
         ImGui::EndDisabled();
     }
 
-    const char* const A_ANIMATOR_PARAMETER_TYPES[] = { "Float", "Int", "Bool", "Trigger" };
-    const char* const A_ANIMATOR_CONDITION_MODES[] = { "If", "If Not", "Greater", "Less", "Equals", "Not Equal" };
+    const char* const A_ANIMATOR_PARAMETER_TYPE_KEYS[] = { "float", "int", "bool", "trigger" };
+    const char* const A_ANIMATOR_CONDITION_MODE_KEYS[] = { "if", "if_not", "greater", "less", "equals", "not_equal" };
 
     std::string AnimatorClipLabel(const quark::SAnimatorController& controller, int clip)
     {
         if (clip == quark::animator::ANY_STATE)
         {
-            return "Any State";
+            return lang.Word("any_state");
         }
         return clip >= 0 && clip < static_cast<int>(controller.m_vClips.size())
             ? controller.m_vClips[static_cast<size_t>(clip)].m_Name
-            : "None";
+            : lang.Word("none");
     }
 
     bool AnimatorClipCombo(const char* pId, const quark::SAnimatorController& controller, int& clip, bool allowAny)
@@ -6231,15 +6289,15 @@ namespace
             {
                 removed = static_cast<int>(frame);
             }
-            ImGui::SetItemTooltip("Frame %d: sprite %d. Click to change, right-click to remove.",
-                                  static_cast<int>(frame), clip.m_vFrames[frame]);
+            ImGui::SetItemTooltip(lang.Word("frame_n_sprite_n_click_to_change_right_c"), static_cast<int>(frame),
+                                  clip.m_vFrames[frame]);
             ImGui::SetNextWindowSize(ImVec2(POPUP_WIDTH, 0.0f));
             if (ImGui::BeginPopup("##FramePicker"))
             {
                 int index = clip.m_vFrames[frame];
                 if (spriteCount <= 0)
                 {
-                    ImGui::TextDisabled("Pick a sliced sprite first.");
+                    ImGui::TextDisabled("%s", lang.Word("pick_a_sliced_sprite_first"));
                 }
                 else if (DrawSpriteSheetPicker(sheet, index, spriteCount))
                 {
@@ -6268,9 +6326,9 @@ namespace
             changed = true;
         }
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip("Add the next sprite of the sheet.");
+        ImGui::SetItemTooltip("%s", lang.Word("add_the_next_sprite_of_the_sheet"));
         ImGui::BeginDisabled(spriteCount <= 0);
-        if (ImGui::Button("Use All Sprites", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        if (ImGui::Button(lang.Word("use_all_sprites"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             clip.m_vFrames.clear();
             for (int i = 0; i < std::min(spriteCount, quark::animator::MAX_FRAMES); ++i)
@@ -6280,7 +6338,7 @@ namespace
             changed = true;
         }
         ImGui::EndDisabled();
-        ImGui::SetItemTooltip("Play every sprite of the sheet in order.");
+        ImGui::SetItemTooltip("%s", lang.Word("play_every_sprite_of_the_sheet_in_order"));
         return changed;
     }
 
@@ -6302,12 +6360,14 @@ namespace
             }
             ImGui::SameLine(0.0f, spacing);
             ImGui::SetNextItemWidth(std::floor(width * 0.3f));
-            if (ImGui::BeginCombo("##type", A_ANIMATOR_PARAMETER_TYPES[static_cast<int>(parameter.m_Type)]))
+            if (ImGui::BeginCombo("##type",
+                                  lang.Word(A_ANIMATOR_PARAMETER_TYPE_KEYS[static_cast<int>(parameter.m_Type)])))
             {
-                for (int type = 0; type < IM_ARRAYSIZE(A_ANIMATOR_PARAMETER_TYPES); ++type)
+                for (int type = 0; type < IM_ARRAYSIZE(A_ANIMATOR_PARAMETER_TYPE_KEYS); ++type)
                 {
                     const auto candidate = static_cast<quark::EAnimatorParameterType>(type);
-                    if (ImGui::Selectable(A_ANIMATOR_PARAMETER_TYPES[type], candidate == parameter.m_Type) &&
+                    if (ImGui::Selectable(lang.Word(A_ANIMATOR_PARAMETER_TYPE_KEYS[type]),
+                                          candidate == parameter.m_Type) &&
                         candidate != parameter.m_Type)
                     {
                         parameter.m_Type = candidate;
@@ -6357,7 +6417,7 @@ namespace
             quark::animator::RemoveParameter(controller, removed);
         }
         ImGui::BeginDisabled(controller.m_vParameters.size() >= static_cast<size_t>(quark::animator::MAX_PARAMETERS));
-        if (ImGui::Button("Add Parameter", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        if (ImGui::Button(lang.Word("add_parameter"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             quark::SAnimatorParameter parameter;
             parameter.m_Name = UniqueAnimatorName("Parameter", static_cast<int>(controller.m_vParameters.size()),
@@ -6403,7 +6463,7 @@ namespace
             ? controller.m_vParameters[static_cast<size_t>(parameter)].m_Type
             : quark::EAnimatorParameterType::BOOL;
         ImGui::SetNextItemWidth(std::floor(width * 0.4f));
-        if (ImGui::BeginCombo("##parameter", parameter >= 0 ? condition.m_Parameter.c_str() : "None"))
+        if (ImGui::BeginCombo("##parameter", parameter >= 0 ? condition.m_Parameter.c_str() : lang.Word("none")))
         {
             for (size_t i = 0; i < controller.m_vParameters.size(); ++i)
             {
@@ -6423,13 +6483,13 @@ namespace
         }
         ImGui::SameLine(0.0f, spacing);
         ImGui::SetNextItemWidth(std::floor(width * 0.3f));
-        if (ImGui::BeginCombo("##mode", A_ANIMATOR_CONDITION_MODES[static_cast<int>(condition.m_Mode)]))
+        if (ImGui::BeginCombo("##mode", lang.Word(A_ANIMATOR_CONDITION_MODE_KEYS[static_cast<int>(condition.m_Mode)])))
         {
-            for (int mode = 0; mode < IM_ARRAYSIZE(A_ANIMATOR_CONDITION_MODES); ++mode)
+            for (int mode = 0; mode < IM_ARRAYSIZE(A_ANIMATOR_CONDITION_MODE_KEYS); ++mode)
             {
                 const auto candidate = static_cast<quark::EAnimatorConditionMode>(mode);
                 if (IsConditionModeAllowed(type, candidate) &&
-                    ImGui::Selectable(A_ANIMATOR_CONDITION_MODES[mode], candidate == condition.m_Mode))
+                    ImGui::Selectable(lang.Word(A_ANIMATOR_CONDITION_MODE_KEYS[mode]), candidate == condition.m_Mode))
                 {
                     condition.m_Mode = candidate;
                 }
@@ -6485,9 +6545,8 @@ namespace
             }
             ImGui::Indent();
             const bool waitsForEnd = transition.m_HasExitTime || transition.m_vConditions.empty();
-            ImGui::Checkbox("Exit Time", &transition.m_HasExitTime);
-            ImGui::SetItemTooltip("Wait until the clip has played this many times, 1 = once. Transitions without "
-                                  "conditions always wait.");
+            ImGui::Checkbox(lang.Word("exit_time"), &transition.m_HasExitTime);
+            ImGui::SetItemTooltip("%s", lang.Word("animator_exit_time_hint"));
             ImGui::SameLine(0.0f, spacing);
             ImGui::BeginDisabled(!waitsForEnd);
             ImGui::SetNextItemWidth(-FLT_MIN);
@@ -6509,7 +6568,7 @@ namespace
             ImGui::BeginDisabled(controller.m_vParameters.empty() ||
                                  transition.m_vConditions.size() >=
                                      static_cast<size_t>(quark::animator::MAX_CONDITIONS));
-            if (ImGui::SmallButton("Add Condition"))
+            if (ImGui::SmallButton(lang.Word("add_condition")))
             {
                 const quark::SAnimatorParameter& first = controller.m_vParameters.front();
                 transition.m_vConditions.push_back({ first.m_Name, DefaultConditionMode(first.m_Type), 0.0f });
@@ -6525,7 +6584,7 @@ namespace
         }
         ImGui::BeginDisabled(controller.m_vClips.empty() ||
                              controller.m_vTransitions.size() >= static_cast<size_t>(quark::animator::MAX_TRANSITIONS));
-        if (ImGui::Button("Add Transition", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        if (ImGui::Button(lang.Word("add_transition"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             quark::SAnimatorTransition transition;
             transition.m_From = selectedClip;
@@ -6552,7 +6611,7 @@ namespace
         };
         STilemapEditState& state = editor.m_Ui.m_TilemapEdit;
         const bool isEditing = state.m_Tool != ETilemapTool::NONE && state.m_EntityId == entity.m_Id;
-        ImGui::SeparatorText("Tile Palette");
+        ImGui::SeparatorText(lang.Word("tile_palette"));
         const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
         const float toolCount = static_cast<float>(IM_ARRAYSIZE(aTools));
         const float buttonWidth =
@@ -6584,18 +6643,19 @@ namespace
             {
                 CThemeManager::PopVariant();
             }
-            ImGui::SetItemTooltip("%s Esc stops painting.", tool.m_pTooltip);
+            ImGui::SetItemTooltip(lang.Word("n_esc_stops_painting"), tool.m_pTooltip);
         }
         ImGui::EndDisabled();
         if (!editor.m_Scene2DMode)
         {
-            ImGui::TextDisabled("Switch the Scene view to 2D to paint tiles.");
+            ImGui::TextDisabled("%s", lang.Word("switch_the_scene_view_to_2d_to_paint_til"));
         }
         const int tilesetCount = static_cast<int>(tilemap.m_vTilesets.size());
         state.m_PaletteSource = std::clamp(state.m_PaletteSource, 0, tilesetCount);
         ImGui::SetNextItemWidth(-FLT_MIN);
-        const std::string preview =
-            state.m_PaletteSource == tilesetCount ? "Rule Tiles" : TilesetLabel(tilemap, state.m_PaletteSource);
+        const std::string preview = state.m_PaletteSource == tilesetCount
+            ? lang.Word("rule_tiles")
+            : TilesetLabel(tilemap, state.m_PaletteSource);
         if (ImGui::BeginCombo("##PaletteSource", preview.c_str()))
         {
             for (int i = 0; i < tilesetCount; ++i)
@@ -6605,7 +6665,7 @@ namespace
                     state.m_PaletteSource = i;
                 }
             }
-            if (ImGui::Selectable("Rule Tiles", state.m_PaletteSource == tilesetCount))
+            if (ImGui::Selectable(lang.Word("rule_tiles"), state.m_PaletteSource == tilesetCount))
             {
                 state.m_PaletteSource = tilesetCount;
             }
@@ -6642,17 +6702,17 @@ namespace
             }
             else if (!path.empty())
             {
-                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Tileset not found: %s", path.c_str());
+                ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), lang.Word("tileset_not_found_n"), path.c_str());
             }
             else
             {
-                ImGui::TextDisabled("Assign an image to this Tileset.");
+                ImGui::TextDisabled("%s", lang.Word("assign_an_image_to_this_tileset"));
             }
         }
         DrawTileAnimations(editor, tilemap, grid);
-        ImGui::TextDisabled("Tiles: %zu", tilemap.m_Tiles.size());
+        ImGui::TextDisabled(lang.Word("tiles_n"), tilemap.m_Tiles.size());
         ImGui::BeginDisabled(tilemap.m_Tiles.empty());
-        if (ImGui::Button("Clear All Tiles", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        if (ImGui::Button(lang.Word("clear_all_tiles"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
         {
             editor.SaveState();
             tilemap.ClearTiles();
@@ -6664,33 +6724,33 @@ namespace
     void DrawParticleMain(SPropertyGrid& grid, quark::SParticleMainModule& main)
     {
         using namespace quark::particles;
-        if (!BeginParticleModule(grid, "Main", nullptr, true))
+        if (!BeginParticleModule(grid, lang.Word("main"), nullptr, true))
         {
             return;
         }
-        PropertyFloat(grid, "Duration", main.m_Duration, 0.05f, MIN_DURATION, MAX_DURATION);
-        PropertyCheckbox(grid, "Looping", main.m_Loop);
+        PropertyFloat(grid, lang.Word("duration"), main.m_Duration, 0.05f, MIN_DURATION, MAX_DURATION);
+        PropertyCheckbox(grid, lang.Word("looping"), main.m_Loop);
         ImGui::BeginDisabled(!main.m_Loop);
-        PropertyCheckbox(grid, "Prewarm", main.m_Prewarm);
+        PropertyCheckbox(grid, lang.Word("prewarm"), main.m_Prewarm);
         ImGui::EndDisabled();
         ImGui::BeginDisabled(main.m_Loop && main.m_Prewarm);
-        PropertyParticleRange(grid, "Start Delay", main.m_StartDelay, 0.05f, 0.0f, MAX_LIFETIME);
+        PropertyParticleRange(grid, lang.Word("start_delay"), main.m_StartDelay, 0.05f, 0.0f, MAX_LIFETIME);
         ImGui::EndDisabled();
-        PropertyParticleRange(grid, "Start Lifetime", main.m_StartLifetime, 0.05f, 0.0f, MAX_LIFETIME);
-        PropertyParticleRange(grid, "Start Speed", main.m_StartSpeed, 0.05f, -VALUE_LIMIT, VALUE_LIMIT);
-        PropertyParticleRange(grid, "Start Size", main.m_StartSize, 0.01f, 0.0f, VALUE_LIMIT);
-        PropertyParticleRange(grid, "Start Rotation", main.m_StartRotation, 1.0f, -VALUE_LIMIT, VALUE_LIMIT);
-        PropertyParticleColor(grid, "Start Color", main.m_StartColor);
-        PropertyFloat(grid, "Gravity Modifier", main.m_GravityModifier, 0.01f, -VALUE_LIMIT, VALUE_LIMIT);
-        PropertyEnum(grid, "Simulation Space", main.m_SimulationSpace, A_SIMULATION_SPACES,
-                     IM_ARRAYSIZE(A_SIMULATION_SPACES));
-        PropertyFloat(grid, "Simulation Speed", main.m_SimulationSpeed, 0.01f, 0.0f, MAX_SIMULATION_SPEED);
-        PropertyCheckbox(grid, "Play On Awake", main.m_PlayOnAwake);
-        PropertyInt(grid, "Max Particles", main.m_MaxParticles, 0, MAX_PARTICLE_LIMIT);
-        PropertyCheckbox(grid, "Auto Random Seed", main.m_AutoRandomSeed);
+        PropertyParticleRange(grid, lang.Word("start_lifetime"), main.m_StartLifetime, 0.05f, 0.0f, MAX_LIFETIME);
+        PropertyParticleRange(grid, lang.Word("start_speed"), main.m_StartSpeed, 0.05f, -VALUE_LIMIT, VALUE_LIMIT);
+        PropertyParticleRange(grid, lang.Word("start_size"), main.m_StartSize, 0.01f, 0.0f, VALUE_LIMIT);
+        PropertyParticleRange(grid, lang.Word("start_rotation"), main.m_StartRotation, 1.0f, -VALUE_LIMIT, VALUE_LIMIT);
+        PropertyParticleColor(grid, lang.Word("start_color"), main.m_StartColor);
+        PropertyFloat(grid, lang.Word("gravity_modifier"), main.m_GravityModifier, 0.01f, -VALUE_LIMIT, VALUE_LIMIT);
+        PropertyEnum(grid, lang.Word("simulation_space"), main.m_SimulationSpace,
+                     TranslatedNames(A_SIMULATION_SPACE_KEYS).data(), IM_ARRAYSIZE(A_SIMULATION_SPACE_KEYS));
+        PropertyFloat(grid, lang.Word("simulation_speed"), main.m_SimulationSpeed, 0.01f, 0.0f, MAX_SIMULATION_SPEED);
+        PropertyCheckbox(grid, lang.Word("play_on_awake"), main.m_PlayOnAwake);
+        PropertyInt(grid, lang.Word("max_particles"), main.m_MaxParticles, 0, MAX_PARTICLE_LIMIT);
+        PropertyCheckbox(grid, lang.Word("auto_random_seed"), main.m_AutoRandomSeed);
         if (!main.m_AutoRandomSeed)
         {
-            PropertyInt(grid, "Random Seed", main.m_RandomSeed, 0, 1000000000);
+            PropertyInt(grid, lang.Word("random_seed"), main.m_RandomSeed, 0, 1000000000);
         }
         EndParticleModule();
     }
@@ -6703,16 +6763,16 @@ namespace
         {
             quark::SParticleBurst& burst = vBursts[i];
             ImGui::PushID(static_cast<int>(i));
-            PropertyLabel(("Burst " + std::to_string(i + 1)).c_str(), 0);
-            if (ImGui::Button("Remove"))
+            PropertyLabel(TextFormat(lang.Word("burst_n"), static_cast<int>(i + 1)), 0);
+            if (ImGui::Button(lang.Word("remove")))
             {
                 removed = static_cast<int>(i);
             }
-            PropertyFloat(grid, "Time", burst.m_Time, 0.01f, 0.0f, MAX_DURATION, 1);
-            PropertyInt(grid, "Count", burst.m_Count, 0, MAX_PARTICLE_LIMIT, 1);
-            PropertyInt(grid, "Cycles", burst.m_Cycles, 1, MAX_BURST_CYCLES, 1);
-            PropertyFloat(grid, "Interval", burst.m_Interval, 0.01f, MIN_BURST_INTERVAL, MAX_DURATION, 1);
-            PropertySlider(grid, "Probability", burst.m_Probability, 0.0f, 1.0f, 1);
+            PropertyFloat(grid, lang.Word("time"), burst.m_Time, 0.01f, 0.0f, MAX_DURATION, 1);
+            PropertyInt(grid, lang.Word("count"), burst.m_Count, 0, MAX_PARTICLE_LIMIT, 1);
+            PropertyInt(grid, lang.Word("cycles"), burst.m_Cycles, 1, MAX_BURST_CYCLES, 1);
+            PropertyFloat(grid, lang.Word("interval"), burst.m_Interval, 0.01f, MIN_BURST_INTERVAL, MAX_DURATION, 1);
+            PropertySlider(grid, lang.Word("probability"), burst.m_Probability, 0.0f, 1.0f, 1);
             ImGui::PopID();
         }
         if (removed >= 0)
@@ -6721,9 +6781,9 @@ namespace
             vBursts.erase(vBursts.begin() + removed);
             grid.m_Changed = true;
         }
-        PropertyLabel("Bursts", 0);
+        PropertyLabel(lang.Word("bursts"), 0);
         ImGui::BeginDisabled(vBursts.size() >= static_cast<size_t>(MAX_BURST_COUNT));
-        if (ImGui::Button("Add Burst", ImVec2(-FLT_MIN, 0.0f)))
+        if (ImGui::Button(lang.Word("add_burst"), ImVec2(-FLT_MIN, 0.0f)))
         {
             grid.m_pEditor->SaveState();
             vBursts.emplace_back();
@@ -6736,46 +6796,47 @@ namespace
     {
         using quark::EParticleShape;
         using quark::particles::VALUE_LIMIT;
-        if (!BeginParticleModule(grid, "Shape", &shape.m_Enabled))
+        if (!BeginParticleModule(grid, lang.Word("shape"), &shape.m_Enabled))
         {
             return;
         }
-        const char* const apShapes[] = { "Sphere", "Hemisphere", "Cone", "Box", "Circle", "Edge" };
-        PropertyEnum(grid, "Shape", shape.m_Shape, apShapes, IM_ARRAYSIZE(apShapes));
+        const char* const apShapes[] = { lang.Word("sphere"), lang.Word("hemisphere_2"), lang.Word("cone"),
+                                         lang.Word("box"),    lang.Word("circle"),       lang.Word("edge") };
+        PropertyEnum(grid, lang.Word("shape"), shape.m_Shape, apShapes, IM_ARRAYSIZE(apShapes));
         const bool isBox = shape.m_Shape == EParticleShape::BOX;
         const bool isEdge = shape.m_Shape == EParticleShape::EDGE;
         if (shape.m_Shape == EParticleShape::CONE)
         {
-            PropertySlider(grid, "Angle", shape.m_Angle, 0.0f, 90.0f);
+            PropertySlider(grid, lang.Word("angle"), shape.m_Angle, 0.0f, 90.0f);
         }
         if (!isBox)
         {
-            PropertyFloat(grid, "Radius", shape.m_Radius, 0.01f, 0.0f, VALUE_LIMIT);
+            PropertyFloat(grid, lang.Word("radius"), shape.m_Radius, 0.01f, 0.0f, VALUE_LIMIT);
         }
         if (!isBox && !isEdge)
         {
-            PropertySlider(grid, "Radius Thickness", shape.m_RadiusThickness, 0.0f, 1.0f);
+            PropertySlider(grid, lang.Word("radius_thickness"), shape.m_RadiusThickness, 0.0f, 1.0f);
         }
         if (shape.m_Shape == EParticleShape::CONE || shape.m_Shape == EParticleShape::CIRCLE)
         {
-            PropertySlider(grid, "Arc", shape.m_Arc, 0.0f, 360.0f);
+            PropertySlider(grid, lang.Word("arc"), shape.m_Arc, 0.0f, 360.0f);
         }
-        PropertyVec3(grid, "Position", shape.m_Position, 0.01f);
-        PropertyVec3(grid, "Rotation", shape.m_Rotation, 1.0f);
-        PropertyVec3(grid, "Scale", shape.m_Scale, 0.01f);
-        PropertySlider(grid, "Randomize Direction", shape.m_RandomizeDirection, 0.0f, 1.0f);
+        PropertyVec3(grid, lang.Word("position"), shape.m_Position, 0.01f);
+        PropertyVec3(grid, lang.Word("rotation"), shape.m_Rotation, 1.0f);
+        PropertyVec3(grid, lang.Word("scale"), shape.m_Scale, 0.01f);
+        PropertySlider(grid, lang.Word("randomize_direction"), shape.m_RandomizeDirection, 0.0f, 1.0f);
         EndParticleModule();
     }
 
     void DrawParticleLifetimeModules(SPropertyGrid& grid, quark::SParticleSettings& settings)
     {
         using namespace quark::particles;
-        if (BeginParticleModule(grid, "Velocity over Lifetime", &settings.m_Velocity.m_Enabled))
+        if (BeginParticleModule(grid, lang.Word("velocity_over_lifetime"), &settings.m_Velocity.m_Enabled))
         {
-            PropertyVec3(grid, "Linear", settings.m_Velocity.m_Linear, 0.01f);
-            PropertyEnum(grid, "Space", settings.m_Velocity.m_Space, A_SIMULATION_SPACES,
-                         IM_ARRAYSIZE(A_SIMULATION_SPACES));
-            PropertyFloat(grid, "Drag", settings.m_Velocity.m_Drag, 0.01f, 0.0f, VALUE_LIMIT);
+            PropertyVec3(grid, lang.Word("linear"), settings.m_Velocity.m_Linear, 0.01f);
+            PropertyEnum(grid, lang.Word("space"), settings.m_Velocity.m_Space,
+                         TranslatedNames(A_SIMULATION_SPACE_KEYS).data(), IM_ARRAYSIZE(A_SIMULATION_SPACE_KEYS));
+            PropertyFloat(grid, lang.Word("drag"), settings.m_Velocity.m_Drag, 0.01f, 0.0f, VALUE_LIMIT);
             EndParticleModule();
         }
         const auto apply = [&grid](const SCurveWidgetResult& result, const auto& vNewKeys, auto& vKeys)
@@ -6790,34 +6851,34 @@ namespace
                 grid.m_Changed = true;
             }
         };
-        if (BeginParticleModule(grid, "Color over Lifetime", &settings.m_ColorOverLifetime.m_Enabled))
+        if (BeginParticleModule(grid, lang.Word("color_over_lifetime"), &settings.m_ColorOverLifetime.m_Enabled))
         {
-            PropertyLabel("Color", 0);
+            PropertyLabel(lang.Word("color"), 0);
             std::vector<quark::SParticleColorKey>& vKeys = settings.m_ColorOverLifetime.m_vKeys;
             const SCurveWidgetResult result = CCurveWidgets::EditGradient("Gradient", vKeys);
             apply(result, result.m_vColorKeys, vKeys);
             EndParticleModule();
         }
-        if (BeginParticleModule(grid, "Size over Lifetime", &settings.m_SizeOverLifetime.m_Enabled))
+        if (BeginParticleModule(grid, lang.Word("size_over_lifetime"), &settings.m_SizeOverLifetime.m_Enabled))
         {
-            PropertyLabel("Size", 0);
+            PropertyLabel(lang.Word("size"), 0);
             std::vector<quark::SParticleCurveKey>& vKeys = settings.m_SizeOverLifetime.m_vKeys;
             const SCurveWidgetResult result = CCurveWidgets::EditCurve("Curve", vKeys);
             apply(result, result.m_vCurveKeys, vKeys);
             EndParticleModule();
         }
-        if (BeginParticleModule(grid, "Rotation over Lifetime", &settings.m_RotationOverLifetime.m_Enabled))
+        if (BeginParticleModule(grid, lang.Word("rotation_over_lifetime"), &settings.m_RotationOverLifetime.m_Enabled))
         {
-            PropertyParticleRange(grid, "Angular Velocity", settings.m_RotationOverLifetime.m_AngularVelocity, 1.0f,
-                                  -VALUE_LIMIT, VALUE_LIMIT);
+            PropertyParticleRange(grid, lang.Word("angular_velocity"),
+                                  settings.m_RotationOverLifetime.m_AngularVelocity, 1.0f, -VALUE_LIMIT, VALUE_LIMIT);
             EndParticleModule();
         }
-        if (BeginParticleModule(grid, "Texture Sheet Animation", &settings.m_TextureSheet.m_Enabled))
+        if (BeginParticleModule(grid, lang.Word("texture_sheet_animation"), &settings.m_TextureSheet.m_Enabled))
         {
-            PropertyInt(grid, "Tiles X", settings.m_TextureSheet.m_TilesX, 1, MAX_SHEET_TILES);
-            PropertyInt(grid, "Tiles Y", settings.m_TextureSheet.m_TilesY, 1, MAX_SHEET_TILES);
-            PropertyFloat(grid, "Cycles", settings.m_TextureSheet.m_Cycles, 0.05f, 0.0f, MAX_RATE);
-            PropertyCheckbox(grid, "Random Start Frame", settings.m_TextureSheet.m_RandomStartFrame);
+            PropertyInt(grid, lang.Word("tiles_x"), settings.m_TextureSheet.m_TilesX, 1, MAX_SHEET_TILES);
+            PropertyInt(grid, lang.Word("tiles_y"), settings.m_TextureSheet.m_TilesY, 1, MAX_SHEET_TILES);
+            PropertyFloat(grid, lang.Word("cycles"), settings.m_TextureSheet.m_Cycles, 0.05f, 0.0f, MAX_RATE);
+            PropertyCheckbox(grid, lang.Word("random_start_frame"), settings.m_TextureSheet.m_RandomStartFrame);
             EndParticleModule();
         }
     }
@@ -6825,23 +6886,24 @@ namespace
     void DrawParticleRenderer(SPropertyGrid& grid, quark::SParticleRendererModule& renderer)
     {
         using quark::particles::VALUE_LIMIT;
-        if (!BeginParticleModule(grid, "Renderer", &renderer.m_Enabled))
+        if (!BeginParticleModule(grid, lang.Word("renderer"), &renderer.m_Enabled))
         {
             return;
         }
-        const char* const apRenderModes[] = { "Billboard", "Stretched Billboard", "Horizontal Billboard",
-                                              "Vertical Billboard" };
-        const char* const apBlendModes[] = { "Alpha", "Additive" };
-        const char* const apSortModes[] = { "None", "By Distance", "Oldest in Front", "Youngest in Front" };
-        PropertyEnum(grid, "Render Mode", renderer.m_RenderMode, apRenderModes, IM_ARRAYSIZE(apRenderModes));
+        const char* const apRenderModes[] = { lang.Word("billboard"), lang.Word("stretched_billboard"),
+                                              lang.Word("horizontal_billboard"), lang.Word("vertical_billboard") };
+        const char* const apBlendModes[] = { lang.Word("alpha"), lang.Word("additive") };
+        const char* const apSortModes[] = { lang.Word("none"), lang.Word("by_distance"), lang.Word("oldest_in_front"),
+                                            lang.Word("youngest_in_front") };
+        PropertyEnum(grid, lang.Word("render_mode"), renderer.m_RenderMode, apRenderModes, IM_ARRAYSIZE(apRenderModes));
         if (renderer.m_RenderMode == quark::EParticleRenderMode::STRETCHED_BILLBOARD)
         {
-            PropertyFloat(grid, "Speed Scale", renderer.m_SpeedScale, 0.01f, 0.0f, VALUE_LIMIT);
-            PropertyFloat(grid, "Length Scale", renderer.m_LengthScale, 0.01f, 0.0f, VALUE_LIMIT);
+            PropertyFloat(grid, lang.Word("speed_scale"), renderer.m_SpeedScale, 0.01f, 0.0f, VALUE_LIMIT);
+            PropertyFloat(grid, lang.Word("length_scale"), renderer.m_LengthScale, 0.01f, 0.0f, VALUE_LIMIT);
         }
-        PropertyTexture(grid, "Texture", renderer.m_Texture, "Default Particle");
-        PropertyEnum(grid, "Blending", renderer.m_BlendMode, apBlendModes, IM_ARRAYSIZE(apBlendModes));
-        PropertyEnum(grid, "Sort Mode", renderer.m_SortMode, apSortModes, IM_ARRAYSIZE(apSortModes));
+        PropertyTexture(grid, lang.Word("texture"), renderer.m_Texture, lang.Word("default_particle"));
+        PropertyEnum(grid, lang.Word("blending"), renderer.m_BlendMode, apBlendModes, IM_ARRAYSIZE(apBlendModes));
+        PropertyEnum(grid, lang.Word("sort_mode"), renderer.m_SortMode, apSortModes, IM_ARRAYSIZE(apSortModes));
         PropertySortingLayer(grid, renderer.m_SortingLayerId, renderer.m_OrderInLayer);
         EndParticleModule();
     }
@@ -6857,11 +6919,11 @@ void CComponentUIHelper::DrawParticleSystemComponent(CEditor& editor, CEntity& e
     SPropertyGrid grid{ &editor, &entity };
     quark::SParticleSettings& settings = pParticles->m_Settings;
     DrawParticleMain(grid, settings.m_Main);
-    if (BeginParticleModule(grid, "Emission", &settings.m_Emission.m_Enabled))
+    if (BeginParticleModule(grid, lang.Word("emission"), &settings.m_Emission.m_Enabled))
     {
-        PropertyFloat(grid, "Rate over Time", settings.m_Emission.m_RateOverTime, 0.1f, 0.0f,
+        PropertyFloat(grid, lang.Word("rate_over_time"), settings.m_Emission.m_RateOverTime, 0.1f, 0.0f,
                       quark::particles::MAX_RATE);
-        PropertyFloat(grid, "Rate over Distance", settings.m_Emission.m_RateOverDistance, 0.1f, 0.0f,
+        PropertyFloat(grid, lang.Word("rate_over_distance"), settings.m_Emission.m_RateOverDistance, 0.1f, 0.0f,
                       quark::particles::MAX_RATE);
         DrawParticleBursts(grid, settings.m_Emission.m_vBursts);
         EndParticleModule();
@@ -6885,7 +6947,8 @@ void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& e
     }
     SPropertyGrid grid{ &editor, &entity };
     const std::string previousSprite = pRenderer->m_Sprite;
-    PropertyTexture(grid, "Sprite", pRenderer->m_Sprite, "None (Sprite)", quark::CSpriteSystem::BUILTIN_SPRITES);
+    PropertyTexture(grid, lang.Word("sprite"), pRenderer->m_Sprite, lang.Word("none_sprite"),
+                    quark::CSpriteSystem::BUILTIN_SPRITES);
     if (pRenderer->m_Sprite != previousSprite)
     {
         pRenderer->m_SpriteIndex = 0;
@@ -6893,7 +6956,7 @@ void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& e
     const int spriteCount = quark::CSpriteSystem::Get().GetSpriteCount(pRenderer->m_Sprite);
     if (spriteCount > 1)
     {
-        PropertyInt(grid, "Sprite Index", pRenderer->m_SpriteIndex, 0, spriteCount - 1);
+        PropertyInt(grid, lang.Word("sprite_index"), pRenderer->m_SpriteIndex, 0, spriteCount - 1);
         ImGui::EndTable();
         int spriteIndex = pRenderer->m_SpriteIndex;
         if (DrawSpriteSheetPicker(pRenderer->m_Sprite, spriteIndex, spriteCount))
@@ -6907,15 +6970,16 @@ void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& e
             return;
         }
     }
-    PropertyColor(grid, "Color", pRenderer->m_Color);
-    PropertyCheckbox(grid, "Flip X", pRenderer->m_FlipX);
-    PropertyCheckbox(grid, "Flip Y", pRenderer->m_FlipY);
+    PropertyColor(grid, lang.Word("color"), pRenderer->m_Color);
+    PropertyCheckbox(grid, lang.Word("flip_x"), pRenderer->m_FlipX);
+    PropertyCheckbox(grid, lang.Word("flip_y"), pRenderer->m_FlipY);
     PropertySpacer();
     PropertySortingLayer(grid, pRenderer->m_SortingLayerId, pRenderer->m_OrderInLayer);
     ImGui::EndTable();
     if (!pRenderer->m_Sprite.empty() && spriteCount == 0)
     {
-        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Sprite not found: %s", pRenderer->m_Sprite.c_str());
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), lang.Word("sprite_not_found_n"),
+                           pRenderer->m_Sprite.c_str());
     }
     if (grid.m_Changed)
     {
@@ -6933,15 +6997,15 @@ void CComponentUIHelper::DrawTilemapComponent(CEditor& editor, CEntity& entity, 
     SPropertyGrid grid{ &editor, &entity };
     for (size_t i = 0; i < pTilemap->m_vTilesets.size(); ++i)
     {
-        const std::string label = "Tileset " + std::to_string(i + 1);
-        PropertyTexture(grid, label.c_str(), pTilemap->m_vTilesets[i], "None (Sprite)",
+        const std::string label = TextFormat(lang.Word("tileset_n"), static_cast<int>(i + 1));
+        PropertyTexture(grid, label.c_str(), pTilemap->m_vTilesets[i], lang.Word("none_sprite"),
                         quark::CSpriteSystem::BUILTIN_SPRITES);
     }
-    if (PropertyVec2(grid, "Cell Size", pTilemap->m_CellSize, 0.01f))
+    if (PropertyVec2(grid, lang.Word("cell_size"), pTilemap->m_CellSize, 0.01f))
     {
         pTilemap->m_CellSize = quark::tilemaps::ClampCellSize(pTilemap->m_CellSize);
     }
-    PropertyColor(grid, "Color", pTilemap->m_Color);
+    PropertyColor(grid, lang.Word("color"), pTilemap->m_Color);
     PropertySpacer();
     PropertySortingLayer(grid, pTilemap->m_SortingLayerId, pTilemap->m_OrderInLayer);
     ImGui::EndTable();
@@ -6949,7 +7013,7 @@ void CComponentUIHelper::DrawTilemapComponent(CEditor& editor, CEntity& entity, 
     const int tilesetCount = static_cast<int>(pTilemap->m_vTilesets.size());
     const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
     const float halfWidth = std::floor((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
-    if (ImGui::Button("Add Tileset", ImVec2(halfWidth, 0.0f)))
+    if (ImGui::Button(lang.Word("add_tileset"), ImVec2(halfWidth, 0.0f)))
     {
         editor.SaveState();
         pTilemap->m_vTilesets.emplace_back();
@@ -6958,7 +7022,7 @@ void CComponentUIHelper::DrawTilemapComponent(CEditor& editor, CEntity& entity, 
     }
     ImGui::SameLine(0.0f, spacing);
     ImGui::BeginDisabled(state.m_PaletteSource >= tilesetCount);
-    if (ImGui::Button("Remove Tileset", ImVec2(halfWidth, 0.0f)))
+    if (ImGui::Button(lang.Word("remove_tileset"), ImVec2(halfWidth, 0.0f)))
     {
         editor.SaveState();
         const int removed = state.m_PaletteSource;
@@ -6970,7 +7034,7 @@ void CComponentUIHelper::DrawTilemapComponent(CEditor& editor, CEntity& entity, 
         grid.m_Changed = true;
     }
     ImGui::EndDisabled();
-    ImGui::SetItemTooltip("Removes the Tileset shown in the palette and its tiles.");
+    ImGui::SetItemTooltip("%s", lang.Word("removes_the_tileset_shown_in_the_palette"));
     DrawTilePalette(editor, entity, *pTilemap, grid);
     if (grid.m_Changed)
     {
@@ -6997,14 +7061,15 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
     SPropertyGrid grid{ &editor, &entity };
     if (BeginPropertyGrid("##AnimatorProperties"))
     {
-        PropertyFloat(grid, "Speed", speed, 0.01f, 0.0f, 100.0f);
-        PropertyLabel("Default Clip", 0);
+        PropertyFloat(grid, lang.Word("speed"), speed, 0.01f, 0.0f, 100.0f);
+        PropertyLabel(lang.Word("default_clip"), 0);
         AnimatorClipCombo("##DefaultClip", controller, controller.m_DefaultClip, false);
         ImGui::EndTable();
     }
     if (!pRenderer)
     {
-        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Add a Sprite Renderer: the Animator draws through it.");
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s",
+                           lang.Word("add_a_sprite_renderer_the_animator_draws"));
     }
     const int clipCount = static_cast<int>(controller.m_vClips.size());
     state.m_SelectedClip = clipCount > 0 ? std::clamp(state.m_SelectedClip, 0, clipCount - 1) : 0;
@@ -7012,7 +7077,8 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
     CAnimatorPreview& preview = editor.m_Ui.m_AnimatorPreview;
     const bool previewing = pAnimator->m_Previewing;
     ImGui::BeginDisabled(clipCount == 0 || !pRenderer);
-    if (ImGui::Button(previewing ? "Stop Preview" : "Preview", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+    if (ImGui::Button(previewing ? lang.Word("stop_preview") : lang.Word("preview"),
+                      ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
     {
         if (previewing)
         {
@@ -7024,16 +7090,16 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
         }
     }
     ImGui::EndDisabled();
-    ImGui::SetItemTooltip("Plays the selected clip in the Scene view, following transitions with default parameters.");
+    ImGui::SetItemTooltip("%s", lang.Word("plays_the_selected_clip_in_the_scene_vie"));
     if (const quark::SAnimationClip* pClip =
             quark::animator::GetCurrentClip(pAnimator->m_Controller, pAnimator->m_Runtime);
         previewing && pClip)
     {
-        ImGui::TextDisabled("Playing %s, sprite %d", pClip->m_Name.c_str(),
+        ImGui::TextDisabled(lang.Word("playing_n_sprite_n"), pClip->m_Name.c_str(),
                             quark::animator::GetFrame(*pClip, pAnimator->m_Runtime.m_Time));
     }
 
-    ImGui::SeparatorText("Clips");
+    ImGui::SeparatorText(lang.Word("clips"));
     for (int i = 0; i < clipCount; ++i)
     {
         ImGui::PushID(i);
@@ -7052,7 +7118,7 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
     const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
     const float halfWidth = std::floor((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
     ImGui::BeginDisabled(clipCount >= quark::animator::MAX_CLIPS);
-    if (ImGui::Button("Add Clip", ImVec2(halfWidth, 0.0f)))
+    if (ImGui::Button(lang.Word("add_clip"), ImVec2(halfWidth, 0.0f)))
     {
         quark::SAnimationClip clip;
         clip.m_Name = UniqueAnimatorName("Clip", clipCount,
@@ -7067,7 +7133,7 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
     ImGui::EndDisabled();
     ImGui::SameLine(0.0f, spacing);
     ImGui::BeginDisabled(clipCount == 0);
-    if (ImGui::Button("Remove Clip", ImVec2(halfWidth, 0.0f)))
+    if (ImGui::Button(lang.Word("remove_clip"), ImVec2(halfWidth, 0.0f)))
     {
         quark::animator::RemoveClip(controller, state.m_SelectedClip);
         state.m_SelectedClip = std::max(0, state.m_SelectedClip - 1);
@@ -7076,16 +7142,16 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
     if (state.m_SelectedClip < static_cast<int>(controller.m_vClips.size()))
     {
         quark::SAnimationClip& clip = controller.m_vClips[static_cast<size_t>(state.m_SelectedClip)];
-        ImGui::SeparatorText("Clip");
+        ImGui::SeparatorText(lang.Word("clip"));
         ImGui::PushID(state.m_SelectedClip);
         if (BeginPropertyGrid("##ClipProperties"))
         {
-            PropertyLabel("Name", 0);
+            PropertyLabel(lang.Word("name"), 0);
             AnimatorInputText("##ClipName", clip.m_Name);
-            PropertyTexture(grid, "Sprite", clip.m_Sprite, "Sprite Renderer's");
-            PropertyFloat(grid, "Frames Per Second", clip.m_FramesPerSecond, 0.1f, quark::animator::MIN_FPS,
+            PropertyTexture(grid, lang.Word("sprite"), clip.m_Sprite, lang.Word("sprite_renderer_s"));
+            PropertyFloat(grid, lang.Word("frames_per_second"), clip.m_FramesPerSecond, 0.1f, quark::animator::MIN_FPS,
                           quark::animator::MAX_FPS);
-            PropertyCheckbox(grid, "Loop", clip.m_Loop);
+            PropertyCheckbox(grid, lang.Word("loop"), clip.m_Loop);
             ImGui::EndTable();
         }
         const std::string& sheet = clip.m_Sprite.empty() && pRenderer ? pRenderer->m_Sprite : clip.m_Sprite;
@@ -7093,12 +7159,12 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
         ImGui::PopID();
     }
 
-    ImGui::SeparatorText("Parameters");
+    ImGui::SeparatorText(lang.Word("parameters"));
     DrawAnimatorParameters(controller);
 
-    ImGui::SeparatorText("Transitions");
+    ImGui::SeparatorText(lang.Word("transitions"));
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("Checked from the top every frame, Any State first; the first one that passes wins.");
+    ImGui::TextDisabled("%s", lang.Word("checked_from_the_top_every_frame_any_sta"));
     ImGui::PopTextWrapPos();
     DrawAnimatorTransitions(controller, state.m_SelectedClip);
 
@@ -7124,35 +7190,36 @@ void CComponentUIHelper::DrawRigidbody2DComponent(CEditor& editor, CEntity& enti
         return;
     }
     constexpr float VALUE_LIMIT = 1000000.0f;
-    const char* const apBodyTypes[] = { "Dynamic", "Kinematic", "Static" };
-    const char* const apDetectionModes[] = { "Discrete", "Continuous" };
-    const char* const apInterpolationModes[] = { "None", "Interpolate", "Extrapolate" };
+    const char* const apBodyTypes[] = { lang.Word("dynamic"), lang.Word("rb_kinematic"), lang.Word("static") };
+    const char* const apDetectionModes[] = { lang.Word("discrete"), lang.Word("continuous") };
+    const char* const apInterpolationModes[] = { lang.Word("none"), lang.Word("interpolate"),
+                                                 lang.Word("extrapolate") };
     SPropertyGrid grid{ &editor, &entity };
-    PropertyEnum(grid, "Body Type", pBody->m_BodyType, apBodyTypes, IM_ARRAYSIZE(apBodyTypes));
+    PropertyEnum(grid, lang.Word("body_type"), pBody->m_BodyType, apBodyTypes, IM_ARRAYSIZE(apBodyTypes));
     if (pBody->m_BodyType == ERigidbody2DType::DYNAMIC)
     {
-        PropertyFloat(grid, "Mass", pBody->m_Mass, 0.05f, 0.0001f, VALUE_LIMIT);
-        PropertyFloat(grid, "Linear Drag", pBody->m_LinearDrag, 0.01f, 0.0f, VALUE_LIMIT);
-        PropertyFloat(grid, "Angular Drag", pBody->m_AngularDrag, 0.01f, 0.0f, VALUE_LIMIT);
-        PropertyFloat(grid, "Gravity Scale", pBody->m_GravityScale, 0.05f, -VALUE_LIMIT, VALUE_LIMIT);
+        PropertyFloat(grid, lang.Word("mass"), pBody->m_Mass, 0.05f, 0.0001f, VALUE_LIMIT);
+        PropertyFloat(grid, lang.Word("linear_drag"), pBody->m_LinearDrag, 0.01f, 0.0f, VALUE_LIMIT);
+        PropertyFloat(grid, lang.Word("angular_drag"), pBody->m_AngularDrag, 0.01f, 0.0f, VALUE_LIMIT);
+        PropertyFloat(grid, lang.Word("gravity_scale"), pBody->m_GravityScale, 0.05f, -VALUE_LIMIT, VALUE_LIMIT);
     }
     if (pBody->m_BodyType != ERigidbody2DType::STATIC)
     {
-        PropertyEnum(grid, "Collision Detection", pBody->m_CollisionDetection, apDetectionModes,
+        PropertyEnum(grid, lang.Word("collision_detection"), pBody->m_CollisionDetection, apDetectionModes,
                      IM_ARRAYSIZE(apDetectionModes));
-        PropertyEnum(grid, "Interpolate", pBody->m_Interpolate, apInterpolationModes,
+        PropertyEnum(grid, lang.Word("interpolate"), pBody->m_Interpolate, apInterpolationModes,
                      IM_ARRAYSIZE(apInterpolationModes));
     }
     if (pBody->m_BodyType == ERigidbody2DType::DYNAMIC)
     {
-        PropertyCheckbox(grid, "Freeze Position X", pBody->m_FreezePositionX);
-        PropertyCheckbox(grid, "Freeze Position Y", pBody->m_FreezePositionY);
-        PropertyCheckbox(grid, "Freeze Rotation Z", pBody->m_FreezeRotation);
+        PropertyCheckbox(grid, lang.Word("freeze_position_x"), pBody->m_FreezePositionX);
+        PropertyCheckbox(grid, lang.Word("freeze_position_y"), pBody->m_FreezePositionY);
+        PropertyCheckbox(grid, lang.Word("freeze_rotation_z"), pBody->m_FreezeRotation);
     }
     ImGui::EndTable();
     if (editor.m_IsPlaying)
     {
-        ImGui::TextDisabled("Velocity: %.2f, %.2f  Angular: %.1f%s", pBody->m_Velocity.x, pBody->m_Velocity.y,
+        ImGui::TextDisabled(lang.Word("velocity_n_n_angular_nn"), pBody->m_Velocity.x, pBody->m_Velocity.y,
                             pBody->m_AngularVelocity, pBody->m_IsSleeping ? "  (sleeping)" : "");
     }
     if (grid.m_Changed)
@@ -7171,31 +7238,32 @@ void CComponentUIHelper::DrawCollider2DComponent(CEditor& editor, CEntity& entit
     constexpr float MIN_SIZE = 0.0001f;
     constexpr float MAX_SIZE = 1000000.0f;
     SPropertyGrid grid{ &editor, &entity };
-    PropertyCheckbox(grid, "Is Trigger", pCollider->m_IsTrigger);
-    PropertyVec2(grid, "Offset", pCollider->m_Offset, 0.01f);
+    PropertyCheckbox(grid, lang.Word("is_trigger"), pCollider->m_IsTrigger);
+    PropertyVec2(grid, lang.Word("slice_offset"), pCollider->m_Offset, 0.01f);
     if (pCollider->GetType() == COMPONENT_BOX_COLLIDER_2D)
     {
         Vec2& size = static_cast<CBoxCollider2DComponent*>(pCollider)->m_Size;
-        if (PropertyVec2(grid, "Size", size, 0.01f))
+        if (PropertyVec2(grid, lang.Word("size"), size, 0.01f))
         {
             size = { std::max(size.x, MIN_SIZE), std::max(size.y, MIN_SIZE) };
         }
     }
     else if (pCollider->GetType() == COMPONENT_CIRCLE_COLLIDER_2D)
     {
-        PropertyFloat(grid, "Radius", static_cast<CCircleCollider2DComponent*>(pCollider)->m_Radius, 0.01f, MIN_SIZE,
-                      MAX_SIZE);
+        PropertyFloat(grid, lang.Word("radius"), static_cast<CCircleCollider2DComponent*>(pCollider)->m_Radius, 0.01f,
+                      MIN_SIZE, MAX_SIZE);
     }
-    PropertyFloat(grid, "Friction", pCollider->m_Friction, 0.01f, 0.0f, MAX_SIZE);
-    PropertySlider(grid, "Bounciness", pCollider->m_Bounciness, 0.0f, 1.0f);
+    PropertyFloat(grid, lang.Word("friction"), pCollider->m_Friction, 0.01f, 0.0f, MAX_SIZE);
+    PropertySlider(grid, lang.Word("bounciness"), pCollider->m_Bounciness, 0.0f, 1.0f);
     ImGui::EndTable();
     const bool isTilemapCollider = pCollider->GetType() == COMPONENT_TILEMAP_COLLIDER_2D;
     if (isTilemapCollider && !entity.Get<CTilemapComponent>())
     {
-        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "Add a Tilemap to this object to use this collider.");
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s",
+                           lang.Word("add_a_tilemap_to_this_object_to_use_this"));
     }
     if (!isTilemapCollider && entity.Get<CSpriteRendererComponent>() &&
-        ImGui::Button("Fit to Sprite", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+        ImGui::Button(lang.Word("fit_to_sprite"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
     {
         editor.SaveState();
         grid.m_Changed |= FitColliderToSprite(entity, *pCollider);
@@ -7224,7 +7292,7 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
     }
     ImGui::SetNavCursorVisible(false);
     ImGui::SetNextItemWidth(260.0f);
-    if (ImGui::InputTextWithHint("##ComponentSearch", "Search...", state.m_aComponentSearch,
+    if (ImGui::InputTextWithHint("##ComponentSearch", lang.Word("search_hint"), state.m_aComponentSearch,
                                  sizeof(state.m_aComponentSearch)))
     {
         state.m_ComponentSearchSelection = 0;
@@ -7297,9 +7365,9 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
                 }
                 ImGui::EndMenu();
             }
-            if (category == "Scripts" && quark::script::CScriptEngine::Get().GetAvailableScripts().empty())
+            if (category == lang.Word("scripts") && quark::script::CScriptEngine::Get().GetAvailableScripts().empty())
             {
-                ImGui::TextDisabled("No scripts");
+                ImGui::TextDisabled("%s", lang.Word("no_scripts"));
             }
             ImGui::EndMenu();
         }
@@ -7329,7 +7397,7 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
                           });
     if (vMatches.empty())
     {
-        ImGui::TextDisabled("No results");
+        ImGui::TextDisabled("%s", lang.Word("no_results"));
         return;
     }
     const int lastIndex = static_cast<int>(vMatches.size()) - 1;

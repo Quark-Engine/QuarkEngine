@@ -1,6 +1,7 @@
 #include "editor/editor_curve_widgets.h"
 
 #include "imgui.h"
+#include "language_manager.h"
 
 #include <algorithm>
 #include <array>
@@ -98,7 +99,8 @@ namespace
     {
         quark::SParticleColorKey& key = result.m_vColorKeys[static_cast<size_t>(selected)];
         const ImGuiStyle& style = ImGui::GetStyle();
-        const float removeWidth = ImGui::CalcTextSize("Remove").x + style.FramePadding.x * 2.0f;
+        const float removeWidth =
+            ImGui::CalcTextSize(CLanguageManager::Get().Word("remove")).x + style.FramePadding.x * 2.0f;
         const float timeWidth = ImGui::GetFontSize() * 4.0f;
         const float colorWidth = std::max(
             24.0f, ImGui::GetContentRegionAvail().x - removeWidth - timeWidth - style.ItemInnerSpacing.x * 2.0f);
@@ -132,7 +134,7 @@ namespace
         result.m_Started |= ImGui::IsItemActivated();
         ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
         ImGui::BeginDisabled(result.m_vColorKeys.size() <= 1);
-        if (ImGui::Button("Remove"))
+        if (ImGui::Button(CLanguageManager::Get().Word("remove")))
         {
             result.m_vColorKeys.erase(result.m_vColorKeys.begin() + selected);
             selected = std::max(0, selected - 1);
@@ -145,13 +147,13 @@ namespace
     void DrawCurvePresets(SCurveWidgetResult& result)
     {
         const std::array<SCurvePreset, 4> aPresets = { {
-            { "Constant", { { 0.0f, 1.0f }, { 1.0f, 1.0f } } },
-            { "Grow", { { 0.0f, 0.0f }, { 1.0f, 1.0f } } },
-            { "Shrink", { { 0.0f, 1.0f }, { 1.0f, 0.0f } } },
-            { "Grow and Shrink", { { 0.0f, 0.0f }, { 0.5f, 1.0f }, { 1.0f, 0.0f } } },
+            { CLanguageManager::Get().Word("constant"), { { 0.0f, 1.0f }, { 1.0f, 1.0f } } },
+            { CLanguageManager::Get().Word("grow"), { { 0.0f, 0.0f }, { 1.0f, 1.0f } } },
+            { CLanguageManager::Get().Word("shrink"), { { 0.0f, 1.0f }, { 1.0f, 0.0f } } },
+            { CLanguageManager::Get().Word("grow_and_shrink"), { { 0.0f, 0.0f }, { 0.5f, 1.0f }, { 1.0f, 0.0f } } },
         } };
         ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ImGui::BeginCombo("##presets", "Presets"))
+        if (ImGui::BeginCombo("##presets", CLanguageManager::Get().Word("presets")))
         {
             for (const SCurvePreset& preset : aPresets)
             {
@@ -217,7 +219,7 @@ SCurveWidgetResult CCurveWidgets::EditGradient(const char* pId, const std::vecto
         result.m_Changed = result.m_vColorKeys[static_cast<size_t>(selected)].m_Time != time;
         result.m_vColorKeys[static_cast<size_t>(selected)].m_Time = time;
     }
-    ImGui::SetItemTooltip("Click to add a color, drag a marker to move it");
+    ImGui::SetItemTooltip("%s", CLanguageManager::Get().Word("click_to_add_a_color_drag_a_marker_to_mo"));
 
     DrawGradientBar(result.m_vColorKeys, barMin, barMax);
     ImDrawList* pDrawList = ImGui::GetWindowDrawList();
@@ -309,7 +311,7 @@ SCurveWidgetResult CCurveWidgets::EditCurve(const char* pId, const std::vector<q
         result.m_Changed = key.m_Time != time || key.m_Value != mouseKey.m_Value;
         key = { time, mouseKey.m_Value };
     }
-    ImGui::SetItemTooltip("Click to add a point, drag to move it, right-click to remove it");
+    ImGui::SetItemTooltip("%s", CLanguageManager::Get().Word("click_to_add_a_point_drag_to_move_it_rig"));
 
     ImDrawList* pDrawList = ImGui::GetWindowDrawList();
     pDrawList->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), ImGui::GetColorU32(ImGuiCol_FrameBg),

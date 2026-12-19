@@ -141,7 +141,7 @@ namespace
     };
 
     constexpr std::array<SGameViewAspect, 10> GAME_VIEW_ASPECTS = {
-        { { "Free Aspect", 0.0f, 0.0f, EGameViewSize::FREE },
+        { { "free_aspect", 0.0f, 0.0f, EGameViewSize::FREE },
           { "16:9", 16.0f, 9.0f, EGameViewSize::ASPECT },
           { "16:10", 16.0f, 10.0f, EGameViewSize::ASPECT },
           { "4:3", 4.0f, 3.0f, EGameViewSize::ASPECT },
@@ -150,7 +150,7 @@ namespace
           { "9:16", 9.0f, 16.0f, EGameViewSize::ASPECT },
           { "1920x1080", 1920.0f, 1080.0f, EGameViewSize::RESOLUTION },
           { "1280x720", 1280.0f, 720.0f, EGameViewSize::RESOLUTION },
-          { "Build Window", 0.0f, 0.0f, EGameViewSize::BUILD_WINDOW } }
+          { "build_window", 0.0f, 0.0f, EGameViewSize::BUILD_WINDOW } }
     };
 
     SGameViewAspect ResolveGameViewAspect(int index, const SProjectBuildSettings& buildSettings)
@@ -167,11 +167,15 @@ namespace
 
     std::string GameViewAspectLabel(const SGameViewAspect& aspect)
     {
+        if (aspect.m_Kind == EGameViewSize::FREE)
+        {
+            return lang.Word(aspect.m_pLabel);
+        }
         if (aspect.m_Kind != EGameViewSize::BUILD_WINDOW)
         {
             return aspect.m_pLabel;
         }
-        return std::string(aspect.m_pLabel) + " (" + std::to_string(static_cast<int>(aspect.m_Width)) + "x" +
+        return std::string(lang.Word(aspect.m_pLabel)) + " (" + std::to_string(static_cast<int>(aspect.m_Width)) + "x" +
             std::to_string(static_cast<int>(aspect.m_Height)) + ")";
     }
 
@@ -307,26 +311,26 @@ void CEditor::DrawCreateUiMenuItems(int canvasParentId, int contextParentIndex)
 {
     struct SUiMenuEntry
     {
-        const char* m_pLabel;
+        const char* m_pLabelKey;
         EUiObjectKind m_Kind;
         bool m_SeparatorBefore;
     };
-    static constexpr SUiMenuEntry A_ENTRIES[] = { { "Text", EUiObjectKind::TEXT, false },
-                                                  { "Image", EUiObjectKind::IMAGE, false },
-                                                  { "Button", EUiObjectKind::BUTTON, false },
-                                                  { "Toggle", EUiObjectKind::TOGGLE, false },
-                                                  { "Slider", EUiObjectKind::SLIDER, false },
-                                                  { "Canvas", EUiObjectKind::CANVAS, true },
-                                                  { "Panel", EUiObjectKind::PANEL, false },
-                                                  { "Scroll View", EUiObjectKind::SCROLL_VIEW, false },
-                                                  { "Progress Bar", EUiObjectKind::PROGRESS_BAR, false } };
+    static constexpr SUiMenuEntry A_ENTRIES[] = { { "text", EUiObjectKind::TEXT, false },
+                                                  { "image", EUiObjectKind::IMAGE, false },
+                                                  { "button", EUiObjectKind::BUTTON, false },
+                                                  { "toggle", EUiObjectKind::TOGGLE, false },
+                                                  { "slider", EUiObjectKind::SLIDER, false },
+                                                  { "canvas", EUiObjectKind::CANVAS, true },
+                                                  { "panel", EUiObjectKind::PANEL, false },
+                                                  { "scroll_view", EUiObjectKind::SCROLL_VIEW, false },
+                                                  { "progress_bar", EUiObjectKind::PROGRESS_BAR, false } };
     for (const SUiMenuEntry& entry : A_ENTRIES)
     {
         if (entry.m_SeparatorBefore)
         {
             ImGui::Separator();
         }
-        if (!ImGui::MenuItem(entry.m_pLabel))
+        if (!ImGui::MenuItem(lang.Word(entry.m_pLabelKey)))
         {
             continue;
         }
@@ -665,7 +669,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
 
         if (ImGui::BeginMenu(lang.Word("create")))
         {
-            if (ImGui::MenuItem("Create Empty", "Ctrl+Shift+N"))
+            if (ImGui::MenuItem(lang.Word("create_empty"), "Ctrl+Shift+N"))
             {
                 CreateEmptyEntity(-1);
             }
@@ -692,7 +696,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             }
             DrawCreate2DObjectMenu(-1);
             ImGui::Separator();
-            if (ImGui::MenuItem("Light"))
+            if (ImGui::MenuItem(lang.Word("light")))
             {
                 SaveState();
                 CEntity created = CEntityFactory::Light(m_Scene, -1);
@@ -701,7 +705,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
                 DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
                 m_Scene.SelectEntity(entityIndex, false);
             }
-            if (ImGui::MenuItem("Particle System"))
+            if (ImGui::MenuItem(lang.Word("particle_system")))
             {
                 SaveState();
                 CEntity created = CEntityFactory::ParticleSystem(m_Scene, -1);
@@ -710,12 +714,12 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
                 DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
                 m_Scene.SelectEntity(entityIndex, false);
             }
-            if (ImGui::MenuItem("Camera"))
+            if (ImGui::MenuItem(lang.Word("camera")))
             {
                 AddCreatedCamera(-1);
             }
             ImGui::Separator();
-            if (ImGui::BeginMenu("UI"))
+            if (ImGui::BeginMenu(lang.Word("ui")))
             {
                 DrawCreateUiMenuItems(-1, m_Scene.m_Selected);
                 ImGui::Separator();
@@ -728,11 +732,11 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
                     DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
                     m_Scene.SelectEntity(entityIndex, false);
                 };
-                if (ImGui::MenuItem("Input Field"))
+                if (ImGui::MenuItem(lang.Word("input_field")))
                 {
                     createUiEntity(EGuiWidgetType::INPUT_FIELD);
                 }
-                if (ImGui::MenuItem("Dropdown"))
+                if (ImGui::MenuItem(lang.Word("dropdown")))
                 {
                     createUiEntity(EGuiWidgetType::COMBO);
                 }
@@ -1190,7 +1194,7 @@ void CEditor::CreateEmptyEntity(int parentIndex)
 
 void CEditor::HierarchyDrawCreateMenu(int parentIndex)
 {
-    if (ImGui::MenuItem("Create Empty"))
+    if (ImGui::MenuItem(lang.Word("create_empty")))
     {
         CreateEmptyEntity(parentIndex);
     }
@@ -1218,7 +1222,7 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
         }
         DrawCreate2DObjectMenu(parentIndex);
         ImGui::Separator();
-        if (ImGui::MenuItem("Light"))
+        if (ImGui::MenuItem(lang.Word("light")))
         {
             SaveState();
             CEntity entity = CEntityFactory::Light(m_Scene, parentIndex);
@@ -1227,7 +1231,7 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
             DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
             m_Scene.SelectEntity(entityIndex, false);
         }
-        if (ImGui::MenuItem("Particle System"))
+        if (ImGui::MenuItem(lang.Word("particle_system")))
         {
             SaveState();
             CEntity entity = CEntityFactory::ParticleSystem(m_Scene, parentIndex);
@@ -1236,12 +1240,12 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
             DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
             m_Scene.SelectEntity(entityIndex, false);
         }
-        if (ImGui::MenuItem("Camera"))
+        if (ImGui::MenuItem(lang.Word("camera")))
         {
             AddCreatedCamera(parentIndex);
         }
         ImGui::Separator();
-        if (ImGui::BeginMenu("UI"))
+        if (ImGui::BeginMenu(lang.Word("ui")))
         {
             DrawCreateUiMenuItems(parentIndex, parentIndex);
             ImGui::Separator();
@@ -1254,11 +1258,11 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
                 DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
                 m_Scene.SelectEntity(entityIndex, false);
             };
-            if (ImGui::MenuItem("Input Field"))
+            if (ImGui::MenuItem(lang.Word("input_field")))
             {
                 createUiEntity(EGuiWidgetType::INPUT_FIELD);
             }
-            if (ImGui::MenuItem("Dropdown"))
+            if (ImGui::MenuItem(lang.Word("dropdown")))
             {
                 createUiEntity(EGuiWidgetType::COMBO);
             }
@@ -1932,7 +1936,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
         {
             CEntity& prefabRoot = m_Scene.m_vEntities[prefabRootIndex];
             const std::filesystem::path prefabFilePath(prefabRoot.m_PrefabPath);
-            ImGui::TextColored(ImVec4(0.45f, 0.78f, 1.0f, 1.0f), "Prefab: %s",
+            ImGui::TextColored(ImVec4(0.45f, 0.78f, 1.0f, 1.0f), lang.Word("prefab_n"),
                                prefabFilePath.filename().string().c_str());
             if (ImGui::Button(lang.Word("open")))
             {
@@ -2011,11 +2015,11 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
         }
 
         ImGui::Spacing();
-        const char* pCurrentTag = pEntity->m_vTags.empty() ? "Untagged" : pEntity->m_vTags.front().c_str();
+        const char* pCurrentTag = pEntity->m_vTags.empty() ? lang.Word("untagged") : pEntity->m_vTags.front().c_str();
         bool openAddTagPopup = false;
-        if (ImGui::BeginCombo("Tag", pCurrentTag))
+        if (ImGui::BeginCombo(lang.Word("tag"), pCurrentTag))
         {
-            if (ImGui::Selectable("Untagged", pEntity->m_vTags.empty()))
+            if (ImGui::Selectable(lang.Word("untagged"), pEntity->m_vTags.empty()))
             {
                 if (!pEntity->m_vTags.empty())
                 {
@@ -2040,7 +2044,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
             }
 
             ImGui::Separator();
-            if (ImGui::Selectable("Add Tag..."))
+            if (ImGui::Selectable(lang.Word("add_tag_2")))
             {
                 openAddTagPopup = true;
             }
@@ -2354,7 +2358,7 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
         if (!sceneView && !m_GameCameraAvailable && !quark::gui::SceneHasActiveUiWidgets(m_Scene))
         {
             const float textFontSize = ImGui::GetFontSize() * 2.5f;
-            const char* pCameraMessage = "No cameras found";
+            const char* pCameraMessage = lang.Word("no_cameras_found");
             const char* pFaceMessage = ":(";
             const ImVec2 cameraMessageSize =
                 ImGui::GetFont()->CalcTextSizeA(textFontSize, FLT_MAX, 0.0f, pCameraMessage);
@@ -2525,8 +2529,8 @@ void CEditor::DrawAboutModal()
         constexpr const char* compilerName = "Unknown";
 #endif
 
-        ImGui::Text("Quark Engine %s (Build %s | %s) using %s and %s", QUARK_ENGINE_VERSION, QUARK_ENGINE_BUILD_NUMBER,
-                    QUARK_ENGINE_BUILD_DATE_STRING,
+        ImGui::Text(lang.Word("quark_engine_n_build_n_n_using_n_and_n"), QUARK_ENGINE_VERSION,
+                    QUARK_ENGINE_BUILD_NUMBER, QUARK_ENGINE_BUILD_DATE_STRING,
                     backend == RendererType::OpenGL       ? "OpenGL"
                         : backend == RendererType::Vulkan ? "Vulkan"
                         : backend == RendererType::D3D11  ? "Direct3D 11"
@@ -3223,14 +3227,15 @@ void CEditor::DrawBuildSettingsModal()
 
     ImGui::Spacing();
     ImGui::TextUnformatted(lang.Word("build_profile"));
-    const char* pProfileName = m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release";
+    const char* pProfileName =
+        m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG ? lang.Word("debug") : lang.Word("release");
     if (ImGui::BeginCombo("##build_profile", pProfileName))
     {
-        if (ImGui::Selectable("Debug", m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG))
+        if (ImGui::Selectable(lang.Word("debug"), m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG))
         {
             m_BuildSettings.m_Profile = EProjectBuildProfile::DEBUG;
         }
-        if (ImGui::Selectable("Release", m_BuildSettings.m_Profile == EProjectBuildProfile::RELEASE))
+        if (ImGui::Selectable(lang.Word("release"), m_BuildSettings.m_Profile == EProjectBuildProfile::RELEASE))
         {
             m_BuildSettings.m_Profile = EProjectBuildProfile::RELEASE;
         }
@@ -3278,7 +3283,7 @@ void CEditor::OpenSortingLayerSettings()
 
 void CEditor::DrawCreate2DObjectMenu(int parentIndex)
 {
-    if (!ImGui::BeginMenu("2D Object"))
+    if (!ImGui::BeginMenu(lang.Word("n2d_object")))
     {
         return;
     }
@@ -3295,7 +3300,7 @@ void CEditor::DrawCreate2DObjectMenu(int parentIndex)
         }
     }
     ImGui::Separator();
-    if (ImGui::MenuItem("Tilemap"))
+    if (ImGui::MenuItem(lang.Word("tilemap")))
     {
         SaveState();
         CEntity entity = CEntityFactory::Tilemap(m_Scene, parentIndex);
@@ -3956,7 +3961,7 @@ void CEditor::StartBuild(bool runAfterBuild)
     m_ShowBuildConsole = true;
     if (!CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings))
     {
-        m_StatusMessage = "Build failed: could not load project build settings";
+        m_StatusMessage = lang.Word("build_failed_no_settings");
         std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
         m_vBuildConsoleLines.emplace_back(m_StatusMessage);
         return;
@@ -3967,7 +3972,7 @@ void CEditor::StartBuild(bool runAfterBuild)
     const CPreferences preferences = m_Preferences;
     const SProjectBuildSettings buildSettings = m_BuildSettings;
     m_BuildInProgress = true;
-    m_StatusMessage = runAfterBuild ? "Building and launching game..." : "Building game...";
+    m_StatusMessage = runAfterBuild ? lang.Word("building_and_launching_game") : lang.Word("building_game");
     {
         std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
         m_vBuildConsoleLines.emplace_back("Build started");
@@ -3996,7 +4001,7 @@ void CEditor::StartBuild(bool runAfterBuild)
     catch (const std::exception& exception)
     {
         m_BuildInProgress = false;
-        m_StatusMessage = std::string("Could not start build: ") + exception.what();
+        m_StatusMessage = std::string(lang.Word("could_not_start_build")) + exception.what();
         std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
         m_vBuildConsoleLines.push_back(m_StatusMessage);
     }
@@ -4022,12 +4027,12 @@ void CEditor::PollBuild()
     if (result.m_Succeeded)
     {
         m_LastBuildOutputPath = result.m_OutputPath;
-        m_StatusMessage = "Build completed: " + result.m_OutputPath;
+        m_StatusMessage = TextFormat(lang.Word("build_completed_n"), result.m_OutputPath.c_str());
     }
     else
     {
         m_LastBuildOutputPath.clear();
-        m_StatusMessage = "Build failed: " + result.m_ErrorMessage;
+        m_StatusMessage = TextFormat(lang.Word("build_failed_n"), result.m_ErrorMessage.c_str());
     }
     {
         std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
@@ -4483,7 +4488,7 @@ void CEditor::DrawProfilerWindow()
         ImGui::Spacing();
         ImGui::Separator();
         const std::vector<SThreadUsageSnapshot> vThreadUsage = m_CpuTaskPool.GetThreadUsageSnapshot();
-        ImGui::Text("CTaskPool Threads (%zu tracked threads)", vThreadUsage.size());
+        ImGui::Text(lang.Word("ctaskpool_threads_n_tracked_threads"), vThreadUsage.size());
         for (const SThreadUsageSnapshot& info : vThreadUsage)
         {
             const float fraction = std::clamp(info.m_UtilizationPercent / 100.0f, 0.0f, 1.0f);

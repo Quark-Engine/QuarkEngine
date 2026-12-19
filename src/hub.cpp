@@ -393,7 +393,7 @@ void CHubApp::RefreshPlugins()
         plugin.m_Enabled = PluginIsEnabled(plugin.m_Path);
         if (plugin.m_Description.empty())
         {
-            plugin.m_Description = "No description provided.";
+            plugin.m_Description = lang.Word("no_description_provided");
         }
         m_State.m_vPlugins.push_back(plugin);
     }
@@ -659,7 +659,7 @@ void CHubApp::DrawHeader()
 
     ImGui::SameLine();
 
-    if (ImGui::Button("Plugins", ImVec2(80, 28)))
+    if (ImGui::Button(lang.Word("plugins"), ImVec2(80, 28)))
     {
         RefreshPlugins();
         m_State.m_ShowPluginManager = true;
@@ -725,7 +725,7 @@ void CHubApp::DrawCreatePopup()
     ImGui::InputText("##cpath", m_State.m_aCreatePath, sizeof(m_State.m_aCreatePath));
     ImGui::SameLine();
 
-    if (ImGui::Button("Browse", ImVec2(56, 0)))
+    if (ImGui::Button(lang.Word("browse"), ImVec2(56, 0)))
     {
         const std::string picked = BrowseFolder();
         if (!picked.empty())
@@ -912,7 +912,7 @@ void CHubApp::DrawPluginManager()
     ImGui::SetNextWindowPos(ImVec2(screenWidth * 0.5f, screenHeight * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
     bool open = true;
-    ImGui::Begin("Plugin Manager##pmgr", &open);
+    ImGui::Begin(TextFormat("%s###pmgr", lang.Word("plugin_manager")), &open);
 
     if (!open)
     {
@@ -924,14 +924,14 @@ void CHubApp::DrawPluginManager()
 
     if (ImGui::BeginTabBar("##pmgr_tabs"))
     {
-        if (ImGui::BeginTabItem("Installed"))
+        if (ImGui::BeginTabItem(lang.Word("installed")))
         {
             ImGui::BeginChild("##pmgr_list", ImVec2(220, -1), true);
 
             if (m_State.m_vPlugins.empty())
             {
                 const ImVec2 available = ImGui::GetContentRegionAvail();
-                const char* pMessage = "No plugins installed.";
+                const char* pMessage = lang.Word("no_plugins_installed");
                 const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
                 ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
                 ImGui::TextDisabled("%s", pMessage);
@@ -1017,7 +1017,7 @@ void CHubApp::DrawPluginManager()
             if (m_State.m_SelectedPlugin < 0 || m_State.m_SelectedPlugin >= static_cast<int>(m_State.m_vPlugins.size()))
             {
                 const ImVec2 available = ImGui::GetContentRegionAvail();
-                const char* pMessage = "Select a plugin to view details.";
+                const char* pMessage = lang.Word("select_a_plugin_to_view_details");
                 const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
                 ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
                 ImGui::TextDisabled("%s", pMessage);
@@ -1054,11 +1054,11 @@ void CHubApp::DrawPluginManager()
                 ImGui::SetCursorScreenPos(ImVec2(iconMax.x + 14, iconPos.y + 26));
                 if (plugin.m_Enabled)
                 {
-                    ImGui::TextColored(ImVec4(0.3f, 0.8f, 0.4f, 1.0f), "Enabled");
+                    ImGui::TextColored(ImVec4(0.3f, 0.8f, 0.4f, 1.0f), "%s", lang.Word("enabled"));
                 }
                 else
                 {
-                    ImGui::TextColored(ImVec4(0.7f, 0.3f, 0.3f, 1.0f), "Disabled");
+                    ImGui::TextColored(ImVec4(0.7f, 0.3f, 0.3f, 1.0f), "%s", lang.Word("disabled"));
                 }
 
                 ImGui::SetCursorScreenPos(ImVec2(iconPos.x - 8, iconMax.y + 18));
@@ -1066,14 +1066,14 @@ void CHubApp::DrawPluginManager()
                 ImGui::Spacing();
                 ImGui::TextWrapped("%s", plugin.m_Description.c_str());
                 ImGui::Spacing();
-                ImGui::TextDisabled("Path: %s", plugin.m_Path.c_str());
+                ImGui::TextDisabled(lang.Word("path_n"), plugin.m_Path.c_str());
 
                 const float bottomY = ImGui::GetWindowPos().y + ImGui::GetWindowHeight() - 44;
                 ImGui::SetCursorScreenPos(ImVec2(iconPos.x - 8, bottomY));
                 ImGui::Separator();
                 ImGui::Spacing();
 
-                const char* pToggleLabel = plugin.m_Enabled ? "Disable" : "Enable";
+                const char* pToggleLabel = plugin.m_Enabled ? lang.Word("disable") : lang.Word("enable");
                 const ImVec4 toggleColor =
                     plugin.m_Enabled ? ImVec4(0.70f, 0.30f, 0.30f, 1.0f) : ImVec4(0.20f, 0.60f, 0.30f, 1.0f);
 
@@ -1092,26 +1092,26 @@ void CHubApp::DrawPluginManager()
                 ImGui::PopStyleColor(3);
 
                 ImGui::SameLine();
-                if (ThemedButton("Delete", ImVec2(90, 28), "danger"))
+                if (ThemedButton(lang.Word("delete"), ImVec2(90, 28), "danger"))
                 {
-                    ImGui::OpenPopup("Confirm Delete");
+                    ImGui::OpenPopup(lang.Word("confirm_delete_title"));
                 }
 
                 ImGui::SetNextWindowSize(ImVec2(320, 100), ImGuiCond_Always);
                 ImGui::SetNextWindowPos(ImVec2(screenWidth * 0.5f, screenHeight * 0.5f), ImGuiCond_Always,
                                         ImVec2(0.5f, 0.5f));
 
-                if (ImGui::BeginPopupModal("Confirm Delete", nullptr,
+                if (ImGui::BeginPopupModal(lang.Word("confirm_delete_title"), nullptr,
                                            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
                 {
                     ImGui::Spacing();
-                    ImGui::Text("Delete plugin \"%s\"?", plugin.m_Name.c_str());
-                    ImGui::TextDisabled("This removes the file from disk.");
+                    ImGui::Text(lang.Word("delete_plugin_n"), plugin.m_Name.c_str());
+                    ImGui::TextDisabled("%s", lang.Word("this_removes_the_file_from_disk"));
                     ImGui::Spacing();
                     ImGui::Separator();
                     ImGui::Spacing();
 
-                    if (ThemedButton("Delete", ImVec2(90, 26), "danger"))
+                    if (ThemedButton(lang.Word("delete"), ImVec2(90, 26), "danger"))
                     {
                         if (plugin.m_Icon.id != 0)
                         {
@@ -1143,7 +1143,7 @@ void CHubApp::DrawPluginManager()
 
                     ImGui::SameLine();
 
-                    if (ImGui::Button("Cancel", ImVec2(80, 26)))
+                    if (ImGui::Button(lang.Word("cancel"), ImVec2(80, 26)))
                     {
                         ImGui::CloseCurrentPopup();
                     }
@@ -1156,11 +1156,11 @@ void CHubApp::DrawPluginManager()
             ImGui::EndTabItem();
         }
 
-        if (ImGui::BeginTabItem("Explore"))
+        if (ImGui::BeginTabItem(lang.Word("explore")))
         {
             const ImVec2 available = ImGui::GetContentRegionAvail();
-            const char* pTitle = "Browse online plugins";
-            const char* pSubtitle = "Coming soon.";
+            const char* pTitle = lang.Word("browse_online_plugins");
+            const char* pSubtitle = lang.Word("coming_soon");
 
             const ImVec2 titleSize = ImGui::CalcTextSize(pTitle);
             const ImVec2 subtitleSize = ImGui::CalcTextSize(pSubtitle);

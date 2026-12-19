@@ -1403,7 +1403,7 @@ void DrawAssetsUi(CEditor& editor)
             ImGui::EndDragDropTarget();
         }
 
-        const char* pText = search.empty() ? lang.Word("empty_folder") : "No matching assets.";
+        const char* pText = search.empty() ? lang.Word("empty_folder") : lang.Word("no_matching_assets");
         const ImVec2 ts = ImGui::CalcTextSize(pText);
         const ImVec2 wp = ImGui::GetWindowPos();
         const ImVec2 ws = ImGui::GetWindowSize();
@@ -2547,7 +2547,7 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
         if (pMesh && !selectedRelative.empty() &&
             fs::path(pMesh->m_AssetName).lexically_normal().generic_string() == selectedRelative)
         {
-            vEntityReferences.emplace_back(entityIndex, "Model used by: " + entity.m_Name);
+            vEntityReferences.emplace_back(entityIndex, std::string(lang.Word("model_used_by")) + " " + entity.m_Name);
         }
 
         if (!pMaterial)
@@ -2558,12 +2558,14 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
         if (isMaterial && !pMaterial->m_TextureName.empty() &&
             fs::path(pMaterial->m_TextureName).lexically_normal() == selected.lexically_normal())
         {
-            vEntityReferences.emplace_back(entityIndex, "Material used by: " + entity.m_Name);
+            vEntityReferences.emplace_back(entityIndex,
+                                           std::string(lang.Word("material_used_by")) + " " + entity.m_Name);
         }
 
         if (isTexture && textureId != 0 && pMaterial->m_Texture.id == textureId)
         {
-            vEntityReferences.emplace_back(entityIndex, "Texture used by: " + entity.m_Name);
+            vEntityReferences.emplace_back(entityIndex,
+                                           std::string(lang.Word("texture_used_by")) + " " + entity.m_Name);
         }
     }
 
@@ -2578,7 +2580,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             if (parsed.m_IsValid && parsed.m_Document.contains("entities"))
             {
                 const auto& entities = parsed.m_Document["entities"];
-                browser.m_vCachedFileDependencies.push_back("Entities in prefab: " + std::to_string(entities.size()));
+                browser.m_vCachedFileDependencies.push_back(std::string(lang.Word("entities_in_prefab")) + " " +
+                                                            std::to_string(entities.size()));
                 for (const auto& ej : entities)
                 {
                     if (!ej.contains("components") || !ej["components"].is_array())
@@ -2598,7 +2601,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
                             const std::string assetName = data["asset_name"].get<std::string>();
                             if (!assetName.empty())
                             {
-                                browser.m_vCachedFileDependencies.push_back("Uses model: " + assetName);
+                                browser.m_vCachedFileDependencies.push_back(std::string(lang.Word("uses_model")) + " " +
+                                                                            assetName);
                             }
                         }
                         else if (compType == "Material")
@@ -2607,11 +2611,13 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
                             const std::string tex = data.value("texture_name", "");
                             if (!albedo.empty())
                             {
-                                browser.m_vCachedFileDependencies.push_back("Uses texture: " + albedo);
+                                browser.m_vCachedFileDependencies.push_back(std::string(lang.Word("uses_texture")) +
+                                                                            " " + albedo);
                             }
                             else if (!tex.empty())
                             {
-                                browser.m_vCachedFileDependencies.push_back("Uses material/texture: " + tex);
+                                browser.m_vCachedFileDependencies.push_back(
+                                    std::string(lang.Word("uses_material_texture")) + " " + tex);
                             }
                         }
                     }
@@ -2637,7 +2643,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             while (stream >> materialName)
             {
                 browser.m_vCachedFileDependencies.push_back(
-                    "Uses material: " + (selected.parent_path() / materialName).lexically_normal().string());
+                    std::string(lang.Word("uses_material")) + " " +
+                    (selected.parent_path() / materialName).lexically_normal().string());
             }
         }
     }
@@ -2660,7 +2667,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             if (!textureName.empty())
             {
                 browser.m_vCachedFileDependencies.push_back(
-                    "Uses texture: " + (selected.parent_path() / fs::path(textureName)).lexically_normal().string());
+                    std::string(lang.Word("uses_texture")) + " " +
+                    (selected.parent_path() / fs::path(textureName)).lexically_normal().string());
             }
         }
     }
@@ -2694,7 +2702,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
                 if (!textureName.empty() &&
                     PathsReferToSameFile(entry.path().parent_path() / fs::path(textureName), selected))
                 {
-                    browser.m_vCachedFileDependencies.push_back("Used by material: " + entry.path().string());
+                    browser.m_vCachedFileDependencies.push_back(std::string(lang.Word("used_by_material")) + " " +
+                                                                entry.path().string());
                 }
             }
         }
@@ -2861,7 +2870,7 @@ void DrawSelectedTextureInspector(CEditor& editor)
     ImGui::Separator();
     ImGui::TextUnformatted(lang.Word("texture_importer"));
     ImGui::TextWrapped("%s", texturePath.filename().string().c_str());
-    ImGui::TextDisabled("GUID: %s", meta.m_Guid.c_str());
+    ImGui::TextDisabled(lang.Word("guid_n"), meta.m_Guid.c_str());
 
     bool changed = false;
     changed |= ImGui::Checkbox(lang.Word("enable_mip_maps"), &meta.m_EnableMipMap);
