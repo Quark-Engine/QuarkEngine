@@ -3,7 +3,7 @@
 
 #include <string_view>
 
-static inline constexpr const char* QUARK_ENGINE_VERSION = "v1.0.3-beta";
+static inline constexpr const char* QUARK_ENGINE_VERSION = "v1.0.4-beta";
 
 #ifndef QUARK_ENGINE_BUILD
 #define QUARK_ENGINE_BUILD "unknown"
