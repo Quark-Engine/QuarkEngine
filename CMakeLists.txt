@@ -547,6 +547,17 @@ if(BUILD_ENGINE)
     set(EDITOR_FILES
         src/editor/editor_assets.cpp
         src/editor/editor_components_ui.cpp
+        src/editor/editor_component_widgets.cpp
+        src/editor/editor_2d_components_ui.cpp
+        src/editor/editor_3d_components_ui.cpp
+        src/editor/editor_add_component_popup.cpp
+        src/editor/editor_gui_components_ui.cpp
+        src/editor/editor_gui_layout_components_ui.cpp
+        src/editor/editor_material_component_ui.cpp
+        src/editor/editor_particle_component_ui.cpp
+        src/editor/editor_rect_transform_ui.cpp
+        src/editor/editor_script_component_ui.cpp
+        src/editor/editor_tilemap_component_ui.cpp
         src/editor/editor_desktop.cpp
         src/editor/editor_entity.cpp
         src/editor/editor_entity_clipboard.cpp
