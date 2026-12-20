@@ -766,29 +766,51 @@ TEST(SdkApi, TilemapRotatesFlipsAndAnimatesTiles)
 TEST(SdkApi, AnimatorPlaysClipsFromScriptParameters)
 {
     CScene scene;
+    CCameraComponent& camera = AddComponent<CCameraComponent>(AddNamedEntity(scene, "Camera"));
     CEntity& hero = AddNamedEntity(scene, "Hero");
     CSpriteRendererComponent& renderer = AddComponent<CSpriteRendererComponent>(hero);
     renderer.m_Sprite = "hero.png";
     CAnimatorComponent& animator = AddComponent<CAnimatorComponent>(hero);
-    quark::SAnimationClip idle;
-    idle.m_Name = "Idle";
-    idle.m_vFrames = { 0, 1 };
-    idle.m_FramesPerSecond = 10.0f;
-    quark::SAnimationClip run = idle;
-    run.m_Name = "Run";
-    run.m_vFrames = { 4, 5, 6 };
-    quark::SAnimationClip attack = idle;
-    attack.m_Name = "Attack";
-    attack.m_vFrames = { 8, 9 };
-    attack.m_Loop = false;
-    animator.m_Controller.m_vClips = { idle, run, attack };
-    animator.m_Controller.m_vParameters = { { "Moving", quark::EAnimatorParameterType::BOOL, 0.0f },
-                                            { "Attack", quark::EAnimatorParameterType::TRIGGER, 0.0f },
-                                            { "Speed", quark::EAnimatorParameterType::FLOAT, 0.5f } };
-    animator.m_Controller.m_vTransitions = {
-        { 0, 1, false, 1.0f, { { "Moving", quark::EAnimatorConditionMode::IF } } },
-        { quark::animator::ANY_STATE, 2, false, 1.0f, { { "Attack", quark::EAnimatorConditionMode::IF } } },
+    const auto makeClip = [](const std::string& name, const std::vector<int>& vFrames, bool loop)
+    {
+        quark::SAnimationClip clip;
+        clip.m_Name = name;
+        clip.m_SampleRate = 10.0f;
+        clip.m_LoopTime = loop;
+        for (size_t i = 0; i < vFrames.size(); ++i)
+        {
+            clip.m_vSpriteKeys.push_back({ static_cast<float>(i) * 0.1f, "", vFrames[i] });
+        }
+        return clip;
     };
+    quark::SAnimatorController& controller = animator.m_EmbeddedController;
+    animator.m_HasEmbeddedController = true;
+    controller.m_vEmbeddedClips = { makeClip("Idle", { 0, 1 }, true), makeClip("Run", { 4, 5, 6 }, true),
+                                    makeClip("Attack", { 8, 9 }, false) };
+    controller.m_vParameters = { { "Moving", quark::EAnimatorParameterType::BOOL, 0.0f },
+                                 { "Attack", quark::EAnimatorParameterType::TRIGGER, 0.0f },
+                                 { "Speed", quark::EAnimatorParameterType::FLOAT, 0.5f } };
+    quark::SAnimatorLayer& layer = controller.m_vLayers.front();
+    const int idle = quark::animator::AddState(layer, "Idle", quark::animator::EmbeddedMotion(0), 0.0f, 0.0f);
+    const int run = quark::animator::AddState(layer, "Run", quark::animator::EmbeddedMotion(1), 0.0f, 0.0f);
+    const int attack = quark::animator::AddState(layer, "Attack", quark::animator::EmbeddedMotion(2), 0.0f, 0.0f);
+    layer.m_vStates[2].m_Tag = "Combat";
+    quark::SAnimatorTransition toRun;
+    toRun.m_From = idle;
+    toRun.m_To = run;
+    toRun.m_HasExitTime = false;
+    toRun.m_Duration = 0.0f;
+    toRun.m_vConditions = { { "Moving", quark::EAnimatorConditionMode::IF } };
+    quark::SAnimatorTransition toAttack = toRun;
+    toAttack.m_From = quark::animator::ANY_STATE;
+    toAttack.m_To = attack;
+    toAttack.m_CanTransitionToSelf = false;
+    toAttack.m_vConditions = { { "Attack", quark::EAnimatorConditionMode::IF } };
+    layer.m_vTransitions = { toRun, toAttack };
+    quark::SAnimatorLayer overlay;
+    overlay.m_Name = "Overlay";
+    overlay.m_Weight = 0.0f;
+    controller.m_vLayers.push_back(overlay);
 
     auto& engine = quark::script::CScriptEngine::Get();
     engine.StartPlay(scene, "");
@@ -823,6 +845,35 @@ TEST(SdkApi, AnimatorPlaysClipsFromScriptParameters)
     CHECK(Animator::GetInteger(pHero, "Missing") == 0);
     Animator::SetSpeed(pHero, 500.0f);
     CHECK(Near(Animator::GetSpeed(pHero), 100.0f));
+    Animator::SetSpeed(pHero, 1.0f);
+    CHECK(Animator::Play(pHero, "Attack", 0));
+    CHECK(Animator::GetCurrentState(pHero) == "Attack");
+    CHECK(Animator::GetCurrentStateTag(pHero) == "Combat");
+    CHECK(Near(Animator::GetStateLength(pHero), 0.2f));
+    CHECK(Animator::CrossFadeInFixedTime(pHero, "Run", 0.2f));
+    engine.UpdatePlay(scene, 0.05f);
+    CHECK(Animator::IsInTransition(pHero));
+    CHECK(Animator::GetNextState(pHero) == "Run");
+    CHECK(Near(Animator::GetTransitionProgress(pHero), 0.25f));
+    engine.UpdatePlay(scene, 0.1f);
+    engine.UpdatePlay(scene, 0.1f);
+    CHECK(!Animator::IsInTransition(pHero));
+    CHECK(Animator::IsPlaying(pHero, "Run"));
+    CHECK(Animator::GetLayerIndex(pHero, "Overlay") == 1);
+    CHECK(Animator::GetLayerIndex(pHero, "Missing") == -1);
+    Animator::SetLayerWeight(pHero, 1, 0.75f);
+    CHECK(Near(Animator::GetLayerWeight(pHero, 1), 0.75f));
+    CHECK(Near(Animator::GetLayerWeight(pHero, 0), 1.0f));
+    animator.m_CullingMode = EAnimatorCullingMode::CULL_COMPLETELY;
+    const float visibleTime = Animator::GetNormalizedTime(pHero);
+    renderer.m_Enabled = false;
+    engine.UpdatePlay(scene, 0.05f);
+    CHECK(Near(Animator::GetNormalizedTime(pHero), visibleTime));
+    renderer.m_Enabled = true;
+    camera.m_Enabled = false;
+    engine.UpdatePlay(scene, 0.05f);
+    CHECK(!Near(Animator::GetNormalizedTime(pHero), visibleTime));
+    CHECK(!Animator::SetController(pHero, "missing.controller"));
     engine.StopPlay(scene);
     CHECK(Animator::GetCurrentClip(nullptr).empty());
 }

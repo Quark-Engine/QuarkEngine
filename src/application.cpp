@@ -23,6 +23,7 @@
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "editor/runtime_builder.h"
+#include "engine/animation_assets.h"
 #include "engine/asset_paths.h"
 #include "engine/audio_system.h"
 #include "engine/canvas_system.h"
@@ -507,6 +508,8 @@ void CApplication::Initialize()
 
     m_Editor.m_ProjectPath = m_ProjectPath;
     quark::CAssetPaths::Get().SetProjectRoot(m_ProjectPath);
+    quark::CAnimationAssets::Get().Invalidate();
+    m_Editor.m_Ui.m_AnimationUndo.Clear();
     m_Camera.m_Speed = m_Editor.m_Preferences.m_CameraSpeed;
     m_Camera.m_ZoomSensitivity = m_Editor.m_Preferences.m_CameraZoomSensitivity;
     m_Camera.m_Cam.fovy = m_Editor.m_Preferences.m_CameraFov;

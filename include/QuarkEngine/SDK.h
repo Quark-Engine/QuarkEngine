@@ -127,7 +127,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 2;
+    constexpr int SDK_VERSION = 3;
 
     /**
      * @brief Ray in world space.
@@ -859,6 +859,30 @@ namespace quark::script
         Vec2 m_RelativeVelocity = { 0.0f, 0.0f };
         /** @brief Impulse that kept the colliders apart in this physics step. */
         float m_Impulse = 0.0f;
+    };
+
+    /**
+     * @brief Animation event passed to IScript::OnAnimationEvent(), like AnimationEvent in Unity.
+     *
+     * Events are added to clips in the Animation window; each one names a function and carries
+     * optional Float, Int and String values.
+     */
+    struct SAnimationEventInfo
+    {
+        /** @brief Function name set on the event; compare it to pick what to do. */
+        std::string m_Function;
+        /** @brief Float value set on the event. */
+        float m_Float = 0.0f;
+        /** @brief Int value set on the event. */
+        int m_Int = 0;
+        /** @brief String value set on the event. */
+        std::string m_String;
+        /** @brief Name of the clip that fired the event. */
+        std::string m_Clip;
+        /** @brief Time of the event in the clip, in seconds. */
+        float m_Time = 0.0f;
+        /** @brief Index of the Animator layer that played the clip. */
+        int m_Layer = 0;
     };
 
     /**
@@ -1676,6 +1700,25 @@ namespace quark::script
          * @param pOther The other entity.
          */
         virtual void OnTriggerExit2D(CScriptEntity* pOther)
+        {
+        }
+
+        /**
+         * @brief Called when a clip played by this entity's Animator reaches an animation event.
+         *
+         * @code
+         * void OnAnimationEvent(const SAnimationEventInfo& event) override
+         * {
+         *     if (event.m_Function == "Footstep")
+         *     {
+         *         AudioSource::Play(m_Entity);
+         *     }
+         * }
+         * @endcode
+         *
+         * @param event Function name, values and clip of the event.
+         */
+        virtual void OnAnimationEvent(const SAnimationEventInfo& event)
         {
         }
 
@@ -3103,6 +3146,18 @@ namespace quark::script
         FINISHED = 2         ///< 1 when a clip that does not loop reached its last frame.
     };
 
+    /** @brief Animator layer values read through SSceneCallbacks::pfnAnimatorGetLayerProperty(). */
+    enum class EAnimatorLayerProperty
+    {
+        NORMALIZED_TIME = 0,     ///< Time in the current state divided by its length; counts loops.
+        LENGTH = 1,              ///< Length of the current state in seconds.
+        FINISHED = 2,            ///< 1 when the clip of the current state does not loop and has ended.
+        IN_TRANSITION = 3,       ///< 1 while the layer blends to another state.
+        TRANSITION_PROGRESS = 4, ///< Progress of the active transition, from 0 to 1.
+        WEIGHT = 5,              ///< Weight of the layer, from 0 to 1.
+        COUNT = 6                ///< Number of values; not a value.
+    };
+
     /**
      * @brief Scene, timer, event, camera and UI callback table filled by the engine.
      *
@@ -4322,6 +4377,74 @@ namespace quark::script
          * @param speed Playback speed multiplier, from 0 to 100.
          */
         void (*pfnAnimatorSetSpeed)(CScriptEntity* pEntity, float speed) = nullptr;
+        /**
+         * @brief Implements Animator::Play() with a layer and a start time.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param pState Name of the state.
+         * @param layer Layer index, or -1 for the first layer with that state.
+         * @param normalizedTime Start time divided by the state length.
+         * @return True when the state exists.
+         */
+        bool (*pfnAnimatorPlayState)(CScriptEntity* pEntity, const char* pState, int layer,
+                                     float normalizedTime) = nullptr;
+        /**
+         * @brief Implements Animator::CrossFade() and Animator::CrossFadeInFixedTime().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param pState Name of the state.
+         * @param duration Blend duration.
+         * @param layer Layer index, or -1 for the first layer with that state.
+         * @param fixedDuration True when duration is in seconds, false when it is a fraction of
+         *                      the current state length.
+         * @return True when the state exists.
+         */
+        bool (*pfnAnimatorCrossFade)(CScriptEntity* pEntity, const char* pState, float duration, int layer,
+                                     bool fixedDuration) = nullptr;
+        /**
+         * @brief Implements Animator::GetCurrentState(), Animator::GetNextState() and
+         *        Animator::GetCurrentStateTag().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param layer Layer index.
+         * @param which 0 for the current state name, 1 for the next state name, 2 for the
+         *              current state tag.
+         * @return Requested text, or null.
+         */
+        const char* (*pfnAnimatorGetState)(CScriptEntity* pEntity, int layer, int which) = nullptr;
+        /**
+         * @brief Implements the Animator getters for EAnimatorLayerProperty values.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param layer Layer index.
+         * @param property EAnimatorLayerProperty as a number.
+         * @return Requested value; 0 without an Animator.
+         */
+        float (*pfnAnimatorGetLayerProperty)(CScriptEntity* pEntity, int layer, int property) = nullptr;
+        /**
+         * @brief Implements Animator::SetLayerWeight().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param layer Layer index; the base layer always has weight 1.
+         * @param weight New weight, from 0 to 1.
+         */
+        void (*pfnAnimatorSetLayerWeight)(CScriptEntity* pEntity, int layer, float weight) = nullptr;
+        /**
+         * @brief Implements Animator::GetLayerIndex().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param pLayer Name of the layer.
+         * @return Layer index, or -1.
+         */
+        int (*pfnAnimatorGetLayerIndex)(CScriptEntity* pEntity, const char* pLayer) = nullptr;
+        /**
+         * @brief Implements Animator::SetController().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param pPath Project-relative path of an .controller asset; empty removes it.
+         * @return True when the controller was found, or when it was removed.
+         */
+        bool (*pfnAnimatorSetController)(CScriptEntity* pEntity, const char* pPath) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -10093,15 +10216,16 @@ namespace quark::script
     };
 
     /**
-     * @brief Plays the clips of an entity's Animator, like Animator in Unity.
+     * @brief Controls an entity's Animator, like Animator in Unity.
      *
-     * The Animator changes the sprite of the entity's Sprite Renderer every frame, after
-     * IScript::Update(). Parameters drive its transitions; set them from scripts.
+     * The Animator runs the state machine of its Animator Controller asset every frame, after
+     * IScript::Update(), and writes the animated sprite and properties. Parameters drive its
+     * transitions; set them from scripts.
      *
      * @code
      * const Vec2 velocity = Rigidbody2D::GetVelocity(m_Entity);
      * Animator::SetFloat(m_Entity, "Speed", std::abs(velocity.x));
-     * Animator::SetBool(m_Entity, "Falling", velocity.y < -0.1f);
+     * Animator::SetBool(m_Entity, "Grounded", m_Grounded);
      * if (Input::GetActionPressed("Jump"))
      * {
      *     Animator::SetTrigger(m_Entity, "Jump");
@@ -10112,16 +10236,58 @@ namespace quark::script
     {
     public:
         /**
-         * @brief Starts a clip from its first frame, skipping transitions.
+         * @brief Starts a state, skipping transitions.
          *
          * @param pEntity Entity with an Animator. Null is ignored.
-         * @param clip Name of the clip.
-         * @return True when the clip exists.
+         * @param state Name of the state.
+         * @param layer Layer index, or -1 for the first layer that has the state.
+         * @param normalizedTime Start time divided by the state length; 0 starts from the
+         *                       beginning, 0.5 from the middle.
+         * @return True when the state exists.
          */
-        static bool Play(CScriptEntity* pEntity, const std::string& clip)
+        static bool Play(CScriptEntity* pEntity, const std::string& state, int layer = -1, float normalizedTime = 0.0f)
         {
-            return g_SceneCallbacks.pfnAnimatorPlay && pEntity &&
-                g_SceneCallbacks.pfnAnimatorPlay(pEntity, clip.c_str());
+            if (!pEntity)
+            {
+                return false;
+            }
+            if (g_SceneCallbacks.pfnAnimatorPlayState)
+            {
+                return g_SceneCallbacks.pfnAnimatorPlayState(pEntity, state.c_str(), layer, normalizedTime);
+            }
+            return g_SceneCallbacks.pfnAnimatorPlay && g_SceneCallbacks.pfnAnimatorPlay(pEntity, state.c_str());
+        }
+
+        /**
+         * @brief Blends to a state over a fraction of the current state length.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param state Name of the state.
+         * @param normalizedDuration Blend duration divided by the current state length.
+         * @param layer Layer index, or -1 for the first layer that has the state.
+         * @return True when the state exists.
+         */
+        static bool CrossFade(CScriptEntity* pEntity, const std::string& state, float normalizedDuration,
+                              int layer = -1)
+        {
+            return g_SceneCallbacks.pfnAnimatorCrossFade && pEntity &&
+                g_SceneCallbacks.pfnAnimatorCrossFade(pEntity, state.c_str(), normalizedDuration, layer, false);
+        }
+
+        /**
+         * @brief Blends to a state over a duration in seconds.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param state Name of the state.
+         * @param seconds Blend duration in seconds.
+         * @param layer Layer index, or -1 for the first layer that has the state.
+         * @return True when the state exists.
+         */
+        static bool CrossFadeInFixedTime(CScriptEntity* pEntity, const std::string& state, float seconds,
+                                         int layer = -1)
+        {
+            return g_SceneCallbacks.pfnAnimatorCrossFade && pEntity &&
+                g_SceneCallbacks.pfnAnimatorCrossFade(pEntity, state.c_str(), seconds, layer, true);
         }
 
         /**
@@ -10219,7 +10385,56 @@ namespace quark::script
         }
 
         /**
-         * @brief Gets the playing clip.
+         * @brief Gets the state that plays on a layer.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Layer index.
+         * @return Name of the state; empty without an Animator or states.
+         */
+        static std::string GetCurrentState(CScriptEntity* pEntity, int layer = 0)
+        {
+            return GetState(pEntity, layer, 0);
+        }
+
+        /**
+         * @brief Gets the state a layer blends to.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Layer index.
+         * @return Name of the state; empty when the layer is not in a transition.
+         */
+        static std::string GetNextState(CScriptEntity* pEntity, int layer = 0)
+        {
+            return GetState(pEntity, layer, 1);
+        }
+
+        /**
+         * @brief Gets the tag of the state that plays on a layer.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Layer index.
+         * @return Tag set in the state Inspector; empty when it has none.
+         */
+        static std::string GetCurrentStateTag(CScriptEntity* pEntity, int layer = 0)
+        {
+            return GetState(pEntity, layer, 2);
+        }
+
+        /**
+         * @brief Checks which state plays on a layer, like AnimatorStateInfo.IsName in Unity.
+         *
+         * @param pEntity Entity to query.
+         * @param state Name of the state.
+         * @param layer Layer index.
+         * @return True when that state plays.
+         */
+        static bool IsPlaying(CScriptEntity* pEntity, const std::string& state, int layer = 0)
+        {
+            return !state.empty() && GetCurrentState(pEntity, layer) == state;
+        }
+
+        /**
+         * @brief Gets the clip of the state that plays on the base layer.
          *
          * @param pEntity Entity to query.
          * @return Name of the clip; empty without an Animator or clips.
@@ -10232,37 +10447,117 @@ namespace quark::script
         }
 
         /**
-         * @brief Checks which clip plays.
+         * @brief Gets how far the current state has played.
          *
          * @param pEntity Entity to query.
-         * @param clip Name of the clip.
-         * @return True when that clip plays.
+         * @param layer Layer index.
+         * @return Time divided by the state length: 0.5 is halfway, 2 is two loops.
          */
-        static bool IsPlaying(CScriptEntity* pEntity, const std::string& clip)
+        static float GetNormalizedTime(CScriptEntity* pEntity, int layer = 0)
         {
-            return !clip.empty() && GetCurrentClip(pEntity) == clip;
+            return GetLayerProperty(pEntity, layer, EAnimatorLayerProperty::NORMALIZED_TIME);
         }
 
         /**
-         * @brief Gets how far the clip has played.
+         * @brief Gets the length of the current state.
          *
          * @param pEntity Entity to query.
-         * @return Time divided by the clip length: 0.5 is halfway, 2 is two loops.
+         * @param layer Layer index.
+         * @return Length in seconds.
          */
-        static float GetNormalizedTime(CScriptEntity* pEntity)
+        static float GetStateLength(CScriptEntity* pEntity, int layer = 0)
         {
-            return GetProperty(pEntity, EAnimatorProperty::NORMALIZED_TIME);
+            return GetLayerProperty(pEntity, layer, EAnimatorLayerProperty::LENGTH);
         }
 
         /**
-         * @brief Checks whether a clip that does not loop has reached its last frame.
+         * @brief Checks whether the clip of the current state does not loop and has ended.
          *
          * @param pEntity Entity to query.
+         * @param layer Layer index.
          * @return True when the clip finished; always false for looping clips.
          */
-        static bool IsFinished(CScriptEntity* pEntity)
+        static bool IsFinished(CScriptEntity* pEntity, int layer = 0)
         {
-            return GetProperty(pEntity, EAnimatorProperty::FINISHED) != 0.0f;
+            return GetLayerProperty(pEntity, layer, EAnimatorLayerProperty::FINISHED) != 0.0f;
+        }
+
+        /**
+         * @brief Checks whether a layer blends between two states.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Layer index.
+         * @return True during a transition.
+         */
+        static bool IsInTransition(CScriptEntity* pEntity, int layer = 0)
+        {
+            return GetLayerProperty(pEntity, layer, EAnimatorLayerProperty::IN_TRANSITION) != 0.0f;
+        }
+
+        /**
+         * @brief Gets the progress of the active transition on a layer.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Layer index.
+         * @return Progress from 0 to 1; 0 outside a transition.
+         */
+        static float GetTransitionProgress(CScriptEntity* pEntity, int layer = 0)
+        {
+            return GetLayerProperty(pEntity, layer, EAnimatorLayerProperty::TRANSITION_PROGRESS);
+        }
+
+        /**
+         * @brief Gets the weight of a layer.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Layer index.
+         * @return Weight from 0 to 1; the base layer always returns 1.
+         */
+        static float GetLayerWeight(CScriptEntity* pEntity, int layer)
+        {
+            return GetLayerProperty(pEntity, layer, EAnimatorLayerProperty::WEIGHT);
+        }
+
+        /**
+         * @brief Sets the weight of a layer.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param layer Layer index; the base layer is ignored.
+         * @param weight New weight, from 0 to 1.
+         */
+        static void SetLayerWeight(CScriptEntity* pEntity, int layer, float weight)
+        {
+            if (g_SceneCallbacks.pfnAnimatorSetLayerWeight && pEntity)
+            {
+                g_SceneCallbacks.pfnAnimatorSetLayerWeight(pEntity, layer, weight);
+            }
+        }
+
+        /**
+         * @brief Finds a layer by name.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Name of the layer.
+         * @return Layer index, or -1.
+         */
+        static int GetLayerIndex(CScriptEntity* pEntity, const std::string& layer)
+        {
+            return g_SceneCallbacks.pfnAnimatorGetLayerIndex && pEntity
+                ? g_SceneCallbacks.pfnAnimatorGetLayerIndex(pEntity, layer.c_str())
+                : -1;
+        }
+
+        /**
+         * @brief Replaces the Animator Controller, like runtimeAnimatorController in Unity.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param path Project-relative path of an .controller asset; empty removes it.
+         * @return True when the controller was found, or when it was removed.
+         */
+        static bool SetController(CScriptEntity* pEntity, const std::string& path)
+        {
+            return g_SceneCallbacks.pfnAnimatorSetController && pEntity &&
+                g_SceneCallbacks.pfnAnimatorSetController(pEntity, path.c_str());
         }
 
         /**
@@ -10287,7 +10582,9 @@ namespace quark::script
          */
         static float GetSpeed(CScriptEntity* pEntity)
         {
-            return GetProperty(pEntity, EAnimatorProperty::SPEED);
+            return g_SceneCallbacks.pfnAnimatorGetProperty && pEntity
+                ? g_SceneCallbacks.pfnAnimatorGetProperty(pEntity, static_cast<int>(EAnimatorProperty::SPEED))
+                : 0.0f;
         }
 
     private:
@@ -10321,16 +10618,33 @@ namespace quark::script
         }
 
         /**
-         * @brief Forwards a getter to SSceneCallbacks::pfnAnimatorGetProperty().
+         * @brief Forwards a getter to SSceneCallbacks::pfnAnimatorGetState().
          *
          * @param pEntity Entity to query.
+         * @param layer Layer index.
+         * @param which 0 for the current state, 1 for the next state, 2 for the current tag.
+         * @return Requested text, or an empty string.
+         */
+        static std::string GetState(CScriptEntity* pEntity, int layer, int which)
+        {
+            const char* pText = g_SceneCallbacks.pfnAnimatorGetState && pEntity
+                ? g_SceneCallbacks.pfnAnimatorGetState(pEntity, layer, which)
+                : nullptr;
+            return pText ? pText : "";
+        }
+
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnAnimatorGetLayerProperty().
+         *
+         * @param pEntity Entity to query.
+         * @param layer Layer index.
          * @param property Value to read.
          * @return Requested value, or 0.
          */
-        static float GetProperty(CScriptEntity* pEntity, EAnimatorProperty property)
+        static float GetLayerProperty(CScriptEntity* pEntity, int layer, EAnimatorLayerProperty property)
         {
-            return g_SceneCallbacks.pfnAnimatorGetProperty && pEntity
-                ? g_SceneCallbacks.pfnAnimatorGetProperty(pEntity, static_cast<int>(property))
+            return g_SceneCallbacks.pfnAnimatorGetLayerProperty && pEntity
+                ? g_SceneCallbacks.pfnAnimatorGetLayerProperty(pEntity, layer, static_cast<int>(property))
                 : 0.0f;
         }
     };

@@ -75,11 +75,6 @@ namespace quark
                 item.m_pSprite = pSprite;
                 item.m_pSpritePath = &pSprite->m_Sprite;
                 item.m_SpriteIndex = pSprite->m_SpriteIndex;
-                const CAnimatorComponent* pAnimator = entity.Get<CAnimatorComponent>();
-                if (pAnimator && pAnimator->m_Enabled && pAnimator->m_Previewing)
-                {
-                    pAnimator->GetFrame(*pSprite, item.m_pSpritePath, item.m_SpriteIndex);
-                }
                 add(pSprite->m_SortingLayerId, pSprite->m_OrderInLayer);
                 item.m_pSprite = nullptr;
                 item.m_pSpritePath = nullptr;

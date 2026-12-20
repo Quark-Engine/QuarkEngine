@@ -26,6 +26,7 @@
 
 class CEntity;
 class CModelAsset;
+class CScene;
 class CComponentFactoryRegistry;
 namespace quark
 {
@@ -1511,10 +1512,27 @@ private:
     std::map<quark::STileCoord, std::uint64_t> m_ChunkRevisions;
 };
 
+enum class EAnimatorUpdateMode : int
+{
+    NORMAL = 0,
+    ANIMATE_PHYSICS = 1,
+    UNSCALED_TIME = 2
+};
+
+enum class EAnimatorCullingMode : int
+{
+    ALWAYS_ANIMATE = 0,
+    CULL_COMPLETELY = 1
+};
+
 class CAnimatorComponent : public IComponent
 {
 public:
-    quark::SAnimatorController m_Controller;
+    std::string m_ControllerPath;
+    quark::SAnimatorController m_EmbeddedController;
+    bool m_HasEmbeddedController = false;
+    EAnimatorUpdateMode m_UpdateMode = EAnimatorUpdateMode::NORMAL;
+    EAnimatorCullingMode m_CullingMode = EAnimatorCullingMode::ALWAYS_ANIMATE;
     float m_Speed = 1.0f;
     quark::SAnimatorRuntime m_Runtime;
     bool m_Previewing = false;
@@ -1533,11 +1551,27 @@ public:
         return "Animator";
     }
 
-    void Update(float deltaTime);
-    bool GetFrame(const CSpriteRendererComponent& renderer, const std::string*& pSprite, int& spriteIndex) const;
-    void ApplyTo(CSpriteRendererComponent& renderer) const;
+    const quark::SAnimatorController* GetController() const;
+    static const quark::FAnimationClipResolver& GetResolver();
+    void Update(float deltaTime, std::vector<quark::SAnimatorFiredEvent>* pvEvents);
+    void Apply(CScene& scene, int entityIndex);
+    void RestoreDefaults(CScene& scene, int entityIndex);
+    void ResetRuntime();
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
+
+private:
+    void Bind(const CScene& scene, int entityIndex);
+
+    const quark::SAnimatorController* m_pBoundController = nullptr;
+    std::uint64_t m_BoundGeneration = 0;
+    std::vector<quark::SAnimatorBinding> m_vBindings;
+    std::vector<float> m_vDefaults;
+    std::vector<bool> m_vHasDefaults;
+    bool m_AnimatesSprite = false;
+    bool m_HasDefaultSprite = false;
+    std::string m_DefaultSprite;
+    int m_DefaultSpriteIndex = 0;
 };
 
 enum class EUiTextFontStyle : int

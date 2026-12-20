@@ -1,6 +1,7 @@
 #include "scripting/script_engine.h"
 #include "QuarkEngine/SDK.h"
 #include "editor/editor_hierarchy_utils.h"
+#include "engine/animation_assets.h"
 #include "engine/animator.h"
 #include "engine/asset_paths.h"
 #include "engine/audio_system.h"
@@ -13,6 +14,7 @@
 #include "engine/particle_settings.h"
 #include "engine/particle_system.h"
 #include "engine/scene_document.h"
+#include "engine/sprite_geometry.h"
 #include "engine/sprite_system.h"
 #include "engine/tilemap_rules.h"
 #include "engine/transform.h"
@@ -23,6 +25,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -1767,6 +1770,121 @@ namespace quark::script
                 }
             }
             return foundCount;
+        }
+
+        bool IsRendererInView(const SScriptCameraView& view, const std::array<Vec3, 4>& aCorners)
+        {
+            float minX = 1e30f;
+            float maxX = -1e30f;
+            float minY = 1e30f;
+            float maxY = -1e30f;
+            for (const Vec3& corner : aCorners)
+            {
+                const Vec3 relative = corner - view.m_Position;
+                const float depth = relative.dot(view.m_Forward);
+                if (!view.m_Orthographic && depth <= 1e-4f)
+                {
+                    return true;
+                }
+                const float extent = view.m_Orthographic ? view.m_HalfHeight : view.m_HalfHeight * depth;
+                const float x = relative.dot(view.m_Right) / (extent * view.m_Aspect);
+                const float y = relative.dot(view.m_Up) / extent;
+                minX = std::min(minX, x);
+                maxX = std::max(maxX, x);
+                minY = std::min(minY, y);
+                maxY = std::max(maxY, y);
+            }
+            return maxX >= -1.0f && minX <= 1.0f && maxY >= -1.0f && minY <= 1.0f;
+        }
+
+        bool IsAnimatorCulled(const CScene& scene, int entityIndex, const SScriptCameraView& view)
+        {
+            const CSpriteRendererComponent* pRenderer =
+                scene.m_vEntities[static_cast<size_t>(entityIndex)].Get<CSpriteRendererComponent>();
+            if (!pRenderer)
+            {
+                return false;
+            }
+            if (!pRenderer->m_Enabled)
+            {
+                return true;
+            }
+            if (pRenderer->m_Sprite.empty())
+            {
+                return false;
+            }
+            const quark::SSprite sprite = quark::CSpriteSystem::Get().GetSprite(*pRenderer);
+            if (!sprite.m_IsValid)
+            {
+                return false;
+            }
+            return !IsRendererInView(view,
+                                     quark::sprites::WorldCorners(sprite, pRenderer->m_FlipX, pRenderer->m_FlipY,
+                                                                  quark::ComposeWorld(scene, entityIndex)));
+        }
+
+        void UpdateAnimators(CScene& scene, float deltaTime, EAnimatorUpdateMode mode)
+        {
+            struct SPendingEvent
+            {
+                int m_EntityId = 0;
+                quark::SAnimatorFiredEvent m_Event;
+            };
+            std::vector<SPendingEvent> vPending;
+            std::vector<quark::SAnimatorFiredEvent> vEvents;
+            SScriptCameraView view;
+            int viewState = 0;
+            for (size_t i = 0; i < scene.m_vEntities.size(); ++i)
+            {
+                CEntity& entity = scene.m_vEntities[i];
+                CAnimatorComponent* pAnimator = entity.Get<CAnimatorComponent>();
+                if (!pAnimator || !pAnimator->m_Enabled || pAnimator->m_UpdateMode != mode)
+                {
+                    continue;
+                }
+                if (pAnimator->m_CullingMode == EAnimatorCullingMode::CULL_COMPLETELY)
+                {
+                    if (viewState == 0)
+                    {
+                        viewState = ResolveMainCameraView(view) ? 1 : -1;
+                    }
+                    if (viewState > 0 && IsAnimatorCulled(scene, static_cast<int>(i), view))
+                    {
+                        continue;
+                    }
+                }
+                vEvents.clear();
+                pAnimator->Update(deltaTime, &vEvents);
+                pAnimator->Apply(scene, static_cast<int>(i));
+                for (quark::SAnimatorFiredEvent& event : vEvents)
+                {
+                    vPending.push_back({ entity.m_Id, std::move(event) });
+                }
+            }
+            for (const SPendingEvent& pending : vPending)
+            {
+                const int entityIndex = scene.FindEntityIndexById(pending.m_EntityId);
+                if (entityIndex < 0)
+                {
+                    continue;
+                }
+                CScriptComponent* pScriptComp =
+                    scene.m_vEntities[static_cast<size_t>(entityIndex)].GetScriptComponent();
+                if (!pScriptComp || !pScriptComp->m_pInstance || !pScriptComp->m_Enabled)
+                {
+                    continue;
+                }
+                SAnimationEventInfo info;
+                info.m_Function = pending.m_Event.m_Event.m_Function;
+                info.m_Float = pending.m_Event.m_Event.m_Float;
+                info.m_Int = pending.m_Event.m_Event.m_Int;
+                info.m_String = pending.m_Event.m_Event.m_String;
+                info.m_Clip = pending.m_Event.m_Clip;
+                info.m_Time = pending.m_Event.m_Event.m_Time;
+                info.m_Layer = pending.m_Event.m_Layer;
+                CScriptCallScope scope(pScriptComp->m_pInstance);
+                pScriptComp->m_pInstance->OnAnimationEvent(info);
+            }
         }
     } // anonymous
 
@@ -4363,34 +4481,63 @@ namespace quark::script
 
         g_SceneCallbacks.pfnAnimatorPlay = [](CScriptEntity* pEntity, const char* pClip)
         {
+            return g_SceneCallbacks.pfnAnimatorPlayState(pEntity, pClip, -1, 0.0f);
+        };
+
+        g_SceneCallbacks.pfnAnimatorPlayState =
+            [](CScriptEntity* pEntity, const char* pState, int layer, float normalizedTime)
+        {
             CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
-            return pAnimator && pClip &&
-                quark::animator::Play(pAnimator->m_Controller, pAnimator->m_Runtime,
-                                      quark::animator::FindClip(pAnimator->m_Controller, pClip));
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            return pController && pState &&
+                quark::animator::Play(*pController, pAnimator->m_Runtime, pState, layer, normalizedTime,
+                                      CAnimatorComponent::GetResolver());
+        };
+
+        g_SceneCallbacks.pfnAnimatorCrossFade =
+            [](CScriptEntity* pEntity, const char* pState, float duration, int layer, bool fixedDuration)
+        {
+            CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            return pController && pState &&
+                quark::animator::CrossFade(*pController, pAnimator->m_Runtime, pState, duration, layer, fixedDuration,
+                                           CAnimatorComponent::GetResolver());
         };
 
         g_SceneCallbacks.pfnAnimatorSetParameter = [](CScriptEntity* pEntity, const char* pName, float value)
         {
             CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
-            return pAnimator && pName &&
-                quark::animator::SetParameter(pAnimator->m_Controller, pAnimator->m_Runtime,
-                                              quark::animator::FindParameter(pAnimator->m_Controller, pName), value);
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            return pController && pName &&
+                quark::animator::SetParameter(*pController, pAnimator->m_Runtime,
+                                              quark::animator::FindParameter(*pController, pName), value);
         };
 
         g_SceneCallbacks.pfnAnimatorGetParameter = [](CScriptEntity* pEntity, const char* pName) -> float
         {
             const CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
-            return pAnimator && pName
-                ? quark::animator::GetParameter(pAnimator->m_Controller, pAnimator->m_Runtime,
-                                                quark::animator::FindParameter(pAnimator->m_Controller, pName))
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            return pController && pName
+                ? quark::animator::GetParameter(*pController, pAnimator->m_Runtime,
+                                                quark::animator::FindParameter(*pController, pName))
                 : 0.0f;
         };
 
         g_SceneCallbacks.pfnAnimatorGetClip = [](CScriptEntity* pEntity) -> const char*
         {
             const CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
-            const quark::SAnimationClip* pClip =
-                pAnimator ? quark::animator::GetCurrentClip(pAnimator->m_Controller, pAnimator->m_Runtime) : nullptr;
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            const quark::SAnimatorState* pState =
+                pController ? quark::animator::GetCurrentState(*pController, pAnimator->m_Runtime, 0) : nullptr;
+            if (!pState)
+            {
+                return "";
+            }
+            const quark::SAnimationClip* pClip = quark::animator::FindEmbeddedClip(*pController, pState->m_Motion);
+            if (!pClip)
+            {
+                pClip = CAnimatorComponent::GetResolver()(pState->m_Motion);
+            }
             return pClip ? pClip->m_Name.c_str() : "";
         };
 
@@ -4401,25 +4548,111 @@ namespace quark::script
             {
                 return 0.0f;
             }
-            const quark::SAnimationClip* pClip =
-                quark::animator::GetCurrentClip(pAnimator->m_Controller, pAnimator->m_Runtime);
             switch (static_cast<EAnimatorProperty>(property))
             {
                 case EAnimatorProperty::SPEED:
                     return pAnimator->m_Speed;
                 case EAnimatorProperty::NORMALIZED_TIME:
-                    return pClip ? quark::animator::GetNormalizedTime(*pClip, pAnimator->m_Runtime.m_Time) : 0.0f;
+                    return g_SceneCallbacks.pfnAnimatorGetLayerProperty(
+                        pEntity, 0, static_cast<int>(EAnimatorLayerProperty::NORMALIZED_TIME));
                 case EAnimatorProperty::FINISHED:
-                    return pClip && quark::animator::IsFinished(*pClip, pAnimator->m_Runtime.m_Time) ? 1.0f : 0.0f;
+                    return g_SceneCallbacks.pfnAnimatorGetLayerProperty(
+                        pEntity, 0, static_cast<int>(EAnimatorLayerProperty::FINISHED));
             }
             return 0.0f;
+        };
+
+        g_SceneCallbacks.pfnAnimatorGetLayerProperty = [](CScriptEntity* pEntity, int layer, int property) -> float
+        {
+            const CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            if (!pController)
+            {
+                return 0.0f;
+            }
+            const quark::SAnimatorRuntime& runtime = pAnimator->m_Runtime;
+            const quark::FAnimationClipResolver& fnResolve = CAnimatorComponent::GetResolver();
+            switch (static_cast<EAnimatorLayerProperty>(property))
+            {
+                case EAnimatorLayerProperty::NORMALIZED_TIME:
+                    return quark::animator::GetStateNormalizedTime(*pController, runtime, layer, fnResolve);
+                case EAnimatorLayerProperty::LENGTH:
+                {
+                    const quark::SAnimatorState* pState =
+                        quark::animator::GetCurrentState(*pController, runtime, layer);
+                    return pState ? quark::animator::GetStateLength(*pController, *pState, fnResolve) : 0.0f;
+                }
+                case EAnimatorLayerProperty::FINISHED:
+                    return quark::animator::IsStateFinished(*pController, runtime, layer, fnResolve) ? 1.0f : 0.0f;
+                case EAnimatorLayerProperty::IN_TRANSITION:
+                    return quark::animator::IsInTransition(runtime, layer) ? 1.0f : 0.0f;
+                case EAnimatorLayerProperty::TRANSITION_PROGRESS:
+                    return quark::animator::GetTransitionProgress(runtime, layer);
+                case EAnimatorLayerProperty::WEIGHT:
+                    return quark::animator::GetLayerWeight(*pController, runtime, layer);
+                case EAnimatorLayerProperty::COUNT:
+                    break;
+            }
+            return 0.0f;
+        };
+
+        g_SceneCallbacks.pfnAnimatorGetState = [](CScriptEntity* pEntity, int layer, int which) -> const char*
+        {
+            const CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            if (!pController)
+            {
+                return "";
+            }
+            const quark::SAnimatorState* pState = which == 1
+                ? quark::animator::GetNextState(*pController, pAnimator->m_Runtime, layer)
+                : quark::animator::GetCurrentState(*pController, pAnimator->m_Runtime, layer);
+            if (!pState)
+            {
+                return "";
+            }
+            return which == 2 ? pState->m_Tag.c_str() : pState->m_Name.c_str();
+        };
+
+        g_SceneCallbacks.pfnAnimatorSetLayerWeight = [](CScriptEntity* pEntity, int layer, float weight)
+        {
+            CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
+            if (const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr)
+            {
+                quark::animator::SetLayerWeight(*pController, pAnimator->m_Runtime, layer, weight);
+            }
+        };
+
+        g_SceneCallbacks.pfnAnimatorGetLayerIndex = [](CScriptEntity* pEntity, const char* pLayer)
+        {
+            const CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
+            const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
+            return pController && pLayer ? quark::animator::FindLayer(*pController, pLayer) : -1;
+        };
+
+        g_SceneCallbacks.pfnAnimatorSetController = [](CScriptEntity* pEntity, const char* pPath)
+        {
+            CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
+            if (!pAnimator || !pPath)
+            {
+                return false;
+            }
+            const std::string path = pPath;
+            if (!path.empty() && !quark::CAnimationAssets::Get().GetController(path))
+            {
+                return false;
+            }
+            pAnimator->m_ControllerPath = path;
+            pAnimator->m_Runtime = {};
+            return true;
         };
 
         g_SceneCallbacks.pfnAnimatorSetSpeed = [](CScriptEntity* pEntity, float speed)
         {
             if (CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity))
             {
-                pAnimator->m_Speed = std::isfinite(speed) ? std::clamp(speed, 0.0f, 100.0f) : pAnimator->m_Speed;
+                pAnimator->m_Speed =
+                    std::isfinite(speed) ? std::clamp(speed, 0.0f, quark::animator::MAX_SPEED) : pAnimator->m_Speed;
             }
         };
 
@@ -5448,7 +5681,7 @@ namespace quark::script
         {
             if (CAnimatorComponent* pAnimator = entity.Get<CAnimatorComponent>())
             {
-                pAnimator->m_Runtime = {};
+                pAnimator->ResetRuntime();
                 pAnimator->m_Previewing = false;
             }
         }
@@ -5787,6 +6020,7 @@ namespace quark::script
                     pScriptComp->m_pInstance->OnFixedUpdate(fixedStep);
                 }
             }
+            UpdateAnimators(scene, fixedStep, EAnimatorUpdateMode::ANIMATE_PHYSICS);
 
             std::vector<quark::physics::SPhysicsEvent> vPhysicsEvents;
             m_PhysicsWorld.Step(scene, fixedStep, vPhysicsEvents);
@@ -5866,19 +6100,8 @@ namespace quark::script
             }
         }
 
-        for (CEntity& entity : scene.m_vEntities)
-        {
-            CAnimatorComponent* pAnimator = entity.Get<CAnimatorComponent>();
-            if (!pAnimator || !pAnimator->m_Enabled)
-            {
-                continue;
-            }
-            pAnimator->Update(scaledDelta);
-            if (CSpriteRendererComponent* pRenderer = entity.Get<CSpriteRendererComponent>())
-            {
-                pAnimator->ApplyTo(*pRenderer);
-            }
-        }
+        UpdateAnimators(scene, scaledDelta, EAnimatorUpdateMode::NORMAL);
+        UpdateAnimators(scene, deltaTime, EAnimatorUpdateMode::UNSCALED_TIME);
 
         UpdateTimers(scaledDelta, deltaTime);
         UpdateDebugDraw(deltaTime);

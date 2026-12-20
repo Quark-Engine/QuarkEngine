@@ -13,6 +13,8 @@
 #include "text_mesh.h"
 #include "models.h"
 #include "entity.h"
+#include "editor/editor_animation_assets.h"
+#include "engine/animation_assets.h"
 #include "engine/animator.h"
 #include "engine/audio_system.h"
 #include "engine/particle_settings.h"
@@ -6206,392 +6208,63 @@ namespace
         ImGui::EndDisabled();
     }
 
-    const char* const A_ANIMATOR_PARAMETER_TYPE_KEYS[] = { "float", "int", "bool", "trigger" };
-    const char* const A_ANIMATOR_CONDITION_MODE_KEYS[] = { "if", "if_not", "greater", "less", "equals", "not_equal" };
-
-    std::string AnimatorClipLabel(const quark::SAnimatorController& controller, int clip)
-    {
-        if (clip == quark::animator::ANY_STATE)
-        {
-            return lang.Word("any_state");
-        }
-        return clip >= 0 && clip < static_cast<int>(controller.m_vClips.size())
-            ? controller.m_vClips[static_cast<size_t>(clip)].m_Name
-            : lang.Word("none");
-    }
-
-    bool AnimatorClipCombo(const char* pId, const quark::SAnimatorController& controller, int& clip, bool allowAny)
+    bool AnimatorControllerField(CEditor& editor, std::string& controllerPath)
     {
         bool changed = false;
-        if (ImGui::BeginCombo(pId, AnimatorClipLabel(controller, clip).c_str()))
+        const auto assign = [&](const std::string& path)
         {
-            for (int i = allowAny ? quark::animator::ANY_STATE : 0; i < static_cast<int>(controller.m_vClips.size());
-                 ++i)
+            if (path != controllerPath)
             {
-                ImGui::PushID(i);
-                if (ImGui::Selectable(AnimatorClipLabel(controller, i).c_str(), i == clip))
+                controllerPath = path;
+                changed = true;
+            }
+        };
+        const std::string preview = controllerPath.empty() ? std::string(lang.Word("animator_none_controller"))
+                                                           : std::filesystem::path(controllerPath).stem().string();
+        if (ImGui::BeginCombo("##Controller", preview.c_str(), ImGuiComboFlags_HeightLarge))
+        {
+            std::vector<std::string>& vPaths = editor.m_Ui.m_Inspector.m_vAnimatorControllerPaths;
+            if (ImGui::IsWindowAppearing())
+            {
+                animation_editor::ListProjectAssets(editor, animation_editor::CONTROLLER_EXTENSION, vPaths);
+            }
+            if (ImGui::Selectable(lang.Word("animator_none_controller"), controllerPath.empty()))
+            {
+                assign("");
+            }
+            if (!vPaths.empty())
+            {
+                ImGui::Separator();
+            }
+            for (const std::string& path : vPaths)
+            {
+                const std::string label = std::filesystem::path(path).stem().string() + "##" + path;
+                if (ImGui::Selectable(label.c_str(), controllerPath == path))
                 {
-                    clip = i;
-                    changed = true;
+                    assign(path);
                 }
-                ImGui::PopID();
+                ImGui::SetItemTooltip("%s", path.c_str());
             }
             ImGui::EndCombo();
+        }
+        const std::filesystem::path& draggedAsset = editor.m_Ui.m_AssetBrowser.m_Drag.m_FilePath;
+        const bool canDrop = editor.m_Ui.m_Layout.m_FileDragging && !draggedAsset.empty() &&
+            quark::CAnimationAssets::IsControllerPath(draggedAsset.string());
+        if (canDrop && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        {
+            ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                ImGui::GetColorU32(ImGuiCol_DragDropTarget),
+                                                ImGui::GetStyle().FrameRounding, 2.0f);
+            if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+            {
+                assign(animation_editor::ToProjectPath(editor, draggedAsset));
+            }
+        }
+        if (ImGui::IsItemHovered() && !controllerPath.empty())
+        {
+            ImGui::SetTooltip("%s", controllerPath.c_str());
         }
         return changed;
-    }
-
-    bool AnimatorInputText(const char* pId, std::string& value)
-    {
-        std::array<char, 128> aBuffer = {};
-        const size_t copied = value.copy(aBuffer.data(), aBuffer.size() - 1);
-        aBuffer[copied] = '\0';
-        if (!ImGui::InputText(pId, aBuffer.data(), aBuffer.size()))
-        {
-            return false;
-        }
-        value = aBuffer.data();
-        return true;
-    }
-
-    std::string UniqueAnimatorName(const char* pBase, int count,
-                                   const std::function<bool(const std::string&)>& fnIsTaken)
-    {
-        for (int i = count + 1;; ++i)
-        {
-            std::string name = std::string(pBase) + " " + std::to_string(i);
-            if (!fnIsTaken(name))
-            {
-                return name;
-            }
-        }
-    }
-
-    bool DrawAnimationClipFrames(const std::string& sheet, quark::SAnimationClip& clip)
-    {
-        constexpr float THUMBNAIL_SIZE = 28.0f;
-        constexpr float POPUP_WIDTH = 320.0f;
-        bool changed = false;
-        const int spriteCount = quark::CSpriteSystem::Get().GetSpriteCount(sheet);
-        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-        const float buttonWidth = THUMBNAIL_SIZE + ImGui::GetStyle().FramePadding.x * 2.0f;
-        const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
-        int removed = -1;
-        for (size_t frame = 0; frame < clip.m_vFrames.size(); ++frame)
-        {
-            ImGui::PushID(static_cast<int>(frame));
-            const quark::SSprite sprite = quark::CSpriteSystem::Get().GetSprite(sheet, clip.m_vFrames[frame]);
-            if (TileSpriteThumbnail("##frame", sprite, THUMBNAIL_SIZE))
-            {
-                ImGui::OpenPopup("##FramePicker");
-            }
-            if (ImGui::IsItemClicked(ImGuiMouseButton_Right) && clip.m_vFrames.size() > 1)
-            {
-                removed = static_cast<int>(frame);
-            }
-            ImGui::SetItemTooltip(lang.Word("frame_n_sprite_n_click_to_change_right_c"), static_cast<int>(frame),
-                                  clip.m_vFrames[frame]);
-            ImGui::SetNextWindowSize(ImVec2(POPUP_WIDTH, 0.0f));
-            if (ImGui::BeginPopup("##FramePicker"))
-            {
-                int index = clip.m_vFrames[frame];
-                if (spriteCount <= 0)
-                {
-                    ImGui::TextDisabled("%s", lang.Word("pick_a_sliced_sprite_first"));
-                }
-                else if (DrawSpriteSheetPicker(sheet, index, spriteCount))
-                {
-                    clip.m_vFrames[frame] = index;
-                    changed = true;
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::EndPopup();
-            }
-            ImGui::PopID();
-            if (ImGui::GetItemRectMax().x + spacing + buttonWidth <= right)
-            {
-                ImGui::SameLine(0.0f, spacing);
-            }
-        }
-        if (removed >= 0)
-        {
-            clip.m_vFrames.erase(clip.m_vFrames.begin() + removed);
-            changed = true;
-        }
-        ImGui::BeginDisabled(clip.m_vFrames.size() >= static_cast<size_t>(quark::animator::MAX_FRAMES));
-        if (ImGui::Button("+", ImVec2(buttonWidth, buttonWidth)))
-        {
-            const int next = clip.m_vFrames.empty() ? 0 : clip.m_vFrames.back() + 1;
-            clip.m_vFrames.push_back(spriteCount > 0 && next >= spriteCount ? 0 : next);
-            changed = true;
-        }
-        ImGui::EndDisabled();
-        ImGui::SetItemTooltip("%s", lang.Word("add_the_next_sprite_of_the_sheet"));
-        ImGui::BeginDisabled(spriteCount <= 0);
-        if (ImGui::Button(lang.Word("use_all_sprites"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
-        {
-            clip.m_vFrames.clear();
-            for (int i = 0; i < std::min(spriteCount, quark::animator::MAX_FRAMES); ++i)
-            {
-                clip.m_vFrames.push_back(i);
-            }
-            changed = true;
-        }
-        ImGui::EndDisabled();
-        ImGui::SetItemTooltip("%s", lang.Word("play_every_sprite_of_the_sheet_in_order"));
-        return changed;
-    }
-
-    void DrawAnimatorParameters(quark::SAnimatorController& controller)
-    {
-        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-        const float removeWidth = ImGui::GetFrameHeight();
-        int removed = -1;
-        for (int i = 0; i < static_cast<int>(controller.m_vParameters.size()); ++i)
-        {
-            ImGui::PushID(i);
-            const float width = ImGui::GetContentRegionAvail().x - removeWidth - spacing * 3.0f;
-            quark::SAnimatorParameter& parameter = controller.m_vParameters[static_cast<size_t>(i)];
-            std::string name = parameter.m_Name;
-            ImGui::SetNextItemWidth(std::floor(width * 0.45f));
-            if (AnimatorInputText("##name", name))
-            {
-                quark::animator::RenameParameter(controller, i, name);
-            }
-            ImGui::SameLine(0.0f, spacing);
-            ImGui::SetNextItemWidth(std::floor(width * 0.3f));
-            if (ImGui::BeginCombo("##type",
-                                  lang.Word(A_ANIMATOR_PARAMETER_TYPE_KEYS[static_cast<int>(parameter.m_Type)])))
-            {
-                for (int type = 0; type < IM_ARRAYSIZE(A_ANIMATOR_PARAMETER_TYPE_KEYS); ++type)
-                {
-                    const auto candidate = static_cast<quark::EAnimatorParameterType>(type);
-                    if (ImGui::Selectable(lang.Word(A_ANIMATOR_PARAMETER_TYPE_KEYS[type]),
-                                          candidate == parameter.m_Type) &&
-                        candidate != parameter.m_Type)
-                    {
-                        parameter.m_Type = candidate;
-                        parameter.m_Default = 0.0f;
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            ImGui::SameLine(0.0f, spacing);
-            ImGui::SetNextItemWidth(std::floor(width * 0.25f));
-            switch (parameter.m_Type)
-            {
-                case quark::EAnimatorParameterType::FLOAT:
-                    ImGui::DragFloat("##default", &parameter.m_Default, 0.05f, 0.0f, 0.0f, "%.2f");
-                    break;
-                case quark::EAnimatorParameterType::INT:
-                {
-                    int value = static_cast<int>(std::round(parameter.m_Default));
-                    if (ImGui::DragInt("##default", &value, 0.1f))
-                    {
-                        parameter.m_Default = static_cast<float>(value);
-                    }
-                    break;
-                }
-                case quark::EAnimatorParameterType::BOOL:
-                {
-                    bool value = parameter.m_Default != 0.0f;
-                    if (ImGui::Checkbox("##default", &value))
-                    {
-                        parameter.m_Default = value ? 1.0f : 0.0f;
-                    }
-                    break;
-                }
-                case quark::EAnimatorParameterType::TRIGGER:
-                    ImGui::Dummy(ImVec2(std::floor(width * 0.25f), ImGui::GetFrameHeight()));
-                    break;
-            }
-            ImGui::SameLine(0.0f, spacing);
-            if (ImGui::Button("-", ImVec2(removeWidth, 0.0f)))
-            {
-                removed = i;
-            }
-            ImGui::PopID();
-        }
-        if (removed >= 0)
-        {
-            quark::animator::RemoveParameter(controller, removed);
-        }
-        ImGui::BeginDisabled(controller.m_vParameters.size() >= static_cast<size_t>(quark::animator::MAX_PARAMETERS));
-        if (ImGui::Button(lang.Word("add_parameter"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
-        {
-            quark::SAnimatorParameter parameter;
-            parameter.m_Name = UniqueAnimatorName("Parameter", static_cast<int>(controller.m_vParameters.size()),
-                                                  [&controller](const std::string& candidate)
-                                                  {
-                                                      return quark::animator::FindParameter(controller, candidate) >= 0;
-                                                  });
-            controller.m_vParameters.push_back(std::move(parameter));
-        }
-        ImGui::EndDisabled();
-    }
-
-    bool IsConditionModeAllowed(quark::EAnimatorParameterType type, quark::EAnimatorConditionMode mode)
-    {
-        switch (type)
-        {
-            case quark::EAnimatorParameterType::BOOL:
-            case quark::EAnimatorParameterType::TRIGGER:
-                return mode == quark::EAnimatorConditionMode::IF || mode == quark::EAnimatorConditionMode::IF_NOT;
-            case quark::EAnimatorParameterType::FLOAT:
-                return mode == quark::EAnimatorConditionMode::GREATER || mode == quark::EAnimatorConditionMode::LESS;
-            case quark::EAnimatorParameterType::INT:
-                return mode != quark::EAnimatorConditionMode::IF && mode != quark::EAnimatorConditionMode::IF_NOT;
-        }
-        return false;
-    }
-
-    quark::EAnimatorConditionMode DefaultConditionMode(quark::EAnimatorParameterType type)
-    {
-        return type == quark::EAnimatorParameterType::BOOL || type == quark::EAnimatorParameterType::TRIGGER
-            ? quark::EAnimatorConditionMode::IF
-            : quark::EAnimatorConditionMode::GREATER;
-    }
-
-    void DrawAnimatorCondition(const quark::SAnimatorController& controller, quark::SAnimatorCondition& condition,
-                               bool& remove)
-    {
-        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-        const float removeWidth = ImGui::GetFrameHeight();
-        const float width = ImGui::GetContentRegionAvail().x - removeWidth - spacing * 3.0f;
-        const int parameter = quark::animator::FindParameter(controller, condition.m_Parameter);
-        const quark::EAnimatorParameterType type = parameter >= 0
-            ? controller.m_vParameters[static_cast<size_t>(parameter)].m_Type
-            : quark::EAnimatorParameterType::BOOL;
-        ImGui::SetNextItemWidth(std::floor(width * 0.4f));
-        if (ImGui::BeginCombo("##parameter", parameter >= 0 ? condition.m_Parameter.c_str() : lang.Word("none")))
-        {
-            for (size_t i = 0; i < controller.m_vParameters.size(); ++i)
-            {
-                ImGui::PushID(static_cast<int>(i));
-                const quark::SAnimatorParameter& candidate = controller.m_vParameters[i];
-                if (ImGui::Selectable(candidate.m_Name.c_str(), static_cast<int>(i) == parameter))
-                {
-                    condition.m_Parameter = candidate.m_Name;
-                    if (!IsConditionModeAllowed(candidate.m_Type, condition.m_Mode))
-                    {
-                        condition.m_Mode = DefaultConditionMode(candidate.m_Type);
-                    }
-                }
-                ImGui::PopID();
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::SameLine(0.0f, spacing);
-        ImGui::SetNextItemWidth(std::floor(width * 0.3f));
-        if (ImGui::BeginCombo("##mode", lang.Word(A_ANIMATOR_CONDITION_MODE_KEYS[static_cast<int>(condition.m_Mode)])))
-        {
-            for (int mode = 0; mode < IM_ARRAYSIZE(A_ANIMATOR_CONDITION_MODE_KEYS); ++mode)
-            {
-                const auto candidate = static_cast<quark::EAnimatorConditionMode>(mode);
-                if (IsConditionModeAllowed(type, candidate) &&
-                    ImGui::Selectable(lang.Word(A_ANIMATOR_CONDITION_MODE_KEYS[mode]), candidate == condition.m_Mode))
-                {
-                    condition.m_Mode = candidate;
-                }
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::SameLine(0.0f, spacing);
-        ImGui::SetNextItemWidth(std::floor(width * 0.3f));
-        if (condition.m_Mode == quark::EAnimatorConditionMode::IF ||
-            condition.m_Mode == quark::EAnimatorConditionMode::IF_NOT)
-        {
-            ImGui::Dummy(ImVec2(std::floor(width * 0.3f), ImGui::GetFrameHeight()));
-        }
-        else if (type == quark::EAnimatorParameterType::INT)
-        {
-            int threshold = static_cast<int>(std::round(condition.m_Threshold));
-            if (ImGui::DragInt("##threshold", &threshold, 0.1f))
-            {
-                condition.m_Threshold = static_cast<float>(threshold);
-            }
-        }
-        else
-        {
-            ImGui::DragFloat("##threshold", &condition.m_Threshold, 0.05f, 0.0f, 0.0f, "%.2f");
-        }
-        ImGui::SameLine(0.0f, spacing);
-        remove = ImGui::Button("x", ImVec2(removeWidth, 0.0f));
-    }
-
-    void DrawAnimatorTransitions(quark::SAnimatorController& controller, int selectedClip)
-    {
-        const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-        const float removeWidth = ImGui::GetFrameHeight();
-        int removed = -1;
-        for (int i = 0; i < static_cast<int>(controller.m_vTransitions.size()); ++i)
-        {
-            ImGui::PushID(i);
-            quark::SAnimatorTransition& transition = controller.m_vTransitions[static_cast<size_t>(i)];
-            const float arrowWidth = ImGui::CalcTextSize("->").x;
-            const float comboWidth =
-                std::floor((ImGui::GetContentRegionAvail().x - arrowWidth - removeWidth - spacing * 3.0f) * 0.5f);
-            ImGui::SetNextItemWidth(comboWidth);
-            AnimatorClipCombo("##from", controller, transition.m_From, true);
-            ImGui::SameLine(0.0f, spacing);
-            ImGui::TextUnformatted("->");
-            ImGui::SameLine(0.0f, spacing);
-            ImGui::SetNextItemWidth(comboWidth);
-            AnimatorClipCombo("##to", controller, transition.m_To, false);
-            ImGui::SameLine(0.0f, spacing);
-            if (ImGui::Button("-", ImVec2(removeWidth, 0.0f)))
-            {
-                removed = i;
-            }
-            ImGui::Indent();
-            const bool waitsForEnd = transition.m_HasExitTime || transition.m_vConditions.empty();
-            ImGui::Checkbox(lang.Word("exit_time"), &transition.m_HasExitTime);
-            ImGui::SetItemTooltip("%s", lang.Word("animator_exit_time_hint"));
-            ImGui::SameLine(0.0f, spacing);
-            ImGui::BeginDisabled(!waitsForEnd);
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            ImGui::DragFloat("##exit", &transition.m_ExitTime, 0.01f, 0.0f, 1000.0f, "%.2f");
-            ImGui::EndDisabled();
-            int removedCondition = -1;
-            for (int c = 0; c < static_cast<int>(transition.m_vConditions.size()); ++c)
-            {
-                ImGui::PushID(c);
-                bool remove = false;
-                DrawAnimatorCondition(controller, transition.m_vConditions[static_cast<size_t>(c)], remove);
-                removedCondition = remove ? c : removedCondition;
-                ImGui::PopID();
-            }
-            if (removedCondition >= 0)
-            {
-                transition.m_vConditions.erase(transition.m_vConditions.begin() + removedCondition);
-            }
-            ImGui::BeginDisabled(controller.m_vParameters.empty() ||
-                                 transition.m_vConditions.size() >=
-                                     static_cast<size_t>(quark::animator::MAX_CONDITIONS));
-            if (ImGui::SmallButton(lang.Word("add_condition")))
-            {
-                const quark::SAnimatorParameter& first = controller.m_vParameters.front();
-                transition.m_vConditions.push_back({ first.m_Name, DefaultConditionMode(first.m_Type), 0.0f });
-            }
-            ImGui::EndDisabled();
-            ImGui::Unindent();
-            ImGui::Separator();
-            ImGui::PopID();
-        }
-        if (removed >= 0)
-        {
-            controller.m_vTransitions.erase(controller.m_vTransitions.begin() + removed);
-        }
-        ImGui::BeginDisabled(controller.m_vClips.empty() ||
-                             controller.m_vTransitions.size() >= static_cast<size_t>(quark::animator::MAX_TRANSITIONS));
-        if (ImGui::Button(lang.Word("add_transition"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
-        {
-            quark::SAnimatorTransition transition;
-            transition.m_From = selectedClip;
-            transition.m_To = controller.m_vClips.size() > 1 && selectedClip == 0 ? 1 : 0;
-            controller.m_vTransitions.push_back(std::move(transition));
-        }
-        ImGui::EndDisabled();
     }
 
     void DrawTilePalette(CEditor& editor, const CEntity& entity, CTilemapComponent& tilemap, SPropertyGrid& grid)
@@ -7049,138 +6722,82 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
     {
         return;
     }
-    SAnimatorEditState& state = editor.m_Ui.m_AnimatorEdit;
-    if (state.m_EntityId != entity.m_Id)
-    {
-        state.m_EntityId = entity.m_Id;
-        state.m_SelectedClip = pAnimator->m_Controller.m_DefaultClip;
-    }
-    quark::SAnimatorController controller = pAnimator->m_Controller;
-    float speed = pAnimator->m_Speed;
-    const CSpriteRendererComponent* pRenderer = entity.Get<CSpriteRendererComponent>();
     SPropertyGrid grid{ &editor, &entity };
+    std::string controllerPath = pAnimator->m_ControllerPath;
     if (BeginPropertyGrid("##AnimatorProperties"))
     {
-        PropertyFloat(grid, lang.Word("speed"), speed, 0.01f, 0.0f, 100.0f);
-        PropertyLabel(lang.Word("default_clip"), 0);
-        AnimatorClipCombo("##DefaultClip", controller, controller.m_DefaultClip, false);
+        const char* const apUpdateModes[] = { lang.Word("normal"), lang.Word("animator_animate_physics"),
+                                              lang.Word("animator_unscaled_time") };
+        const char* const apCullingModes[] = { lang.Word("animator_always_animate"),
+                                               lang.Word("animator_cull_completely") };
+        PropertyLabel(lang.Word("animator_controller"), 0);
+        AnimatorControllerField(editor, controllerPath);
+        PropertyEnum(grid, lang.Word("animator_update_mode"), pAnimator->m_UpdateMode, apUpdateModes,
+                     IM_ARRAYSIZE(apUpdateModes));
+        PropertyEnum(grid, lang.Word("animator_culling_mode"), pAnimator->m_CullingMode, apCullingModes,
+                     IM_ARRAYSIZE(apCullingModes));
+        PropertyFloat(grid, lang.Word("speed"), pAnimator->m_Speed, 0.01f, 0.0f, quark::animator::MAX_SPEED);
         ImGui::EndTable();
     }
-    if (!pRenderer)
+    if (controllerPath != pAnimator->m_ControllerPath)
+    {
+        editor.SaveState();
+        pAnimator->m_ControllerPath = controllerPath;
+        pAnimator->ResetRuntime();
+        grid.m_Changed = true;
+    }
+    const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
+    if (pAnimator->m_ControllerPath.empty() && pAnimator->m_HasEmbeddedController)
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", lang.Word("animator_embedded_hint"));
+        ImGui::PopTextWrapPos();
+        if (ImGui::Button(lang.Word("animator_convert_to_assets"), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)) &&
+            animation_editor::ConvertEmbeddedToAssets(editor, entity.m_Id))
+        {
+            grid.m_Changed = true;
+        }
+    }
+    else if (!pAnimator->m_ControllerPath.empty() && !pAnimator->GetController())
+    {
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s", lang.Word("animator_controller_missing"));
+    }
+    const SAnimatorSource source = animation_editor::SourceForEntity(editor, entity.m_Id);
+    const quark::SAnimatorController* pController = animation_editor::GetController(editor, source);
+    const float halfWidth = std::floor((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
+    ImGui::BeginDisabled(!pController);
+    if (ImGui::Button(lang.Word("animator_open"), ImVec2(halfWidth, 0.0f)))
+    {
+        editor.m_Ui.m_AnimatorWindow.Open(editor, source);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine(0.0f, spacing);
+    if (ImGui::Button(lang.Word("animation_open_window"), ImVec2(halfWidth, 0.0f)))
+    {
+        editor.m_Ui.m_AnimationWindow.m_Visible = true;
+    }
+    if (!entity.Get<CSpriteRendererComponent>())
     {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s",
                            lang.Word("add_a_sprite_renderer_the_animator_draws"));
     }
-    const int clipCount = static_cast<int>(controller.m_vClips.size());
-    state.m_SelectedClip = clipCount > 0 ? std::clamp(state.m_SelectedClip, 0, clipCount - 1) : 0;
-    const int entityIndex = static_cast<int>(&entity - editor.m_Scene.m_vEntities.data());
-    CAnimatorPreview& preview = editor.m_Ui.m_AnimatorPreview;
-    const bool previewing = pAnimator->m_Previewing;
-    ImGui::BeginDisabled(clipCount == 0 || !pRenderer);
-    if (ImGui::Button(previewing ? lang.Word("stop_preview") : lang.Word("preview"),
-                      ImVec2(ImGui::GetContentRegionAvail().x, 0.0f)))
+    if (editor.m_IsPlaying && pController && pAnimator->m_Runtime.m_Started)
     {
-        if (previewing)
+        for (int layer = 0; layer < static_cast<int>(pController->m_vLayers.size()); ++layer)
         {
-            preview.Stop(editor);
-        }
-        else
-        {
-            preview.Start(editor, entityIndex, state.m_SelectedClip);
+            const quark::SAnimatorState* pState =
+                quark::animator::GetCurrentState(*pController, pAnimator->m_Runtime, layer);
+            const float normalized = quark::animator::GetStateNormalizedTime(*pController, pAnimator->m_Runtime, layer,
+                                                                             CAnimatorComponent::GetResolver());
+            ImGui::TextDisabled("%s: %s (%.2f)", pController->m_vLayers[static_cast<size_t>(layer)].m_Name.c_str(),
+                                pState ? pState->m_Name.c_str() : "-", normalized);
         }
     }
-    ImGui::EndDisabled();
-    ImGui::SetItemTooltip("%s", lang.Word("plays_the_selected_clip_in_the_scene_vie"));
-    if (const quark::SAnimationClip* pClip =
-            quark::animator::GetCurrentClip(pAnimator->m_Controller, pAnimator->m_Runtime);
-        previewing && pClip)
+    if (grid.m_Changed)
     {
-        ImGui::TextDisabled(lang.Word("playing_n_sprite_n"), pClip->m_Name.c_str(),
-                            quark::animator::GetFrame(*pClip, pAnimator->m_Runtime.m_Time));
-    }
-
-    ImGui::SeparatorText(lang.Word("clips"));
-    for (int i = 0; i < clipCount; ++i)
-    {
-        ImGui::PushID(i);
-        const quark::SAnimationClip& clip = controller.m_vClips[static_cast<size_t>(i)];
-        const std::string label = i == controller.m_DefaultClip ? clip.m_Name + "  (default)" : clip.m_Name;
-        if (ImGui::Selectable(label.c_str(), i == state.m_SelectedClip))
-        {
-            state.m_SelectedClip = i;
-            if (previewing)
-            {
-                preview.Start(editor, entityIndex, i);
-            }
-        }
-        ImGui::PopID();
-    }
-    const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
-    const float halfWidth = std::floor((ImGui::GetContentRegionAvail().x - spacing) * 0.5f);
-    ImGui::BeginDisabled(clipCount >= quark::animator::MAX_CLIPS);
-    if (ImGui::Button(lang.Word("add_clip"), ImVec2(halfWidth, 0.0f)))
-    {
-        quark::SAnimationClip clip;
-        clip.m_Name = UniqueAnimatorName("Clip", clipCount,
-                                         [&controller](const std::string& candidate)
-                                         {
-                                             return quark::animator::FindClip(controller, candidate) >= 0;
-                                         });
-        clip.m_vFrames = { pRenderer ? pRenderer->m_SpriteIndex : 0 };
-        controller.m_vClips.push_back(std::move(clip));
-        state.m_SelectedClip = clipCount;
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine(0.0f, spacing);
-    ImGui::BeginDisabled(clipCount == 0);
-    if (ImGui::Button(lang.Word("remove_clip"), ImVec2(halfWidth, 0.0f)))
-    {
-        quark::animator::RemoveClip(controller, state.m_SelectedClip);
-        state.m_SelectedClip = std::max(0, state.m_SelectedClip - 1);
-    }
-    ImGui::EndDisabled();
-    if (state.m_SelectedClip < static_cast<int>(controller.m_vClips.size()))
-    {
-        quark::SAnimationClip& clip = controller.m_vClips[static_cast<size_t>(state.m_SelectedClip)];
-        ImGui::SeparatorText(lang.Word("clip"));
-        ImGui::PushID(state.m_SelectedClip);
-        if (BeginPropertyGrid("##ClipProperties"))
-        {
-            PropertyLabel(lang.Word("name"), 0);
-            AnimatorInputText("##ClipName", clip.m_Name);
-            PropertyTexture(grid, lang.Word("sprite"), clip.m_Sprite, lang.Word("sprite_renderer_s"));
-            PropertyFloat(grid, lang.Word("frames_per_second"), clip.m_FramesPerSecond, 0.1f, quark::animator::MIN_FPS,
-                          quark::animator::MAX_FPS);
-            PropertyCheckbox(grid, lang.Word("loop"), clip.m_Loop);
-            ImGui::EndTable();
-        }
-        const std::string& sheet = clip.m_Sprite.empty() && pRenderer ? pRenderer->m_Sprite : clip.m_Sprite;
-        DrawAnimationClipFrames(sheet, clip);
-        ImGui::PopID();
-    }
-
-    ImGui::SeparatorText(lang.Word("parameters"));
-    DrawAnimatorParameters(controller);
-
-    ImGui::SeparatorText(lang.Word("transitions"));
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", lang.Word("checked_from_the_top_every_frame_any_sta"));
-    ImGui::PopTextWrapPos();
-    DrawAnimatorTransitions(controller, state.m_SelectedClip);
-
-    const bool changed = controller != pAnimator->m_Controller || speed != pAnimator->m_Speed;
-    if (changed)
-    {
-        if (!state.m_EditActive)
-        {
-            editor.SaveState();
-        }
-        pAnimator->m_Controller = quark::animator::Clamp(controller);
-        pAnimator->m_Speed = speed;
         editor.m_SceneDirty = true;
         editor.RequestSceneRedraw();
     }
-    state.m_EditActive = (changed || state.m_EditActive) && ImGui::IsAnyItemActive();
 }
 
 void CComponentUIHelper::DrawRigidbody2DComponent(CEditor& editor, CEntity& entity, CRigidbody2DComponent* pBody)

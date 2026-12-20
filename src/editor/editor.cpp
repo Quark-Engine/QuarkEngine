@@ -254,6 +254,8 @@ bool CEditor::BeginPlayMode()
         return false;
     }
 
+    m_Ui.m_AnimatorPreview.Stop(*this);
+    m_Ui.m_AnimationUndo.Flush(*this);
     m_PlayModeSnapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
     if (m_ConsoleClearOnPlay)
     {
@@ -378,6 +380,8 @@ bool CEditor::CreateNewScene(const std::filesystem::path& scenePath, bool openAf
 
 bool CEditor::SaveActiveScene()
 {
+    m_Ui.m_AnimatorPreview.Stop(*this);
+    m_Ui.m_AnimationUndo.Flush(*this);
     if (CPrefabStage::IsActive(*this))
     {
         return CPrefabStage::Save(*this);
@@ -721,10 +725,11 @@ void CEditor::HandleInput()
     }
 
     const float now = static_cast<float>(GetTime());
+    const bool animationFocused = m_Ui.m_AnimatorWindow.IsFocused() || m_Ui.m_AnimationWindow.IsFocused();
 
     if (ctrl && IsKeyDown(KEY_Z))
     {
-        if (m_Ui.m_MeshEdit.m_Undo.ShouldFire(now))
+        if (m_Ui.m_MeshEdit.m_Undo.ShouldFire(now) && !(animationFocused && m_Ui.m_AnimationUndo.Undo(*this)))
         {
             Undo();
         }
@@ -736,7 +741,7 @@ void CEditor::HandleInput()
 
     if (ctrl && IsKeyDown(KEY_Y))
     {
-        if (m_Ui.m_MeshEdit.m_Redo.ShouldFire(now))
+        if (m_Ui.m_MeshEdit.m_Redo.ShouldFire(now) && !(animationFocused && m_Ui.m_AnimationUndo.Redo(*this)))
         {
             Redo();
         }
@@ -748,7 +753,7 @@ void CEditor::HandleInput()
 
     CEntity* pEntity = m_Scene.GetSelected();
 
-    if (ctrl && IsKeyDown(KEY_C))
+    if (ctrl && !animationFocused && IsKeyDown(KEY_C))
     {
         if (m_Ui.m_MeshEdit.m_Copy.ShouldFire(now))
         {
@@ -760,7 +765,7 @@ void CEditor::HandleInput()
         m_Ui.m_MeshEdit.m_Copy.Release();
     }
 
-    if (ctrl && IsKeyDown(KEY_V))
+    if (ctrl && !animationFocused && IsKeyDown(KEY_V))
     {
         if (m_Ui.m_MeshEdit.m_Paste.ShouldFire(now))
         {
@@ -772,7 +777,7 @@ void CEditor::HandleInput()
         m_Ui.m_MeshEdit.m_Paste.Release();
     }
 
-    if (ctrl && IsKeyDown(KEY_D))
+    if (ctrl && !animationFocused && IsKeyDown(KEY_D))
     {
         if (m_Ui.m_MeshEdit.m_Duplicate.ShouldFire(now))
         {
@@ -789,7 +794,7 @@ void CEditor::HandleInput()
         CSceneEntityCommands::GroupSelection(*this);
     }
 
-    if (keyboardAvailable && IsKeyPressed(KEY_DELETE))
+    if (keyboardAvailable && !animationFocused && IsKeyPressed(KEY_DELETE))
     {
         CSceneEntityCommands::DeleteSelection(*this);
     }

@@ -27,6 +27,8 @@ void CEditorLayout::Reset(ImGuiID dockspaceId, CEditor& editor)
     ImGui::DockBuilderDockWindow(lang.Word("assets"), dockIdBottom);
     ImGui::DockBuilderDockWindow(lang.Word("console"), dockIdBottom);
     ImGui::DockBuilderDockWindow(lang.Word("profiler"), dockIdBottom);
+    ImGui::DockBuilderDockWindow("###AnimatorWindow", dockIdBottom);
+    ImGui::DockBuilderDockWindow("###AnimationWindow", dockIdBottom);
     for (const std::string& windowName : editor.m_Ui.m_Layout.m_vPluginWindows)
     {
         ImGui::DockBuilderDockWindow(windowName.c_str(), dockIdBottom);

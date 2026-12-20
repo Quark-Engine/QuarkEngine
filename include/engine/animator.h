@@ -1,8 +1,10 @@
 #ifndef __ENGINE_ANIMATOR_H__
 #define __ENGINE_ANIMATOR_H__
 
+#include "engine/animation_clip.h"
 #include "nlohmann/json.hpp"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -26,20 +28,24 @@ namespace quark
         NOT_EQUAL = 5
     };
 
-    struct SAnimationClip
+    enum class EAnimatorInterruptionSource
     {
-        std::string m_Name = "Clip";
-        std::string m_Sprite;
-        std::vector<int> m_vFrames = { 0 };
-        float m_FramesPerSecond = 12.0f;
-        bool m_Loop = true;
+        NONE = 0,
+        CURRENT_STATE = 1,
+        NEXT_STATE = 2,
+        CURRENT_THEN_NEXT = 3,
+        NEXT_THEN_CURRENT = 4
+    };
 
-        bool operator==(const SAnimationClip& other) const = default;
+    enum class EAnimatorLayerBlending
+    {
+        OVERRIDE = 0,
+        ADDITIVE = 1
     };
 
     struct SAnimatorParameter
     {
-        std::string m_Name = "Parameter";
+        std::string m_Name = "New Float";
         EAnimatorParameterType m_Type = EAnimatorParameterType::FLOAT;
         float m_Default = 0.0f;
 
@@ -55,66 +61,189 @@ namespace quark
         bool operator==(const SAnimatorCondition& other) const = default;
     };
 
+    struct SAnimatorState
+    {
+        int m_Id = 0;
+        std::string m_Name = "New State";
+        std::string m_Motion;
+        float m_Speed = 1.0f;
+        bool m_SpeedParameterActive = false;
+        std::string m_SpeedParameter;
+        float m_CycleOffset = 0.0f;
+        bool m_CycleOffsetParameterActive = false;
+        std::string m_CycleOffsetParameter;
+        bool m_WriteDefaults = true;
+        std::string m_Tag;
+        float m_X = 0.0f;
+        float m_Y = 0.0f;
+
+        bool operator==(const SAnimatorState& other) const = default;
+    };
+
     struct SAnimatorTransition
     {
         int m_From = 0;
         int m_To = 0;
-        bool m_HasExitTime = false;
-        float m_ExitTime = 1.0f;
+        bool m_Solo = false;
+        bool m_Mute = false;
+        bool m_HasExitTime = true;
+        float m_ExitTime = 0.75f;
+        bool m_FixedDuration = true;
+        float m_Duration = 0.25f;
+        float m_Offset = 0.0f;
+        EAnimatorInterruptionSource m_InterruptionSource = EAnimatorInterruptionSource::NONE;
+        bool m_OrderedInterruption = true;
+        bool m_CanTransitionToSelf = true;
         std::vector<SAnimatorCondition> m_vConditions;
 
         bool operator==(const SAnimatorTransition& other) const = default;
     };
 
+    struct SAnimatorLayer
+    {
+        std::string m_Name = "Base Layer";
+        float m_Weight = 1.0f;
+        EAnimatorLayerBlending m_Blending = EAnimatorLayerBlending::OVERRIDE;
+        std::vector<SAnimatorState> m_vStates;
+        std::vector<SAnimatorTransition> m_vTransitions;
+        int m_DefaultState = -1;
+        int m_NextStateId = 1;
+        float m_EntryX = 50.0f;
+        float m_EntryY = 120.0f;
+        float m_AnyStateX = 50.0f;
+        float m_AnyStateY = 40.0f;
+        float m_ExitX = 800.0f;
+        float m_ExitY = 120.0f;
+
+        bool operator==(const SAnimatorLayer& other) const = default;
+    };
+
     struct SAnimatorController
     {
-        std::vector<SAnimationClip> m_vClips;
         std::vector<SAnimatorParameter> m_vParameters;
-        std::vector<SAnimatorTransition> m_vTransitions;
-        int m_DefaultClip = 0;
+        std::vector<SAnimatorLayer> m_vLayers = { SAnimatorLayer{} };
+        std::vector<SAnimationClip> m_vEmbeddedClips;
 
         bool operator==(const SAnimatorController& other) const = default;
     };
 
+    struct SAnimatorLayerRuntime
+    {
+        int m_State = -1;
+        float m_Time = 0.0f;
+        int m_NextState = -1;
+        float m_NextTime = 0.0f;
+        int m_Transition = -1;
+        float m_TransitionTime = 0.0f;
+        float m_TransitionDuration = 0.0f;
+        float m_Weight = 1.0f;
+    };
+
     struct SAnimatorRuntime
     {
-        int m_Clip = -1;
-        float m_Time = 0.0f;
         std::vector<float> m_vParameters;
+        std::vector<SAnimatorLayerRuntime> m_vLayers;
         bool m_Started = false;
     };
+
+    struct SAnimatorPoseValue
+    {
+        std::string m_Path;
+        EAnimationProperty m_Property = EAnimationProperty::POSITION_X;
+        float m_Value = 0.0f;
+    };
+
+    struct SAnimatorPose
+    {
+        bool m_HasSprite = false;
+        std::string m_SpritePath;
+        std::string m_Sprite;
+        int m_SpriteIndex = 0;
+        bool m_WriteDefaults = true;
+        std::vector<SAnimatorPoseValue> m_vValues;
+    };
+
+    struct SAnimatorBinding
+    {
+        std::string m_Path;
+        EAnimationProperty m_Property = EAnimationProperty::POSITION_X;
+
+        bool operator==(const SAnimatorBinding& other) const = default;
+    };
+
+    struct SAnimatorFiredEvent
+    {
+        SAnimationEvent m_Event;
+        std::string m_Clip;
+        int m_Layer = 0;
+    };
+
+    using FAnimationClipResolver = std::function<const SAnimationClip*(const std::string& motion)>;
 
     namespace animator
     {
         constexpr int ANY_STATE = -1;
-        constexpr int MAX_CLIPS = 256;
-        constexpr int MAX_FRAMES = 1024;
+        constexpr int ENTRY = -2;
+        constexpr int EXIT = -3;
+        constexpr int MAX_LAYERS = 32;
+        constexpr int MAX_STATES = 512;
         constexpr int MAX_PARAMETERS = 256;
-        constexpr int MAX_TRANSITIONS = 1024;
+        constexpr int MAX_TRANSITIONS = 2048;
         constexpr int MAX_CONDITIONS = 32;
-        constexpr float MIN_FPS = 0.1f;
-        constexpr float MAX_FPS = 120.0f;
+        constexpr int MAX_EMBEDDED_CLIPS = 256;
+        constexpr float MAX_SPEED = 100.0f;
+        constexpr char EMBEDDED_PREFIX = '#';
 
-        int FindClip(const SAnimatorController& controller, const std::string& name);
         int FindParameter(const SAnimatorController& controller, const std::string& name);
-        float GetClipLength(const SAnimationClip& clip);
-        int GetFrame(const SAnimationClip& clip, float time);
-        bool IsFinished(const SAnimationClip& clip, float time);
-        float GetNormalizedTime(const SAnimationClip& clip, float time);
+        int FindState(const SAnimatorLayer& layer, int id);
+        int FindStateByName(const SAnimatorLayer& layer, const std::string& name);
+        int FindLayer(const SAnimatorController& controller, const std::string& name);
+        std::string EmbeddedMotion(int clip);
+        const SAnimationClip* FindEmbeddedClip(const SAnimatorController& controller, const std::string& motion);
 
         void Reset(const SAnimatorController& controller, SAnimatorRuntime& runtime);
-        void Advance(const SAnimatorController& controller, SAnimatorRuntime& runtime, float deltaTime);
-        bool Play(const SAnimatorController& controller, SAnimatorRuntime& runtime, int clip);
+        void Advance(const SAnimatorController& controller, SAnimatorRuntime& runtime, float deltaTime,
+                     const FAnimationClipResolver& fnResolve, std::vector<SAnimatorFiredEvent>* pvEvents);
+        void EvaluatePose(const SAnimatorController& controller, const SAnimatorRuntime& runtime,
+                          const FAnimationClipResolver& fnResolve, SAnimatorPose& outPose);
+        void CollectBindings(const SAnimatorController& controller, const FAnimationClipResolver& fnResolve,
+                             std::vector<SAnimatorBinding>& vOutBindings, bool& outAnimatesSprite);
+        bool Play(const SAnimatorController& controller, SAnimatorRuntime& runtime, const std::string& state, int layer,
+                  float normalizedTime, const FAnimationClipResolver& fnResolve);
+        bool CrossFade(const SAnimatorController& controller, SAnimatorRuntime& runtime, const std::string& state,
+                       float duration, int layer, bool fixedDuration, const FAnimationClipResolver& fnResolve);
         bool SetParameter(const SAnimatorController& controller, SAnimatorRuntime& runtime, int parameter, float value);
         float GetParameter(const SAnimatorController& controller, const SAnimatorRuntime& runtime, int parameter);
-        const SAnimationClip* GetCurrentClip(const SAnimatorController& controller, const SAnimatorRuntime& runtime);
+        const SAnimatorState* GetCurrentState(const SAnimatorController& controller, const SAnimatorRuntime& runtime,
+                                              int layer);
+        const SAnimatorState* GetNextState(const SAnimatorController& controller, const SAnimatorRuntime& runtime,
+                                           int layer);
+        float GetStateLength(const SAnimatorController& controller, const SAnimatorState& state,
+                             const FAnimationClipResolver& fnResolve);
+        float GetStateNormalizedTime(const SAnimatorController& controller, const SAnimatorRuntime& runtime, int layer,
+                                     const FAnimationClipResolver& fnResolve);
+        bool IsStateFinished(const SAnimatorController& controller, const SAnimatorRuntime& runtime, int layer,
+                             const FAnimationClipResolver& fnResolve);
+        bool IsInTransition(const SAnimatorRuntime& runtime, int layer);
+        float GetTransitionProgress(const SAnimatorRuntime& runtime, int layer);
+        float GetLayerWeight(const SAnimatorController& controller, const SAnimatorRuntime& runtime, int layer);
+        void SetLayerWeight(const SAnimatorController& controller, SAnimatorRuntime& runtime, int layer, float weight);
 
-        void RemoveClip(SAnimatorController& controller, int clip);
+        int AddState(SAnimatorLayer& layer, const std::string& name, const std::string& motion, float x, float y);
+        void RemoveState(SAnimatorLayer& layer, int id);
+        std::string UniqueStateName(const SAnimatorLayer& layer, const std::string& base);
+        std::string UniqueParameterName(const SAnimatorController& controller, const std::string& base);
         void RenameParameter(SAnimatorController& controller, int parameter, const std::string& name);
         void RemoveParameter(SAnimatorController& controller, int parameter);
+        bool IsConditionModeAllowed(EAnimatorParameterType type, EAnimatorConditionMode mode);
+        EAnimatorConditionMode DefaultConditionMode(EAnimatorParameterType type);
+
         SAnimatorController Clamp(const SAnimatorController& controller);
         nlohmann::json ToJson(const SAnimatorController& controller);
         SAnimatorController FromJson(const nlohmann::json& json);
+        bool IsLegacyJson(const nlohmann::json& json);
+        bool Load(const std::string& path, SAnimatorController& outController);
+        bool Save(const std::string& path, const SAnimatorController& controller);
     } // animator
 } // quark
 

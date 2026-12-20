@@ -3,7 +3,10 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "../entity.h"
+#include "editor_animation_undo.h"
+#include "editor_animation_window.h"
 #include "editor_animator_preview.h"
+#include "editor_animator_window.h"
 #include "editor_particle_preview.h"
 #include "engine/tilemap_geometry.h"
 
@@ -186,13 +189,6 @@ struct STilemapEditState
     quark::STileCoord m_BoxStart;
 };
 
-struct SAnimatorEditState
-{
-    int m_EntityId = -1;
-    int m_SelectedClip = 0;
-    bool m_EditActive = false;
-};
-
 struct SInspectorUiState
 {
     char m_aTagBuffer[128] = {};
@@ -206,6 +202,7 @@ struct SInspectorUiState
     int m_ComponentSearchSelection = 0;
     std::vector<std::string> m_vSpritePaths;
     std::vector<std::string> m_vAudioClipPaths;
+    std::vector<std::string> m_vAnimatorControllerPaths;
     int m_SelectedTextureIndex = 0;
     int m_SelectedNormalIndex = 0;
 };
@@ -453,13 +450,15 @@ public:
     SInterfaceStyleState m_InterfaceStyle;
     SGizmoState m_Gizmo;
     STilemapEditState m_TilemapEdit;
-    SAnimatorEditState m_AnimatorEdit;
 
     CViewportState m_Viewport;
     CViewportState m_GameViewport;
     CViewportState m_CameraPreview;
     CParticlePreview m_ParticlePreview;
     CAnimatorPreview m_AnimatorPreview;
+    CAnimatorWindow m_AnimatorWindow;
+    CAnimationWindow m_AnimationWindow;
+    CAnimationUndo m_AnimationUndo;
     CModelViewerState m_ModelViewer;
     CMaterialViewerState m_MaterialViewer;
 };

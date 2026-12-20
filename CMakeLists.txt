@@ -165,6 +165,9 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/sorted_renderer.cpp
     src/engine/sorting_layers.cpp
     src/engine/sprite_component.cpp
+    src/engine/animation_assets.cpp
+    src/engine/animation_bindings.cpp
+    src/engine/animation_clip.cpp
     src/engine/animator.cpp
     src/engine/animator_component.cpp
     src/engine/tilemap_component.cpp
@@ -460,6 +463,9 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/sorted_renderer.cpp
         src/engine/sorting_layers.cpp
         src/engine/sprite_component.cpp
+        src/engine/animation_assets.cpp
+        src/engine/animation_bindings.cpp
+        src/engine/animation_clip.cpp
         src/engine/animator.cpp
         src/engine/animator_component.cpp
         src/engine/tilemap_component.cpp
@@ -547,7 +553,11 @@ if(BUILD_ENGINE)
         src/editor/editor_curve_widgets.cpp
         src/editor/editor_multi_edit.cpp
         src/editor/editor_particle_preview.cpp
+        src/editor/editor_animation_assets.cpp
+        src/editor/editor_animation_undo.cpp
+        src/editor/editor_animation_window.cpp
         src/editor/editor_animator_preview.cpp
+        src/editor/editor_animator_window.cpp
         src/editor/editor_prefab_stage.cpp
         src/editor/editor_entity_commands.cpp
         src/editor/editor_gizmo.cpp

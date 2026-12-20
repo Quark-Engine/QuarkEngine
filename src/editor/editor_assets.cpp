@@ -2,10 +2,12 @@
 
 #include "application_plugin_bridge.h"
 #include "editor/editor.h"
+#include "editor/editor_animation_assets.h"
 #include "editor/editor_entity.h"
 #include "editor/editor_prefab_stage.h"
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
+#include "engine/animation_assets.h"
 #include "engine/scene_document.h"
 #include "engine/sprite_geometry.h"
 #include "engine/sprite_system.h"
@@ -626,6 +628,26 @@ namespace
         if (submitted || !ImGui::IsItemActive())
         {
             CommitAssetRename(editor, browser, vEntries);
+        }
+    }
+
+    void DrawAnimationCreateItems(CEditor& editor)
+    {
+        std::string createdPath;
+        if (ImGui::MenuItem(lang.Word("animation_new_clip")))
+        {
+            animation_editor::CreateClipAsset(editor,
+                                              animation_editor::UniquePath(editor.m_CurrentAssetPath, "New Animation",
+                                                                           animation_editor::CLIP_EXTENSION),
+                                              quark::SAnimationClip{}, createdPath);
+        }
+        if (ImGui::MenuItem(lang.Word("animation_new_controller")))
+        {
+            animation_editor::CreateControllerAsset(
+                editor,
+                animation_editor::UniquePath(editor.m_CurrentAssetPath, "New Animator Controller",
+                                             animation_editor::CONTROLLER_EXTENSION),
+                quark::SAnimatorController{}, createdPath);
         }
     }
 } // anonymous
@@ -1441,6 +1463,8 @@ void DrawAssetsUi(CEditor& editor)
                 create.m_Open = true;
             }
 
+            DrawAnimationCreateItems(editor);
+
             if (ImGui::MenuItem(TextFormat("%s##empty_new_folder", lang.Word("new_folder"))))
             {
                 create.m_CreatingFolder = true;
@@ -1596,6 +1620,16 @@ void DrawAssetsUi(CEditor& editor)
                     {
                         CPrefabStage::Open(editor, entryFullPath);
                     }
+                    else if (quark::CAnimationAssets::IsClipPath(entryFullPath.string()))
+                    {
+                        editor.m_Ui.m_AnimationWindow.OpenClipAsset(
+                            editor, animation_editor::ToProjectPath(editor, entryFullPath));
+                    }
+                    else if (quark::CAnimationAssets::IsControllerPath(entryFullPath.string()))
+                    {
+                        editor.m_Ui.m_AnimatorWindow.Open(
+                            editor, SAnimatorSource{ animation_editor::ToProjectPath(editor, entryFullPath), -1 });
+                    }
                     else if (entry.m_IsScene)
                     {
                         editor.OpenScene(entryFullPath);
@@ -1723,6 +1757,8 @@ void DrawAssetsUi(CEditor& editor)
                         create.m_aNewItemName[0] = '\0';
                         create.m_Open = true;
                     }
+
+                    DrawAnimationCreateItems(editor);
 
                     if (ImGui::MenuItem(TextFormat("%s##empty_new_folder", lang.Word("new_folder"))))
                     {
@@ -2322,6 +2358,8 @@ void DrawAssetsUi(CEditor& editor)
                 create.m_aNewItemName[0] = '\0';
                 create.m_Open = true;
             }
+
+            DrawAnimationCreateItems(editor);
 
             if (ImGui::MenuItem(TextFormat("%s##bg_new_folder", lang.Word("new_folder"))))
             {
