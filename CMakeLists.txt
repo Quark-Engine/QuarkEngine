@@ -970,6 +970,19 @@ if(BUILD_ENGINE)
                 COMMAND ${CMAKE_COMMAND} -E create_symlink $<TARGET_FILE_NAME:OpenAL::OpenAL> $<TARGET_FILE_DIR:${PROJECT_NAME}>/libopenal.so.1
                 COMMENT "Creating shared library symlinks next to ${PROJECT_NAME} (Linux)..."
             )
+            if(TARGET CURL::libcurl)
+                add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "$<TARGET_FILE:CURL::libcurl>"
+                        $<TARGET_FILE_DIR:${PROJECT_NAME}>
+                    COMMAND ${CMAKE_COMMAND} -E rm -f
+                        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                    COMMAND ${CMAKE_COMMAND} -E create_symlink
+                        "$<TARGET_FILE_NAME:CURL::libcurl>"
+                        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                    COMMENT "Copying libcurl next to ${PROJECT_NAME} (Linux)..."
+                )
+            endif()
         endif()
     endif()
 endif()
