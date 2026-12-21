@@ -46,7 +46,7 @@ jobs:
 
       - name: Configure CMake (Linux/macOS)
         if: runner.os != 'Windows'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DQUARK_BUILD_TESTS=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DQUARK_BUILD_TESTS=ON
 
       - name: Configure CMake (Windows MinGW)
         if: runner.os == 'Windows'
