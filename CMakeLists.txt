@@ -547,6 +547,7 @@ if(BUILD_ENGINE)
     set(EDITOR_FILES
         src/editor/editor_assets.cpp
         src/editor/editor_components_ui.cpp
+        src/editor/editor_console.cpp
         src/editor/editor_component_widgets.cpp
         src/editor/editor_2d_components_ui.cpp
         src/editor/editor_3d_components_ui.cpp

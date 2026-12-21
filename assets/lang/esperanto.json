@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Neskalita tempo",
     "animator_update_mode":  "Ĝisdatiga reĝimo",
     "animator_weight":  "Pezo",
-    "animator_write_defaults":  "Skribi defaŭltajn valorojn"
+    "animator_write_defaults":  "Skribi defaŭltajn valorojn",
+    "error_pause":  "Paŭzi ĉe eraro",
+    "copy_all":  "Kopii ĉion",
+    "select_all":  "Elekti ĉion",
+    "export_log":  "Eksporti protokolon...",
+    "max_log_lines":  "Maks. linioj",
+    "log_exported":  "Protokolo eksportita",
+    "log_export_failed":  "Ne eblis skribi la protokolan dosieron",
+    "select_in_hierarchy":  "Elekti en hierarkio"
 }

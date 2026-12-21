@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "스케일되지 않은 시간",
     "animator_update_mode":  "업데이트 모드",
     "animator_weight":  "가중치",
-    "animator_write_defaults":  "기본값 쓰기"
+    "animator_write_defaults":  "기본값 쓰기",
+    "error_pause":  "오류 시 일시정지",
+    "copy_all":  "모두 복사",
+    "select_all":  "모두 선택",
+    "export_log":  "로그 내보내기...",
+    "max_log_lines":  "최대 줄 수",
+    "log_exported":  "로그를 내보냈습니다",
+    "log_export_failed":  "로그 파일을 쓸 수 없습니다",
+    "select_in_hierarchy":  "계층 구조에서 선택"
 }

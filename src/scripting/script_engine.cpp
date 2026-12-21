@@ -1009,6 +1009,27 @@ namespace quark::script
 
     namespace
     {
+        const char* PhysicsCallbackName(quark::physics::EPhysicsEventType type, bool is2D)
+        {
+            using quark::physics::EPhysicsEventType;
+            switch (type)
+            {
+                case EPhysicsEventType::COLLISION_ENTER:
+                    return is2D ? "OnCollisionEnter2D" : "OnCollisionEnter";
+                case EPhysicsEventType::COLLISION_STAY:
+                    return is2D ? "OnCollisionStay2D" : "OnCollisionStay";
+                case EPhysicsEventType::COLLISION_EXIT:
+                    return is2D ? "OnCollisionExit2D" : "OnCollisionExit";
+                case EPhysicsEventType::TRIGGER_ENTER:
+                    return is2D ? "OnTriggerEnter2D" : "OnTriggerEnter";
+                case EPhysicsEventType::TRIGGER_STAY:
+                    return is2D ? "OnTriggerStay2D" : "OnTriggerStay";
+                case EPhysicsEventType::TRIGGER_EXIT:
+                    return is2D ? "OnTriggerExit2D" : "OnTriggerExit";
+            }
+            return nullptr;
+        }
+
         void EnsureRuntimeEntityModel(CEntity& entity)
         {
             CMeshComponent* pMesh = entity.GetMeshComponent();
@@ -1882,7 +1903,7 @@ namespace quark::script
                 info.m_Clip = pending.m_Event.m_Clip;
                 info.m_Time = pending.m_Event.m_Event.m_Time;
                 info.m_Layer = pending.m_Event.m_Layer;
-                CScriptCallScope scope(pScriptComp->m_pInstance);
+                CScriptCallScope scope(pScriptComp->m_pInstance, "OnAnimationEvent");
                 pScriptComp->m_pInstance->OnAnimationEvent(info);
             }
         }
@@ -2314,7 +2335,7 @@ namespace quark::script
                             std::make_unique<CScriptEntity>(&spawned, pPos, pRot, pScale, pHasOverride);
                         pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
                         CScriptEngine::Get().ApplyScriptFields(*pScriptComp);
-                        CScriptCallScope scope(pInstance);
+                        CScriptCallScope scope(pInstance, "OnCreate");
                         pInstance->OnCreate();
                         if (pScriptComp->m_Enabled)
                         {
@@ -2379,7 +2400,7 @@ namespace quark::script
                                 std::make_unique<CScriptEntity>(&spawned, pPos, pRot, pScale, pHasOverride);
                             pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
                             CScriptEngine::Get().ApplyScriptFields(*pScriptComp);
-                            CScriptCallScope scope(pInstance);
+                            CScriptCallScope scope(pInstance, "OnCreate");
                             pInstance->OnCreate();
                             if (pScriptComp->m_Enabled)
                             {
@@ -3211,7 +3232,7 @@ namespace quark::script
             return 1;
         };
 
-        g_DebugCallbacks.pfnLog = [](int level, const char* pMessage)
+        g_DebugCallbacks.pfnLog = [](int level, const char* pMessage, const char* pFile, int line)
         {
             if (!pMessage)
             {
@@ -3226,7 +3247,7 @@ namespace quark::script
             {
                 logLevel = EScriptLogLevel::ERR;
             }
-            CScriptEngine::Get().LogMessage(logLevel, pMessage);
+            CScriptEngine::Get().LogMessageAt(logLevel, pMessage, pFile, line);
         };
 
         g_DebugCallbacks.pfnDrawLine = [](Vec3 start, Vec3 end, Color color, float duration)
@@ -5967,7 +5988,7 @@ namespace quark::script
             pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
             ApplyScriptFields(*pScriptComp);
 
-            CScriptCallScope scope(pInstance);
+            CScriptCallScope scope(pInstance, "OnCreate");
             pInstance->OnCreate();
         }
 
@@ -5976,7 +5997,7 @@ namespace quark::script
             CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance);
+                CScriptCallScope scope(pScriptComp->m_pInstance, "OnStart");
                 pScriptComp->m_pInstance->OnStart();
             }
         }
@@ -6016,7 +6037,7 @@ namespace quark::script
                 CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
                 if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
                 {
-                    CScriptCallScope scope(pScriptComp->m_pInstance);
+                    CScriptCallScope scope(pScriptComp->m_pInstance, "OnFixedUpdate");
                     pScriptComp->m_pInstance->OnFixedUpdate(fixedStep);
                 }
             }
@@ -6049,7 +6070,7 @@ namespace quark::script
                 }
 
                 using quark::physics::EPhysicsEventType;
-                CScriptCallScope scope(pScriptComp->m_pInstance);
+                CScriptCallScope scope(pScriptComp->m_pInstance, PhysicsCallbackName(ev.m_Type, false));
                 switch (ev.m_Type)
                 {
                     case EPhysicsEventType::COLLISION_ENTER:
@@ -6095,7 +6116,7 @@ namespace quark::script
             CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance);
+                CScriptCallScope scope(pScriptComp->m_pInstance, "OnUpdate");
                 pScriptComp->m_pInstance->OnUpdate(scaledDelta);
             }
         }
@@ -6111,7 +6132,7 @@ namespace quark::script
             CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance);
+                CScriptCallScope scope(pScriptComp->m_pInstance, "OnLateUpdate");
                 pScriptComp->m_pInstance->OnLateUpdate(scaledDelta);
             }
         }
@@ -6153,7 +6174,7 @@ namespace quark::script
             IScript& script = *pScript->m_pInstance;
             const SCollisionInfo2D collision = { pOther, event.m_Point, event.m_Normal * side,
                                                  event.m_RelativeVelocity * -side, event.m_Impulse };
-            CScriptCallScope scope(&script);
+            CScriptCallScope scope(&script, PhysicsCallbackName(event.m_Type, true));
             using quark::physics::EPhysicsEventType;
             switch (event.m_Type)
             {
@@ -6204,7 +6225,7 @@ namespace quark::script
             CScriptComponent* pScriptComp = entity.GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance);
+                CScriptCallScope scope(pScriptComp->m_pInstance, "OnDestroy");
                 pScriptComp->m_pInstance->OnDestroy();
                 DestroyScript(pScriptComp->m_ScriptName, pScriptComp->m_pInstance);
                 pScriptComp->m_pInstance = nullptr;
@@ -6254,7 +6275,30 @@ namespace quark::script
         m_IsPlaying = false;
     }
 
-    void CScriptEngine::LogMessage(EScriptLogLevel level, const std::string& message, bool emitToTraceLog)
+    void CScriptEngine::FillLogContext(SScriptLogEntry& entry) const
+    {
+        if (m_pCurrentCallback)
+        {
+            entry.m_Callback = m_pCurrentCallback;
+        }
+        if (!m_pCurrentScript || !m_pCurrentScript->m_Entity)
+        {
+            return;
+        }
+        const CEntity* pEntity = m_pCurrentScript->m_Entity->GetRawEntity();
+        if (!pEntity)
+        {
+            return;
+        }
+        entry.m_EntityId = pEntity->m_Id;
+        entry.m_EntityName = pEntity->m_Name;
+        if (const CScriptComponent* pScript = pEntity->GetScriptComponent())
+        {
+            entry.m_ScriptName = pScript->m_ScriptName;
+        }
+    }
+
+    void CScriptEngine::AddLogEntry(SScriptLogEntry entry, bool emitToTraceLog)
     {
         static thread_local bool s_InLogMessage = false;
         if (s_InLogMessage)
@@ -6263,14 +6307,17 @@ namespace quark::script
         }
         s_InLogMessage = true;
 
-        SScriptLogEntry entry;
-        entry.m_Level = level;
-        entry.m_Message = message;
+        const EScriptLogLevel level = entry.m_Level;
+        const std::string message = emitToTraceLog ? entry.m_Message : std::string();
         entry.m_Timestamp = s_ScriptAccumulatedTime;
-        m_vLogs.push_back(std::move(entry));
-        if (m_vLogs.size() > 2000)
         {
-            m_vLogs.erase(m_vLogs.begin());
+            std::lock_guard<std::mutex> lock(m_LogMutex);
+            entry.m_Id = m_NextLogId++;
+            m_Logs.push_back(std::move(entry));
+            while (m_Logs.size() > m_LogLimit)
+            {
+                m_Logs.pop_front();
+            }
         }
 
         if (emitToTraceLog)
@@ -6290,14 +6337,69 @@ namespace quark::script
         s_InLogMessage = false;
     }
 
+    void CScriptEngine::LogMessage(EScriptLogLevel level, const std::string& message, bool emitToTraceLog)
+    {
+        SScriptLogEntry entry;
+        entry.m_Level = level;
+        entry.m_Message = message;
+        FillLogContext(entry);
+        AddLogEntry(std::move(entry), emitToTraceLog);
+    }
+
+    void CScriptEngine::LogMessageAt(EScriptLogLevel level, const std::string& message, const char* pSourceFile,
+                                     int sourceLine)
+    {
+        SScriptLogEntry entry;
+        entry.m_Level = level;
+        entry.m_Message = message;
+        if (pSourceFile)
+        {
+            entry.m_SourceFile = pSourceFile;
+            entry.m_SourceLine = sourceLine;
+        }
+        FillLogContext(entry);
+        AddLogEntry(std::move(entry), true);
+    }
+
     std::vector<SScriptLogEntry> CScriptEngine::GetLogs() const
     {
-        return m_vLogs;
+        std::lock_guard<std::mutex> lock(m_LogMutex);
+        return std::vector<SScriptLogEntry>(m_Logs.begin(), m_Logs.end());
+    }
+
+    std::uint64_t CScriptEngine::CopyLogsAfter(std::uint64_t lastId, std::vector<SScriptLogEntry>& vOut) const
+    {
+        std::lock_guard<std::mutex> lock(m_LogMutex);
+        auto it = std::upper_bound(m_Logs.begin(), m_Logs.end(), lastId,
+                                   [](std::uint64_t id, const SScriptLogEntry& entry)
+                                   {
+                                       return id < entry.m_Id;
+                                   });
+        vOut.insert(vOut.end(), it, m_Logs.end());
+        return m_LogEpoch;
     }
 
     void CScriptEngine::ClearLogs()
     {
-        m_vLogs.clear();
+        std::lock_guard<std::mutex> lock(m_LogMutex);
+        m_Logs.clear();
+        ++m_LogEpoch;
+    }
+
+    void CScriptEngine::SetLogLimit(size_t limit)
+    {
+        std::lock_guard<std::mutex> lock(m_LogMutex);
+        m_LogLimit = std::max<size_t>(limit, 1);
+        while (m_Logs.size() > m_LogLimit)
+        {
+            m_Logs.pop_front();
+        }
+    }
+
+    size_t CScriptEngine::GetLogLimit() const
+    {
+        std::lock_guard<std::mutex> lock(m_LogMutex);
+        return m_LogLimit;
     }
 
     void CScriptEngine::RefreshAvailableScripts(const std::string& projectPath)
@@ -6508,7 +6610,7 @@ namespace quark::script
             }
             IScript* pInstance = pScriptComp->m_pInstance;
             {
-                CScriptCallScope scope(pInstance);
+                CScriptCallScope scope(pInstance, "OnDestroy");
                 pInstance->OnDestroy();
             }
             pScriptComp = scene.m_vEntities[static_cast<size_t>(index)].GetScriptComponent();
@@ -6660,7 +6762,7 @@ namespace quark::script
             {
                 if (pScriptComp->m_pInstance)
                 {
-                    CScriptCallScope scope(pScriptComp->m_pInstance);
+                    CScriptCallScope scope(pScriptComp->m_pInstance, "OnDestroy");
                     pScriptComp->m_pInstance->OnDestroy();
                     DestroyScript(pScriptComp->m_ScriptName, pScriptComp->m_pInstance);
                     pScriptComp->m_pInstance = nullptr;
@@ -6776,7 +6878,7 @@ namespace quark::script
             pScriptComp->m_pScriptEntity = std::make_unique<CScriptEntity>(&entity, pPos, pRot, pScale, pHasOverride);
             pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
             ApplyScriptFields(*pScriptComp);
-            CScriptCallScope scope(pInstance);
+            CScriptCallScope scope(pInstance, "OnCreate");
             pInstance->OnCreate();
         }
 
@@ -6785,7 +6887,7 @@ namespace quark::script
             CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance);
+                CScriptCallScope scope(pScriptComp->m_pInstance, "OnStart");
                 pScriptComp->m_pInstance->OnStart();
             }
         }
@@ -7033,7 +7135,7 @@ namespace quark::script
                 }
                 if (pfnInvoke && m_PendingDestroyScripts.count(pOwner) == 0)
                 {
-                    CScriptCallScope scope(pOwner);
+                    CScriptCallScope scope(pOwner, "Invoke");
                     pfnInvoke(pUserData);
                 }
             }
@@ -7167,7 +7269,7 @@ namespace quark::script
             }
             if (pfnInvoke && m_PendingDestroyScripts.count(pOwner) == 0)
             {
-                CScriptCallScope scope(pOwner);
+                CScriptCallScope scope(pOwner, "EventBus::Subscribe");
                 pfnInvoke(payload.c_str(), pUserData);
             }
         }
@@ -7284,7 +7386,7 @@ namespace quark::script
             }
             void (*pfnInvoke)(void*) = pListener->m_pfnInvoke;
             void* pUserData = pListener->m_pUserData;
-            CScriptCallScope scope(pListener->m_pOwner);
+            CScriptCallScope scope(pListener->m_pOwner, "UI::AddClickListener");
             pfnInvoke(pUserData);
         }
         --m_UiClickDispatchDepth;

@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Neskalirano vrijeme",
     "animator_update_mode":  "Način ažuriranja",
     "animator_weight":  "Težina",
-    "animator_write_defaults":  "Upisuj zadane vrijednosti"
+    "animator_write_defaults":  "Upisuj zadane vrijednosti",
+    "error_pause":  "Pauza pri grešci",
+    "copy_all":  "Kopiraj sve",
+    "select_all":  "Odaberi sve",
+    "export_log":  "Izvezi zapisnik...",
+    "max_log_lines":  "Maks. redova",
+    "log_exported":  "Zapisnik izvezen",
+    "log_export_failed":  "Nije moguće zapisati datoteku zapisnika",
+    "select_in_hierarchy":  "Odaberi u hijerarhiji"
 }

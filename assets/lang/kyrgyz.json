@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Масштабсыз убакыт",
     "animator_update_mode":  "Жаңыртуу режими",
     "animator_weight":  "Салмак",
-    "animator_write_defaults":  "Демейки маанилерди жазуу"
+    "animator_write_defaults":  "Демейки маанилерди жазуу",
+    "error_pause":  "Катада тыныгуу",
+    "copy_all":  "Баарын көчүрүү",
+    "select_all":  "Баарын тандоо",
+    "export_log":  "Журналды экспорттоо...",
+    "max_log_lines":  "Эң көп сап",
+    "log_exported":  "Журнал экспорттолду",
+    "log_export_failed":  "Журнал файлын жазуу мүмкүн болгон жок",
+    "select_in_hierarchy":  "Иерархияда тандоо"
 }

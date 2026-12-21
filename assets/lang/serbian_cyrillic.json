@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Нескалирано време",
     "animator_update_mode":  "Режим ажурирања",
     "animator_weight":  "Тежина",
-    "animator_write_defaults":  "Уписуј подразумеване вредности"
+    "animator_write_defaults":  "Уписуј подразумеване вредности",
+    "error_pause":  "Пауза при грешци",
+    "copy_all":  "Копирај све",
+    "select_all":  "Изабери све",
+    "export_log":  "Извези дневник...",
+    "max_log_lines":  "Макс. редова",
+    "log_exported":  "Дневник извезен",
+    "log_export_failed":  "Није могуће уписати датотеку дневника",
+    "select_in_hierarchy":  "Изабери у хијерархији"
 }

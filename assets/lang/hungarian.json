@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Skálázatlan idő",
     "animator_update_mode":  "Frissítési mód",
     "animator_weight":  "Súly",
-    "animator_write_defaults":  "Alapértékek írása"
+    "animator_write_defaults":  "Alapértékek írása",
+    "error_pause":  "Szünet hibánál",
+    "copy_all":  "Összes másolása",
+    "select_all":  "Összes kijelölése",
+    "export_log":  "Napló exportálása...",
+    "max_log_lines":  "Max. sorok",
+    "log_exported":  "Napló exportálva",
+    "log_export_failed":  "A naplófájl nem írható",
+    "select_in_hierarchy":  "Kijelölés a hierarchiában"
 }

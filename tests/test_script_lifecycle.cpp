@@ -6,10 +6,12 @@
 #include "scripting/script_engine.h"
 #include "shared_model_cache.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -99,6 +101,18 @@ namespace
         void OnStart() override
         {
             ++g_Probe.m_StartCalls;
+        }
+    };
+
+    int g_LoggedLine = 0;
+
+    class CLoggingScript : public IScript
+    {
+    public:
+        void OnUpdate(float) override
+        {
+            g_LoggedLine = __LINE__ + 1;
+            Debug::LogWarning("probe warning");
         }
     };
 
@@ -471,4 +485,67 @@ TEST(ScriptLifecycle, ProjectScanSkipsBuildDirectories)
 
     CHECK(vScripts.size() == 1);
     CHECK(!vScripts.empty() && vScripts[0].m_ClassName == "Player");
+}
+
+TEST(ScriptLifecycle, LogEntriesCarrySourceAndScriptContext)
+{
+    RegisterScript<CLoggingScript>("CLoggingScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "Logger", "CLoggingScript");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    engine.ClearLogs();
+    engine.UpdatePlay(scene, 0.016f);
+    engine.StopPlay(scene);
+
+    std::vector<quark::script::SScriptLogEntry> vLogs;
+    engine.CopyLogsAfter(0, vLogs);
+    const quark::script::SScriptLogEntry* pEntry = nullptr;
+    for (const quark::script::SScriptLogEntry& entry : vLogs)
+    {
+        if (entry.m_Message == "probe warning")
+        {
+            pEntry = &entry;
+        }
+    }
+    CHECK(pEntry != nullptr);
+    if (pEntry)
+    {
+        CHECK(pEntry->m_Level == quark::script::EScriptLogLevel::WARNING);
+        CHECK(pEntry->m_SourceLine == g_LoggedLine);
+        CHECK(pEntry->m_SourceFile.find("test_script_lifecycle.cpp") != std::string::npos);
+        CHECK(pEntry->m_EntityName == "Logger");
+        CHECK(pEntry->m_ScriptName == "CLoggingScript");
+        CHECK(pEntry->m_Callback == "OnUpdate");
+        CHECK(pEntry->m_Id > 0);
+    }
+}
+
+TEST(ScriptLifecycle, LogLimitKeepsNewestEntriesAndIds)
+{
+    auto& engine = quark::script::CScriptEngine::Get();
+    const size_t previousLimit = engine.GetLogLimit();
+    engine.ClearLogs();
+    engine.SetLogLimit(3);
+    for (int i = 0; i < 5; ++i)
+    {
+        engine.LogMessage(quark::script::EScriptLogLevel::INFO, "entry " + std::to_string(i), false);
+    }
+
+    const std::vector<quark::script::SScriptLogEntry> vLogs = engine.GetLogs();
+    CHECK(vLogs.size() == 3);
+    CHECK(!vLogs.empty() && vLogs.front().m_Message == "entry 2");
+    CHECK(vLogs.size() == 3 && vLogs[1].m_Id == vLogs[0].m_Id + 1 && vLogs[2].m_Id == vLogs[1].m_Id + 1);
+
+    std::vector<quark::script::SScriptLogEntry> vNewer;
+    const std::uint64_t epoch = engine.CopyLogsAfter(vLogs.empty() ? 0 : vLogs[1].m_Id, vNewer);
+    CHECK(vNewer.size() == 1 && vNewer[0].m_Message == "entry 4");
+
+    engine.ClearLogs();
+    vNewer.clear();
+    CHECK(engine.CopyLogsAfter(0, vNewer) != epoch);
+    CHECK(vNewer.empty());
+    engine.SetLogLimit(previousLimit);
 }

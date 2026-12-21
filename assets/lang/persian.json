@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "زمان بدون مقیاس",
     "animator_update_mode":  "حالت به‌روزرسانی",
     "animator_weight":  "وزن",
-    "animator_write_defaults":  "نوشتن مقادیر پیش‌فرض"
+    "animator_write_defaults":  "نوشتن مقادیر پیش‌فرض",
+    "error_pause":  "توقف هنگام خطا",
+    "copy_all":  "کپی همه",
+    "select_all":  "انتخاب همه",
+    "export_log":  "خروجی گرفتن از گزارش...",
+    "max_log_lines":  "حداکثر خطوط",
+    "log_exported":  "گزارش ذخیره شد",
+    "log_export_failed":  "نوشتن فایل گزارش ممکن نشد",
+    "select_in_hierarchy":  "انتخاب در سلسله‌مراتب"
 }

@@ -297,6 +297,38 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_AssetFilter = (*pPreferences)["asset_filter"].get<int>();
     }
+    if (pPreferences->contains("console_show_info") && (*pPreferences)["console_show_info"].is_boolean())
+    {
+        preferences.m_ConsoleShowInfo = (*pPreferences)["console_show_info"].get<bool>();
+    }
+    if (pPreferences->contains("console_show_warnings") && (*pPreferences)["console_show_warnings"].is_boolean())
+    {
+        preferences.m_ConsoleShowWarnings = (*pPreferences)["console_show_warnings"].get<bool>();
+    }
+    if (pPreferences->contains("console_show_errors") && (*pPreferences)["console_show_errors"].is_boolean())
+    {
+        preferences.m_ConsoleShowErrors = (*pPreferences)["console_show_errors"].get<bool>();
+    }
+    if (pPreferences->contains("console_collapse") && (*pPreferences)["console_collapse"].is_boolean())
+    {
+        preferences.m_ConsoleCollapse = (*pPreferences)["console_collapse"].get<bool>();
+    }
+    if (pPreferences->contains("console_clear_on_play") && (*pPreferences)["console_clear_on_play"].is_boolean())
+    {
+        preferences.m_ConsoleClearOnPlay = (*pPreferences)["console_clear_on_play"].get<bool>();
+    }
+    if (pPreferences->contains("console_error_pause") && (*pPreferences)["console_error_pause"].is_boolean())
+    {
+        preferences.m_ConsoleErrorPause = (*pPreferences)["console_error_pause"].get<bool>();
+    }
+    if (pPreferences->contains("console_auto_scroll") && (*pPreferences)["console_auto_scroll"].is_boolean())
+    {
+        preferences.m_ConsoleAutoScroll = (*pPreferences)["console_auto_scroll"].get<bool>();
+    }
+    if (pPreferences->contains("console_max_lines") && (*pPreferences)["console_max_lines"].is_number_integer())
+    {
+        preferences.m_ConsoleMaxLines = (*pPreferences)["console_max_lines"].get<int>();
+    }
     if (pPreferences->contains("disabled_plugins") && (*pPreferences)["disabled_plugins"].is_array())
     {
         preferences.m_vDisabledPlugins = (*pPreferences)["disabled_plugins"].get<std::vector<std::string>>();
@@ -434,7 +466,15 @@ void CPreferences::Save() const
                              { "show_assets", m_ShowAssets },
                              { "show_scene", m_ShowScene },
                              { "asset_preview_size", m_AssetPreviewSize },
-                             { "asset_filter", m_AssetFilter } };
+                             { "asset_filter", m_AssetFilter },
+                             { "console_show_info", m_ConsoleShowInfo },
+                             { "console_show_warnings", m_ConsoleShowWarnings },
+                             { "console_show_errors", m_ConsoleShowErrors },
+                             { "console_collapse", m_ConsoleCollapse },
+                             { "console_clear_on_play", m_ConsoleClearOnPlay },
+                             { "console_error_pause", m_ConsoleErrorPause },
+                             { "console_auto_scroll", m_ConsoleAutoScroll },
+                             { "console_max_lines", m_ConsoleMaxLines } };
 
         preferences["disabled_plugins"] = Json::array();
         for (const std::string& pluginPath : m_vDisabledPlugins)

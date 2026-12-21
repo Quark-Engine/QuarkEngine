@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Немасштабированное время",
     "animator_update_mode":  "Режим обновления",
     "animator_weight":  "Вес",
-    "animator_write_defaults":  "Записывать значения по умолчанию"
+    "animator_write_defaults":  "Записывать значения по умолчанию",
+    "error_pause":  "Пауза при ошибке",
+    "copy_all":  "Копировать всё",
+    "select_all":  "Выделить всё",
+    "export_log":  "Экспорт лога...",
+    "max_log_lines":  "Макс. строк",
+    "log_exported":  "Лог экспортирован",
+    "log_export_failed":  "Не удалось записать файл лога",
+    "select_in_hierarchy":  "Выделить в иерархии"
 }

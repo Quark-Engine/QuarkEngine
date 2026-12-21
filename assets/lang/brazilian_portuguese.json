@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Tempo sem escala",
     "animator_update_mode":  "Modo de atualização",
     "animator_weight":  "Peso",
-    "animator_write_defaults":  "Gravar valores padrão"
+    "animator_write_defaults":  "Gravar valores padrão",
+    "error_pause":  "Pausar no erro",
+    "copy_all":  "Copiar tudo",
+    "select_all":  "Selecionar tudo",
+    "export_log":  "Exportar log...",
+    "max_log_lines":  "Máx. de linhas",
+    "log_exported":  "Log exportado",
+    "log_export_failed":  "Não foi possível gravar o arquivo de log",
+    "select_in_hierarchy":  "Selecionar na hierarquia"
 }

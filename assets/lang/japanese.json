@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "スケールされない時間",
     "animator_update_mode":  "更新モード",
     "animator_weight":  "ウェイト",
-    "animator_write_defaults":  "デフォルト値を書き込む"
+    "animator_write_defaults":  "デフォルト値を書き込む",
+    "error_pause":  "エラーで一時停止",
+    "copy_all":  "すべてコピー",
+    "select_all":  "すべて選択",
+    "export_log":  "ログをエクスポート...",
+    "max_log_lines":  "最大行数",
+    "log_exported":  "ログをエクスポートしました",
+    "log_export_failed":  "ログファイルを書き込めませんでした",
+    "select_in_hierarchy":  "ヒエラルキーで選択"
 }

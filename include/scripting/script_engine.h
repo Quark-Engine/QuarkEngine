@@ -9,8 +9,11 @@
 #include "scene.h"
 #include "scripting/player_prefs.h"
 #include "scripting/script_component.h"
+#include <cstdint>
+#include <deque>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -30,6 +33,13 @@ namespace quark::script
         EScriptLogLevel m_Level = EScriptLogLevel::INFO;
         std::string m_Message;
         double m_Timestamp = 0.0;
+        std::uint64_t m_Id = 0;
+        std::string m_SourceFile;
+        int m_SourceLine = 0;
+        int m_EntityId = -1;
+        std::string m_EntityName;
+        std::string m_ScriptName;
+        std::string m_Callback;
     };
 
     struct SScriptTimerEntry
@@ -113,6 +123,16 @@ namespace quark::script
             m_pCurrentScript = pScript;
             return pPrevious;
         }
+        const char* GetCurrentCallback() const
+        {
+            return m_pCurrentCallback;
+        }
+        const char* SetCurrentCallback(const char* pCallback)
+        {
+            const char* pPrevious = m_pCurrentCallback;
+            m_pCurrentCallback = pCallback;
+            return pPrevious;
+        }
 
         void RequestDestroyEntity(int entityId);
         bool IsEntityPendingDestroy(int entityId) const;
@@ -183,8 +203,12 @@ namespace quark::script
         }
 
         void LogMessage(EScriptLogLevel level, const std::string& message, bool emitToTraceLog = true);
+        void LogMessageAt(EScriptLogLevel level, const std::string& message, const char* pSourceFile, int sourceLine);
         std::vector<SScriptLogEntry> GetLogs() const;
+        std::uint64_t CopyLogsAfter(std::uint64_t lastId, std::vector<SScriptLogEntry>& vOut) const;
         void ClearLogs();
+        void SetLogLimit(size_t limit);
+        size_t GetLogLimit() const;
 
         CScene* GetActiveScene() const
         {
@@ -322,6 +346,8 @@ namespace quark::script
     private:
         void UpdateTimers(float deltaTime, float unscaledDeltaTime);
         void UpdateDebugDraw(float deltaTime);
+        void AddLogEntry(SScriptLogEntry entry, bool emitToTraceLog);
+        void FillLogContext(SScriptLogEntry& entry) const;
         CScriptEngine();
         ~CScriptEngine();
 
@@ -362,7 +388,11 @@ namespace quark::script
         std::unordered_map<std::string, int> m_PersistentInts;
         std::unordered_map<std::string, float> m_PersistentFloats;
         std::unordered_map<std::string, bool> m_PersistentBools;
-        std::vector<SScriptLogEntry> m_vLogs;
+        std::deque<SScriptLogEntry> m_Logs;
+        mutable std::mutex m_LogMutex;
+        std::uint64_t m_NextLogId = 1;
+        std::uint64_t m_LogEpoch = 0;
+        size_t m_LogLimit = 2000;
         std::vector<SScriptTimerEntry> m_vTimers;
         std::unordered_map<IScript*, std::uint64_t> m_CoroutineEpochs;
         std::uint64_t m_TimerFrame = 0;
@@ -371,6 +401,7 @@ namespace quark::script
         std::vector<SScriptUiClickListener> m_vUiClickListeners;
         int m_UiClickDispatchDepth = 0;
         IScript* m_pCurrentScript = nullptr;
+        const char* m_pCurrentCallback = nullptr;
         std::unordered_set<IScript*> m_PendingDestroyScripts;
         std::unordered_set<std::string> m_WarnedUnlistedFields;
         quark::CSceneDebugDraw m_DebugDraw;
@@ -397,12 +428,15 @@ namespace quark::script
     class CScriptCallScope
     {
     public:
-        explicit CScriptCallScope(IScript* pScript) : m_pPrevious(CScriptEngine::Get().SetCurrentScript(pScript))
+        explicit CScriptCallScope(IScript* pScript, const char* pCallback = nullptr)
+            : m_pPrevious(CScriptEngine::Get().SetCurrentScript(pScript)),
+              m_pPreviousCallback(CScriptEngine::Get().SetCurrentCallback(pCallback))
         {
         }
 
         ~CScriptCallScope()
         {
+            CScriptEngine::Get().SetCurrentCallback(m_pPreviousCallback);
             CScriptEngine::Get().SetCurrentScript(m_pPrevious);
         }
 
@@ -411,6 +445,7 @@ namespace quark::script
 
     private:
         IScript* m_pPrevious = nullptr;
+        const char* m_pPreviousCallback = nullptr;
     };
 } // quark::script
 

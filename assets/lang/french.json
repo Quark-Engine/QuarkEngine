@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Temps non mis à l'échelle",
     "animator_update_mode":  "Mode de mise à jour",
     "animator_weight":  "Poids",
-    "animator_write_defaults":  "Écrire les valeurs par défaut"
+    "animator_write_defaults":  "Écrire les valeurs par défaut",
+    "error_pause":  "Pause sur erreur",
+    "copy_all":  "Tout copier",
+    "select_all":  "Tout sélectionner",
+    "export_log":  "Exporter le journal...",
+    "max_log_lines":  "Lignes max.",
+    "log_exported":  "Journal exporté",
+    "log_export_failed":  "Impossible d'écrire le fichier journal",
+    "select_in_hierarchy":  "Sélectionner dans la hiérarchie"
 }

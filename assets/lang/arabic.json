@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "وقت غير مقيس",
     "animator_update_mode":  "وضع التحديث",
     "animator_weight":  "الوزن",
-    "animator_write_defaults":  "كتابة القيم الافتراضية"
+    "animator_write_defaults":  "كتابة القيم الافتراضية",
+    "error_pause":  "إيقاف عند الخطأ",
+    "copy_all":  "نسخ الكل",
+    "select_all":  "تحديد الكل",
+    "export_log":  "تصدير السجل...",
+    "max_log_lines":  "الحد الأقصى للأسطر",
+    "log_exported":  "تم تصدير السجل",
+    "log_export_failed":  "تعذرت كتابة ملف السجل",
+    "select_in_hierarchy":  "تحديد في التسلسل الهرمي"
 }

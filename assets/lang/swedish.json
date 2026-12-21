@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Oskalad tid",
     "animator_update_mode":  "Uppdateringsläge",
     "animator_weight":  "Vikt",
-    "animator_write_defaults":  "Skriv standardvärden"
+    "animator_write_defaults":  "Skriv standardvärden",
+    "error_pause":  "Pausa vid fel",
+    "copy_all":  "Kopiera allt",
+    "select_all":  "Markera allt",
+    "export_log":  "Exportera logg...",
+    "max_log_lines":  "Max rader",
+    "log_exported":  "Logg exporterad",
+    "log_export_failed":  "Det gick inte att skriva loggfilen",
+    "select_in_hierarchy":  "Markera i hierarkin"
 }

@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Timp nescalat",
     "animator_update_mode":  "Mod de actualizare",
     "animator_weight":  "Pondere",
-    "animator_write_defaults":  "Scrie valorile implicite"
+    "animator_write_defaults":  "Scrie valorile implicite",
+    "error_pause":  "Pauză la eroare",
+    "copy_all":  "Copiază tot",
+    "select_all":  "Selectează tot",
+    "export_log":  "Exportă jurnalul...",
+    "max_log_lines":  "Max. linii",
+    "log_exported":  "Jurnal exportat",
+    "log_export_failed":  "Fișierul jurnal nu a putut fi scris",
+    "select_in_hierarchy":  "Selectează în ierarhie"
 }

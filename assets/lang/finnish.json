@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Skaalaamaton aika",
     "animator_update_mode":  "Päivitystila",
     "animator_weight":  "Paino",
-    "animator_write_defaults":  "Kirjoita oletusarvot"
+    "animator_write_defaults":  "Kirjoita oletusarvot",
+    "error_pause":  "Tauko virheessä",
+    "copy_all":  "Kopioi kaikki",
+    "select_all":  "Valitse kaikki",
+    "export_log":  "Vie loki...",
+    "max_log_lines":  "Rivejä enintään",
+    "log_exported":  "Loki viety",
+    "log_export_failed":  "Lokitiedostoa ei voitu kirjoittaa",
+    "select_in_hierarchy":  "Valitse hierarkiassa"
 }

@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Ongeschaalde tijd",
     "animator_update_mode":  "Updatemodus",
     "animator_weight":  "Gewicht",
-    "animator_write_defaults":  "Standaardwaarden schrijven"
+    "animator_write_defaults":  "Standaardwaarden schrijven",
+    "error_pause":  "Pauzeren bij fout",
+    "copy_all":  "Alles kopiëren",
+    "select_all":  "Alles selecteren",
+    "export_log":  "Log exporteren...",
+    "max_log_lines":  "Max. regels",
+    "log_exported":  "Log geëxporteerd",
+    "log_export_failed":  "Kan logbestand niet schrijven",
+    "select_in_hierarchy":  "Selecteren in hiërarchie"
 }

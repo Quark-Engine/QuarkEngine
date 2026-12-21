@@ -82,6 +82,7 @@
 #include <functional>
 #include <memory>
 #include <random>
+#include <source_location>
 #include <unordered_map>
 #include <utility>
 
@@ -7638,8 +7639,10 @@ namespace quark::script
          *
          * @param level 0 for info, 1 for warning, 2 or more for error.
          * @param pMessage Null-terminated message.
+         * @param pFile Source file of the call, or null when unknown.
+         * @param line Source line of the call, or 0 when unknown.
          */
-        void (*pfnLog)(int level, const char* pMessage) = nullptr;
+        void (*pfnLog)(int level, const char* pMessage, const char* pFile, int line) = nullptr;
         /**
          * @brief Implements Debug::DrawLine().
          *
@@ -7705,39 +7708,54 @@ namespace quark::script
         /**
          * @brief Writes an info message to the console.
          *
+         * The console shows the file and line of the call, and the script, entity and callback
+         * that were running; double-clicking the message opens that line in the code editor.
+         *
          * @param message Text to write.
+         * @param location Call site; leave the default.
          */
-        static void Log(const std::string& message)
+        static void Log(const std::string& message,
+                        const std::source_location& location = std::source_location::current())
         {
             if (g_DebugCallbacks.pfnLog)
             {
-                g_DebugCallbacks.pfnLog(0, message.c_str());
+                g_DebugCallbacks.pfnLog(0, message.c_str(), location.file_name(), static_cast<int>(location.line()));
             }
         }
 
         /**
          * @brief Writes a warning to the console.
          *
+         * The console shows the file and line of the call, and the script, entity and callback
+         * that were running; double-clicking the message opens that line in the code editor.
+         *
          * @param message Text to write.
+         * @param location Call site; leave the default.
          */
-        static void LogWarning(const std::string& message)
+        static void LogWarning(const std::string& message,
+                               const std::source_location& location = std::source_location::current())
         {
             if (g_DebugCallbacks.pfnLog)
             {
-                g_DebugCallbacks.pfnLog(1, message.c_str());
+                g_DebugCallbacks.pfnLog(1, message.c_str(), location.file_name(), static_cast<int>(location.line()));
             }
         }
 
         /**
          * @brief Writes an error to the console.
          *
+         * The console shows the file and line of the call, and the script, entity and callback
+         * that were running; double-clicking the message opens that line in the code editor.
+         *
          * @param message Text to write.
+         * @param location Call site; leave the default.
          */
-        static void LogError(const std::string& message)
+        static void LogError(const std::string& message,
+                             const std::source_location& location = std::source_location::current())
         {
             if (g_DebugCallbacks.pfnLog)
             {
-                g_DebugCallbacks.pfnLog(2, message.c_str());
+                g_DebugCallbacks.pfnLog(2, message.c_str(), location.file_name(), static_cast<int>(location.line()));
             }
         }
 
@@ -11566,7 +11584,7 @@ namespace quark::script
     {
         if (g_DebugCallbacks.pfnLog)
         {
-            g_DebugCallbacks.pfnLog(2, "Unhandled exception in a coroutine; the coroutine was stopped");
+            g_DebugCallbacks.pfnLog(2, "Unhandled exception in a coroutine; the coroutine was stopped", nullptr, 0);
         }
     }
 

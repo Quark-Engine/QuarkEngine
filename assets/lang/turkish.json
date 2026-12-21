@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Ölçeklenmemiş zaman",
     "animator_update_mode":  "Güncelleme modu",
     "animator_weight":  "Ağırlık",
-    "animator_write_defaults":  "Varsayılanları yaz"
+    "animator_write_defaults":  "Varsayılanları yaz",
+    "error_pause":  "Hatada duraklat",
+    "copy_all":  "Tümünü kopyala",
+    "select_all":  "Tümünü seç",
+    "export_log":  "Günlüğü dışa aktar...",
+    "max_log_lines":  "Maks. satır",
+    "log_exported":  "Günlük dışa aktarıldı",
+    "log_export_failed":  "Günlük dosyası yazılamadı",
+    "select_in_hierarchy":  "Hiyerarşide seç"
 }

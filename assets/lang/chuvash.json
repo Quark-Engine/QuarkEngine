@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Масштабсăр вăхăт",
     "animator_update_mode":  "Çĕнетӳ режимĕ",
     "animator_weight":  "Таяшлăх",
-    "animator_write_defaults":  "Йăлана кĕнĕ пĕлтерĕшсене çыр"
+    "animator_write_defaults":  "Йăлана кĕнĕ пĕлтерĕшсене çыр",
+    "error_pause":  "Йăнăшра чарăн",
+    "copy_all":  "Пурне те копирле",
+    "select_all":  "Пурне те суйла",
+    "export_log":  "Журнала экспортла...",
+    "max_log_lines":  "Чи нумай йĕрке",
+    "log_exported":  "Журнал экспортланă",
+    "log_export_failed":  "Журнал файлне çырма май килмерĕ",
+    "select_in_hierarchy":  "Иерархире суйла"
 }

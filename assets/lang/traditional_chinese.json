@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "未縮放時間",
     "animator_update_mode":  "更新模式",
     "animator_weight":  "權重",
-    "animator_write_defaults":  "寫入預設值"
+    "animator_write_defaults":  "寫入預設值",
+    "error_pause":  "發生錯誤時暫停",
+    "copy_all":  "全部複製",
+    "select_all":  "全選",
+    "export_log":  "匯出日誌...",
+    "max_log_lines":  "最大行數",
+    "log_exported":  "日誌已匯出",
+    "log_export_failed":  "無法寫入日誌檔案",
+    "select_in_hierarchy":  "在階層中選取"
 }

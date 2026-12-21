@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Skaleerimata aeg",
     "animator_update_mode":  "Uuendusrežiim",
     "animator_weight":  "Kaal",
-    "animator_write_defaults":  "Kirjuta vaikeväärtused"
+    "animator_write_defaults":  "Kirjuta vaikeväärtused",
+    "error_pause":  "Paus vea korral",
+    "copy_all":  "Kopeeri kõik",
+    "select_all":  "Vali kõik",
+    "export_log":  "Ekspordi logi...",
+    "max_log_lines":  "Maks. ridu",
+    "log_exported":  "Logi eksporditud",
+    "log_export_failed":  "Logifaili ei saanud kirjutada",
+    "select_in_hierarchy":  "Vali hierarhias"
 }

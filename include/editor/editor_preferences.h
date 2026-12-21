@@ -84,6 +84,14 @@ public:
     bool m_ShowScene = true;
     int m_AssetPreviewSize = 64;
     int m_AssetFilter = 0;
+    bool m_ConsoleShowInfo = true;
+    bool m_ConsoleShowWarnings = true;
+    bool m_ConsoleShowErrors = true;
+    bool m_ConsoleCollapse = false;
+    bool m_ConsoleClearOnPlay = true;
+    bool m_ConsoleErrorPause = false;
+    bool m_ConsoleAutoScroll = true;
+    int m_ConsoleMaxLines = 2000;
     std::vector<std::string> m_vDisabledPlugins;
 };
 

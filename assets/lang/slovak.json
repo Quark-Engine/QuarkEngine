@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Neškálovaný čas",
     "animator_update_mode":  "Režim aktualizácie",
     "animator_weight":  "Váha",
-    "animator_write_defaults":  "Zapisovať predvolené hodnoty"
+    "animator_write_defaults":  "Zapisovať predvolené hodnoty",
+    "error_pause":  "Pozastaviť pri chybe",
+    "copy_all":  "Kopírovať všetko",
+    "select_all":  "Vybrať všetko",
+    "export_log":  "Exportovať log...",
+    "max_log_lines":  "Max. riadkov",
+    "log_exported":  "Log exportovaný",
+    "log_export_failed":  "Súbor logu sa nepodarilo zapísať",
+    "select_in_hierarchy":  "Vybrať v hierarchii"
 }

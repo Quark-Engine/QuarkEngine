@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Neskalirano vreme",
     "animator_update_mode":  "Režim ažuriranja",
     "animator_weight":  "Težina",
-    "animator_write_defaults":  "Upisuj podrazumevane vrednosti"
+    "animator_write_defaults":  "Upisuj podrazumevane vrednosti",
+    "error_pause":  "Pauza pri grešci",
+    "copy_all":  "Kopiraj sve",
+    "select_all":  "Izaberi sve",
+    "export_log":  "Izvezi dnevnik...",
+    "max_log_lines":  "Maks. redova",
+    "log_exported":  "Dnevnik izvezen",
+    "log_export_failed":  "Nije moguće upisati datoteku dnevnika",
+    "select_in_hierarchy":  "Izaberi u hijerarhiji"
 }

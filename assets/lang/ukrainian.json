@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Немасштабований час",
     "animator_update_mode":  "Режим оновлення",
     "animator_weight":  "Вага",
-    "animator_write_defaults":  "Записувати значення за замовчуванням"
+    "animator_write_defaults":  "Записувати значення за замовчуванням",
+    "error_pause":  "Пауза при помилці",
+    "copy_all":  "Копіювати все",
+    "select_all":  "Виділити все",
+    "export_log":  "Експорт логу...",
+    "max_log_lines":  "Макс. рядків",
+    "log_exported":  "Лог експортовано",
+    "log_export_failed":  "Не вдалося записати файл логу",
+    "select_in_hierarchy":  "Виділити в ієрархії"
 }

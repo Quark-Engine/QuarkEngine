@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Uskaleret tid",
     "animator_update_mode":  "Opdateringstilstand",
     "animator_weight":  "Vægt",
-    "animator_write_defaults":  "Skriv standardværdier"
+    "animator_write_defaults":  "Skriv standardværdier",
+    "error_pause":  "Pause ved fejl",
+    "copy_all":  "Kopiér alt",
+    "select_all":  "Vælg alt",
+    "export_log":  "Eksportér log...",
+    "max_log_lines":  "Maks. linjer",
+    "log_exported":  "Log eksporteret",
+    "log_export_failed":  "Logfilen kunne ikke skrives",
+    "select_in_hierarchy":  "Vælg i hierarki"
 }

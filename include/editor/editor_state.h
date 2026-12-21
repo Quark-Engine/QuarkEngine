@@ -7,6 +7,7 @@
 #include "editor_animation_window.h"
 #include "editor_animator_preview.h"
 #include "editor_animator_window.h"
+#include "editor_console.h"
 #include "editor_particle_preview.h"
 #include "engine/tilemap_geometry.h"
 
@@ -459,6 +460,7 @@ public:
     CAnimatorWindow m_AnimatorWindow;
     CAnimationWindow m_AnimationWindow;
     CAnimationUndo m_AnimationUndo;
+    CEditorConsole m_Console;
     CModelViewerState m_ModelViewer;
     CMaterialViewerState m_MaterialViewer;
 };

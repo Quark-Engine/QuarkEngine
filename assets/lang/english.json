@@ -1118,5 +1118,13 @@
     "animator_unscaled_time": "Unscaled Time",
     "animator_update_mode": "Update Mode",
     "animator_weight": "Weight",
-    "animator_write_defaults": "Write Defaults"
+    "animator_write_defaults": "Write Defaults",
+    "error_pause": "Error Pause",
+    "copy_all": "Copy All",
+    "select_all": "Select All",
+    "export_log": "Export Log...",
+    "max_log_lines": "Max Lines",
+    "log_exported": "Log exported",
+    "log_export_failed": "Could not write the log file",
+    "select_in_hierarchy": "Select in Hierarchy"
 }

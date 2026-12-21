@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Miqyaslanmamış vaxt",
     "animator_update_mode":  "Yeniləmə rejimi",
     "animator_weight":  "Çəki",
-    "animator_write_defaults":  "Standart dəyərləri yaz"
+    "animator_write_defaults":  "Standart dəyərləri yaz",
+    "error_pause":  "Xətada fasilə",
+    "copy_all":  "Hamısını kopyala",
+    "select_all":  "Hamısını seç",
+    "export_log":  "Jurnalı ixrac et...",
+    "max_log_lines":  "Maksimum sətir",
+    "log_exported":  "Jurnal ixrac edildi",
+    "log_export_failed":  "Jurnal faylı yazıla bilmədi",
+    "select_in_hierarchy":  "İerarxiyada seç"
 }

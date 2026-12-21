@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Χρόνος χωρίς κλίμακα",
     "animator_update_mode":  "Λειτουργία ενημέρωσης",
     "animator_weight":  "Βάρος",
-    "animator_write_defaults":  "Εγγραφή προεπιλεγμένων τιμών"
+    "animator_write_defaults":  "Εγγραφή προεπιλεγμένων τιμών",
+    "error_pause":  "Παύση σε σφάλμα",
+    "copy_all":  "Αντιγραφή όλων",
+    "select_all":  "Επιλογή όλων",
+    "export_log":  "Εξαγωγή καταγραφής...",
+    "max_log_lines":  "Μέγ. γραμμές",
+    "log_exported":  "Η καταγραφή εξήχθη",
+    "log_export_failed":  "Δεν ήταν δυνατή η εγγραφή του αρχείου καταγραφής",
+    "select_in_hierarchy":  "Επιλογή στην ιεραρχία"
 }

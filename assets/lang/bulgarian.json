@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Немащабирано време",
     "animator_update_mode":  "Режим на обновяване",
     "animator_weight":  "Тегло",
-    "animator_write_defaults":  "Записвай стойностите по подразбиране"
+    "animator_write_defaults":  "Записвай стойностите по подразбиране",
+    "error_pause":  "Пауза при грешка",
+    "copy_all":  "Копирай всичко",
+    "select_all":  "Избери всичко",
+    "export_log":  "Експорт на лога...",
+    "max_log_lines":  "Макс. редове",
+    "log_exported":  "Логът е експортиран",
+    "log_export_failed":  "Файлът на лога не може да бъде записан",
+    "select_in_hierarchy":  "Избери в йерархията"
 }

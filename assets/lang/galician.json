@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Tempo sen escalar",
     "animator_update_mode":  "Modo de actualización",
     "animator_weight":  "Peso",
-    "animator_write_defaults":  "Escribir valores predeterminados"
+    "animator_write_defaults":  "Escribir valores predeterminados",
+    "error_pause":  "Pausa no erro",
+    "copy_all":  "Copiar todo",
+    "select_all":  "Seleccionar todo",
+    "export_log":  "Exportar rexistro...",
+    "max_log_lines":  "Máx. de liñas",
+    "log_exported":  "Rexistro exportado",
+    "log_export_failed":  "Non se puido escribir o ficheiro de rexistro",
+    "select_in_hierarchy":  "Seleccionar na xerarquía"
 }

@@ -257,7 +257,7 @@ bool CEditor::BeginPlayMode()
     m_Ui.m_AnimatorPreview.Stop(*this);
     m_Ui.m_AnimationUndo.Flush(*this);
     m_PlayModeSnapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
-    if (m_ConsoleClearOnPlay)
+    if (m_Preferences.m_ConsoleClearOnPlay)
     {
         quark::script::CScriptEngine::Get().ClearLogs();
     }
@@ -753,7 +753,7 @@ void CEditor::HandleInput()
 
     CEntity* pEntity = m_Scene.GetSelected();
 
-    if (ctrl && !animationFocused && IsKeyDown(KEY_C))
+    if (ctrl && !animationFocused && !m_Ui.m_Console.IsFocused() && IsKeyDown(KEY_C))
     {
         if (m_Ui.m_MeshEdit.m_Copy.ShouldFire(now))
         {

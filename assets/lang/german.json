@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Unskalierte Zeit",
     "animator_update_mode":  "Aktualisierungsmodus",
     "animator_weight":  "Gewicht",
-    "animator_write_defaults":  "Standardwerte schreiben"
+    "animator_write_defaults":  "Standardwerte schreiben",
+    "error_pause":  "Bei Fehler pausieren",
+    "copy_all":  "Alles kopieren",
+    "select_all":  "Alles auswählen",
+    "export_log":  "Log exportieren...",
+    "max_log_lines":  "Max. Zeilen",
+    "log_exported":  "Log exportiert",
+    "log_export_failed":  "Logdatei konnte nicht geschrieben werden",
+    "select_in_hierarchy":  "In Hierarchie auswählen"
 }

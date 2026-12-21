@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Temps sense escalar",
     "animator_update_mode":  "Mode d'actualització",
     "animator_weight":  "Pes",
-    "animator_write_defaults":  "Escriu els valors per defecte"
+    "animator_write_defaults":  "Escriu els valors per defecte",
+    "error_pause":  "Pausa en error",
+    "copy_all":  "Copia-ho tot",
+    "select_all":  "Selecciona-ho tot",
+    "export_log":  "Exporta el registre...",
+    "max_log_lines":  "Màx. de línies",
+    "log_exported":  "Registre exportat",
+    "log_export_failed":  "No s'ha pogut escriure el fitxer de registre",
+    "select_in_hierarchy":  "Selecciona a la jerarquia"
 }

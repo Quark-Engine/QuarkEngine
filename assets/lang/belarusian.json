@@ -1077,5 +1077,13 @@
     "animator_unscaled_time":  "Немаштабаваны час",
     "animator_update_mode":  "Рэжым абнаўлення",
     "animator_weight":  "Вага",
-    "animator_write_defaults":  "Запісваць значэнні па змаўчанні"
+    "animator_write_defaults":  "Запісваць значэнні па змаўчанні",
+    "error_pause":  "Паўза пры памылцы",
+    "copy_all":  "Скапіяваць усё",
+    "select_all":  "Вылучыць усё",
+    "export_log":  "Экспарт лога...",
+    "max_log_lines":  "Макс. радкоў",
+    "log_exported":  "Лог экспартаваны",
+    "log_export_failed":  "Не ўдалося запісаць файл лога",
+    "select_in_hierarchy":  "Вылучыць у іерархіі"
 }
