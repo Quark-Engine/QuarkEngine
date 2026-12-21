@@ -1179,6 +1179,19 @@ if(QUARK_BUILD_TESTS)
                     "$<TARGET_FILE_DIR:QuarkEngineTests>/libopenal.so.1"
                 COMMENT "Creating Linux runtime library compatibility symlinks for tests..."
             )
+            if(TARGET CURL::libcurl)
+                add_custom_command(TARGET QuarkEngineTests POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "$<TARGET_FILE:CURL::libcurl>"
+                        $<TARGET_FILE_DIR:QuarkEngineTests>
+                    COMMAND ${CMAKE_COMMAND} -E rm -f
+                        "$<TARGET_FILE_DIR:QuarkEngineTests>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                    COMMAND ${CMAKE_COMMAND} -E create_symlink
+                        "$<TARGET_FILE_NAME:CURL::libcurl>"
+                        "$<TARGET_FILE_DIR:QuarkEngineTests>/$<IF:$<CONFIG:Debug>,libcurl-d.so.4,libcurl.so.4>"
+                    COMMENT "Copying libcurl next to tests (Linux)..."
+                )
+            endif()
         endif()
     endif()
 endif()
