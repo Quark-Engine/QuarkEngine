@@ -83,96 +83,6 @@ namespace
         return scene.FindEntityIndexById(id);
     }
 
-    void HashCanvasBytes(std::uint64_t& hash, const void* pData, std::size_t size)
-    {
-        const auto* pBytes = static_cast<const unsigned char*>(pData);
-        for (std::size_t i = 0; i < size; ++i)
-        {
-            hash ^= pBytes[i];
-            hash *= 1099511628211ull;
-        }
-    }
-
-    template <typename T> void HashCanvasValue(std::uint64_t& hash, const T& value)
-    {
-        HashCanvasBytes(hash, &value, sizeof(value));
-    }
-
-    void HashCanvasString(std::uint64_t& hash, const std::string& value)
-    {
-        const std::size_t len = value.size();
-        HashCanvasValue(hash, len);
-        if (len > 0)
-        {
-            HashCanvasBytes(hash, value.data(), len);
-        }
-    }
-
-    void HashComponents(const CEntity& entity, std::uint64_t& hash)
-    {
-        const CComponentManager* pComponents = entity.GetComponents();
-        if (!pComponents)
-        {
-            return;
-        }
-        for (const std::shared_ptr<IComponent>& pComponent : pComponents->GetAllComponents())
-        {
-            if (!pComponent || pComponent->GetType() == COMPONENT_SCRIPT)
-            {
-                continue;
-            }
-            nlohmann::json componentJson;
-            pComponent->Serialize(componentJson);
-            HashCanvasValue(hash, pComponent->m_Enabled);
-            HashCanvasString(hash, componentJson.dump());
-        }
-    }
-
-    void HashCanvasSubtree(const CScene& scene, int entityIndex, std::uint64_t& hash, double now, int depth)
-    {
-        if (depth > 64)
-        {
-            return;
-        }
-        const std::vector<int>& vChildren = scene.GetChildrenIndices(entityIndex);
-        HashCanvasValue(hash, vChildren.size());
-        for (int childIndex : vChildren)
-        {
-            const CEntity& child = scene.m_vEntities[childIndex];
-            HashCanvasValue(hash, childIndex);
-            HashCanvasValue(hash, child.m_Id);
-            HashComponents(child, hash);
-            if (const CImageComponent* pImage = child.GetImageComponent())
-            {
-                HashCanvasValue(hash, pImage->m_Runtime.RendererColor(now));
-                HashCanvasString(hash, pImage->m_Runtime.m_OverrideSprite);
-                HashCanvasValue(hash, pImage->m_RuntimeTexture.id);
-            }
-            if (const CTextComponent* pText = child.GetTextComponent())
-            {
-                HashCanvasValue(hash, pText->m_Runtime.RendererColor(now));
-            }
-            if (const CPanelComponent* pPanel = child.GetPanelComponent())
-            {
-                HashCanvasValue(hash, pPanel->m_Runtime.RendererColor(now));
-                HashCanvasValue(hash, pPanel->m_RuntimeTexture.id);
-            }
-            HashCanvasSubtree(scene, childIndex, hash, now, depth + 1);
-        }
-    }
-
-    std::uint64_t ComputeCanvasContentHash(const CScene& scene, int canvasEntityIndex, int targetWidth,
-                                           int targetHeight, float scale, double now)
-    {
-        std::uint64_t hash = 1469598103934665603ull;
-        HashCanvasValue(hash, targetWidth);
-        HashCanvasValue(hash, targetHeight);
-        HashCanvasValue(hash, scale);
-        HashComponents(scene.m_vEntities[canvasEntityIndex], hash);
-        HashCanvasSubtree(scene, canvasEntityIndex, hash, now, 0);
-        return hash;
-    }
-
     Ray ScreenToWorldRay(const quark::ui::SUiViewport& viewport, const Vec2& mouse, const Camera3D& camera)
     {
         if (viewport.m_WindowSize.x <= 0.0f || viewport.m_WindowSize.y <= 0.0f)
@@ -3397,14 +3307,12 @@ namespace quark::ui
             {
                 pCanvas->ReleaseOwnedResources();
                 pCanvas->m_CanvasDirty = true;
-                pCanvas->m_LastRenderHash = 0;
                 continue;
             }
 
             const int texW = static_cast<int>(std::max(16.0f, pCanvas->m_Width));
             const int texH = static_cast<int>(std::max(16.0f, pCanvas->m_Height));
 
-            bool textureRecreated = false;
             if (pCanvas->m_RuntimeTexture.id == 0 || pCanvas->m_RuntimeTexture.texture.width != texW ||
                 pCanvas->m_RuntimeTexture.texture.height != texH)
             {
@@ -3415,19 +3323,10 @@ namespace quark::ui
                 pCanvas->m_RuntimeTexture = LoadRenderTexture(texW, texH);
                 SetTextureFilter(pCanvas->m_RuntimeTexture.texture, TEXTURE_FILTER_BILINEAR);
                 pCanvas->m_QuadModelInitialized = false;
-                textureRecreated = true;
             }
 
-            const double now = GetTime();
             ApplyCanvasLayoutGroups(scene, entityIndex, { pCanvas->m_Width, pCanvas->m_Height });
-            UpdateSelectableVisuals(scene, entityIndex, now);
-            const std::uint64_t contentHash = ComputeCanvasContentHash(scene, entityIndex, texW, texH, 1.0f, now);
-            if (!textureRecreated && !pCanvas->m_CanvasDirty && pCanvas->m_QuadModelInitialized &&
-                pCanvas->m_LastRenderHash == contentHash)
-            {
-                continue;
-            }
-
+            UpdateSelectableVisuals(scene, entityIndex, GetTime());
             BeginTextureMode(pCanvas->m_RuntimeTexture);
             ClearBackground(Color{ 0, 0, 0, 0 });
             RenderCanvasElements(scene, entityIndex, *pCanvas, pCanvas->m_Width, pCanvas->m_Height);
@@ -3443,7 +3342,6 @@ namespace quark::ui
             }
 
             pCanvas->m_CanvasDirty = false;
-            pCanvas->m_LastRenderHash = contentHash;
         }
     }
 
@@ -3515,9 +3413,7 @@ namespace quark::ui
         }
     }
 
-    void CCanvasSystem::RenderScreenSpaceCanvases(CScene& scene, const SUiViewport& viewport, Vec2 mousePosInViewport,
-                                                  bool interactive, const Camera3D& activeCamera,
-                                                  EUiCanvasViewport viewportKind)
+    std::vector<int> CCanvasSystem::CollectScreenSpaceCanvases(CScene& scene)
     {
         std::vector<int> vCanvasIndices;
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
@@ -3543,44 +3439,51 @@ namespace quark::ui
                                  scene.m_vEntities[secondIndex].GetCanvasComponent()->m_SortingOrder;
                          });
 
-        for (int entityIndex : vCanvasIndices)
+        return vCanvasIndices;
+    }
+
+    SScreenCanvasLayout CCanvasSystem::LayoutScreenSpaceCanvas(CScene& scene, int entityIndex,
+                                                               const SUiViewport& viewport,
+                                                               EUiCanvasViewport viewportKind)
+    {
+        CEntity& entity = scene.m_vEntities[entityIndex];
+        const float screenW = viewport.m_WindowSize.x > 0.0f ? viewport.m_WindowSize.x : 1920.0f;
+        const float screenH = viewport.m_WindowSize.y > 0.0f ? viewport.m_WindowSize.y : 1080.0f;
+        const float scale = ComputeScreenSpaceCanvasScale(scene, entityIndex, { screenW, screenH });
+        const float canvasWidth = screenW / scale;
+        const float canvasHeight = screenH / scale;
+        if (viewportKind != EUiCanvasViewport::EDITOR_SCENE)
         {
-            CEntity& entity = scene.m_vEntities[entityIndex];
-            CCanvasComponent* pCanvas = entity.GetCanvasComponent();
-            const float screenW = viewport.m_WindowSize.x > 0.0f ? viewport.m_WindowSize.x : 1920.0f;
-            const float screenH = viewport.m_WindowSize.y > 0.0f ? viewport.m_WindowSize.y : 1080.0f;
-            const float scale = ComputeScreenSpaceCanvasScale(scene, entityIndex, { screenW, screenH });
-            const float canvasWidth = screenW / scale;
-            const float canvasHeight = screenH / scale;
-            if (viewportKind != EUiCanvasViewport::EDITOR_SCENE)
+            if (CUiRectTransformComponent* pCanvasRect = entity.GetRectTransformComponent())
             {
-                if (CUiRectTransformComponent* pCanvasRect = entity.GetRectTransformComponent())
-                {
-                    pCanvasRect->m_Size = { canvasWidth, canvasHeight };
-                    pCanvasRect->m_PositionZ = 0.0f;
-                    pCanvasRect->m_RotationX = 0.0f;
-                    pCanvasRect->m_RotationY = 0.0f;
-                    pCanvasRect->m_Rotation2D = 0.0f;
-                    pCanvasRect->m_Scale2D = { scale, scale };
-                }
+                pCanvasRect->m_Size = { canvasWidth, canvasHeight };
+                pCanvasRect->m_PositionZ = 0.0f;
+                pCanvasRect->m_RotationX = 0.0f;
+                pCanvasRect->m_RotationY = 0.0f;
+                pCanvasRect->m_Rotation2D = 0.0f;
+                pCanvasRect->m_Scale2D = { scale, scale };
             }
+        }
 
-            if (pCanvas->m_RenderMode == ECanvasRenderMode::SCREEN_SPACE_OVERLAY)
-            {
-                RenderCanvasElements(scene, entityIndex, *pCanvas, canvasWidth, canvasHeight, 0.0f, 0.0f, scale, scale);
-                continue;
-            }
+        return { screenW, screenH, scale, canvasWidth, canvasHeight };
+    }
 
-            const int viewportIndex = static_cast<int>(viewportKind);
-            if (viewportIndex < 0 || viewportIndex >= static_cast<int>(pCanvas->m_aScreenSpaceTextures.size()))
+    void CCanvasSystem::PrepareScreenSpaceCanvases(CScene& scene, const SUiViewport& viewport,
+                                                   EUiCanvasViewport viewportKind)
+    {
+        const int viewportIndex = static_cast<int>(viewportKind);
+        for (int entityIndex : CollectScreenSpaceCanvases(scene))
+        {
+            CCanvasComponent* pCanvas = scene.m_vEntities[entityIndex].GetCanvasComponent();
+            if (pCanvas->m_RenderMode != ECanvasRenderMode::SCREEN_SPACE_CAMERA || viewportIndex < 0 ||
+                viewportIndex >= static_cast<int>(pCanvas->m_aScreenSpaceTextures.size()))
             {
                 continue;
             }
-
+            const SScreenCanvasLayout layout = LayoutScreenSpaceCanvas(scene, entityIndex, viewport, viewportKind);
             RenderTexture2D& screenSpaceTexture = pCanvas->m_aScreenSpaceTextures[viewportIndex];
-            const int textureWidth = std::max(1, static_cast<int>(std::round(screenW)));
-            const int textureHeight = std::max(1, static_cast<int>(std::round(screenH)));
-            bool screenSpaceRecreated = false;
+            const int textureWidth = std::max(1, static_cast<int>(std::round(layout.m_ScreenWidth)));
+            const int textureHeight = std::max(1, static_cast<int>(std::round(layout.m_ScreenHeight)));
             if (screenSpaceTexture.id == 0 || screenSpaceTexture.texture.width != textureWidth ||
                 screenSpaceTexture.texture.height != textureHeight)
             {
@@ -3591,29 +3494,49 @@ namespace quark::ui
                 screenSpaceTexture = LoadRenderTexture(textureWidth, textureHeight);
                 SetTextureFilter(screenSpaceTexture.texture,
                                  pCanvas->m_PixelPerfect ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR);
-                screenSpaceRecreated = true;
             }
-
             if (!IsRenderTextureValid(screenSpaceTexture))
             {
                 TraceLog(LogLevel::Error, "UI", "[Canvas UI] Failed to create the camera-space canvas render texture.");
                 continue;
             }
+            ApplyCanvasLayoutGroups(scene, entityIndex, { layout.m_CanvasWidth, layout.m_CanvasHeight });
+            UpdateSelectableVisuals(scene, entityIndex, GetTime());
+            BeginTextureMode(screenSpaceTexture);
+            ClearBackground(Color{ 0, 0, 0, 0 });
+            RenderCanvasElements(scene, entityIndex, *pCanvas, layout.m_CanvasWidth, layout.m_CanvasHeight, 0.0f, 0.0f,
+                                 layout.m_Scale, layout.m_Scale);
+            EndTextureMode();
+            pCanvas->m_CanvasDirty = false;
+        }
+    }
 
-            const double now = GetTime();
-            ApplyCanvasLayoutGroups(scene, entityIndex, { canvasWidth, canvasHeight });
-            UpdateSelectableVisuals(scene, entityIndex, now);
-            const std::uint64_t screenContentHash =
-                ComputeCanvasContentHash(scene, entityIndex, textureWidth, textureHeight, scale, now);
-            if (screenSpaceRecreated || pCanvas->m_CanvasDirty ||
-                pCanvas->m_aScreenSpaceHashes[viewportIndex] != screenContentHash)
+    void CCanvasSystem::RenderScreenSpaceCanvases(CScene& scene, const SUiViewport& viewport, Vec2 mousePosInViewport,
+                                                  bool interactive, const Camera3D& activeCamera,
+                                                  EUiCanvasViewport viewportKind)
+    {
+        for (int entityIndex : CollectScreenSpaceCanvases(scene))
+        {
+            CCanvasComponent* pCanvas = scene.m_vEntities[entityIndex].GetCanvasComponent();
+            const SScreenCanvasLayout layout = LayoutScreenSpaceCanvas(scene, entityIndex, viewport, viewportKind);
+            const float screenW = layout.m_ScreenWidth;
+            const float screenH = layout.m_ScreenHeight;
+            if (pCanvas->m_RenderMode == ECanvasRenderMode::SCREEN_SPACE_OVERLAY)
             {
-                BeginTextureMode(screenSpaceTexture);
-                ClearBackground(Color{ 0, 0, 0, 0 });
-                RenderCanvasElements(scene, entityIndex, *pCanvas, canvasWidth, canvasHeight, 0.0f, 0.0f, scale, scale);
-                EndTextureMode();
-                pCanvas->m_aScreenSpaceHashes[viewportIndex] = screenContentHash;
-                pCanvas->m_CanvasDirty = false;
+                RenderCanvasElements(scene, entityIndex, *pCanvas, layout.m_CanvasWidth, layout.m_CanvasHeight, 0.0f,
+                                     0.0f, layout.m_Scale, layout.m_Scale);
+                continue;
+            }
+
+            const int viewportIndex = static_cast<int>(viewportKind);
+            if (viewportIndex < 0 || viewportIndex >= static_cast<int>(pCanvas->m_aScreenSpaceTextures.size()))
+            {
+                continue;
+            }
+            const RenderTexture2D& screenSpaceTexture = pCanvas->m_aScreenSpaceTextures[viewportIndex];
+            if (!IsRenderTextureValid(screenSpaceTexture))
+            {
+                continue;
             }
 
             EnsureQuadModel(*pCanvas);

@@ -458,7 +458,7 @@
     "slice_cell_count":  "Colonne e righe",
     "slice_offset":  "Offset",
     "slice_padding":  "Spaziatura",
-    "runtime_console":  "Console di gioco(`)",
+    "runtime_console":  "Console di gioco",
     "move_up":  "Sposta su",
     "move_down":  "Sposta giù",
     "material_slots_n":  "Slot materiali: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Righe max",
     "log_exported":  "Log esportato",
     "log_export_failed":  "Impossibile scrivere il file di log",
-    "select_in_hierarchy":  "Seleziona nella gerarchia"
+    "select_in_hierarchy":  "Seleziona nella gerarchia",
+    "runtime_console_key":  "Tasto della console"
 }

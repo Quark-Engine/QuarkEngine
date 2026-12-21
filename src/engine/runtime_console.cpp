@@ -1,7 +1,13 @@
 #include "engine/runtime_console.h"
 
+#include "QuarkEngine/SDK.h"
+#include "engine/console_commands.h"
+#include "scripting/script_engine.h"
+
 #include <SDL3/SDL_keyboard.h>
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 
 namespace
 {
@@ -89,6 +95,31 @@ namespace
             text.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
         }
     }
+
+    constexpr size_t MAX_HISTORY = 100;
+
+    std::string FormatNumber(const char* pFormat, double value)
+    {
+        char aBuffer[64] = {};
+        std::snprintf(aBuffer, sizeof(aBuffer), pFormat, value);
+        return aBuffer;
+    }
+
+    bool ParseSwitch(const std::string& text, bool& value)
+    {
+        const std::string lower = quark::CConsoleCommands::NormalizeName(text);
+        if (lower == "1" || lower == "on" || lower == "true" || lower == "yes")
+        {
+            value = true;
+            return true;
+        }
+        if (lower == "0" || lower == "off" || lower == "false" || lower == "no")
+        {
+            value = false;
+            return true;
+        }
+        return false;
+    }
 } // anonymous
 
 CRuntimeConsole* CRuntimeConsole::ms_pInstance = nullptr;
@@ -101,14 +132,134 @@ void CRuntimeConsole::Initialize()
     m_Y = std::max(0, (GetScreenHeight() - m_Height) / 2);
     ms_pInstance = this;
     SetTraceLogCallback(&CRuntimeConsole::TraceLogCallback);
+    quark::CConsoleCommands::Get().SetOutput(
+        [this](const std::string& text)
+        {
+            AddLine(text);
+        });
+    RegisterBuiltinCommands();
 }
 
 void CRuntimeConsole::Unload()
 {
+    quark::CConsoleCommands& commands = quark::CConsoleCommands::Get();
+    commands.RemoveOwner(this);
+    commands.SetOutput(nullptr);
+    commands.SetOpen(false);
     SetTraceLogCallback(nullptr);
     ms_pInstance = nullptr;
     SDL_StopTextInput(GetNativeWindow());
     m_Open = false;
+}
+
+void CRuntimeConsole::SetStatsSource(FRuntimeConsoleStatsSource source)
+{
+    m_StatsSource = std::move(source);
+}
+
+void CRuntimeConsole::RegisterBuiltinCommands()
+{
+    quark::CConsoleCommands& commands = quark::CConsoleCommands::Get();
+    commands.RegisterCommand(
+        "clear", "Clears the console",
+        [this](const quark::TConsoleArgs&)
+        {
+            std::lock_guard<std::mutex> lock(m_Mutex);
+            m_Lines.clear();
+            m_ScrollLines = 0;
+        },
+        this);
+    commands.RegisterCommand(
+        "fps", "Shows the frame rate and frame time",
+        [](const quark::TConsoleArgs&)
+        {
+            quark::CConsoleCommands::Get().Print("FPS: " + std::to_string(GetFPS()) + " (" +
+                                                 FormatNumber("%.2f", GetFrameTime() * 1000.0) + " ms)");
+        },
+        this);
+    commands.RegisterCommand(
+        "scene", "Shows the active scene, or loads one: scene <name or path>",
+        [](const quark::TConsoleArgs& vArgs)
+        {
+            quark::script::CScriptEngine& engine = quark::script::CScriptEngine::Get();
+            quark::CConsoleCommands& console = quark::CConsoleCommands::Get();
+            if (vArgs.empty())
+            {
+                console.Print("Scene: " + engine.GetActiveSceneName() + " (" + engine.GetActiveScenePath() + ")");
+                return;
+            }
+            if (engine.RequestLoadScene(vArgs[0]))
+            {
+                console.Print("Loading " + vArgs[0]);
+            }
+            else
+            {
+                console.Print("Scene not found: " + vArgs[0]);
+            }
+        },
+        this);
+    commands.RegisterCommand(
+        "timescale", "Shows or sets the time scale: timescale [value]",
+        [](const quark::TConsoleArgs& vArgs)
+        {
+            using quark::script::g_TimeCallbacks;
+            quark::CConsoleCommands& console = quark::CConsoleCommands::Get();
+            if (!vArgs.empty())
+            {
+                char* pEnd = nullptr;
+                const float scale = std::strtof(vArgs[0].c_str(), &pEnd);
+                if (!pEnd || *pEnd != '\0' || scale < 0.0f)
+                {
+                    console.Print("Expected a number of 0 or more, got '" + vArgs[0] + "'");
+                    return;
+                }
+                if (g_TimeCallbacks.pfnSetTimeScale)
+                {
+                    g_TimeCallbacks.pfnSetTimeScale(scale);
+                }
+            }
+            const float current = g_TimeCallbacks.pfnGetTimeScale ? g_TimeCallbacks.pfnGetTimeScale() : 1.0f;
+            console.Print("Time scale: " + FormatNumber("%.3g", current));
+        },
+        this);
+    commands.RegisterCommand(
+        "quit", "Closes the game",
+        [](const quark::TConsoleArgs&)
+        {
+            quark::script::CScriptEngine::Get().RequestApplicationQuit();
+        },
+        this);
+    commands.RegisterCommand(
+        "vsync", "Shows or switches vertical sync: vsync [on|off]",
+        [](const quark::TConsoleArgs& vArgs)
+        {
+            quark::script::CScriptEngine& engine = quark::script::CScriptEngine::Get();
+            quark::CConsoleCommands& console = quark::CConsoleCommands::Get();
+            if (!vArgs.empty())
+            {
+                bool enabled = false;
+                if (!ParseSwitch(vArgs[0], enabled))
+                {
+                    console.Print("Expected on or off, got '" + vArgs[0] + "'");
+                    return;
+                }
+                engine.SetVSyncEnabled(enabled);
+            }
+            console.Print(std::string("VSync: ") + (engine.IsVSyncEnabled() ? "on" : "off"));
+        },
+        this);
+    commands.RegisterCommand(
+        "stats", "Shows draw calls, triangles, entities and memory",
+        [this](const quark::TConsoleArgs&)
+        {
+            quark::CConsoleCommands& console = quark::CConsoleCommands::Get();
+            const SRuntimeConsoleStats stats = m_StatsSource ? m_StatsSource() : SRuntimeConsoleStats{};
+            console.Print("FPS: " + std::to_string(GetFPS()) + "  Draw calls: " + std::to_string(stats.m_DrawCalls) +
+                          "  Triangles: " + std::to_string(stats.m_Triangles));
+            console.Print("Entities: " + std::to_string(stats.m_Entities) +
+                          "  Memory: " + FormatNumber("%.1f", stats.m_MemoryMb) + " MB");
+        },
+        this);
 }
 
 void CRuntimeConsole::TraceLogCallback(LogLevel logLevel, const char* pMessage)
@@ -173,8 +324,10 @@ void CRuntimeConsole::AddLine(const std::string& line)
 void CRuntimeConsole::Toggle()
 {
     m_Open = !m_Open;
+    quark::CConsoleCommands::Get().SetOpen(m_Open);
     if (m_Open)
     {
+        m_DiscardTypedText = true;
         SDL_StartTextInput(GetNativeWindow());
     }
     else
@@ -190,26 +343,91 @@ void CRuntimeConsole::ExecuteInput()
         return;
     }
 
-    AddLine(std::string("> ") + m_Input);
-    if (m_Input == "clear")
+    if (m_vHistory.empty() || m_vHistory.back() != m_Input)
     {
-        std::lock_guard<std::mutex> lock(m_Mutex);
-        m_Lines.clear();
+        m_vHistory.push_back(m_Input);
+        if (m_vHistory.size() > MAX_HISTORY)
+        {
+            m_vHistory.erase(m_vHistory.begin());
+        }
     }
-    else if (m_Input == "help")
+    m_HistoryIndex = -1;
+    m_HistoryDraft.clear();
+
+    const std::string commandLine = m_Input;
+    m_Input.clear();
+    m_ScrollLines = 0;
+    AddLine(std::string("> ") + commandLine);
+    quark::CConsoleCommands::Get().Execute(commandLine);
+}
+
+void CRuntimeConsole::RecallHistory(int direction)
+{
+    if (m_vHistory.empty())
     {
-        AddLine("Commands: help, clear, echo <text>");
+        return;
     }
-    else if (m_Input.rfind("echo ", 0) == 0)
+    if (m_HistoryIndex < 0)
     {
-        AddLine(m_Input.substr(5));
+        if (direction > 0)
+        {
+            return;
+        }
+        m_HistoryDraft = m_Input;
+        m_HistoryIndex = static_cast<int>(m_vHistory.size()) - 1;
     }
     else
     {
-        AddLine("Unknown command. Type help for available commands.");
+        m_HistoryIndex += direction;
+    }
+    if (m_HistoryIndex >= static_cast<int>(m_vHistory.size()))
+    {
+        m_HistoryIndex = -1;
+        m_Input = m_HistoryDraft;
+        return;
+    }
+    m_HistoryIndex = std::max(0, m_HistoryIndex);
+    m_Input = m_vHistory[static_cast<size_t>(m_HistoryIndex)];
+}
+
+void CRuntimeConsole::CompleteInput()
+{
+    if (m_Input.find(' ') != std::string::npos)
+    {
+        return;
+    }
+    const std::vector<std::string> vMatches = quark::CConsoleCommands::Get().Complete(m_Input);
+    if (vMatches.empty())
+    {
+        return;
+    }
+    if (vMatches.size() == 1)
+    {
+        m_Input = vMatches.front() + " ";
+        return;
     }
 
-    m_Input.clear();
+    std::string common = vMatches.front();
+    for (const std::string& match : vMatches)
+    {
+        size_t length = 0;
+        while (length < common.size() && length < match.size() && common[length] == match[length])
+        {
+            ++length;
+        }
+        common.resize(length);
+    }
+    if (common.size() > m_Input.size())
+    {
+        m_Input = common;
+        return;
+    }
+    std::string list;
+    for (const std::string& match : vMatches)
+    {
+        list += (list.empty() ? "" : "  ") + match;
+    }
+    AddLine(list);
     m_ScrollLines = 0;
 }
 
@@ -308,6 +526,18 @@ void CRuntimeConsole::Update()
         Toggle();
         return;
     }
+    if (IsKeyPressed(KEY_UP))
+    {
+        RecallHistory(-1);
+    }
+    if (IsKeyPressed(KEY_DOWN))
+    {
+        RecallHistory(1);
+    }
+    if (IsKeyPressed(KEY_TAB))
+    {
+        CompleteInput();
+    }
     if (IsKeyPressed(KEY_BACKSPACE) && !m_Input.empty())
     {
         size_t lastCharacter = m_Input.size() - 1;
@@ -321,12 +551,13 @@ void CRuntimeConsole::Update()
     int codepoint = GetCharPressed();
     while (codepoint > 0)
     {
-        if (codepoint >= 32 && m_Input.size() < 512)
+        if (!m_DiscardTypedText && codepoint >= 32 && m_Input.size() < 512)
         {
             AppendUtf8(m_Input, codepoint);
         }
         codepoint = GetCharPressed();
     }
+    m_DiscardTypedText = false;
     if (IsKeyPressed(KEY_ENTER))
     {
         ExecuteInput();
@@ -411,7 +642,11 @@ void CRuntimeConsole::Draw() const
     {
         const std::string& line = m_Lines[static_cast<size_t>(lineIndex)];
         Color color{ 220, 220, 220, 255 };
-        if (line.find("ERROR") != std::string::npos || line.find("failed") != std::string::npos)
+        if (line.rfind("> ", 0) == 0)
+        {
+            color = Color{ 140, 190, 255, 255 };
+        }
+        else if (line.find("ERROR") != std::string::npos || line.find("failed") != std::string::npos)
         {
             color = Color{ 255, 45, 45, 255 };
         }

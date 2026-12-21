@@ -458,7 +458,7 @@
     "slice_cell_count":  "Kolumner och rader",
     "slice_offset":  "Förskjutning",
     "slice_padding":  "Mellanrum",
-    "runtime_console":  "Konsol i spelet(`)",
+    "runtime_console":  "Konsol i spelet",
     "move_up":  "Flytta upp",
     "move_down":  "Flytta ned",
     "material_slots_n":  "Materialplatser: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Max rader",
     "log_exported":  "Logg exporterad",
     "log_export_failed":  "Det gick inte att skriva loggfilen",
-    "select_in_hierarchy":  "Markera i hierarkin"
+    "select_in_hierarchy":  "Markera i hierarkin",
+    "runtime_console_key":  "Konsoltangent"
 }

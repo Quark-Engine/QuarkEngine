@@ -458,7 +458,7 @@
     "slice_cell_count":  "ستون‌ها و ردیف‌ها",
     "slice_offset":  "جابه‌جایی",
     "slice_padding":  "فاصله",
-    "runtime_console":  "کنسول درون بازی(`)",
+    "runtime_console":  "کنسول درون بازی",
     "move_up":  "انتقال به بالا",
     "move_down":  "انتقال به پایین",
     "material_slots_n":  "جایگاه‌های متریال: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "حداکثر خطوط",
     "log_exported":  "گزارش ذخیره شد",
     "log_export_failed":  "نوشتن فایل گزارش ممکن نشد",
-    "select_in_hierarchy":  "انتخاب در سلسله‌مراتب"
+    "select_in_hierarchy":  "انتخاب در سلسله‌مراتب",
+    "runtime_console_key":  "کلید کنسول"
 }

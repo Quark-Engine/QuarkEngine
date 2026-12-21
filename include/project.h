@@ -50,6 +50,7 @@ struct SProjectBuildSettings
     bool m_VsyncEnabled = false;
     int m_RendererBackend = 0;
     bool m_ConsoleEnabled = true;
+    int m_ConsoleKey = KEY_GRAVE;
     std::vector<SInputAction> m_vInputActions = CInputMap::CreateDefaultActions();
 };
 

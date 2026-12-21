@@ -458,7 +458,7 @@
     "slice_cell_count":  "Слупкі і радкі",
     "slice_offset":  "Зрух",
     "slice_padding":  "Прамежак",
-    "runtime_console":  "Кансоль у гульні(`)",
+    "runtime_console":  "Кансоль у гульні",
     "move_up":  "Перамясціць уверх",
     "move_down":  "Перамясціць уніз",
     "material_slots_n":  "Слотаў матэрыялаў: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Макс. радкоў",
     "log_exported":  "Лог экспартаваны",
     "log_export_failed":  "Не ўдалося запісаць файл лога",
-    "select_in_hierarchy":  "Вылучыць у іерархіі"
+    "select_in_hierarchy":  "Вылучыць у іерархіі",
+    "runtime_console_key":  "Клавіша кансолі"
 }

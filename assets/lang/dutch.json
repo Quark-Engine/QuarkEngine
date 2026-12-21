@@ -458,7 +458,7 @@
     "slice_cell_count":  "Kolommen en rijen",
     "slice_offset":  "Verschuiving",
     "slice_padding":  "Tussenruimte",
-    "runtime_console":  "Console in het spel(`)",
+    "runtime_console":  "Console in het spel",
     "move_up":  "Omhoog",
     "move_down":  "Omlaag",
     "material_slots_n":  "Materiaalslots: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Max. regels",
     "log_exported":  "Log geëxporteerd",
     "log_export_failed":  "Kan logbestand niet schrijven",
-    "select_in_hierarchy":  "Selecteren in hiërarchie"
+    "select_in_hierarchy":  "Selecteren in hiërarchie",
+    "runtime_console_key":  "Consoletoets"
 }

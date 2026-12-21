@@ -53,6 +53,15 @@ namespace quark::ui
         bool m_BlocksRaycasts = true;
     };
 
+    struct SScreenCanvasLayout
+    {
+        float m_ScreenWidth = 0.0f;
+        float m_ScreenHeight = 0.0f;
+        float m_Scale = 1.0f;
+        float m_CanvasWidth = 0.0f;
+        float m_CanvasHeight = 0.0f;
+    };
+
     struct SCanvasDrawContext
     {
         CCanvasComponent* m_pCanvas = nullptr;
@@ -93,6 +102,7 @@ namespace quark::ui
 
         void RenderWorldSpaceCanvases(CScene& scene, const Camera3D& camera);
         void Render2DCanvases(CScene& scene, const SUiViewport& viewport, int selectedEntityIndex);
+        void PrepareScreenSpaceCanvases(CScene& scene, const SUiViewport& viewport, EUiCanvasViewport viewportKind);
         void RenderScreenSpaceCanvases(CScene& scene, const SUiViewport& viewport, Vec2 mousePosInViewport,
                                        bool interactive, const Camera3D& activeCamera, EUiCanvasViewport viewportKind);
 
@@ -145,6 +155,9 @@ namespace quark::ui
         bool IsPointInsideClipHierarchy(const CScene& scene, int entityIndex, int canvasEntityIndex,
                                         const Vec2& canvasSize, const Vec2& canvasPoint) const;
         void EnsureQuadModel(CCanvasComponent& canvas);
+        std::vector<int> CollectScreenSpaceCanvases(CScene& scene);
+        SScreenCanvasLayout LayoutScreenSpaceCanvas(CScene& scene, int entityIndex, const SUiViewport& viewport,
+                                                    EUiCanvasViewport viewportKind);
         void CollectCanvasElementsRecursive(const CScene& scene, int parentIndex, std::vector<int>& vOutIndices) const;
         Mat4 ComputeElementCanvasTransformRecursive(const CScene& scene, int entityIndex, const Vec2& canvasSize,
                                                     int depth) const;

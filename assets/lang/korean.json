@@ -458,7 +458,7 @@
     "slice_cell_count":  "열과 행",
     "slice_offset":  "오프셋",
     "slice_padding":  "간격",
-    "runtime_console":  "게임 내 콘솔(`)",
+    "runtime_console":  "게임 내 콘솔",
     "move_up":  "위로 이동",
     "move_down":  "아래로 이동",
     "material_slots_n":  "머티리얼 슬롯: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "최대 줄 수",
     "log_exported":  "로그를 내보냈습니다",
     "log_export_failed":  "로그 파일을 쓸 수 없습니다",
-    "select_in_hierarchy":  "계층 구조에서 선택"
+    "select_in_hierarchy":  "계층 구조에서 선택",
+    "runtime_console_key":  "콘솔 키"
 }

@@ -329,6 +329,7 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     settings.m_VsyncEnabled = false;
     settings.m_RendererBackend = 0;
     settings.m_ConsoleEnabled = true;
+    settings.m_ConsoleKey = KEY_GRAVE;
     std::string profile = "Release";
     if (manifest.contains("build_start_scene") && manifest["build_start_scene"].is_string())
     {
@@ -434,6 +435,10 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     if (manifest.contains("runtime_console_enabled") && manifest["runtime_console_enabled"].is_boolean())
     {
         settings.m_ConsoleEnabled = manifest["runtime_console_enabled"].get<bool>();
+    }
+    if (manifest.contains("runtime_console_key") && manifest["runtime_console_key"].is_number_integer())
+    {
+        settings.m_ConsoleKey = manifest["runtime_console_key"].get<int>();
     }
     settings.m_vInputActions = CInputMap::CreateDefaultActions();
     if (manifest.contains("input_actions") && manifest["input_actions"].is_array())
@@ -566,6 +571,7 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     manifest["graphics_vsync_enabled"] = settings.m_VsyncEnabled;
     manifest["graphics_backend"] = std::clamp(settings.m_RendererBackend, 0, 4);
     manifest["runtime_console_enabled"] = settings.m_ConsoleEnabled;
+    manifest["runtime_console_key"] = settings.m_ConsoleKey;
 
     Json inputActionsArr = Json::array();
     for (const auto& action : settings.m_vInputActions)

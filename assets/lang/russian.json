@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Макс. строк",
     "log_exported":  "Лог экспортирован",
     "log_export_failed":  "Не удалось записать файл лога",
-    "select_in_hierarchy":  "Выделить в иерархии"
+    "select_in_hierarchy":  "Выделить в иерархии",
+    "runtime_console_key":  "Клавиша консоли"
 }

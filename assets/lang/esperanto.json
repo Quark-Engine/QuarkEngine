@@ -458,7 +458,7 @@
     "slice_cell_count":  "Kolumnoj kaj vicoj",
     "slice_offset":  "Deŝovo",
     "slice_padding":  "Interspaco",
-    "runtime_console":  "Enluda konzolo(`)",
+    "runtime_console":  "Enluda konzolo",
     "move_up":  "Movi supren",
     "move_down":  "Movi malsupren",
     "material_slots_n":  "Materialaj ingoj: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maks. linioj",
     "log_exported":  "Protokolo eksportita",
     "log_export_failed":  "Ne eblis skribi la protokolan dosieron",
-    "select_in_hierarchy":  "Elekti en hierarkio"
+    "select_in_hierarchy":  "Elekti en hierarkio",
+    "runtime_console_key":  "Klavo de konzolo"
 }

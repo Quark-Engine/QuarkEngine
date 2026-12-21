@@ -458,7 +458,7 @@
     "slice_cell_count":  "Колоне и редови",
     "slice_offset":  "Помак",
     "slice_padding":  "Размак",
-    "runtime_console":  "Конзола у игри(`)",
+    "runtime_console":  "Конзола у игри",
     "move_up":  "Помери горе",
     "move_down":  "Помери доле",
     "material_slots_n":  "Слотова материјала: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Макс. редова",
     "log_exported":  "Дневник извезен",
     "log_export_failed":  "Није могуће уписати датотеку дневника",
-    "select_in_hierarchy":  "Изабери у хијерархији"
+    "select_in_hierarchy":  "Изабери у хијерархији",
+    "runtime_console_key":  "Тастер конзоле"
 }

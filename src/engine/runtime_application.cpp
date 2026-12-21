@@ -39,6 +39,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <psapi.h>
 #ifdef near
 #undef near
 #endif
@@ -257,6 +258,7 @@ extern "C"
         preferences.LoadFromPath(settingsPath / "settings.json");
         int projectBackend = preferences.m_RendererBackend;
         bool consoleEnabled = true;
+        int consoleKey = KEY_GRAVE;
         if (runtimeSettings.contains("project_settings") && runtimeSettings["project_settings"].is_object())
         {
             const auto& proj = runtimeSettings["project_settings"];
@@ -267,6 +269,10 @@ extern "C"
             if (proj.contains("console_enabled") && proj["console_enabled"].is_boolean())
             {
                 consoleEnabled = proj["console_enabled"].get<bool>();
+            }
+            if (proj.contains("console_key") && proj["console_key"].is_number_integer())
+            {
+                consoleKey = proj["console_key"].get<int>();
             }
         }
         SetMSAASamples(preferences.m_MsaaSamples);
@@ -420,6 +426,24 @@ extern "C"
         renderer.SetTaskPool(taskPool);
         renderer.Initialize(preferences.m_ShadowMapSize, preferences.m_ShadowsEnabled, preferences.m_ShadowBias,
                             preferences.m_ShadowFilterQuality, shaderPath);
+        runtimeConsole.SetStatsSource(
+            [&renderer, &scene]()
+            {
+                const SRenderBatchStats batchStats = renderer.GetLastBatchStats();
+                SRuntimeConsoleStats stats;
+                stats.m_DrawCalls = batchStats.m_DrawCalls;
+                stats.m_Triangles = batchStats.m_TriangleCount;
+                stats.m_Entities = static_cast<int>(scene.m_vEntities.size());
+#ifdef _WIN32
+                PROCESS_MEMORY_COUNTERS counters{};
+                counters.cb = sizeof(counters);
+                if (K32GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)))
+                {
+                    stats.m_MemoryMb = static_cast<float>(counters.WorkingSetSize) / (1024.0f * 1024.0f);
+                }
+#endif
+                return stats;
+            });
         Camera3D camera{};
         camera.position = { 0.0f, 2.0f, 6.0f };
         camera.target = { 0.0f, 0.0f, 0.0f };
@@ -508,7 +532,7 @@ extern "C"
 
         while (!WindowShouldClose())
         {
-            if (consoleEnabled && IsKeyPressed(KEY_GRAVE))
+            if (consoleEnabled && consoleKey > 0 && IsKeyPressed(static_cast<KeyboardKey>(consoleKey)))
             {
                 runtimeConsole.Toggle();
                 if (runtimeConsole.IsOpen())
@@ -631,6 +655,8 @@ extern "C"
             {
                 const quark::ui::SUiViewport windowViewport(
                     { 0.0f, 0.0f }, { static_cast<float>(windowWidth), static_cast<float>(windowHeight) });
+                quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(scene, windowViewport,
+                                                                           EUiCanvasViewport::RUNTIME);
                 quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(scene, windowViewport, mousePosition, true,
                                                                           camera, EUiCanvasViewport::RUNTIME);
                 const quark::ui::SUiViewport worldViewport = pixelPerfectActive

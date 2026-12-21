@@ -458,7 +458,7 @@
     "slice_cell_count":  "Sloupce a řádky",
     "slice_offset":  "Posun",
     "slice_padding":  "Mezera",
-    "runtime_console":  "Konzole ve hře(`)",
+    "runtime_console":  "Konzole ve hře",
     "move_up":  "Posunout nahoru",
     "move_down":  "Posunout dolů",
     "material_slots_n":  "Slotů materiálů: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Max. řádků",
     "log_exported":  "Log exportován",
     "log_export_failed":  "Soubor logu nelze zapsat",
-    "select_in_hierarchy":  "Vybrat v hierarchii"
+    "select_in_hierarchy":  "Vybrat v hierarchii",
+    "runtime_console_key":  "Klávesa konzole"
 }

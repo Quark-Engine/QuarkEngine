@@ -9,6 +9,7 @@
 #include "engine/bundled_devkit.h"
 #include "engine/canvas_system.h"
 #include "engine/component_factory_registry.h"
+#include "engine/console_commands.h"
 #include "engine/entity_resources.h"
 #include "engine/particle_emitter.h"
 #include "engine/particle_settings.h"
@@ -3875,6 +3876,85 @@ namespace quark::script
             CScriptEngine::Get().RemoveUiClickListener(listenerId);
         };
 
+        g_SceneCallbacks.pfnConsoleRegisterCommand = [](const char* pName, const char* pHelp,
+                                                        void (*pfnInvoke)(const char* const*, int, void*),
+                                                        void (*pfnDestroy)(void*), void* pUserData) -> bool
+        {
+            std::shared_ptr<void> pData(pUserData,
+                                        [pfnDestroy](void* pValue)
+                                        {
+                                            if (pfnDestroy && pValue)
+                                            {
+                                                pfnDestroy(pValue);
+                                            }
+                                        });
+            if (!pName || !pfnInvoke)
+            {
+                return false;
+            }
+            IScript* pOwner = CScriptEngine::Get().GetCurrentScript();
+            const std::string commandName = pName;
+            quark::FConsoleHandler handler = [pfnInvoke, pData, pOwner, commandName](const quark::TConsoleArgs& vArgs)
+            {
+                std::vector<const char*> vRawArgs;
+                vRawArgs.reserve(vArgs.size());
+                for (const std::string& arg : vArgs)
+                {
+                    vRawArgs.push_back(arg.c_str());
+                }
+                CScriptCallScope scope(pOwner, "Console command");
+                pfnInvoke(vRawArgs.data(), static_cast<int>(vRawArgs.size()), pData.get());
+            };
+            return quark::CConsoleCommands::Get().RegisterCommand(pName, pHelp ? pHelp : "", std::move(handler), pOwner,
+                                                                  true);
+        };
+
+        g_SceneCallbacks.pfnConsoleUnregisterCommand = [](const char* pName)
+        {
+            if (pName)
+            {
+                quark::CConsoleCommands::Get().UnregisterCommand(pName);
+            }
+        };
+
+        g_SceneCallbacks.pfnConsoleExecute = [](const char* pCommandLine) -> bool
+        {
+            return pCommandLine && quark::CConsoleCommands::Get().Execute(pCommandLine);
+        };
+
+        g_SceneCallbacks.pfnConsolePrint = [](const char* pText)
+        {
+            if (pText)
+            {
+                quark::CConsoleCommands::Get().Print(pText);
+            }
+        };
+
+        g_SceneCallbacks.pfnConsoleRegisterVariable = [](const char* pName, const char* pDefaultValue,
+                                                         const char* pHelp) -> bool
+        {
+            return pName &&
+                quark::CConsoleCommands::Get().RegisterVariable(pName, pDefaultValue ? pDefaultValue : "",
+                                                                pHelp ? pHelp : "", true);
+        };
+
+        g_SceneCallbacks.pfnConsoleSetVariable = [](const char* pName, const char* pValue) -> bool
+        {
+            return pName && quark::CConsoleCommands::Get().SetVariable(pName, pValue ? pValue : "");
+        };
+
+        g_SceneCallbacks.pfnConsoleGetVariable = [](const char* pName) -> const char*
+        {
+            const quark::SConsoleVariable* pVariable =
+                pName ? quark::CConsoleCommands::Get().FindVariable(pName) : nullptr;
+            return pVariable ? pVariable->m_Value.c_str() : nullptr;
+        };
+
+        g_SceneCallbacks.pfnConsoleIsOpen = []() -> bool
+        {
+            return quark::CConsoleCommands::Get().IsOpen();
+        };
+
         g_SceneCallbacks.pfnUiSetSizeDelta = [](CScriptEntity* pEntity, Vec2 sizeDelta)
         {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
@@ -5568,6 +5648,7 @@ namespace quark::script
         m_CoroutineEpochs.erase(pScript);
         UnsubscribeOwnerEvents(pScript);
         RemoveOwnerUiClickListeners(pScript);
+        quark::CConsoleCommands::Get().RemoveOwner(pScript);
         m_PendingDestroyScripts.erase(pScript);
         if (m_pCurrentScript == pScript)
         {
@@ -5710,6 +5791,7 @@ namespace quark::script
         ClearAllTimers();
         ClearEvents();
         ClearUiClickListeners();
+        quark::CConsoleCommands::Get().RemoveScriptEntries();
         ClearDebugDraw();
         m_QuitRequested = false;
         m_FullscreenRequested = false;
@@ -6258,6 +6340,7 @@ namespace quark::script
         ClearAllTimers();
         ClearEvents();
         ClearUiClickListeners();
+        quark::CConsoleCommands::Get().RemoveScriptEntries();
         ClearDebugDraw();
         m_QuitRequested = false;
         m_FullscreenRequested = false;

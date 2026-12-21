@@ -458,7 +458,7 @@
     "slice_cell_count":  "Стовпці та рядки",
     "slice_offset":  "Зсув",
     "slice_padding":  "Проміжок",
-    "runtime_console":  "Консоль у грі(`)",
+    "runtime_console":  "Консоль у грі",
     "move_up":  "Перемістити вгору",
     "move_down":  "Перемістити вниз",
     "material_slots_n":  "Слотів матеріалів: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Макс. рядків",
     "log_exported":  "Лог експортовано",
     "log_export_failed":  "Не вдалося записати файл логу",
-    "select_in_hierarchy":  "Виділити в ієрархії"
+    "select_in_hierarchy":  "Виділити в ієрархії",
+    "runtime_console_key":  "Клавіша консолі"
 }

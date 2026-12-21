@@ -458,7 +458,7 @@
     "slice_cell_count":  "Sütunlar və sətirlər",
     "slice_offset":  "Sürüşmə",
     "slice_padding":  "Ara məsafə",
-    "runtime_console":  "Oyundaxili konsol(`)",
+    "runtime_console":  "Oyundaxili konsol",
     "move_up":  "Yuxarı köçür",
     "move_down":  "Aşağı köçür",
     "material_slots_n":  "Material yuvaları: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maksimum sətir",
     "log_exported":  "Jurnal ixrac edildi",
     "log_export_failed":  "Jurnal faylı yazıla bilmədi",
-    "select_in_hierarchy":  "İerarxiyada seç"
+    "select_in_hierarchy":  "İerarxiyada seç",
+    "runtime_console_key":  "Konsol düyməsi"
 }

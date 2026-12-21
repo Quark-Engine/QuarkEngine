@@ -458,7 +458,7 @@
     "slice_cell_count":  "Sütunlar ve satırlar",
     "slice_offset":  "Kaydırma",
     "slice_padding":  "Boşluk",
-    "runtime_console":  "Oyun içi konsol(`)",
+    "runtime_console":  "Oyun içi konsol",
     "move_up":  "Yukarı taşı",
     "move_down":  "Aşağı taşı",
     "material_slots_n":  "Malzeme yuvaları: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maks. satır",
     "log_exported":  "Günlük dışa aktarıldı",
     "log_export_failed":  "Günlük dosyası yazılamadı",
-    "select_in_hierarchy":  "Hiyerarşide seç"
+    "select_in_hierarchy":  "Hiyerarşide seç",
+    "runtime_console_key":  "Konsol tuşu"
 }

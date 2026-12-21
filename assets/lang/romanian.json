@@ -458,7 +458,7 @@
     "slice_cell_count":  "Coloane și rânduri",
     "slice_offset":  "Decalaj",
     "slice_padding":  "Spațiere",
-    "runtime_console":  "Consolă în joc(`)",
+    "runtime_console":  "Consolă în joc",
     "move_up":  "Mută în sus",
     "move_down":  "Mută în jos",
     "material_slots_n":  "Sloturi de material: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Max. linii",
     "log_exported":  "Jurnal exportat",
     "log_export_failed":  "Fișierul jurnal nu a putut fi scris",
-    "select_in_hierarchy":  "Selectează în ierarhie"
+    "select_in_hierarchy":  "Selectează în ierarhie",
+    "runtime_console_key":  "Tasta consolei"
 }

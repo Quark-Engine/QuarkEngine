@@ -1019,6 +1019,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
         { "resizable_window", buildSettings.m_ResizableWindow },
         { "renderer_backend", buildSettings.m_RendererBackend },
         { "console_enabled", buildSettings.m_ConsoleEnabled },
+        { "console_key", buildSettings.m_ConsoleKey },
         { "physics_gravity", { buildSettings.m_Gravity.x, buildSettings.m_Gravity.y, buildSettings.m_Gravity.z } },
         { "physics_fixed_timestep", std::clamp(buildSettings.m_FixedTimestep, 0.002f, 0.1f) },
         { "physics_layers", buildSettings.m_PhysicsLayers.ToJson() },

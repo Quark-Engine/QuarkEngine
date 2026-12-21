@@ -327,7 +327,7 @@
     "bilinear_2x2": "Bilinear (2x2)",
     "poisson_8tap": "Poisson (8-tap)",
     "poisson_16tap": "Poisson (16-tap)",
-    "runtime_console": "Runtime Console(`)",
+    "runtime_console": "Runtime Console",
     "gravity": "Gravity",
     "fixed_timestep": "Fixed Timestep",
     "project_settings_saved": "Project settings saved",
@@ -1126,5 +1126,6 @@
     "max_log_lines": "Max Lines",
     "log_exported": "Log exported",
     "log_export_failed": "Could not write the log file",
-    "select_in_hierarchy": "Select in Hierarchy"
+    "select_in_hierarchy": "Select in Hierarchy",
+    "runtime_console_key": "Console Key"
 }

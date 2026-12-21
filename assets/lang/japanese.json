@@ -458,7 +458,7 @@
     "slice_cell_count":  "列と行",
     "slice_offset":  "オフセット",
     "slice_padding":  "間隔",
-    "runtime_console":  "ゲーム内コンソール(`)",
+    "runtime_console":  "ゲーム内コンソール",
     "move_up":  "上へ移動",
     "move_down":  "下へ移動",
     "material_slots_n":  "マテリアルスロット: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "最大行数",
     "log_exported":  "ログをエクスポートしました",
     "log_export_failed":  "ログファイルを書き込めませんでした",
-    "select_in_hierarchy":  "ヒエラルキーで選択"
+    "select_in_hierarchy":  "ヒエラルキーで選択",
+    "runtime_console_key":  "コンソールキー"
 }

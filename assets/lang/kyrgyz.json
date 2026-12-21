@@ -458,7 +458,7 @@
     "slice_cell_count":  "Мамычалар жана саптар",
     "slice_offset":  "Жылыш",
     "slice_padding":  "Аралык",
-    "runtime_console":  "Оюндагы консоль(`)",
+    "runtime_console":  "Оюндагы консоль",
     "move_up":  "Жогору жылдыруу",
     "move_down":  "Төмөн жылдыруу",
     "material_slots_n":  "Материал уячалары: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Эң көп сап",
     "log_exported":  "Журнал экспорттолду",
     "log_export_failed":  "Журнал файлын жазуу мүмкүн болгон жок",
-    "select_in_hierarchy":  "Иерархияда тандоо"
+    "select_in_hierarchy":  "Иерархияда тандоо",
+    "runtime_console_key":  "Консоль баскычы"
 }

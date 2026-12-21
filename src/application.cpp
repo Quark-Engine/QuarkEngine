@@ -821,6 +821,11 @@ void CApplication::RenderFrame()
     if (m_Editor.m_Ui.m_Viewport.m_Visible && m_Editor.m_Ui.m_Viewport.m_RenderTexture.id > 0 &&
         IsRenderTextureValid(m_Editor.m_Ui.m_Viewport.m_RenderTexture))
     {
+        if (!m_Editor.m_Scene2DMode)
+        {
+            quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
+                                                                       EUiCanvasViewport::EDITOR_SCENE);
+        }
         BeginTextureMode(m_Editor.m_Ui.m_Viewport.m_RenderTexture);
         ClearBackground(Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
                                static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
@@ -1272,6 +1277,8 @@ void CApplication::RenderFrame()
             }
             EndMode3D();
         };
+        quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(m_Editor.m_Scene, gameViewport,
+                                                                   EUiCanvasViewport::EDITOR_GAME);
         const bool pixelPerfectActive = pPixelPerfect && m_GamePixelPerfect.BeginFrame(pixelFrame);
         if (pixelPerfectActive)
         {

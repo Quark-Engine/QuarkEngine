@@ -458,7 +458,7 @@
     "slice_cell_count":  "Veerud ja read",
     "slice_offset":  "Nihe",
     "slice_padding":  "Vahe",
-    "runtime_console":  "Mängusisene konsool(`)",
+    "runtime_console":  "Mängusisene konsool",
     "move_up":  "Liiguta üles",
     "move_down":  "Liiguta alla",
     "material_slots_n":  "Materjalipesad: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maks. ridu",
     "log_exported":  "Logi eksporditud",
     "log_export_failed":  "Logifaili ei saanud kirjutada",
-    "select_in_hierarchy":  "Vali hierarhias"
+    "select_in_hierarchy":  "Vali hierarhias",
+    "runtime_console_key":  "Konsooli klahv"
 }

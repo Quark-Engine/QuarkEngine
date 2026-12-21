@@ -458,7 +458,7 @@
     "slice_cell_count":  "列和行",
     "slice_offset":  "偏移",
     "slice_padding":  "间距",
-    "runtime_console":  "游戏内控制台(`)",
+    "runtime_console":  "游戏内控制台",
     "move_up":  "上移",
     "move_down":  "下移",
     "material_slots_n":  "材质槽: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "最大行数",
     "log_exported":  "日志已导出",
     "log_export_failed":  "无法写入日志文件",
-    "select_in_hierarchy":  "在层级中选择"
+    "select_in_hierarchy":  "在层级中选择",
+    "runtime_console_key":  "控制台按键"
 }

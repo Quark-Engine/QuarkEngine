@@ -458,7 +458,7 @@
     "slice_cell_count":  "Kolone i redovi",
     "slice_offset":  "Pomak",
     "slice_padding":  "Razmak",
-    "runtime_console":  "Konzola u igri(`)",
+    "runtime_console":  "Konzola u igri",
     "move_up":  "Pomeri gore",
     "move_down":  "Pomeri dole",
     "material_slots_n":  "Slotova materijala: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maks. redova",
     "log_exported":  "Dnevnik izvezen",
     "log_export_failed":  "Nije moguće upisati datoteku dnevnika",
-    "select_in_hierarchy":  "Izaberi u hijerarhiji"
+    "select_in_hierarchy":  "Izaberi u hijerarhiji",
+    "runtime_console_key":  "Taster konzole"
 }

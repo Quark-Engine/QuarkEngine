@@ -458,7 +458,7 @@
     "slice_cell_count":  "الأعمدة والصفوف",
     "slice_offset":  "الإزاحة",
     "slice_padding":  "التباعد",
-    "runtime_console":  "وحدة التحكم داخل اللعبة(`)",
+    "runtime_console":  "وحدة التحكم داخل اللعبة",
     "move_up":  "نقل لأعلى",
     "move_down":  "نقل لأسفل",
     "material_slots_n":  "خانات المواد: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "الحد الأقصى للأسطر",
     "log_exported":  "تم تصدير السجل",
     "log_export_failed":  "تعذرت كتابة ملف السجل",
-    "select_in_hierarchy":  "تحديد في التسلسل الهرمي"
+    "select_in_hierarchy":  "تحديد في التسلسل الهرمي",
+    "runtime_console_key":  "مفتاح وحدة التحكم"
 }

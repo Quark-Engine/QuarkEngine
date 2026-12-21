@@ -458,7 +458,7 @@
     "slice_cell_count":  "Sarakkeet ja rivit",
     "slice_offset":  "Siirtymä",
     "slice_padding":  "Väli",
-    "runtime_console":  "Pelin konsoli(`)",
+    "runtime_console":  "Pelin konsoli",
     "move_up":  "Siirrä ylös",
     "move_down":  "Siirrä alas",
     "material_slots_n":  "Materiaalipaikkoja: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Rivejä enintään",
     "log_exported":  "Loki viety",
     "log_export_failed":  "Lokitiedostoa ei voitu kirjoittaa",
-    "select_in_hierarchy":  "Valitse hierarkiassa"
+    "select_in_hierarchy":  "Valitse hierarkiassa",
+    "runtime_console_key":  "Konsolin näppäin"
 }

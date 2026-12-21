@@ -458,7 +458,7 @@
     "slice_cell_count":  "Columnes i files",
     "slice_offset":  "Desplaçament",
     "slice_padding":  "Separació",
-    "runtime_console":  "Consola al joc(`)",
+    "runtime_console":  "Consola al joc",
     "move_up":  "Moure amunt",
     "move_down":  "Moure avall",
     "material_slots_n":  "Ranures de material: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Màx. de línies",
     "log_exported":  "Registre exportat",
     "log_export_failed":  "No s'ha pogut escriure el fitxer de registre",
-    "select_in_hierarchy":  "Selecciona a la jerarquia"
+    "select_in_hierarchy":  "Selecciona a la jerarquia",
+    "runtime_console_key":  "Tecla de la consola"
 }

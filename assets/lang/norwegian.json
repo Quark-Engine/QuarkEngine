@@ -458,7 +458,7 @@
     "slice_cell_count":  "Kolonner og rader",
     "slice_offset":  "Forskyvning",
     "slice_padding":  "Mellomrom",
-    "runtime_console":  "Konsoll i spillet(`)",
+    "runtime_console":  "Konsoll i spillet",
     "move_up":  "Flytt opp",
     "move_down":  "Flytt ned",
     "material_slots_n":  "Materialspor: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maks. linjer",
     "log_exported":  "Logg eksportert",
     "log_export_failed":  "Kunne ikke skrive loggfilen",
-    "select_in_hierarchy":  "Velg i hierarki"
+    "select_in_hierarchy":  "Velg i hierarki",
+    "runtime_console_key":  "Konsolltast"
 }

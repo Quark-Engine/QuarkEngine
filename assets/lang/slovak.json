@@ -458,7 +458,7 @@
     "slice_cell_count":  "Stĺpce a riadky",
     "slice_offset":  "Posun",
     "slice_padding":  "Medzera",
-    "runtime_console":  "Konzola v hre(`)",
+    "runtime_console":  "Konzola v hre",
     "move_up":  "Posunúť nahor",
     "move_down":  "Posunúť nadol",
     "material_slots_n":  "Slotov materiálov: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Max. riadkov",
     "log_exported":  "Log exportovaný",
     "log_export_failed":  "Súbor logu sa nepodarilo zapísať",
-    "select_in_hierarchy":  "Vybrať v hierarchii"
+    "select_in_hierarchy":  "Vybrať v hierarchii",
+    "runtime_console_key":  "Kláves konzoly"
 }

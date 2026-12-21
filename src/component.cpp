@@ -922,8 +922,6 @@ CCanvasComponent& CCanvasComponent::operator=(const CCanvasComponent& other)
     m_EventCameraEntityId = other.m_EventCameraEntityId;
     m_OverrideSorting = other.m_OverrideSorting;
     m_CanvasDirty = true;
-    m_LastRenderHash = 0;
-    m_aScreenSpaceHashes = {};
     m_QuadBackend = RendererType::Auto;
     return *this;
 }

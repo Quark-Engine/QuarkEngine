@@ -3696,6 +3696,26 @@ void CEditor::DrawProjectSettingsModal()
         m_BuildSettings.m_RendererBackend = std::clamp(m_BuildSettings.m_RendererBackend, 0, 4);
         ImGui::Combo(lang.Word("renderer_backend"), &m_BuildSettings.m_RendererBackend, apProjectBackendNames, 5);
         ImGui::Checkbox(lang.Word("runtime_console"), &m_BuildSettings.m_ConsoleEnabled);
+        {
+            static constexpr int aConsoleKeys[] = { KEY_GRAVE, KEY_F1,  KEY_F2,  KEY_F3,
+                                                    KEY_F4,    KEY_F10, KEY_F12, KEY_INSERT };
+            static const char* const apConsoleKeyNames[] = { "` ~", "F1", "F2", "F3", "F4", "F10", "F12", "Insert" };
+            int keyIndex = 0;
+            for (int i = 0; i < IM_ARRAYSIZE(aConsoleKeys); ++i)
+            {
+                if (aConsoleKeys[i] == m_BuildSettings.m_ConsoleKey)
+                {
+                    keyIndex = i;
+                }
+            }
+            ImGui::BeginDisabled(!m_BuildSettings.m_ConsoleEnabled);
+            if (ImGui::Combo(lang.Word("runtime_console_key"), &keyIndex, apConsoleKeyNames,
+                             IM_ARRAYSIZE(apConsoleKeyNames)))
+            {
+                m_BuildSettings.m_ConsoleKey = aConsoleKeys[keyIndex];
+            }
+            ImGui::EndDisabled();
+        }
         ImGui::Spacing();
 
         ImGui::Checkbox(lang.Word("procedural_skybox"), &m_BuildSettings.m_SkyboxEnabled);

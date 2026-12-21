@@ -2,6 +2,7 @@
 
 #include "engine/canvas_system.h"
 #include "engine/component_factory_registry.h"
+#include "engine/pixel_perfect_renderer.h"
 #include "engine/scene_document.h"
 #include "engine/transform.h"
 #include "scripting/script_component.h"
@@ -1174,4 +1175,44 @@ TEST(ScriptComponent, EntityReferenceFieldsAreVisitedForRemapping)
         });
     CHECK(script.m_vFields[0].m_EntityIdValue == 2);
     CHECK(script.m_vFields[1].m_IntValue == 5);
+}
+
+TEST(PixelPerfectUi, maps_window_points_to_target_pixels)
+{
+    CPixelPerfectCameraComponent camera;
+    camera.m_ReferenceResolutionX = 320;
+    camera.m_ReferenceResolutionY = 180;
+    camera.m_CropFrame = EPixelPerfectCropFrame::WINDOWBOX;
+    const SPixelPerfectFrame frame = camera.ComputeFrame(1000, 700);
+    CHECK(frame.m_Zoom == 3.0f);
+    CHECK(frame.m_Destination.x == 20.0f);
+    CHECK(frame.m_Destination.y == 80.0f);
+
+    const quark::ui::SUiViewport window({ 0.0f, 0.0f }, { 1000.0f, 700.0f });
+    const quark::ui::SUiViewport target = quark::CPixelPerfectRenderer::MakeUiViewport(frame, window);
+    const Vec2 mapped = target.ToViewportSpace({ 20.0f + 100.0f * 3.0f, 80.0f + 50.0f * 3.0f });
+    CHECK(std::fabs(mapped.x - target.m_WindowPos.x - 100.0f) < 0.001f);
+    CHECK(std::fabs(mapped.y - target.m_WindowPos.y - 50.0f) < 0.001f);
+    CHECK(target.m_WindowSize.x == 320.0f);
+    CHECK(target.m_WindowSize.y == 180.0f);
+}
+
+TEST(PixelPerfectUi, follows_scaled_editor_viewport)
+{
+    CPixelPerfectCameraComponent camera;
+    camera.m_ReferenceResolutionX = 320;
+    camera.m_ReferenceResolutionY = 180;
+    camera.m_CropFrame = EPixelPerfectCropFrame::WINDOWBOX;
+    const SPixelPerfectFrame frame = camera.ComputeFrame(2000, 1400);
+    CHECK(frame.m_Zoom == 6.0f);
+
+    quark::ui::SUiViewport gameView({ 100.0f, 50.0f }, { 2000.0f, 1400.0f });
+    gameView.m_PointerScale = { 2.0f, 2.0f };
+    const quark::ui::SUiViewport target = quark::CPixelPerfectRenderer::MakeUiViewport(frame, gameView);
+    const Vec2 texturePoint = { frame.m_Destination.x + 100.0f * frame.m_Zoom,
+                                frame.m_Destination.y + 50.0f * frame.m_Zoom };
+    const Vec2 screenPoint = { 100.0f + texturePoint.x / 2.0f, 50.0f + texturePoint.y / 2.0f };
+    const Vec2 mapped = target.ToViewportSpace(screenPoint);
+    CHECK(std::fabs(mapped.x - target.m_WindowPos.x - 100.0f) < 0.001f);
+    CHECK(std::fabs(mapped.y - target.m_WindowPos.y - 50.0f) < 0.001f);
 }

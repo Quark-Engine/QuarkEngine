@@ -458,7 +458,7 @@
     "slice_cell_count":  "欄與列",
     "slice_offset":  "偏移",
     "slice_padding":  "間距",
-    "runtime_console":  "遊戲內主控台(`)",
+    "runtime_console":  "遊戲內主控台",
     "move_up":  "上移",
     "move_down":  "下移",
     "material_slots_n":  "材質槽: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "最大行數",
     "log_exported":  "日誌已匯出",
     "log_export_failed":  "無法寫入日誌檔案",
-    "select_in_hierarchy":  "在階層中選取"
+    "select_in_hierarchy":  "在階層中選取",
+    "runtime_console_key":  "主控台按鍵"
 }

@@ -72,9 +72,11 @@
 #include "QuarkCore/QuarkCore.hpp"
 #include "QuarkEngine/Export.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <coroutine>
 #include <cstdint>
+#include <cstdlib>
 #include <initializer_list>
 #include <string>
 #include <type_traits>
@@ -4446,6 +4448,68 @@ namespace quark::script
          * @return True when the controller was found, or when it was removed.
          */
         bool (*pfnAnimatorSetController)(CScriptEntity* pEntity, const char* pPath) = nullptr;
+        /**
+         * @brief Implements Console::RegisterCommand().
+         *
+         * @param pName Command name; matched without regard to case.
+         * @param pHelp One-line description shown by help.
+         * @param pfnInvoke Function called with the arguments and pUserData when the command runs.
+         * @param pfnDestroy Function that releases pUserData when the command is removed; may be null.
+         * @param pUserData Data passed to both functions.
+         * @return True when the command was added. pUserData is released on failure.
+         */
+        bool (*pfnConsoleRegisterCommand)(const char* pName, const char* pHelp,
+                                          void (*pfnInvoke)(const char* const* ppArgs, int argCount, void* pUserData),
+                                          void (*pfnDestroy)(void*), void* pUserData) = nullptr;
+        /**
+         * @brief Implements Console::UnregisterCommand().
+         *
+         * @param pName Command name.
+         */
+        void (*pfnConsoleUnregisterCommand)(const char* pName) = nullptr;
+        /**
+         * @brief Implements Console::Execute().
+         *
+         * @param pCommandLine Command and arguments.
+         * @return False when the command or variable does not exist.
+         */
+        bool (*pfnConsoleExecute)(const char* pCommandLine) = nullptr;
+        /**
+         * @brief Implements Console::Print().
+         *
+         * @param pText Text to print.
+         */
+        void (*pfnConsolePrint)(const char* pText) = nullptr;
+        /**
+         * @brief Implements Console::RegisterVariable().
+         *
+         * @param pName Variable name; matched without regard to case.
+         * @param pDefaultValue Initial value.
+         * @param pHelp One-line description shown by help.
+         * @return False when the name is invalid or taken by a command.
+         */
+        bool (*pfnConsoleRegisterVariable)(const char* pName, const char* pDefaultValue, const char* pHelp) = nullptr;
+        /**
+         * @brief Implements Console::SetVariable().
+         *
+         * @param pName Variable name.
+         * @param pValue New value.
+         * @return False when the variable does not exist.
+         */
+        bool (*pfnConsoleSetVariable)(const char* pName, const char* pValue) = nullptr;
+        /**
+         * @brief Implements Console::GetVariable().
+         *
+         * @param pName Variable name.
+         * @return Engine-owned value, valid until the variable changes, or null when it does not exist.
+         */
+        const char* (*pfnConsoleGetVariable)(const char* pName) = nullptr;
+        /**
+         * @brief Implements Console::IsOpen().
+         *
+         * @return True while the in-game console is open.
+         */
+        bool (*pfnConsoleIsOpen)() = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -7827,6 +7891,231 @@ namespace quark::script
             {
                 g_DebugCallbacks.pfnDrawWireSphere(center, radius, color, duration);
             }
+        }
+    };
+
+    /**
+     * @brief In-game developer console: commands and variables.
+     *
+     * In a built game the console opens with the key chosen in Build Settings (the backquote key by
+     * default) when Runtime Console is enabled. Built-in commands: help, echo, clear, fps, scene,
+     * timescale, quit, vsync and stats. Up and Down recall earlier input, and Tab completes names.
+     *
+     * Typing a variable name prints its value; a name followed by a value sets it.
+     *
+     * A command registered from a script callback is removed when that script is destroyed.
+     * Commands and variables registered from scripts are removed when play mode stops.
+     *
+     * @code
+     * void OnStart() override
+     * {
+     *     Console::RegisterVariable("god_mode", "0", "Player takes no damage");
+     *     Console::RegisterCommand(
+     *         "heal",
+     *         [this](const std::vector<std::string>&)
+     *         {
+     *             m_Health = 100;
+     *             Console::Print("Health restored");
+     *         },
+     *         "Restores full health");
+     * }
+     *
+     * void TakeDamage(int amount)
+     * {
+     *     if (!Console::GetBool("god_mode"))
+     *     {
+     *         m_Health -= amount;
+     *     }
+     * }
+     * @endcode
+     */
+    class Console
+    {
+    public:
+        /**
+         * @brief Adds a command, or replaces one with the same name.
+         *
+         * @param name Command name without spaces; matched without regard to case.
+         * @param callback Function called with the arguments that follow the name. Quoted text
+         *                 is one argument.
+         * @param help One-line description shown by help.
+         * @return False when the name is invalid, taken by a variable, or callback is empty.
+         */
+        static bool RegisterCommand(const std::string& name,
+                                    std::function<void(const std::vector<std::string>&)> callback,
+                                    const std::string& help = "")
+        {
+            if (!g_SceneCallbacks.pfnConsoleRegisterCommand || !callback)
+            {
+                return false;
+            }
+            auto* pFn = new std::function<void(const std::vector<std::string>&)>(std::move(callback));
+            return g_SceneCallbacks.pfnConsoleRegisterCommand(
+                name.c_str(), help.c_str(),
+                [](const char* const* ppArgs, int argCount, void* pData)
+                {
+                    auto* pCallback = static_cast<std::function<void(const std::vector<std::string>&)>*>(pData);
+                    if (!pCallback || !*pCallback)
+                    {
+                        return;
+                    }
+                    std::vector<std::string> vArgs;
+                    vArgs.reserve(static_cast<size_t>(argCount > 0 ? argCount : 0));
+                    for (int i = 0; i < argCount; ++i)
+                    {
+                        vArgs.emplace_back(ppArgs[i] ? ppArgs[i] : "");
+                    }
+                    (*pCallback)(vArgs);
+                },
+                [](void* pData)
+                {
+                    delete static_cast<std::function<void(const std::vector<std::string>&)>*>(pData);
+                },
+                pFn);
+        }
+
+        /**
+         * @brief Removes a command.
+         *
+         * @param name Command name. Unknown names are ignored.
+         */
+        static void UnregisterCommand(const std::string& name)
+        {
+            if (g_SceneCallbacks.pfnConsoleUnregisterCommand)
+            {
+                g_SceneCallbacks.pfnConsoleUnregisterCommand(name.c_str());
+            }
+        }
+
+        /**
+         * @brief Runs a command line as if it was typed into the console.
+         *
+         * @param commandLine Command or variable name followed by arguments.
+         * @return False when no command or variable has that name.
+         */
+        static bool Execute(const std::string& commandLine)
+        {
+            return g_SceneCallbacks.pfnConsoleExecute && g_SceneCallbacks.pfnConsoleExecute(commandLine.c_str());
+        }
+
+        /**
+         * @brief Prints a line to the in-game console, or to the editor console in play mode.
+         *
+         * @param text Text to print.
+         */
+        static void Print(const std::string& text)
+        {
+            if (g_SceneCallbacks.pfnConsolePrint)
+            {
+                g_SceneCallbacks.pfnConsolePrint(text.c_str());
+            }
+        }
+
+        /**
+         * @brief Adds a variable. An existing variable keeps its value and gets the new default and help.
+         *
+         * @param name Variable name without spaces; matched without regard to case.
+         * @param defaultValue Initial value.
+         * @param help One-line description shown by help.
+         * @return False when the name is invalid or taken by a command.
+         */
+        static bool RegisterVariable(const std::string& name, const std::string& defaultValue,
+                                     const std::string& help = "")
+        {
+            return g_SceneCallbacks.pfnConsoleRegisterVariable &&
+                g_SceneCallbacks.pfnConsoleRegisterVariable(name.c_str(), defaultValue.c_str(), help.c_str());
+        }
+
+        /**
+         * @brief Changes the value of a variable.
+         *
+         * @param name Variable name.
+         * @param value New value.
+         * @return False when the variable does not exist.
+         */
+        static bool SetVariable(const std::string& name, const std::string& value)
+        {
+            return g_SceneCallbacks.pfnConsoleSetVariable &&
+                g_SceneCallbacks.pfnConsoleSetVariable(name.c_str(), value.c_str());
+        }
+
+        /**
+         * @brief Reads a variable as text.
+         *
+         * @param name Variable name.
+         * @param fallback Value returned when the variable does not exist.
+         * @return The value, or fallback.
+         */
+        static std::string GetVariable(const std::string& name, const std::string& fallback = "")
+        {
+            const char* pValue =
+                g_SceneCallbacks.pfnConsoleGetVariable ? g_SceneCallbacks.pfnConsoleGetVariable(name.c_str()) : nullptr;
+            return pValue ? std::string(pValue) : fallback;
+        }
+
+        /**
+         * @brief Reads a variable as a number.
+         *
+         * @param name Variable name.
+         * @param fallback Value returned when the variable does not exist or is not a number.
+         * @return The value, or fallback.
+         */
+        static float GetFloat(const std::string& name, float fallback = 0.0f)
+        {
+            const std::string value = GetVariable(name);
+            char* pEnd = nullptr;
+            const float result = std::strtof(value.c_str(), &pEnd);
+            return !value.empty() && pEnd && *pEnd == '\0' ? result : fallback;
+        }
+
+        /**
+         * @brief Reads a variable as a whole number.
+         *
+         * @param name Variable name.
+         * @param fallback Value returned when the variable does not exist or is not a whole number.
+         * @return The value, or fallback.
+         */
+        static int GetInt(const std::string& name, int fallback = 0)
+        {
+            const std::string value = GetVariable(name);
+            char* pEnd = nullptr;
+            const long result = std::strtol(value.c_str(), &pEnd, 10);
+            return !value.empty() && pEnd && *pEnd == '\0' ? static_cast<int>(result) : fallback;
+        }
+
+        /**
+         * @brief Reads a variable as a flag: 1, true, on and yes are true; 0, false, off and no are false.
+         *
+         * @param name Variable name.
+         * @param fallback Value returned when the variable does not exist or is not a flag.
+         * @return The value, or fallback.
+         */
+        static bool GetBool(const std::string& name, bool fallback = false)
+        {
+            std::string value = GetVariable(name);
+            for (char& c : value)
+            {
+                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            }
+            if (value == "1" || value == "true" || value == "on" || value == "yes")
+            {
+                return true;
+            }
+            if (value == "0" || value == "false" || value == "off" || value == "no")
+            {
+                return false;
+            }
+            return fallback;
+        }
+
+        /**
+         * @brief Tells whether the in-game console is open. Gameplay input is usually ignored then.
+         *
+         * @return True while the console is open.
+         */
+        static bool IsOpen()
+        {
+            return g_SceneCallbacks.pfnConsoleIsOpen && g_SceneCallbacks.pfnConsoleIsOpen();
         }
     };
 
@@ -12071,6 +12360,7 @@ using Scene = ::quark::script::Scene;                       ///< Global alias of
 using SceneManager = ::quark::script::SceneManager;         ///< Global alias of quark::script::SceneManager.
 using Physics = ::quark::script::Physics;                   ///< Global alias of quark::script::Physics.
 using Debug = ::quark::script::Debug;                       ///< Global alias of quark::script::Debug.
+using Console = ::quark::script::Console;                   ///< Global alias of quark::script::Console.
 using EventBus = ::quark::script::EventBus;                 ///< Global alias of quark::script::EventBus.
 using UI = ::quark::script::UI;                             ///< Global alias of quark::script::UI.
 using CameraAPI = ::quark::script::CameraAPI;               ///< Global alias of quark::script::CameraAPI.

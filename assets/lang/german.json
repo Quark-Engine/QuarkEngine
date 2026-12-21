@@ -458,7 +458,7 @@
     "slice_cell_count":  "Spalten und Zeilen",
     "slice_offset":  "Versatz",
     "slice_padding":  "Abstand",
-    "runtime_console":  "Konsole im Spiel(`)",
+    "runtime_console":  "Konsole im Spiel",
     "move_up":  "Nach oben",
     "move_down":  "Nach unten",
     "material_slots_n":  "Materialslots: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Max. Zeilen",
     "log_exported":  "Log exportiert",
     "log_export_failed":  "Logdatei konnte nicht geschrieben werden",
-    "select_in_hierarchy":  "In Hierarchie auswählen"
+    "select_in_hierarchy":  "In Hierarchie auswählen",
+    "runtime_console_key":  "Konsolentaste"
 }

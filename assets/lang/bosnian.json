@@ -458,7 +458,7 @@
     "slice_cell_count":  "Kolone i redovi",
     "slice_offset":  "Pomak",
     "slice_padding":  "Razmak",
-    "runtime_console":  "Konzola u igri(`)",
+    "runtime_console":  "Konzola u igri",
     "move_up":  "Pomjeri gore",
     "move_down":  "Pomjeri dolje",
     "material_slots_n":  "Slotova materijala: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maks. redova",
     "log_exported":  "Zapisnik izvezen",
     "log_export_failed":  "Nije moguće zapisati datoteku zapisnika",
-    "select_in_hierarchy":  "Odaberi u hijerarhiji"
+    "select_in_hierarchy":  "Odaberi u hijerarhiji",
+    "runtime_console_key":  "Tipka konzole"
 }

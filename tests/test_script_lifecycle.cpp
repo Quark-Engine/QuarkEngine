@@ -1,6 +1,7 @@
 #include "test_harness.h"
 
 #include "QuarkEngine/SDK.h"
+#include "engine/console_commands.h"
 #include "entity.h"
 #include "scene.h"
 #include "scripting/script_engine.h"
@@ -105,6 +106,27 @@ namespace
     };
 
     int g_LoggedLine = 0;
+
+    class CConsoleUserScript : public IScript
+    {
+    public:
+        int m_Hits = 0;
+        std::vector<std::string> m_vLastArgs;
+
+        void OnStart() override
+        {
+            Console::RegisterVariable("god_mode", "0", "No damage");
+            Console::RegisterCommand(
+                "hit",
+                [this](const std::vector<std::string>& vArgs)
+                {
+                    ++m_Hits;
+                    m_vLastArgs = vArgs;
+                    Console::Print("hit " + std::to_string(m_Hits));
+                },
+                "Counts hits");
+        }
+    };
 
     class CLoggingScript : public IScript
     {
@@ -548,4 +570,81 @@ TEST(ScriptLifecycle, LogLimitKeepsNewestEntriesAndIds)
     CHECK(engine.CopyLogsAfter(0, vNewer) != epoch);
     CHECK(vNewer.empty());
     engine.SetLogLimit(previousLimit);
+}
+
+TEST(ScriptLifecycle, ConsoleTokenizesAndHandlesVariables)
+{
+    quark::CConsoleCommands& console = quark::CConsoleCommands::Get();
+    std::vector<std::string> vOutput;
+    console.SetOutput(
+        [&vOutput](const std::string& text)
+        {
+            vOutput.push_back(text);
+        });
+
+    const quark::TConsoleArgs vTokens = quark::CConsoleCommands::Tokenize("say  \"hello world\" \"\" x");
+    CHECK(vTokens.size() == 4);
+    CHECK(vTokens.size() == 4 && vTokens[1] == "hello world" && vTokens[2].empty() && vTokens[3] == "x");
+
+    CHECK(console.RegisterVariable("Test_Speed", "1.5", "Speed", true));
+    CHECK(!console.RegisterCommand("test_speed", "clash",
+                                   [](const quark::TConsoleArgs&)
+                                   {
+                                   }));
+    CHECK(console.Execute("TEST_SPEED 4"));
+    CHECK(console.FindVariable("test_speed") && console.FindVariable("test_speed")->m_Value == "4");
+    CHECK(!vOutput.empty() && vOutput.back() == "test_speed = \"4\"");
+
+    CHECK(!console.Execute("no_such_command"));
+    CHECK(console.Execute("echo a  b"));
+    CHECK(!vOutput.empty() && vOutput.back() == "a b");
+
+    const std::vector<std::string> vMatches = console.Complete("ec");
+    CHECK(vMatches.size() == 1 && vMatches[0] == "echo");
+
+    console.RemoveScriptEntries();
+    CHECK(console.FindVariable("test_speed") == nullptr);
+    CHECK(console.FindCommand("help") != nullptr);
+    console.SetOutput(nullptr);
+}
+
+TEST(ScriptLifecycle, ScriptConsoleCommandsFollowTheirScript)
+{
+    RegisterScript<CConsoleUserScript>("CConsoleUserScript");
+
+    CScene scene;
+    AddNamedEntity(scene, "User", "CConsoleUserScript");
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    std::vector<std::string> vOutput;
+    quark::CConsoleCommands::Get().SetOutput(
+        [&vOutput](const std::string& text)
+        {
+            vOutput.push_back(text);
+        });
+    engine.StartPlay(scene, "");
+
+    CConsoleUserScript* pScript = Scene::FindEntityByName("User")->GetScript<CConsoleUserScript>();
+    CHECK(pScript != nullptr);
+    CHECK(Console::Execute("hit \"two words\" 3"));
+    CHECK(pScript && pScript->m_Hits == 1);
+    CHECK(pScript && pScript->m_vLastArgs.size() == 2 && pScript->m_vLastArgs[0] == "two words");
+    CHECK(!vOutput.empty() && vOutput.back() == "hit 1");
+
+    CHECK(!Console::GetBool("god_mode", true));
+    CHECK(Console::SetVariable("god_mode", "on"));
+    CHECK(Console::GetBool("god_mode"));
+    CHECK(Console::SetVariable("god_mode", "2.5"));
+    CHECK(Console::GetFloat("god_mode") == 2.5f);
+    CHECK(Console::GetInt("god_mode", 7) == 7);
+    CHECK(Console::GetVariable("missing", "fallback") == "fallback");
+
+    Scene::Destroy(Scene::FindEntityByName("User"));
+    engine.UpdatePlay(scene, 0.016f);
+    CHECK(quark::CConsoleCommands::Get().FindCommand("hit") == nullptr);
+    CHECK(quark::CConsoleCommands::Get().FindVariable("god_mode") != nullptr);
+
+    engine.StopPlay(scene);
+    CHECK(quark::CConsoleCommands::Get().FindVariable("god_mode") == nullptr);
+    quark::CConsoleCommands::Get().SetOutput(nullptr);
 }

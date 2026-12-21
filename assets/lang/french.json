@@ -458,7 +458,7 @@
     "slice_cell_count":  "Colonnes et lignes",
     "slice_offset":  "Décalage",
     "slice_padding":  "Espacement",
-    "runtime_console":  "Console en jeu(`)",
+    "runtime_console":  "Console en jeu",
     "move_up":  "Monter",
     "move_down":  "Descendre",
     "material_slots_n":  "Emplacements de matériau : %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Lignes max.",
     "log_exported":  "Journal exporté",
     "log_export_failed":  "Impossible d'écrire le fichier journal",
-    "select_in_hierarchy":  "Sélectionner dans la hiérarchie"
+    "select_in_hierarchy":  "Sélectionner dans la hiérarchie",
+    "runtime_console_key":  "Touche de la console"
 }

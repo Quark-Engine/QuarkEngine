@@ -458,7 +458,7 @@
     "slice_cell_count":  "Oszlopok és sorok",
     "slice_offset":  "Eltolás",
     "slice_padding":  "Térköz",
-    "runtime_console":  "Játékon belüli konzol(`)",
+    "runtime_console":  "Játékon belüli konzol",
     "move_up":  "Feljebb",
     "move_down":  "Lejjebb",
     "material_slots_n":  "Anyaghelyek: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Max. sorok",
     "log_exported":  "Napló exportálva",
     "log_export_failed":  "A naplófájl nem írható",
-    "select_in_hierarchy":  "Kijelölés a hierarchiában"
+    "select_in_hierarchy":  "Kijelölés a hierarchiában",
+    "runtime_console_key":  "Konzol billentyű"
 }

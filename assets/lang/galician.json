@@ -458,7 +458,7 @@
     "slice_cell_count":  "Columnas e filas",
     "slice_offset":  "Desprazamento",
     "slice_padding":  "Separación",
-    "runtime_console":  "Consola no xogo(`)",
+    "runtime_console":  "Consola no xogo",
     "move_up":  "Mover arriba",
     "move_down":  "Mover abaixo",
     "material_slots_n":  "Rañuras de material: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Máx. de liñas",
     "log_exported":  "Rexistro exportado",
     "log_export_failed":  "Non se puido escribir o ficheiro de rexistro",
-    "select_in_hierarchy":  "Seleccionar na xerarquía"
+    "select_in_hierarchy":  "Seleccionar na xerarquía",
+    "runtime_console_key":  "Tecla da consola"
 }

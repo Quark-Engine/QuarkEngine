@@ -458,7 +458,7 @@
     "slice_cell_count":  "Kolumny i wiersze",
     "slice_offset":  "Przesunięcie",
     "slice_padding":  "Odstęp",
-    "runtime_console":  "Konsola w grze(`)",
+    "runtime_console":  "Konsola w grze",
     "move_up":  "Przesuń w górę",
     "move_down":  "Przesuń w dół",
     "material_slots_n":  "Sloty materiałów: %d",
@@ -1085,5 +1085,6 @@
     "max_log_lines":  "Maks. linii",
     "log_exported":  "Log wyeksportowany",
     "log_export_failed":  "Nie można zapisać pliku logu",
-    "select_in_hierarchy":  "Zaznacz w hierarchii"
+    "select_in_hierarchy":  "Zaznacz w hierarchii",
+    "runtime_console_key":  "Klawisz konsoli"
 }
