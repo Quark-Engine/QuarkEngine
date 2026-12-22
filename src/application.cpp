@@ -507,6 +507,10 @@ void CApplication::Initialize()
     fs::create_directories(fs::path(m_ProjectPath) / "resources");
 
     m_Editor.m_ProjectPath = m_ProjectPath;
+    if (!m_Headless)
+    {
+        quark::script::CScriptEngine::UpdateIdeProject(m_ProjectPath);
+    }
     quark::CAssetPaths::Get().SetProjectRoot(m_ProjectPath);
     quark::CAnimationAssets::Get().Invalidate();
     m_Editor.m_Ui.m_AnimationUndo.Clear();

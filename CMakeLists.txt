@@ -197,7 +197,10 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_debug_info.cpp
     src/scripting/script_engine.cpp
     src/scripting/script_imgui_layer.cpp
+    src/scripting/script_ide_project.cpp
+    src/scripting/script_project_layout.cpp
     src/scripting/script_scene_loader.cpp
+    src/scripting/script_template.cpp
     src/scripting/script_tween.cpp
     src/engine/console_commands.cpp
     src/scripting/player_prefs.cpp
@@ -497,7 +500,10 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_debug_info.cpp
         src/scripting/script_engine.cpp
         src/scripting/script_imgui_layer.cpp
+        src/scripting/script_ide_project.cpp
+        src/scripting/script_project_layout.cpp
         src/scripting/script_scene_loader.cpp
+        src/scripting/script_template.cpp
         src/scripting/script_tween.cpp
         src/engine/console_commands.cpp
         src/scripting/player_prefs.cpp
@@ -1021,6 +1027,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_component_properties.cpp
         tests/test_script_lifecycle.cpp
         tests/test_sdk_api.cpp
+        tests/test_script_project.cpp
         tests/test_script_sdk.cpp
         tests/test_script_diagnostics.cpp
         tests/test_audio.cpp

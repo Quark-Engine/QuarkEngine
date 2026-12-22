@@ -1,0 +1,102 @@
+#include "test_harness.h"
+
+#include "scripting/script_ide_project.h"
+#include "scripting/script_project_layout.h"
+#include "scripting/script_template.h"
+
+#include <nlohmann/json.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+namespace
+{
+    std::filesystem::path MakeProject(const char* pName)
+    {
+        const std::filesystem::path root = std::filesystem::temp_directory_path() / pName;
+        std::filesystem::remove_all(root);
+        std::filesystem::create_directories(root / "scripts");
+        return root;
+    }
+
+    std::string ReadText(const std::filesystem::path& path)
+    {
+        std::ifstream file(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    }
+
+    void WriteText(const std::filesystem::path& path, const std::string& text)
+    {
+        std::filesystem::create_directories(path.parent_path());
+        std::ofstream file(path, std::ios::binary);
+        file << text;
+    }
+} // anonymous
+
+TEST(ScriptProject, MakesValidClassNames)
+{
+    CHECK(quark::script::CScriptTemplate::MakeClassName(" Player Move ") == "PlayerMove");
+    CHECK(quark::script::CScriptTemplate::MakeClassName("2DPlayer") == "Script2DPlayer");
+    CHECK(quark::script::CScriptTemplate::MakeClassName("enemy-ai_2") == "enemyai_2");
+    CHECK(quark::script::CScriptTemplate::MakeClassName(" - ").empty());
+}
+
+TEST(ScriptProject, TemplateDoesNotReplaceAnExistingScript)
+{
+    const std::filesystem::path root = MakeProject("quark_script_template_test");
+    std::string error;
+    CHECK(quark::script::CScriptTemplate::Create(root / "scripts", "Player", error));
+    CHECK(ReadText(root / "scripts" / "Player.cpp").find("REGISTER_SCRIPT(Player)") != std::string::npos);
+    WriteText(root / "scripts" / "Player.cpp", "mine");
+    CHECK(!quark::script::CScriptTemplate::Create(root / "scripts", "Player", error));
+    CHECK(!error.empty());
+    CHECK(ReadText(root / "scripts" / "Player.cpp") == "mine");
+    std::filesystem::remove_all(root);
+}
+
+TEST(ScriptProject, CompileCommandsListProjectSources)
+{
+    const std::filesystem::path root = MakeProject("quark_script_ide_test");
+    WriteText(root / "scripts" / "Player.cpp", "");
+    WriteText(root / "Build" / "Copy.cpp", "");
+    WriteText(root / ".script_build" / "script_bridge.cpp", "");
+    const auto vSources = quark::script::CScriptProjectLayout::FindSources(root);
+    CHECK(vSources.size() == 1);
+
+    quark::script::SScriptSdkPaths sdkPaths;
+    sdkPaths.m_vIncludeDirs = { root / "sdk with space" };
+    sdkPaths.m_ImGuiSourceDir = root / "script-imgui" / "imgui";
+    const nlohmann::json commands =
+        nlohmann::json::parse(quark::script::CScriptIdeProject::MakeCompileCommands(root, "g++", sdkPaths, vSources));
+    CHECK(commands.size() == 1);
+    const std::vector<std::string> vArguments = commands[0]["arguments"].get<std::vector<std::string>>();
+    CHECK(vArguments.front() == "g++");
+    CHECK(vArguments.back() == commands[0]["file"].get<std::string>());
+    bool hasSdk = false;
+    for (const std::string& argument : vArguments)
+    {
+        hasSdk = hasSdk || (argument.starts_with("-I") && argument.ends_with("sdk with space"));
+    }
+    CHECK(hasSdk);
+    std::filesystem::remove_all(root);
+}
+
+TEST(ScriptProject, KeepsEditorSettingsOfTheUser)
+{
+    const std::filesystem::path root = MakeProject("quark_script_ide_config_test");
+    CHECK(quark::script::CScriptIdeProject::WriteEditorConfigs(root, "C:/first"));
+    CHECK(ReadText(root / ".clangd").find("C:/first") != std::string::npos);
+    CHECK(quark::script::CScriptIdeProject::WriteEditorConfigs(root, "C:/second"));
+    CHECK(ReadText(root / ".clangd").find("C:/second") != std::string::npos);
+    CHECK(nlohmann::json::parse(ReadText(root / ".vscode" / "c_cpp_properties.json"))["version"] == 4);
+
+    WriteText(root / ".clangd", "Diagnostics:\n");
+    WriteText(root / ".vscode" / "c_cpp_properties.json", "{}");
+    CHECK(quark::script::CScriptIdeProject::WriteEditorConfigs(root, "C:/third"));
+    CHECK(ReadText(root / ".clangd") == "Diagnostics:\n");
+    CHECK(ReadText(root / ".vscode" / "c_cpp_properties.json") == "{}");
+    std::filesystem::remove_all(root);
+}

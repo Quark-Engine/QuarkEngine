@@ -23,6 +23,26 @@
 #include <cstring>
 #include <filesystem>
 
+namespace
+{
+    std::string FindProjectFolder(const std::filesystem::path& filePath)
+    {
+        for (std::filesystem::path folder = filePath.parent_path(); folder.has_relative_path();
+             folder = folder.parent_path())
+        {
+            std::error_code ec;
+            for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder, ec))
+            {
+                if (entry.path().extension() == ".quarkproj")
+                {
+                    return folder.string();
+                }
+            }
+        }
+        return {};
+    }
+} // anonymous
+
 void CDesktopIntegration::OpenUrl(const char* pUrl)
 {
 #ifdef _WIN32
@@ -59,6 +79,8 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
         }
     }
     const std::string targetPath = resolvedPath.string();
+    const std::string projectFolder = FindProjectFolder(resolvedPath);
+    const std::string folderArgument = projectFolder.empty() ? "" : "\"" + projectFolder + "\" ";
 
 #ifdef _WIN32
     char aCodePath[MAX_PATH] = {};
@@ -66,7 +88,7 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
         SearchPathA(nullptr, "code.exe", nullptr, MAX_PATH, aCodePath, nullptr) != 0;
     if (hasVsCode)
     {
-        std::string args = "--goto \"" + targetPath;
+        std::string args = folderArgument + "--goto \"" + targetPath;
         if (line > 0)
         {
             args += ":" + std::to_string(line);
@@ -87,8 +109,8 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     {
         targetArg += ":" + std::to_string(line);
     }
-    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg +
-        "\" & else open \"" + targetPath + "\" & fi";
+    const std::string cmd = "if command -v code >/dev/null 2>&1; then code " + folderArgument + "--goto \"" +
+        targetArg + "\" & else open \"" + targetPath + "\" & fi";
     return std::system(cmd.c_str()) == 0;
 #elif defined(__linux__)
     std::string targetArg = targetPath;
@@ -96,8 +118,8 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     {
         targetArg += ":" + std::to_string(line);
     }
-    const std::string cmd = "if command -v code >/dev/null 2>&1; then code --goto \"" + targetArg +
-        "\" & else xdg-open \"" + targetPath + "\" & fi";
+    const std::string cmd = "if command -v code >/dev/null 2>&1; then code " + folderArgument + "--goto \"" +
+        targetArg + "\" & else xdg-open \"" + targetPath + "\" & fi";
     return std::system(cmd.c_str()) == 0;
 #else
     return false;

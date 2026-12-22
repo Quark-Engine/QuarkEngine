@@ -1,5 +1,7 @@
 #include "scripting/script_engine.h"
 #include "scripting/script_build_diagnostics.h"
+#include "scripting/script_ide_project.h"
+#include "scripting/script_project_layout.h"
 #include "QuarkEngine/SDK.h"
 #include "editor/editor_hierarchy_utils.h"
 #include "engine/animation_assets.h"
@@ -142,14 +144,6 @@ namespace quark::script
             std::string profile;
             std::getline(profileFile, profile);
             return profile.ends_with("-release");
-        }
-
-        bool IsIgnoredScriptDirectory(const fs::path& path)
-        {
-            const std::string directoryName = path.filename().string();
-            return directoryName == ".script_build" || directoryName == ".git" || directoryName == "build" ||
-                directoryName == "Build" || directoryName == "cmake-build" || directoryName == "build-mingw" ||
-                directoryName == "build-msvc";
         }
 
         std::string Trim(const std::string& str)
@@ -1029,7 +1023,7 @@ namespace quark::script
              !ec && iterator != end; iterator.increment(ec))
         {
             const fs::directory_entry& entry = *iterator;
-            if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
+            if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
             {
                 iterator.disable_recursion_pending();
                 continue;
@@ -5142,7 +5136,7 @@ namespace quark::script
              !ec && iterator != end; iterator.increment(ec))
         {
             const fs::directory_entry& entry = *iterator;
-            if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
+            if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
             {
                 iterator.disable_recursion_pending();
                 continue;
@@ -5154,6 +5148,15 @@ namespace quark::script
             ec.clear();
         }
         return false;
+    }
+
+    void CScriptEngine::UpdateIdeProject(const std::string& projectPath)
+    {
+        std::string errorMessage;
+        if (!CScriptIdeProject::Write(projectPath, GetExecutableDirectory(), errorMessage))
+        {
+            TraceLog(LogLevel::Warn, "SCRIPT", errorMessage.c_str());
+        }
     }
 
     bool CScriptEngine::BuildScriptDll(const std::string& projectPath, const std::string& gameName,
@@ -5179,7 +5182,7 @@ namespace quark::script
              !ec && iterator != end; iterator.increment(ec))
         {
             const fs::directory_entry& entry = *iterator;
-            if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
+            if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
             {
                 iterator.disable_recursion_pending();
                 continue;
@@ -5218,6 +5221,11 @@ namespace quark::script
             return false;
         }
 
+        if (!releaseBuild)
+        {
+            UpdateIdeProject(projectPath);
+        }
+
         const fs::path buildDir = projectRoot / ".script_build";
         fs::create_directories(buildDir, ec);
         const fs::path scriptOutputDir = buildDir / "output";
@@ -5248,40 +5256,10 @@ namespace quark::script
         }
 
         const fs::path executableDir = GetExecutableDirectory();
-        std::vector<fs::path> vSdkIncludeDirs;
-        fs::path imguiSourceDir;
-        const fs::path sdkIncludeDir = quark::CBundledDevkit::SdkIncludeDirectory(executableDir);
-        std::error_code sdkError;
-        if (fs::is_regular_file(sdkIncludeDir / "QuarkEngine" / "SDK.h", sdkError))
+        SScriptSdkPaths sdkPaths;
+        if (!CScriptProjectLayout::FindSdk(executableDir, sdkPaths, errorMessage))
         {
-            vSdkIncludeDirs.push_back(sdkIncludeDir);
-            imguiSourceDir = sdkIncludeDir.parent_path() / "script-imgui" / "imgui";
-        }
-        else
-        {
-#if defined(QUARK_ENGINE_SOURCE_DIR)
-            fs::path engineSourceDir = QUARK_ENGINE_SOURCE_DIR;
-            if (!fs::is_regular_file(engineSourceDir / "include" / "QuarkEngine" / "SDK.h", sdkError))
-            {
-                engineSourceDir = fs::current_path();
-            }
-#else
-            const fs::path engineSourceDir = fs::current_path();
-#endif
-            if (!fs::is_regular_file(engineSourceDir / "include" / "QuarkEngine" / "SDK.h", sdkError))
-            {
-                errorMessage = "The script SDK is missing: " + (sdkIncludeDir / "QuarkEngine" / "SDK.h").string();
-                return false;
-            }
-            const fs::path quarkCoreDir = engineSourceDir / "quark-libs" / "QuarkCore";
-            vSdkIncludeDirs = { engineSourceDir / "include",
-                                quarkCoreDir / "include",
-                                quarkCoreDir / "external" / "SDL3" / "include",
-                                quarkCoreDir / "external" / "Vulkan" / "include",
-                                quarkCoreDir / "external" / "OpenAL" / "include",
-                                engineSourceDir / "quark-libs" / "imgui" / "include",
-                                engineSourceDir / "src" };
-            imguiSourceDir = engineSourceDir / "quark-libs" / "script-imgui" / "imgui";
+            return false;
         }
 
         std::vector<fs::path> vImGuiSources;
@@ -5290,15 +5268,16 @@ namespace quark::script
             for (const char* pName :
                  { "imgui.cpp", "imgui_demo.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp" })
             {
-                const fs::path source = imguiSourceDir / pName;
-                if (!fs::is_regular_file(source, sdkError))
+                const fs::path source = sdkPaths.m_ImGuiSourceDir / pName;
+                if (!fs::is_regular_file(source, ec))
                 {
                     errorMessage = "The script SDK is missing the ImGui source " + source.string();
                     return false;
                 }
                 vImGuiSources.push_back(source);
             }
-            vSdkIncludeDirs.insert(vSdkIncludeDirs.begin(), { imguiSourceDir.parent_path(), imguiSourceDir });
+            sdkPaths.m_vIncludeDirs.insert(sdkPaths.m_vIncludeDirs.begin(),
+                                           { sdkPaths.m_ImGuiSourceDir.parent_path(), sdkPaths.m_ImGuiSourceDir });
         }
 
         fs::path quarkCoreLib;
@@ -5507,7 +5486,7 @@ namespace quark::script
         cmakeOut << "\n";
 
         cmakeOut << "target_include_directories(" << targetName << " PRIVATE\n";
-        for (const fs::path& includeDir : vSdkIncludeDirs)
+        for (const fs::path& includeDir : sdkPaths.m_vIncludeDirs)
         {
             cmakeOut << "    " << QuotePath(includeDir) << "\n";
         }
@@ -6282,7 +6261,7 @@ namespace quark::script
                          !ec && iterator != end; iterator.increment(ec))
                     {
                         const fs::directory_entry& entry = *iterator;
-                        if (entry.is_directory(ec) && IsIgnoredScriptDirectory(entry.path()))
+                        if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
                         {
                             iterator.disable_recursion_pending();
                             continue;

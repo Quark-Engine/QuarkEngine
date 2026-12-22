@@ -3,6 +3,7 @@
 #include "application_plugin_bridge.h"
 #include "editor/editor.h"
 #include "editor/editor_animation_assets.h"
+#include "editor/editor_desktop.h"
 #include "editor/editor_entity.h"
 #include "editor/editor_prefab_stage.h"
 #include "editor/editor_utils.h"
@@ -13,6 +14,8 @@
 #include "engine/sprite_system.h"
 #include "qcImGui.h"
 #include "project.h"
+#include "scripting/script_engine.h"
+#include "scripting/script_template.h"
 #include "tex.h"
 #include "language_manager.h"
 #include "editor/editor_preferences.h"
@@ -119,78 +122,6 @@ namespace
         editor.m_SceneDirty = true;
         editor.RequestSceneRedraw();
         return true;
-    }
-
-    void CreateScriptFiles(const fs::path& directory, const std::string& scriptName)
-    {
-        std::string safeName = scriptName;
-        while (!safeName.empty() && (safeName.front() == ' ' || safeName.front() == '\t'))
-        {
-            safeName.erase(safeName.begin());
-        }
-        while (!safeName.empty() && (safeName.back() == ' ' || safeName.back() == '\t'))
-        {
-            safeName.pop_back();
-        }
-        if (safeName.empty())
-        {
-            return;
-        }
-
-        std::string upperName = safeName;
-        for (char& c : upperName)
-        {
-            c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-        }
-
-        const fs::path hppPath = directory / (safeName + ".hpp");
-        const fs::path cppPath = directory / (safeName + ".cpp");
-
-        std::ofstream hppOut(hppPath);
-        hppOut << "#ifndef __" << upperName << "_HPP__\n";
-        hppOut << "#define __" << upperName << "_HPP__\n\n";
-        hppOut << "#include \"QuarkEngine/SDK.h\"\n\n";
-        hppOut << "class " << safeName << " : public IScript\n";
-        hppOut << "{\n";
-        hppOut << "public:\n";
-        hppOut << "    void OnCreate() override;\n";
-        hppOut << "    void OnStart() override;\n";
-        hppOut << "    void OnUpdate(float deltaTime) override;\n";
-        hppOut << "    void OnFixedUpdate(float fixedDeltaTime) override;\n";
-        hppOut << "    void OnLateUpdate(float deltaTime) override;\n";
-        hppOut << "    void OnDestroy() override;\n";
-        hppOut << "};\n\n";
-        hppOut << "#endif // __" << upperName << "_HPP__\n";
-        hppOut.close();
-
-        std::ofstream cppOut(cppPath);
-        cppOut << "#include \"" << safeName << ".hpp\"\n\n";
-        cppOut << "void " << safeName << "::OnCreate()\n";
-        cppOut << "{\n";
-        cppOut << "    // Script created\n";
-        cppOut << "}\n\n";
-        cppOut << "void " << safeName << "::OnStart()\n";
-        cppOut << "{\n";
-        cppOut << "    // Script initialized\n";
-        cppOut << "}\n\n";
-        cppOut << "void " << safeName << "::OnUpdate(float deltaTime)\n";
-        cppOut << "{\n";
-        cppOut << "    // Script updating...\n";
-        cppOut << "}\n\n";
-        cppOut << "void " << safeName << "::OnFixedUpdate(float fixedDeltaTime)\n";
-        cppOut << "{\n";
-        cppOut << "    // Physics / fixed step update...\n";
-        cppOut << "}\n\n";
-        cppOut << "void " << safeName << "::OnLateUpdate(float deltaTime)\n";
-        cppOut << "{\n";
-        cppOut << "    // Camera / post-update...\n";
-        cppOut << "}\n\n";
-        cppOut << "void " << safeName << "::OnDestroy()\n";
-        cppOut << "{\n";
-        cppOut << "    // Script destroying\n";
-        cppOut << "}\n\n";
-        cppOut << "REGISTER_SCRIPT(" << safeName << ");\n";
-        cppOut.close();
     }
 
     bool MatchesAssetFilter(const SLocalEntry& entry, int filter, const std::string& search)
@@ -1634,6 +1565,10 @@ void DrawAssetsUi(CEditor& editor)
                     {
                         editor.OpenScene(entryFullPath);
                     }
+                    else if (entry.m_IsScript)
+                    {
+                        CDesktopIntegration::OpenFileInCodeEditor(entryFullPath.string());
+                    }
                     else
                     {
 #ifdef _WIN32
@@ -2465,7 +2400,16 @@ void DrawAssetsUi(CEditor& editor)
                         scriptName = scriptName.substr(0, scriptName.size() - 4);
                     }
 
-                    CreateScriptFiles(editor.m_CurrentAssetPath, scriptName);
+                    std::string errorMessage;
+                    if (quark::script::CScriptTemplate::Create(editor.m_CurrentAssetPath, scriptName, errorMessage))
+                    {
+                        quark::script::CScriptEngine::UpdateIdeProject(editor.m_ProjectPath);
+                    }
+                    else
+                    {
+                        quark::script::CScriptEngine::Get().LogMessage(quark::script::EScriptLogLevel::ERR,
+                                                                       errorMessage);
+                    }
                     editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
                     browser.m_AssetListCacheDirty = true;
                     create.m_CreatingScript = false;
