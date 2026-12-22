@@ -547,6 +547,7 @@ extern "C"
                 quark::script::CScriptEngine::Get().SetCursorLocked(false);
             }
             else if (!runtimeConsole.IsOpen() && !hasSceneUi && !quark::gui::CGuiSystem::Get().WantsMouseCapture() &&
+                     !quark::script::CScriptEngine::Get().IsImGuiCapturingMouse() &&
                      !quark::script::CScriptEngine::Get().IsCursorLocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
                 quark::script::CScriptEngine::Get().SetCursorLocked(true);
@@ -557,6 +558,14 @@ extern "C"
                 { 0.0f, 0.0f },
                 { static_cast<float>(std::max(1, GetScreenWidth())),
                   static_cast<float>(std::max(1, GetScreenHeight())) });
+            quark::script::SScriptImGuiFrame imguiFrame;
+            imguiFrame.m_DisplaySize = { static_cast<float>(std::max(1, GetScreenWidth())),
+                                         static_cast<float>(std::max(1, GetScreenHeight())) };
+            imguiFrame.m_MousePosition = GetMousePosition();
+            imguiFrame.m_InputEnabled =
+                !runtimeConsole.IsOpen() && IsWindowFocused() && !quark::script::CScriptEngine::Get().IsCursorLocked();
+            imguiFrame.m_Standalone = true;
+            quark::script::CScriptEngine::Get().BeginImGuiFrame(imguiFrame);
             if (!runtimeConsole.IsOpen())
             {
                 quark::script::CScriptEngine::Get().UpdatePlay(scene, deltaTime);
@@ -663,6 +672,7 @@ extern "C"
                     ? quark::CPixelPerfectRenderer::MakeUiViewport(pixelFrame, windowViewport)
                     : windowViewport;
                 quark::ui::CCanvasSystem::Get().UpdateInteraction(scene, windowViewport, camera, true, &worldViewport);
+                quark::script::CScriptEngine::Get().RenderImGui();
                 if (runtimeConsole.IsOpen())
                 {
                     runtimeConsole.Draw();

@@ -100,6 +100,31 @@ namespace quark::script
 #endif
         }
 
+        bool SourceIncludesImGui(const fs::path& path)
+        {
+            std::ifstream file(path, std::ios::binary);
+            std::string line;
+            while (std::getline(file, line))
+            {
+                const size_t start = line.find_first_not_of(" \t");
+                if (start == std::string::npos || line[start] != '#')
+                {
+                    continue;
+                }
+                const size_t include = line.find("include", start + 1);
+                if (include == std::string::npos)
+                {
+                    continue;
+                }
+                const size_t open = line.find_first_of("<\"", include + 7);
+                if (open != std::string::npos && line.compare(open + 1, 5, "imgui") == 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         bool HasMatchingScriptCompilerAbi(const fs::path& projectPath)
         {
             std::ifstream abiFile(projectPath / ".script_build" / "compiler-abi.txt");
@@ -1918,11 +1943,19 @@ namespace quark::script
             {
                 return false;
             }
+            if (CScriptEngine::Get().IsImGuiCapturingKeyboard())
+            {
+                return false;
+            }
             return ::IsKeyDown(static_cast<KeyboardKey>(key));
         };
         g_InputCallbacks.pfnIsKeyPressed = [](int key) -> bool
         {
             if (!CScriptEngine::Get().IsCursorLocked() && !CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            if (CScriptEngine::Get().IsImGuiCapturingKeyboard())
             {
                 return false;
             }
@@ -1934,11 +1967,19 @@ namespace quark::script
             {
                 return false;
             }
+            if (CScriptEngine::Get().IsImGuiCapturingKeyboard())
+            {
+                return false;
+            }
             return ::IsKeyReleased(static_cast<KeyboardKey>(key));
         };
         g_InputCallbacks.pfnIsKeyUp = [](int key) -> bool
         {
             if (!CScriptEngine::Get().IsCursorLocked() && !CScriptEngine::Get().IsViewportHovered())
+            {
+                return true;
+            }
+            if (CScriptEngine::Get().IsImGuiCapturingKeyboard())
             {
                 return true;
             }
@@ -1950,11 +1991,19 @@ namespace quark::script
             {
                 return false;
             }
+            if (CScriptEngine::Get().IsImGuiCapturingMouse())
+            {
+                return false;
+            }
             return ::IsMouseButtonDown(static_cast<MouseButton>(button));
         };
         g_InputCallbacks.pfnIsMouseButtonPressed = [](int button) -> bool
         {
             if (!CScriptEngine::Get().IsCursorLocked() && !CScriptEngine::Get().IsViewportHovered())
+            {
+                return false;
+            }
+            if (CScriptEngine::Get().IsImGuiCapturingMouse())
             {
                 return false;
             }
@@ -1966,11 +2015,19 @@ namespace quark::script
             {
                 return false;
             }
+            if (CScriptEngine::Get().IsImGuiCapturingMouse())
+            {
+                return false;
+            }
             return ::IsMouseButtonReleased(static_cast<MouseButton>(button));
         };
         g_InputCallbacks.pfnIsMouseButtonUp = [](int button) -> bool
         {
             if (!CScriptEngine::Get().IsCursorLocked() && !CScriptEngine::Get().IsViewportHovered())
+            {
+                return true;
+            }
+            if (CScriptEngine::Get().IsImGuiCapturingMouse())
             {
                 return true;
             }
@@ -2001,6 +2058,10 @@ namespace quark::script
         g_InputCallbacks.pfnGetMouseWheelMove = []() -> float
         {
             if (!CScriptEngine::Get().IsCursorLocked() && !CScriptEngine::Get().IsViewportHovered())
+            {
+                return 0.0f;
+            }
+            if (CScriptEngine::Get().IsImGuiCapturingMouse())
             {
                 return 0.0f;
             }
@@ -2048,7 +2109,8 @@ namespace quark::script
         };
         g_InputCallbacks.pfnIsActionDown = [](const char* pAction) -> bool
         {
-            if (!pAction || !CScriptEngine::Get().IsViewportHovered())
+            if (!pAction || !CScriptEngine::Get().IsViewportHovered() ||
+                CScriptEngine::Get().IsImGuiCapturingKeyboard() || CScriptEngine::Get().IsImGuiCapturingMouse())
             {
                 return false;
             }
@@ -2056,7 +2118,8 @@ namespace quark::script
         };
         g_InputCallbacks.pfnIsActionPressed = [](const char* pAction) -> bool
         {
-            if (!pAction || !CScriptEngine::Get().IsViewportHovered())
+            if (!pAction || !CScriptEngine::Get().IsViewportHovered() ||
+                CScriptEngine::Get().IsImGuiCapturingKeyboard() || CScriptEngine::Get().IsImGuiCapturingMouse())
             {
                 return false;
             }
@@ -2064,7 +2127,8 @@ namespace quark::script
         };
         g_InputCallbacks.pfnIsActionReleased = [](const char* pAction) -> bool
         {
-            if (!pAction || !CScriptEngine::Get().IsViewportHovered())
+            if (!pAction || !CScriptEngine::Get().IsViewportHovered() ||
+                CScriptEngine::Get().IsImGuiCapturingKeyboard() || CScriptEngine::Get().IsImGuiCapturingMouse())
             {
                 return false;
             }
@@ -2072,7 +2136,8 @@ namespace quark::script
         };
         g_InputCallbacks.pfnGetActionAxis = [](const char* pNegAction, const char* pPosAction) -> float
         {
-            if (!pNegAction || !pPosAction || !CScriptEngine::Get().IsViewportHovered())
+            if (!pNegAction || !pPosAction || !CScriptEngine::Get().IsViewportHovered() ||
+                CScriptEngine::Get().IsImGuiCapturingKeyboard() || CScriptEngine::Get().IsImGuiCapturingMouse())
             {
                 return 0.0f;
             }
@@ -4991,6 +5056,7 @@ namespace quark::script
         const std::string buildProfile = buildConfig + (releaseBuild ? "-release" : "-debug");
 
         std::vector<fs::path> vScriptSources;
+        bool usesImGui = false;
         fs::file_time_type newestScriptInputTime{};
         bool hasScriptInputTime = false;
         for (fs::recursive_directory_iterator iterator(projectRoot, fs::directory_options::skip_permission_denied, ec),
@@ -5017,6 +5083,10 @@ namespace quark::script
             }
             if (ext == ".cpp" || ext == ".hpp" || ext == ".h")
             {
+                if (!usesImGui && SourceIncludesImGui(p))
+                {
+                    usesImGui = true;
+                }
                 const fs::file_time_type writeTime = entry.last_write_time(ec);
                 if (!ec && (!hasScriptInputTime || writeTime > newestScriptInputTime))
                 {
@@ -5063,11 +5133,13 @@ namespace quark::script
 
         const fs::path executableDir = GetExecutableDirectory();
         std::vector<fs::path> vSdkIncludeDirs;
+        fs::path imguiSourceDir;
         const fs::path sdkIncludeDir = quark::CBundledDevkit::SdkIncludeDirectory(executableDir);
         std::error_code sdkError;
         if (fs::is_regular_file(sdkIncludeDir / "QuarkEngine" / "SDK.h", sdkError))
         {
             vSdkIncludeDirs.push_back(sdkIncludeDir);
+            imguiSourceDir = sdkIncludeDir.parent_path() / "script-imgui" / "imgui";
         }
         else
         {
@@ -5093,6 +5165,24 @@ namespace quark::script
                                 quarkCoreDir / "external" / "OpenAL" / "include",
                                 engineSourceDir / "quark-libs" / "imgui" / "include",
                                 engineSourceDir / "src" };
+            imguiSourceDir = engineSourceDir / "quark-libs" / "script-imgui" / "imgui";
+        }
+
+        std::vector<fs::path> vImGuiSources;
+        if (usesImGui)
+        {
+            for (const char* pName :
+                 { "imgui.cpp", "imgui_demo.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp" })
+            {
+                const fs::path source = imguiSourceDir / pName;
+                if (!fs::is_regular_file(source, sdkError))
+                {
+                    errorMessage = "The script SDK is missing the ImGui source " + source.string();
+                    return false;
+                }
+                vImGuiSources.push_back(source);
+            }
+            vSdkIncludeDirs.insert(vSdkIncludeDirs.begin(), { imguiSourceDir.parent_path(), imguiSourceDir });
         }
 
         fs::path quarkCoreLib;
@@ -5198,6 +5288,10 @@ namespace quark::script
             bridgeOut << "        ::quark::script::g_DebugCallbacks = *pCallbacks;\n";
             bridgeOut << "    }\n";
             bridgeOut << "}\n";
+            if (usesImGui)
+            {
+                bridgeOut << "\n#include \"QuarkEngine/ScriptImGuiBridge.inl\"\n";
+            }
             bridgeOut.close();
         }
 
@@ -5232,6 +5326,10 @@ namespace quark::script
         {
             cmakeOut << "    " << QuotePath(src) << "\n";
         }
+        for (const fs::path& source : vImGuiSources)
+        {
+            cmakeOut << "    " << QuotePath(source) << "\n";
+        }
         cmakeOut << ")\n\n";
 
         cmakeOut << "set_target_properties(" << targetName << " PROPERTIES\n";
@@ -5249,6 +5347,15 @@ namespace quark::script
 
         cmakeOut << "target_compile_definitions(" << targetName
                  << " PRIVATE QUARK_SCRIPT_BUILD_DLL QUARKENGINE_RUNTIME_USE)\n";
+        if (usesImGui)
+        {
+            cmakeOut << "target_compile_definitions(" << targetName
+                     << " PRIVATE \"IMGUI_USER_CONFIG=\\\"QuarkEngine/ScriptImGuiConfig.h\\\"\")\n";
+            cmakeOut << "if(NOT WIN32)\n";
+            cmakeOut << "    target_compile_definitions(" << targetName
+                     << " PRIVATE \"IMGUI_API=__attribute__((visibility(\\\"hidden\\\")))\")\n";
+            cmakeOut << "endif()\n";
+        }
         if (releaseBuild)
         {
             cmakeOut << "if(MSVC)\n";
@@ -5604,6 +5711,10 @@ namespace quark::script
 
     void CScriptEngine::UnloadScriptDll()
     {
+        if (m_pActiveDll == &m_Dll)
+        {
+            m_ImGuiLayer.Unbind();
+        }
         if (m_Dll.IsOpen())
         {
             m_Dll.Close();
@@ -6085,7 +6196,42 @@ namespace quark::script
         }
 
         FlushPendingDestroys(scene);
+        if (m_pActiveDll)
+        {
+            m_ImGuiLayer.Bind(*m_pActiveDll);
+        }
         m_IsPlaying = true;
+    }
+
+    void CScriptEngine::BeginImGuiFrame(const SScriptImGuiFrame& frame)
+    {
+        if (!m_IsPlaying)
+        {
+            return;
+        }
+        m_ImGuiLayer.BeginFrame(frame, static_cast<float>(GetFrameTime()));
+    }
+
+    void CScriptEngine::RenderImGui()
+    {
+        if (!m_IsPlaying || !m_ImGuiLayer.IsFrameOpen())
+        {
+            return;
+        }
+        if (m_pActiveScene)
+        {
+            CScene& scene = *m_pActiveScene;
+            for (size_t i = 0; i < scene.m_vEntities.size(); ++i)
+            {
+                CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
+                if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
+                {
+                    CScriptCallScope scope(pScriptComp->m_pInstance, "OnImGui");
+                    pScriptComp->m_pInstance->OnImGui();
+                }
+            }
+        }
+        m_ImGuiLayer.Render();
     }
 
     void CScriptEngine::UpdatePlay(CScene& scene, float deltaTime)
@@ -6315,6 +6461,7 @@ namespace quark::script
             }
         }
 
+        m_ImGuiLayer.Unbind();
         SetCursorLocked(false);
         quark::CAudioSystem::Get().StopAll(scene);
         quark::CParticleSystem::Get().StopAll(scene);

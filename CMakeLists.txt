@@ -193,6 +193,7 @@ add_library(QuarkEngineRuntime SHARED
     src/gui/gui_renderer_bridge.cpp
     src/scripting/script_component.cpp
     src/scripting/script_engine.cpp
+    src/scripting/script_imgui_layer.cpp
     src/engine/console_commands.cpp
     src/scripting/player_prefs.cpp
     src/engine/bundled_devkit.cpp
@@ -487,6 +488,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/input_map.cpp
         src/scripting/script_component.cpp
         src/scripting/script_engine.cpp
+        src/scripting/script_imgui_layer.cpp
         src/engine/console_commands.cpp
         src/scripting/player_prefs.cpp
         src/engine/bundled_devkit.cpp

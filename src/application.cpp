@@ -709,6 +709,24 @@ void CApplication::UpdateFrame()
     quark::CAudioSystem::Get().SetEditorPaused(m_Editor.m_IsPlaying && m_Editor.m_IsPaused);
     if (m_Editor.m_IsPlaying)
     {
+        const CViewportState& imguiView = m_Editor.m_Ui.m_GameViewport;
+        const float imguiWidth = static_cast<float>(imguiView.m_RenderTexture.texture.width);
+        const float imguiHeight = static_cast<float>(imguiView.m_RenderTexture.texture.height);
+        const Vec2 rawMouse = GetMousePosition();
+        quark::script::SScriptImGuiFrame imguiFrame;
+        imguiFrame.m_DisplaySize = { imguiWidth, imguiHeight };
+        imguiFrame.m_MousePosition = {
+            (rawMouse.x - imguiView.m_WindowPos.x) *
+                (imguiView.m_WindowSize.x > 0.0f ? imguiWidth / imguiView.m_WindowSize.x : 1.0f),
+            (rawMouse.y - imguiView.m_WindowPos.y) *
+                (imguiView.m_WindowSize.y > 0.0f ? imguiHeight / imguiView.m_WindowSize.y : 1.0f)
+        };
+        imguiFrame.m_InputEnabled = imguiView.m_Visible && (imguiView.m_Hovered || imguiView.m_Focused) &&
+            !m_Camera.m_Active && !quark::script::CScriptEngine::Get().IsCursorLocked();
+        quark::script::CScriptEngine::Get().BeginImGuiFrame(imguiFrame);
+    }
+    if (m_Editor.m_IsPlaying)
+    {
         const bool shouldAdvance = !m_Editor.m_IsPaused || m_Editor.m_StepFrameRequested;
         if (shouldAdvance)
         {
@@ -1326,6 +1344,12 @@ void CApplication::RenderFrame()
         {
             m_SceneRenderer.ApplyBloom(gameViewport.m_RenderTexture, &m_Editor.m_Preferences);
         }
+        if (quark::script::CScriptEngine::Get().HasImGuiFrame())
+        {
+            BeginTextureMode(gameViewport.m_RenderTexture);
+            quark::script::CScriptEngine::Get().RenderImGui();
+            EndTextureMode();
+        }
         m_FrameTimings.m_Main3dPassMs += ElapsedMilliseconds(game3dStart);
     }
 
@@ -1353,6 +1377,7 @@ void CApplication::RenderFrame()
         }
         else if (!hasSceneUi && !m_Camera.m_Active && !m_Editor.m_IsPaused &&
                  !quark::gui::CGuiSystem::Get().WantsMouseCapture() &&
+                 !quark::script::CScriptEngine::Get().IsImGuiCapturingMouse() &&
                  !quark::script::CScriptEngine::Get().IsCursorLocked() && mouseOverGameViewport &&
                  IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {

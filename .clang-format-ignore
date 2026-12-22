@@ -1,6 +1,7 @@
 imgui/*
 quark-libs/imgui/*
 quark-libs/imgui/*/*
+quark-libs/script-imgui/*/*
 include/nlohmann/*
 include/ImGuizmo.h
 src/ImGuizmo.cpp

@@ -9,6 +9,7 @@
 #include "scene.h"
 #include "scripting/player_prefs.h"
 #include "scripting/script_component.h"
+#include "scripting/script_imgui_layer.h"
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -195,6 +196,24 @@ namespace quark::script
             return m_ViewportHovered;
         }
 
+        void BeginImGuiFrame(const SScriptImGuiFrame& frame);
+        void RenderImGui();
+
+        bool HasImGuiFrame() const
+        {
+            return m_IsPlaying && m_ImGuiLayer.IsFrameOpen();
+        }
+
+        bool IsImGuiCapturingMouse() const
+        {
+            return m_ImGuiLayer.WantsMouse();
+        }
+
+        bool IsImGuiCapturingKeyboard() const
+        {
+            return m_ImGuiLayer.WantsKeyboard();
+        }
+
         void SetCursorLocked(bool locked);
 
         bool IsCursorLocked() const
@@ -364,6 +383,7 @@ namespace quark::script
         void UpdateActiveSceneIdentity(const std::string& resolvedScenePath);
 
         CDynamicLibrary m_Dll;
+        CScriptImGuiLayer m_ImGuiLayer;
         CDynamicLibrary* m_pActiveDll = nullptr;
         CScene* m_pActiveScene = nullptr;
         FSceneLoadedCallback m_OnSceneLoaded;

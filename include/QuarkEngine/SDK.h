@@ -130,7 +130,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 3;
+    constexpr int SDK_VERSION = 4;
 
     /**
      * @brief Ray in world space.
@@ -1722,6 +1722,35 @@ namespace quark::script
          * @param event Function name, values and clip of the event.
          */
         virtual void OnAnimationEvent(const SAnimationEventInfo& event)
+        {
+        }
+
+        /**
+         * @brief Called once per frame to draw Dear ImGui windows over the game.
+         *
+         * Include `<imgui/imgui.h>` in a script and call any ImGui function here. The game has
+         * its own ImGui context, separate from the editor, with the default ImGui style and font.
+         * Windows are drawn on top of the game and screen space canvases, in the Game view while
+         * playing in the editor and in the window of a built game.
+         *
+         * The ImGui frame is open from before OnUpdate() until the end of the frame, so ImGui
+         * calls also work in OnUpdate() and OnLateUpdate(). OnImGui() still runs while the game
+         * is paused or the in-game console is open. While the mouse is over an ImGui window, or a
+         * text field has focus, the Input functions report no mouse or keyboard input to the game.
+         *
+         * @code
+         * #include <imgui/imgui.h>
+         *
+         * void OnImGui() override
+         * {
+         *     ImGui::Begin("Debug");
+         *     ImGui::Text("FPS: %.0f", ImGui::GetIO().Framerate);
+         *     ImGui::SliderFloat("Speed", &m_Speed, 0.0f, 20.0f);
+         *     ImGui::End();
+         * }
+         * @endcode
+         */
+        virtual void OnImGui()
         {
         }
 
