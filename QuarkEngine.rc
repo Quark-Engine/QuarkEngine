@@ -2,10 +2,10 @@
 
 #define QUARK_VERSION_MAJOR 1
 #define QUARK_VERSION_MINOR 0
-#define QUARK_VERSION_PATCH 4
+#define QUARK_VERSION_PATCH 5
 #define QUARK_VERSION_BUILD 0
 
-#define QUARK_VERSION_STRING "1.0.4"
+#define QUARK_VERSION_STRING "1.0.5"
 #define QUARK_PRODUCT_NAME "Quark Engine"
 #define QUARK_COMPANY_NAME "valme Pty Ltd"
 #define QUARK_COPYRIGHT "Copyright (C) 2026 valme Pty Ltd"
