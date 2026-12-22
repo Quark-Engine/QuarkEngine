@@ -328,6 +328,7 @@
     "poisson_8tap": "Poisson (8-tap)",
     "poisson_16tap": "Poisson (16-tap)",
     "runtime_console": "Runtime Console",
+    "runtime_imgui": "Runtime ImGui",
     "gravity": "Gravity",
     "fixed_timestep": "Fixed Timestep",
     "project_settings_saved": "Project settings saved",

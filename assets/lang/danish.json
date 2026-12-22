@@ -459,6 +459,7 @@
     "slice_offset":  "Forskydning",
     "slice_padding":  "Mellemrum",
     "runtime_console":  "Konsol i spillet",
+    "runtime_imgui":  "ImGui i spillet",
     "move_up":  "Flyt op",
     "move_down":  "Flyt ned",
     "material_slots_n":  "Materialepladser: %d",

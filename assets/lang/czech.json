@@ -459,6 +459,7 @@
     "slice_offset":  "Posun",
     "slice_padding":  "Mezera",
     "runtime_console":  "Konzole ve hře",
+    "runtime_imgui":  "ImGui ve hře",
     "move_up":  "Posunout nahoru",
     "move_down":  "Posunout dolů",
     "material_slots_n":  "Slotů materiálů: %d",

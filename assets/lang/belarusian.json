@@ -459,6 +459,7 @@
     "slice_offset":  "Зрух",
     "slice_padding":  "Прамежак",
     "runtime_console":  "Кансоль у гульні",
+    "runtime_imgui":  "ImGui у гульні",
     "move_up":  "Перамясціць уверх",
     "move_down":  "Перамясціць уніз",
     "material_slots_n":  "Слотаў матэрыялаў: %d",

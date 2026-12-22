@@ -459,6 +459,7 @@
     "slice_offset":  "Desprazamento",
     "slice_padding":  "Separación",
     "runtime_console":  "Consola no xogo",
+    "runtime_imgui":  "ImGui no xogo",
     "move_up":  "Mover arriba",
     "move_down":  "Mover abaixo",
     "material_slots_n":  "Rañuras de material: %d",

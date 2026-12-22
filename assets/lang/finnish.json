@@ -459,6 +459,7 @@
     "slice_offset":  "Siirtymä",
     "slice_padding":  "Väli",
     "runtime_console":  "Pelin konsoli",
+    "runtime_imgui":  "Pelin ImGui",
     "move_up":  "Siirrä ylös",
     "move_down":  "Siirrä alas",
     "material_slots_n":  "Materiaalipaikkoja: %d",

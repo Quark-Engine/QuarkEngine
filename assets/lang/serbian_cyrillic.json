@@ -459,6 +459,7 @@
     "slice_offset":  "Помак",
     "slice_padding":  "Размак",
     "runtime_console":  "Конзола у игри",
+    "runtime_imgui":  "ImGui у игри",
     "move_up":  "Помери горе",
     "move_down":  "Помери доле",
     "material_slots_n":  "Слотова материјала: %d",

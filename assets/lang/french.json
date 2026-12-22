@@ -459,6 +459,7 @@
     "slice_offset":  "Décalage",
     "slice_padding":  "Espacement",
     "runtime_console":  "Console en jeu",
+    "runtime_imgui":  "ImGui en jeu",
     "move_up":  "Monter",
     "move_down":  "Descendre",
     "material_slots_n":  "Emplacements de matériau : %d",

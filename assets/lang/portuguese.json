@@ -459,6 +459,7 @@
     "slice_offset":  "Deslocamento",
     "slice_padding":  "Espaçamento",
     "runtime_console":  "Consola no jogo",
+    "runtime_imgui":  "ImGui no jogo",
     "move_up":  "Mover para cima",
     "move_down":  "Mover para baixo",
     "material_slots_n":  "Slots de material: %d",

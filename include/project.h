@@ -51,6 +51,7 @@ struct SProjectBuildSettings
     int m_RendererBackend = 0;
     bool m_ConsoleEnabled = true;
     int m_ConsoleKey = KEY_GRAVE;
+    bool m_ImGuiEnabled = true;
     std::vector<SInputAction> m_vInputActions = CInputMap::CreateDefaultActions();
 };
 

@@ -459,6 +459,7 @@
     "slice_offset":  "Offset",
     "slice_padding":  "Spaziatura",
     "runtime_console":  "Console di gioco",
+    "runtime_imgui":  "ImGui di gioco",
     "move_up":  "Sposta su",
     "move_down":  "Sposta giù",
     "material_slots_n":  "Slot materiali: %d",

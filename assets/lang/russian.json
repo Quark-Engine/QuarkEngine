@@ -440,6 +440,7 @@
     "rb_sleeping":  "Спит",
     "rb_kinematic":  "Кинематический",
     "runtime_console":  "Консоль в игре(Ё)",
+    "runtime_imgui":  "ImGui в игре",
     "location":  "Расположение",
     "template":  "Шаблон",
     "template_3d_hint":  "Перспективная камера и направленный свет",

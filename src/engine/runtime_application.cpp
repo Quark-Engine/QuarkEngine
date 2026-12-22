@@ -259,6 +259,7 @@ extern "C"
         int projectBackend = preferences.m_RendererBackend;
         bool consoleEnabled = true;
         int consoleKey = KEY_GRAVE;
+        bool imguiEnabled = true;
         if (runtimeSettings.contains("project_settings") && runtimeSettings["project_settings"].is_object())
         {
             const auto& proj = runtimeSettings["project_settings"];
@@ -273,6 +274,10 @@ extern "C"
             if (proj.contains("console_key") && proj["console_key"].is_number_integer())
             {
                 consoleKey = proj["console_key"].get<int>();
+            }
+            if (proj.contains("imgui_enabled") && proj["imgui_enabled"].is_boolean())
+            {
+                imguiEnabled = proj["imgui_enabled"].get<bool>();
             }
         }
         SetMSAASamples(preferences.m_MsaaSamples);
@@ -514,6 +519,7 @@ extern "C"
             }
         }
         quark::script::CScriptEngine::Get().SetRuntimeHost(true, gameName);
+        quark::script::CScriptEngine::Get().SetImGuiEnabled(imguiEnabled);
         quark::script::CScriptEngine::Get().SetDisplaySettings(
             preferences.m_LimitFps ? preferences.ResolveTargetFps() : 0, preferences.m_VsyncEnabled);
         quark::script::CScriptEngine::Get().StartPlay(

@@ -459,6 +459,7 @@
     "slice_offset":  "Жылыш",
     "slice_padding":  "Аралык",
     "runtime_console":  "Оюндагы консоль",
+    "runtime_imgui":  "Оюндагы ImGui",
     "move_up":  "Жогору жылдыруу",
     "move_down":  "Төмөн жылдыруу",
     "material_slots_n":  "Материал уячалары: %d",

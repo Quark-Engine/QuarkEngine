@@ -459,6 +459,7 @@
     "slice_offset":  "偏移",
     "slice_padding":  "間距",
     "runtime_console":  "遊戲內主控台",
+    "runtime_imgui":  "遊戲內 ImGui",
     "move_up":  "上移",
     "move_down":  "下移",
     "material_slots_n":  "材質槽: %d",

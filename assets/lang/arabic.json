@@ -459,6 +459,7 @@
     "slice_offset":  "الإزاحة",
     "slice_padding":  "التباعد",
     "runtime_console":  "وحدة التحكم داخل اللعبة",
+    "runtime_imgui":  "ImGui داخل اللعبة",
     "move_up":  "نقل لأعلى",
     "move_down":  "نقل لأسفل",
     "material_slots_n":  "خانات المواد: %d",

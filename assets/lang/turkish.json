@@ -459,6 +459,7 @@
     "slice_offset":  "Kaydırma",
     "slice_padding":  "Boşluk",
     "runtime_console":  "Oyun içi konsol",
+    "runtime_imgui":  "Oyun içi ImGui",
     "move_up":  "Yukarı taşı",
     "move_down":  "Aşağı taşı",
     "material_slots_n":  "Malzeme yuvaları: %d",

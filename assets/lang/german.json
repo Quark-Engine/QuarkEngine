@@ -459,6 +459,7 @@
     "slice_offset":  "Versatz",
     "slice_padding":  "Abstand",
     "runtime_console":  "Konsole im Spiel",
+    "runtime_imgui":  "ImGui im Spiel",
     "move_up":  "Nach oben",
     "move_down":  "Nach unten",
     "material_slots_n":  "Materialslots: %d",

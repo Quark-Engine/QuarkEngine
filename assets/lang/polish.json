@@ -459,6 +459,7 @@
     "slice_offset":  "Przesunięcie",
     "slice_padding":  "Odstęp",
     "runtime_console":  "Konsola w grze",
+    "runtime_imgui":  "ImGui w grze",
     "move_up":  "Przesuń w górę",
     "move_down":  "Przesuń w dół",
     "material_slots_n":  "Sloty materiałów: %d",

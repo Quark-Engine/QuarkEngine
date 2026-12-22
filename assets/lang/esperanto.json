@@ -459,6 +459,7 @@
     "slice_offset":  "Deŝovo",
     "slice_padding":  "Interspaco",
     "runtime_console":  "Enluda konzolo",
+    "runtime_imgui":  "Enluda ImGui",
     "move_up":  "Movi supren",
     "move_down":  "Movi malsupren",
     "material_slots_n":  "Materialaj ingoj: %d",

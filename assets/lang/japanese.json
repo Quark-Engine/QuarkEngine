@@ -459,6 +459,7 @@
     "slice_offset":  "オフセット",
     "slice_padding":  "間隔",
     "runtime_console":  "ゲーム内コンソール",
+    "runtime_imgui":  "ゲーム内 ImGui",
     "move_up":  "上へ移動",
     "move_down":  "下へ移動",
     "material_slots_n":  "マテリアルスロット: %d",

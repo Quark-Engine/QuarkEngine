@@ -459,6 +459,7 @@
     "slice_offset":  "جابه‌جایی",
     "slice_padding":  "فاصله",
     "runtime_console":  "کنسول درون بازی",
+    "runtime_imgui":  "ImGui درون بازی",
     "move_up":  "انتقال به بالا",
     "move_down":  "انتقال به پایین",
     "material_slots_n":  "جایگاه‌های متریال: %d",

@@ -459,6 +459,7 @@
     "slice_offset":  "Posun",
     "slice_padding":  "Medzera",
     "runtime_console":  "Konzola v hre",
+    "runtime_imgui":  "ImGui v hre",
     "move_up":  "Posunúť nahor",
     "move_down":  "Posunúť nadol",
     "material_slots_n":  "Slotov materiálov: %d",

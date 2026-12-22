@@ -459,6 +459,7 @@
     "slice_offset":  "Pomak",
     "slice_padding":  "Razmak",
     "runtime_console":  "Konzola u igri",
+    "runtime_imgui":  "ImGui u igri",
     "move_up":  "Pomeri gore",
     "move_down":  "Pomeri dole",
     "material_slots_n":  "Slotova materijala: %d",

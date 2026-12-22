@@ -6148,6 +6148,11 @@ namespace quark::script
             }
         }
 
+        if (m_pActiveDll)
+        {
+            m_ImGuiLayer.Bind(*m_pActiveDll);
+        }
+
         const size_t sceneEntityCount = scene.m_vEntities.size();
         for (size_t i = 0; i < sceneEntityCount && i < scene.m_vEntities.size(); ++i)
         {
@@ -6196,10 +6201,6 @@ namespace quark::script
         }
 
         FlushPendingDestroys(scene);
-        if (m_pActiveDll)
-        {
-            m_ImGuiLayer.Bind(*m_pActiveDll);
-        }
         m_IsPlaying = true;
     }
 
@@ -6209,13 +6210,20 @@ namespace quark::script
         {
             return;
         }
-        m_ImGuiLayer.BeginFrame(frame, static_cast<float>(GetFrameTime()));
+        SScriptImGuiFrame activeFrame = frame;
+        activeFrame.m_InputEnabled = frame.m_InputEnabled && m_ImGuiEnabled;
+        m_ImGuiLayer.BeginFrame(activeFrame, static_cast<float>(GetFrameTime()));
     }
 
     void CScriptEngine::RenderImGui()
     {
         if (!m_IsPlaying || !m_ImGuiLayer.IsFrameOpen())
         {
+            return;
+        }
+        if (!m_ImGuiEnabled)
+        {
+            m_ImGuiLayer.EndFrame();
             return;
         }
         if (m_pActiveScene)

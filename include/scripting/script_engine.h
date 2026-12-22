@@ -199,6 +199,16 @@ namespace quark::script
         void BeginImGuiFrame(const SScriptImGuiFrame& frame);
         void RenderImGui();
 
+        void SetImGuiEnabled(bool enabled)
+        {
+            m_ImGuiEnabled = enabled;
+        }
+
+        bool IsImGuiEnabled() const
+        {
+            return m_ImGuiEnabled;
+        }
+
         bool HasImGuiFrame() const
         {
             return m_IsPlaying && m_ImGuiLayer.IsFrameOpen();
@@ -384,6 +394,7 @@ namespace quark::script
 
         CDynamicLibrary m_Dll;
         CScriptImGuiLayer m_ImGuiLayer;
+        bool m_ImGuiEnabled = true;
         CDynamicLibrary* m_pActiveDll = nullptr;
         CScene* m_pActiveScene = nullptr;
         FSceneLoadedCallback m_OnSceneLoaded;

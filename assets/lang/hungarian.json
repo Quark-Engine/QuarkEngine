@@ -459,6 +459,7 @@
     "slice_offset":  "Eltolás",
     "slice_padding":  "Térköz",
     "runtime_console":  "Játékon belüli konzol",
+    "runtime_imgui":  "Játékon belüli ImGui",
     "move_up":  "Feljebb",
     "move_down":  "Lejjebb",
     "material_slots_n":  "Anyaghelyek: %d",

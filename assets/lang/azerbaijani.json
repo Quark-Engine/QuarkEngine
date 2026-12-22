@@ -459,6 +459,7 @@
     "slice_offset":  "Sürüşmə",
     "slice_padding":  "Ara məsafə",
     "runtime_console":  "Oyundaxili konsol",
+    "runtime_imgui":  "Oyundaxili ImGui",
     "move_up":  "Yuxarı köçür",
     "move_down":  "Aşağı köçür",
     "material_slots_n":  "Material yuvaları: %d",

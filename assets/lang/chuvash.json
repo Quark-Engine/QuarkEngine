@@ -459,6 +459,7 @@
     "slice_offset":  "Куçару",
     "slice_padding":  "Хушă",
     "runtime_console":  "Вăйăри консоль",
+    "runtime_imgui":  "Вăйăри ImGui",
     "move_up":  "Çалалла куçар",
     "move_down":  "Аялла куçар",
     "material_slots_n":  "Материал вырăнĕсем: %d",

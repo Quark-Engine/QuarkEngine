@@ -459,6 +459,7 @@
     "slice_offset":  "Verschuiving",
     "slice_padding":  "Tussenruimte",
     "runtime_console":  "Console in het spel",
+    "runtime_imgui":  "ImGui in het spel",
     "move_up":  "Omhoog",
     "move_down":  "Omlaag",
     "material_slots_n":  "Materiaalslots: %d",

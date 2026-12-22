@@ -459,6 +459,7 @@
     "slice_offset":  "Nihe",
     "slice_padding":  "Vahe",
     "runtime_console":  "Mängusisene konsool",
+    "runtime_imgui":  "Mängusisene ImGui",
     "move_up":  "Liiguta üles",
     "move_down":  "Liiguta alla",
     "material_slots_n":  "Materjalipesad: %d",

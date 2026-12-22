@@ -459,6 +459,7 @@
     "slice_offset":  "Отместване",
     "slice_padding":  "Разстояние",
     "runtime_console":  "Конзола в играта",
+    "runtime_imgui":  "ImGui в играта",
     "move_up":  "Премести нагоре",
     "move_down":  "Премести надолу",
     "material_slots_n":  "Слотове за материали: %d",
