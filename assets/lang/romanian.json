@@ -1087,5 +1087,19 @@
     "log_exported":  "Jurnal exportat",
     "log_export_failed":  "Fișierul jurnal nu a putut fi scris",
     "select_in_hierarchy":  "Selectează în ierarhie",
-    "runtime_console_key":  "Tasta consolei"
+    "runtime_console_key":  "Tasta consolei",
+    "post_processing":  "Postprocesare",
+    "tone_mapping":  "Mapare tonală",
+    "neutral":  "Neutru",
+    "color_adjustments":  "Ajustări de culoare",
+    "post_exposure":  "Post-expunere",
+    "contrast":  "Contrast",
+    "color_filter":  "Filtru de culoare",
+    "hue_shift":  "Deplasarea nuanței",
+    "saturation":  "Saturație",
+    "temperature":  "Temperatură",
+    "tint":  "Nuanță",
+    "vignette":  "Vignetă",
+    "smoothness":  "Netezime",
+    "chromatic_aberration":  "Aberație cromatică"
 }

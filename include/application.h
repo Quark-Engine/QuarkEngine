@@ -8,6 +8,7 @@
 #include "command_line.h"
 #include "editor/editor.h"
 #include "engine/pixel_perfect_renderer.h"
+#include "engine/post_process_renderer.h"
 #include "hub.h"
 #include "plugins/plugin_manager.h"
 #include "update_notice.h"
@@ -52,6 +53,10 @@ private:
     CPluginBridge m_PluginBridge;
     CSceneRenderer m_SceneRenderer;
     quark::CPixelPerfectRenderer m_GamePixelPerfect;
+    quark::CPostProcessRenderer m_PostProcess;
+    RenderTexture2D m_GameSceneTarget{};
+    RenderTexture2D m_GamePostTarget{};
+    RenderTexture2D m_PreviewPostTarget{};
 
     std::string m_ProjectPath;
     std::string m_ActiveFontLanguage;

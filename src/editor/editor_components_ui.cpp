@@ -531,6 +531,51 @@ namespace
         }
         return changed;
     }
+
+    void DrawPostProcess(SPropertyGrid& grid, quark::SPostProcessSettings& settings)
+    {
+        constexpr float ADJUSTMENT = quark::post_process::MAX_ADJUSTMENT;
+        constexpr float HUE_SHIFT = quark::post_process::MAX_HUE_SHIFT;
+        constexpr float EXPOSURE = quark::post_process::MAX_EXPOSURE;
+        if (BeginPropertyGrid("##CameraPostProcess"))
+        {
+            const char* const apToneMappings[] = { lang.Word("project_settings"), lang.Word("none"), "ACES",
+                                                   lang.Word("neutral"), "Reinhard" };
+            PropertyEnum(grid, lang.Word("tone_mapping"), settings.m_ToneMapping, apToneMappings,
+                         IM_ARRAYSIZE(apToneMappings), 1);
+            PropertySlider(grid, lang.Word("chromatic_aberration"), settings.m_ChromaticAberration, 0.0f, 1.0f, 1);
+            ImGui::EndTable();
+        }
+        if (ImGui::TreeNodeEx(lang.Word("color_adjustments"),
+                              ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            if (BeginPropertyGrid("##CameraColorAdjustments"))
+            {
+                PropertyFloat(grid, lang.Word("post_exposure"), settings.m_PostExposure, 0.02f, -EXPOSURE, EXPOSURE);
+                PropertySlider(grid, lang.Word("contrast"), settings.m_Contrast, -ADJUSTMENT, ADJUSTMENT);
+                PropertyColor(grid, lang.Word("color_filter"), settings.m_ColorFilter);
+                PropertySlider(grid, lang.Word("hue_shift"), settings.m_HueShift, -HUE_SHIFT, HUE_SHIFT);
+                PropertySlider(grid, lang.Word("saturation"), settings.m_Saturation, -ADJUSTMENT, ADJUSTMENT);
+                PropertySlider(grid, lang.Word("temperature"), settings.m_Temperature, -ADJUSTMENT, ADJUSTMENT);
+                PropertySlider(grid, lang.Word("tint"), settings.m_Tint, -ADJUSTMENT, ADJUSTMENT);
+                ImGui::EndTable();
+            }
+            ImGui::TreePop();
+        }
+        if (ImGui::TreeNodeEx(lang.Word("vignette"),
+                              ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            if (BeginPropertyGrid("##CameraVignette"))
+            {
+                PropertyColor(grid, lang.Word("color"), settings.m_VignetteColor);
+                PropertySlider(grid, lang.Word("intensity"), settings.m_VignetteIntensity, 0.0f, 1.0f);
+                PropertySlider(grid, lang.Word("smoothness"), settings.m_VignetteSmoothness,
+                               quark::post_process::MIN_VIGNETTE_SMOOTHNESS, 1.0f);
+                ImGui::EndTable();
+            }
+            ImGui::TreePop();
+        }
+    }
 } // anonymous
 
 void CComponentUIHelper::DrawCameraComponent(CEditor& editor, CEntity& entity, CCameraComponent* pCamera)
@@ -557,7 +602,13 @@ void CComponentUIHelper::DrawCameraComponent(CEditor& editor, CEntity& entity, C
     {
         PropertySlider(grid, lang.Word("field_of_view"), pCamera->m_FieldOfView, 1.0f, 179.0f, 1);
     }
+    PropertySpacer();
+    PropertyCheckbox(grid, lang.Word("post_processing"), pCamera->m_PostProcess.m_Enabled);
     ImGui::EndTable();
+    if (pCamera->m_PostProcess.m_Enabled)
+    {
+        DrawPostProcess(grid, pCamera->m_PostProcess);
+    }
     if (grid.m_Changed)
     {
         editor.m_SceneDirty = true;

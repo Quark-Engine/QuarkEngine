@@ -1087,5 +1087,19 @@
     "log_exported":  "Лог экспортирован",
     "log_export_failed":  "Не удалось записать файл лога",
     "select_in_hierarchy":  "Выделить в иерархии",
-    "runtime_console_key":  "Клавиша консоли"
+    "runtime_console_key":  "Клавиша консоли",
+    "post_processing":  "Постобработка",
+    "tone_mapping":  "Тональная компрессия",
+    "neutral":  "Нейтральная",
+    "color_adjustments":  "Цветокоррекция",
+    "post_exposure":  "Постэкспозиция",
+    "contrast":  "Контраст",
+    "color_filter":  "Цветовой фильтр",
+    "hue_shift":  "Сдвиг оттенка",
+    "saturation":  "Насыщенность",
+    "temperature":  "Температура",
+    "tint":  "Оттенок",
+    "vignette":  "Виньетка",
+    "smoothness":  "Плавность",
+    "chromatic_aberration":  "Хроматическая аберрация"
 }

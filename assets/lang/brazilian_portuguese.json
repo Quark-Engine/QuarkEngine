@@ -1087,5 +1087,19 @@
     "log_exported":  "Log exportado",
     "log_export_failed":  "Não foi possível gravar o arquivo de log",
     "select_in_hierarchy":  "Selecionar na hierarquia",
-    "runtime_console_key":  "Tecla do console"
+    "runtime_console_key":  "Tecla do console",
+    "post_processing":  "Pós-processamento",
+    "tone_mapping":  "Mapeamento de tons",
+    "neutral":  "Neutro",
+    "color_adjustments":  "Ajustes de cor",
+    "post_exposure":  "Pós-exposição",
+    "contrast":  "Contraste",
+    "color_filter":  "Filtro de cor",
+    "hue_shift":  "Deslocamento de matiz",
+    "saturation":  "Saturação",
+    "temperature":  "Temperatura",
+    "tint":  "Matiz",
+    "vignette":  "Vinheta",
+    "smoothness":  "Suavidade",
+    "chromatic_aberration":  "Aberração cromática"
 }

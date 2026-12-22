@@ -1087,5 +1087,19 @@
     "log_exported":  "Zapisnik izvezen",
     "log_export_failed":  "Nije moguće zapisati datoteku zapisnika",
     "select_in_hierarchy":  "Odaberi u hijerarhiji",
-    "runtime_console_key":  "Tipka konzole"
+    "runtime_console_key":  "Tipka konzole",
+    "post_processing":  "Naknadna obrada",
+    "tone_mapping":  "Mapiranje tonova",
+    "neutral":  "Neutralno",
+    "color_adjustments":  "Podešavanja boja",
+    "post_exposure":  "Naknadna ekspozicija",
+    "contrast":  "Kontrast",
+    "color_filter":  "Filter boje",
+    "hue_shift":  "Pomak nijanse",
+    "saturation":  "Zasićenost",
+    "temperature":  "Temperatura",
+    "tint":  "Nijansa",
+    "vignette":  "Vinjeta",
+    "smoothness":  "Glatkoća",
+    "chromatic_aberration":  "Hromatska aberacija"
 }

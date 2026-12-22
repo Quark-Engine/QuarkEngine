@@ -1087,5 +1087,19 @@
     "log_exported":  "Логът е експортиран",
     "log_export_failed":  "Файлът на лога не може да бъде записан",
     "select_in_hierarchy":  "Избери в йерархията",
-    "runtime_console_key":  "Клавиш за конзолата"
+    "runtime_console_key":  "Клавиш за конзолата",
+    "post_processing":  "Последваща обработка",
+    "tone_mapping":  "Тонално съпоставяне",
+    "neutral":  "Неутрално",
+    "color_adjustments":  "Цветови корекции",
+    "post_exposure":  "Последваща експозиция",
+    "contrast":  "Контраст",
+    "color_filter":  "Цветен филтър",
+    "hue_shift":  "Изместване на нюанса",
+    "saturation":  "Наситеност",
+    "temperature":  "Температура",
+    "tint":  "Оттенък",
+    "vignette":  "Винетка",
+    "smoothness":  "Плавност",
+    "chromatic_aberration":  "Хроматична аберация"
 }

@@ -1087,5 +1087,19 @@
     "log_exported":  "Dnevnik izvezen",
     "log_export_failed":  "Nije moguće upisati datoteku dnevnika",
     "select_in_hierarchy":  "Izaberi u hijerarhiji",
-    "runtime_console_key":  "Taster konzole"
+    "runtime_console_key":  "Taster konzole",
+    "post_processing":  "Naknadna obrada",
+    "tone_mapping":  "Mapiranje tonova",
+    "neutral":  "Neutralno",
+    "color_adjustments":  "Podešavanja boja",
+    "post_exposure":  "Naknadna ekspozicija",
+    "contrast":  "Kontrast",
+    "color_filter":  "Filter boje",
+    "hue_shift":  "Pomeraj nijanse",
+    "saturation":  "Zasićenost",
+    "temperature":  "Temperatura",
+    "tint":  "Nijansa",
+    "vignette":  "Vinjeta",
+    "smoothness":  "Glatkoća",
+    "chromatic_aberration":  "Hromatska aberacija"
 }

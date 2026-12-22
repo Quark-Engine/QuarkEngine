@@ -1087,5 +1087,19 @@
     "log_exported":  "Лог экспартаваны",
     "log_export_failed":  "Не ўдалося запісаць файл лога",
     "select_in_hierarchy":  "Вылучыць у іерархіі",
-    "runtime_console_key":  "Клавіша кансолі"
+    "runtime_console_key":  "Клавіша кансолі",
+    "post_processing":  "Постапрацоўка",
+    "tone_mapping":  "Танальная кампрэсія",
+    "neutral":  "Нейтральная",
+    "color_adjustments":  "Каляровая карэкцыя",
+    "post_exposure":  "Экспазіцыя пасля рэндэру",
+    "contrast":  "Кантраст",
+    "color_filter":  "Каляровы фільтр",
+    "hue_shift":  "Зрух тону",
+    "saturation":  "Насычанасць",
+    "temperature":  "Тэмпература",
+    "tint":  "Адценне",
+    "vignette":  "Віньетка",
+    "smoothness":  "Плаўнасць",
+    "chromatic_aberration":  "Храматычная аберацыя"
 }

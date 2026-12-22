@@ -1087,5 +1087,19 @@
     "log_exported":  "Napló exportálva",
     "log_export_failed":  "A naplófájl nem írható",
     "select_in_hierarchy":  "Kijelölés a hierarchiában",
-    "runtime_console_key":  "Konzol billentyű"
+    "runtime_console_key":  "Konzol billentyű",
+    "post_processing":  "Utófeldolgozás",
+    "tone_mapping":  "Tónusleképezés",
+    "neutral":  "Semleges",
+    "color_adjustments":  "Színbeállítások",
+    "post_exposure":  "Utólagos expozíció",
+    "contrast":  "Kontraszt",
+    "color_filter":  "Színszűrő",
+    "hue_shift":  "Árnyalateltolás",
+    "saturation":  "Telítettség",
+    "temperature":  "Hőmérséklet",
+    "tint":  "Színezet",
+    "vignette":  "Vignettálás",
+    "smoothness":  "Lágyság",
+    "chromatic_aberration":  "Kromatikus aberráció"
 }

@@ -1087,5 +1087,19 @@
     "log_exported":  "日誌已匯出",
     "log_export_failed":  "無法寫入日誌檔案",
     "select_in_hierarchy":  "在階層中選取",
-    "runtime_console_key":  "主控台按鍵"
+    "runtime_console_key":  "主控台按鍵",
+    "post_processing":  "後製處理",
+    "tone_mapping":  "色調映射",
+    "neutral":  "中性",
+    "color_adjustments":  "色彩調整",
+    "post_exposure":  "後曝光",
+    "contrast":  "對比度",
+    "color_filter":  "色彩濾鏡",
+    "hue_shift":  "色相偏移",
+    "saturation":  "飽和度",
+    "temperature":  "色溫",
+    "tint":  "色調",
+    "vignette":  "暗角",
+    "smoothness":  "平滑度",
+    "chromatic_aberration":  "色差"
 }

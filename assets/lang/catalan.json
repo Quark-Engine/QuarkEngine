@@ -1087,5 +1087,19 @@
     "log_exported":  "Registre exportat",
     "log_export_failed":  "No s'ha pogut escriure el fitxer de registre",
     "select_in_hierarchy":  "Selecciona a la jerarquia",
-    "runtime_console_key":  "Tecla de la consola"
+    "runtime_console_key":  "Tecla de la consola",
+    "post_processing":  "Postprocessament",
+    "tone_mapping":  "Mapatge de tons",
+    "neutral":  "Neutre",
+    "color_adjustments":  "Ajustos de color",
+    "post_exposure":  "Postexposició",
+    "contrast":  "Contrast",
+    "color_filter":  "Filtre de color",
+    "hue_shift":  "Desplaçament de to",
+    "saturation":  "Saturació",
+    "temperature":  "Temperatura",
+    "tint":  "Tint",
+    "vignette":  "Vinyeta",
+    "smoothness":  "Suavitat",
+    "chromatic_aberration":  "Aberració cromàtica"
 }

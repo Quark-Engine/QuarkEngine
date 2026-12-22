@@ -1439,6 +1439,45 @@ namespace quark::script
             return pRaw ? pRaw->GetCameraComponent() : nullptr;
         }
 
+        quark::SPostProcessSettings ToEnginePostProcess(const SCameraPostProcess& settings)
+        {
+            quark::SPostProcessSettings result;
+            result.m_ToneMapping = static_cast<quark::EToneMappingMode>(settings.m_ToneMapping);
+            result.m_Enabled = settings.m_Enabled;
+            result.m_PostExposure = settings.m_PostExposure;
+            result.m_Contrast = settings.m_Contrast;
+            result.m_ColorFilter = settings.m_ColorFilter;
+            result.m_HueShift = settings.m_HueShift;
+            result.m_Saturation = settings.m_Saturation;
+            result.m_Temperature = settings.m_Temperature;
+            result.m_Tint = settings.m_Tint;
+            result.m_VignetteColor = settings.m_VignetteColor;
+            result.m_VignetteIntensity = settings.m_VignetteIntensity;
+            result.m_VignetteSmoothness = settings.m_VignetteSmoothness;
+            result.m_ChromaticAberration = settings.m_ChromaticAberration;
+            result.Sanitize();
+            return result;
+        }
+
+        SCameraPostProcess ToScriptPostProcess(const quark::SPostProcessSettings& settings)
+        {
+            SCameraPostProcess result;
+            result.m_ToneMapping = static_cast<EToneMapping>(settings.m_ToneMapping);
+            result.m_Enabled = settings.m_Enabled;
+            result.m_PostExposure = settings.m_PostExposure;
+            result.m_Contrast = settings.m_Contrast;
+            result.m_ColorFilter = settings.m_ColorFilter;
+            result.m_HueShift = settings.m_HueShift;
+            result.m_Saturation = settings.m_Saturation;
+            result.m_Temperature = settings.m_Temperature;
+            result.m_Tint = settings.m_Tint;
+            result.m_VignetteColor = settings.m_VignetteColor;
+            result.m_VignetteIntensity = settings.m_VignetteIntensity;
+            result.m_VignetteSmoothness = settings.m_VignetteSmoothness;
+            result.m_ChromaticAberration = settings.m_ChromaticAberration;
+            return result;
+        }
+
         fs::path ResolvePrefabPath(const std::string& prefabPath)
         {
             fs::path requested(prefabPath);
@@ -3755,6 +3794,22 @@ namespace quark::script
         {
             const CCameraComponent* pCam = GetScriptCameraComponent(pCamera);
             return pCam && pCam->m_ClearFlags == ECameraClearFlags::SOLID_COLOR;
+        };
+
+        g_SceneCallbacks.pfnSetCameraPostProcess = [](CScriptEntity* pCamera, const SCameraPostProcess& settings)
+        {
+            if (CCameraComponent* pCam = GetScriptCameraComponent(pCamera))
+            {
+                pCam->m_PostProcess = ToEnginePostProcess(settings);
+            }
+        };
+
+        g_SceneCallbacks.pfnGetCameraPostProcess = [](CScriptEntity* pCamera, SCameraPostProcess& settings)
+        {
+            if (const CCameraComponent* pCam = GetScriptCameraComponent(pCamera))
+            {
+                settings = ToScriptPostProcess(pCam->m_PostProcess);
+            }
         };
 
         g_SceneCallbacks.pfnGetCameraFov = [](CScriptEntity* pCamera) -> float

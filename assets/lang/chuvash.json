@@ -1087,5 +1087,19 @@
     "log_exported":  "Журнал экспортланă",
     "log_export_failed":  "Журнал файлне çырма май килмерĕ",
     "select_in_hierarchy":  "Иерархире суйла",
-    "runtime_console_key":  "Консоль клавиши"
+    "runtime_console_key":  "Консоль клавиши",
+    "post_processing":  "Юлашки ӗҫлев",
+    "tone_mapping":  "Тон компрессийӗ",
+    "neutral":  "Нейтраллӑ",
+    "color_adjustments":  "Тӗс тӳрлетӗвӗ",
+    "post_exposure":  "Юлашки экспозици",
+    "contrast":  "Контраст",
+    "color_filter":  "Тӗс фильтрӗ",
+    "hue_shift":  "Тӗс куҫарӑвӗ",
+    "saturation":  "Тӗс тулӑхлӑхӗ",
+    "temperature":  "Температура",
+    "tint":  "Тӗс сӗмӗ",
+    "vignette":  "Виньетка",
+    "smoothness":  "Якалӑх",
+    "chromatic_aberration":  "Хромати аберрацийӗ"
 }

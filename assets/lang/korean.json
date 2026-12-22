@@ -1087,5 +1087,19 @@
     "log_exported":  "로그를 내보냈습니다",
     "log_export_failed":  "로그 파일을 쓸 수 없습니다",
     "select_in_hierarchy":  "계층 구조에서 선택",
-    "runtime_console_key":  "콘솔 키"
+    "runtime_console_key":  "콘솔 키",
+    "post_processing":  "포스트 프로세싱",
+    "tone_mapping":  "톤 매핑",
+    "neutral":  "중립",
+    "color_adjustments":  "색상 조정",
+    "post_exposure":  "포스트 노출",
+    "contrast":  "대비",
+    "color_filter":  "색상 필터",
+    "hue_shift":  "색조 이동",
+    "saturation":  "채도",
+    "temperature":  "색온도",
+    "tint":  "틴트",
+    "vignette":  "비네트",
+    "smoothness":  "부드러움",
+    "chromatic_aberration":  "색수차"
 }

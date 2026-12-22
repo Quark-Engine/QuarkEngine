@@ -1087,5 +1087,19 @@
     "log_exported":  "گزارش ذخیره شد",
     "log_export_failed":  "نوشتن فایل گزارش ممکن نشد",
     "select_in_hierarchy":  "انتخاب در سلسله‌مراتب",
-    "runtime_console_key":  "کلید کنسول"
+    "runtime_console_key":  "کلید کنسول",
+    "post_processing":  "پس‌پردازش",
+    "tone_mapping":  "نگاشت تُن",
+    "neutral":  "خنثی",
+    "color_adjustments":  "تنظیمات رنگ",
+    "post_exposure":  "نوردهی پسین",
+    "contrast":  "کنتراست",
+    "color_filter":  "فیلتر رنگ",
+    "hue_shift":  "جابه‌جایی فام",
+    "saturation":  "اشباع",
+    "temperature":  "دمای رنگ",
+    "tint":  "ته‌رنگ",
+    "vignette":  "وینیت",
+    "smoothness":  "نرمی",
+    "chromatic_aberration":  "ابیراهی رنگی"
 }

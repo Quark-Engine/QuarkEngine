@@ -1087,5 +1087,19 @@
     "log_exported":  "Journal exporté",
     "log_export_failed":  "Impossible d'écrire le fichier journal",
     "select_in_hierarchy":  "Sélectionner dans la hiérarchie",
-    "runtime_console_key":  "Touche de la console"
+    "runtime_console_key":  "Touche de la console",
+    "post_processing":  "Post-traitement",
+    "tone_mapping":  "Mappage des tons",
+    "neutral":  "Neutre",
+    "color_adjustments":  "Réglages des couleurs",
+    "post_exposure":  "Post-exposition",
+    "contrast":  "Contraste",
+    "color_filter":  "Filtre de couleur",
+    "hue_shift":  "Décalage de teinte",
+    "saturation":  "Saturation",
+    "temperature":  "Température",
+    "tint":  "Teinte",
+    "vignette":  "Vignettage",
+    "smoothness":  "Douceur",
+    "chromatic_aberration":  "Aberration chromatique"
 }

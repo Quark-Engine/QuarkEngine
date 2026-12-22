@@ -89,6 +89,49 @@ float3 ACESFilm(float3 x)
     return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
 }
 
+float3 NeutralCurve(float3 x)
+{
+    const float a = 0.2;
+    const float b = 0.29;
+    const float c = 0.24;
+    const float d = 0.272;
+    const float e = 0.02;
+    const float f = 0.3;
+    return ((x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f)) - e / f;
+}
+
+float3 NeutralToneMap(float3 x)
+{
+    const float whiteLevel = 5.3;
+    float3 whiteScale = float3(1.0, 1.0, 1.0) / NeutralCurve(float3(whiteLevel, whiteLevel, whiteLevel));
+    return clamp(NeutralCurve(x * whiteScale) * whiteScale, 0.0, 1.0);
+}
+
+float3 ReinhardToneMap(float3 x)
+{
+    const float whiteLevel = 4.0;
+    float luma = dot(x, float3(0.2126729, 0.7151522, 0.0721750));
+    float scale = (1.0 + luma / (whiteLevel * whiteLevel)) / (1.0 + luma);
+    return clamp(x * scale, 0.0, 1.0);
+}
+
+float3 ApplyToneMap(float3 color, int mode)
+{
+    if (mode == 1)
+    {
+        return ACESFilm(color);
+    }
+    if (mode == 2)
+    {
+        return NeutralToneMap(color);
+    }
+    if (mode == 3)
+    {
+        return ReinhardToneMap(color);
+    }
+    return clamp(color, 0.0, 1.0);
+}
+
 float InterleavedGradientNoise(float2 screenPos)
 {
     float3 magic = float3(0.06711056, 0.00583715, 52.9829189);
@@ -395,21 +438,14 @@ float4 main(PSInput input) : SV_TARGET
     color += mapEmission + emissionColor * max(emissionPower, 0.0);
 
     float exposure = postParams.x > 0.001 ? postParams.x : 1.05;
-    float useToneMap = postParams.x > 0.001 ? postParams.y : 1.0;
+    int toneMapping = postParams.x > 0.001 ? int(postParams.y + 0.5) : 1;
     float bloomStrength = postParams.x > 0.001 ? max(postParams.z, 0.0) : 0.25;
 
     color *= exposure;
     float3 bloomExcess = max(color - float3(1.0, 1.0, 1.0), float3(0.0, 0.0, 0.0));
     color += bloomExcess * bloomStrength * 0.45;
 
-    if (useToneMap > 0.5)
-    {
-        color = ACESFilm(color);
-    }
-    else
-    {
-        color = saturate(color);
-    }
+    color = ApplyToneMap(color, toneMapping);
 
     float outAlpha = texelColor.a * input.fragColor.a;
     if (outAlpha < 0.01)

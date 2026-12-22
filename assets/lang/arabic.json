@@ -1087,5 +1087,19 @@
     "log_exported":  "تم تصدير السجل",
     "log_export_failed":  "تعذرت كتابة ملف السجل",
     "select_in_hierarchy":  "تحديد في التسلسل الهرمي",
-    "runtime_console_key":  "مفتاح وحدة التحكم"
+    "runtime_console_key":  "مفتاح وحدة التحكم",
+    "post_processing":  "المعالجة اللاحقة",
+    "tone_mapping":  "تعيين درجات اللون",
+    "neutral":  "محايد",
+    "color_adjustments":  "تعديلات الألوان",
+    "post_exposure":  "التعريض اللاحق",
+    "contrast":  "التباين",
+    "color_filter":  "مرشح اللون",
+    "hue_shift":  "إزاحة تدرج اللون",
+    "saturation":  "التشبع",
+    "temperature":  "درجة الحرارة",
+    "tint":  "الصبغة",
+    "vignette":  "تعتيم الحواف",
+    "smoothness":  "النعومة",
+    "chromatic_aberration":  "الزيغ اللوني"
 }

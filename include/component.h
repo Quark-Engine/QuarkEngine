@@ -9,6 +9,7 @@
 #include "shared_model_cache.h"
 #include "engine/animator.h"
 #include "engine/particle_settings.h"
+#include "engine/post_process_settings.h"
 #include "engine/sorting_layers.h"
 #include "engine/tilemap_rules.h"
 #include <algorithm>
@@ -1063,6 +1064,12 @@ struct SCameraBackground
     Color m_Color = { 49, 77, 121, 255 };
 };
 
+struct SCameraRenderState
+{
+    SCameraBackground m_Background;
+    quark::SPostProcessSettings m_PostProcess;
+};
+
 class CCameraComponent : public IComponent
 {
 public:
@@ -1071,6 +1078,7 @@ public:
     float m_OrthographicSize = 5.0f;
     ECameraClearFlags m_ClearFlags = ECameraClearFlags::SKYBOX;
     Color m_BackgroundColor = { 49, 77, 121, 255 };
+    quark::SPostProcessSettings m_PostProcess;
 
     CCameraComponent() : IComponent(COMPONENT_CAMERA, "Camera")
     {
@@ -1099,6 +1107,11 @@ public:
     SCameraBackground GetBackground() const
     {
         return SCameraBackground{ m_ClearFlags == ECameraClearFlags::SOLID_COLOR, m_BackgroundColor };
+    }
+
+    SCameraRenderState GetRenderState() const
+    {
+        return SCameraRenderState{ GetBackground(), m_PostProcess };
     }
 
     void Serialize(nlohmann::json& json) const override;

@@ -1087,5 +1087,19 @@
     "log_exported":  "Rexistro exportado",
     "log_export_failed":  "Non se puido escribir o ficheiro de rexistro",
     "select_in_hierarchy":  "Seleccionar na xerarquía",
-    "runtime_console_key":  "Tecla da consola"
+    "runtime_console_key":  "Tecla da consola",
+    "post_processing":  "Posprocesamento",
+    "tone_mapping":  "Mapeamento de tons",
+    "neutral":  "Neutro",
+    "color_adjustments":  "Axustes de cor",
+    "post_exposure":  "Posexposición",
+    "contrast":  "Contraste",
+    "color_filter":  "Filtro de cor",
+    "hue_shift":  "Desprazamento de matiz",
+    "saturation":  "Saturación",
+    "temperature":  "Temperatura",
+    "tint":  "Matiz",
+    "vignette":  "Viñeta",
+    "smoothness":  "Suavidade",
+    "chromatic_aberration":  "Aberración cromática"
 }

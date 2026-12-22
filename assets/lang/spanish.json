@@ -1087,5 +1087,19 @@
     "log_exported":  "Registro exportado",
     "log_export_failed":  "No se pudo escribir el archivo de registro",
     "select_in_hierarchy":  "Seleccionar en la jerarquía",
-    "runtime_console_key":  "Tecla de la consola"
+    "runtime_console_key":  "Tecla de la consola",
+    "post_processing":  "Posprocesado",
+    "tone_mapping":  "Mapeo de tonos",
+    "neutral":  "Neutro",
+    "color_adjustments":  "Ajustes de color",
+    "post_exposure":  "Posexposición",
+    "contrast":  "Contraste",
+    "color_filter":  "Filtro de color",
+    "hue_shift":  "Desplazamiento de tono",
+    "saturation":  "Saturación",
+    "temperature":  "Temperatura",
+    "tint":  "Tinte",
+    "vignette":  "Viñeta",
+    "smoothness":  "Suavidad",
+    "chromatic_aberration":  "Aberración cromática"
 }

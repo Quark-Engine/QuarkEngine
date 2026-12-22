@@ -1097,9 +1097,9 @@ void CSceneRenderer::RenderSkybox(const Camera3D& camera, const CPreferences* pP
     }
 
     const float exposure = pPreferences ? pPreferences->m_Exposure : 1.05f;
-    const float toneMapEnabled = (pPreferences && !pPreferences->m_ToneMappingEnabled) ? 0.0f : 1.0f;
+    const float toneMapping = ResolveToneMapping(pPreferences);
     const float bloomStrength = pPreferences ? pPreferences->m_BloomStrength : 0.25f;
-    const Vec4 postParams{ exposure, toneMapEnabled, bloomStrength, 1.0f };
+    const Vec4 postParams{ exposure, toneMapping, bloomStrength, 1.0f };
 
     if (m_SkyboxSunDirLoc >= 0)
     {
@@ -1542,13 +1542,13 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
     m_SunDirection = sunDir;
 
     const float exposure = pPreferences ? pPreferences->m_Exposure : 1.05f;
-    const bool toneMapEnabled = pPreferences ? pPreferences->m_ToneMappingEnabled : true;
+    const float toneMapping = ResolveToneMapping(pPreferences);
     const float bloomStrength = pPreferences ? pPreferences->m_BloomStrength : 0.25f;
     const bool skyboxEnabled = pPreferences ? pPreferences->m_SkyboxEnabled : true;
     if (m_PostParamsLoc >= 0)
     {
         SetShaderValue(m_LightingShader, m_PostParamsLoc,
-                       Vec4{ exposure, toneMapEnabled ? 1.0f : 0.0f, bloomStrength, skyboxEnabled ? 1.0f : 0.0f });
+                       Vec4{ exposure, toneMapping, bloomStrength, skyboxEnabled ? 1.0f : 0.0f });
     }
 
     RenderSkybox(camera, pPreferences);
@@ -1698,6 +1698,17 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             }
         }
     }
+}
+
+void CSceneRenderer::SetToneMapping(quark::EToneMappingMode mode)
+{
+    m_ToneMapping = mode;
+}
+
+float CSceneRenderer::ResolveToneMapping(const CPreferences* pPreferences) const
+{
+    const bool projectToneMapping = !pPreferences || pPreferences->m_ToneMappingEnabled;
+    return static_cast<float>(quark::post_process::GetToneMappingCode(m_ToneMapping, projectToneMapping));
 }
 
 void CSceneRenderer::ApplyBloom(RenderTexture2D& target, const CPreferences* pPreferences)

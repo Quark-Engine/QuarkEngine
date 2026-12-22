@@ -462,6 +462,35 @@ TEST(SdkApi, CameraComponentSerializesProjectionAndBackground)
     CHECK(Near(legacy.m_FieldOfView, 70.0f));
 }
 
+TEST(SdkApi, CameraPostProcessIsReadAndClampedFromScripts)
+{
+    CScene scene;
+    CCameraComponent& camera = AddComponent<CCameraComponent>(AddNamedEntity(scene, "Camera"));
+    quark::script::CScriptEngine& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    CScriptEntity* pCamera = CameraAPI::GetMainCamera();
+    CHECK(pCamera != nullptr);
+
+    SCameraPostProcess settings = CameraAPI::GetPostProcess(pCamera);
+    CHECK(!settings.m_Enabled && settings.m_ToneMapping == EToneMapping::PROJECT);
+    settings.m_Enabled = true;
+    settings.m_ToneMapping = EToneMapping::REINHARD;
+    settings.m_Saturation = -250.0f;
+    settings.m_VignetteIntensity = 0.5f;
+    settings.m_ColorFilter = { 10, 20, 30, 255 };
+    CameraAPI::SetPostProcess(pCamera, settings);
+    CHECK(camera.m_PostProcess.m_Enabled);
+    CHECK(camera.m_PostProcess.m_ToneMapping == quark::EToneMappingMode::REINHARD);
+    CHECK(Near(camera.m_PostProcess.m_Saturation, -100.0f));
+
+    const SCameraPostProcess stored = CameraAPI::GetPostProcess(pCamera);
+    CHECK(stored.m_Enabled && stored.m_ToneMapping == EToneMapping::REINHARD);
+    CHECK(Near(stored.m_VignetteIntensity, 0.5f));
+    CHECK(stored.m_ColorFilter.r == 10 && stored.m_ColorFilter.g == 20 && stored.m_ColorFilter.b == 30);
+    CHECK(!CameraAPI::GetPostProcess(nullptr).m_Enabled);
+    engine.StopPlay(scene);
+}
+
 TEST(SdkApi, PlayerPrefsPersistValuesInFile)
 {
     const std::filesystem::path directory = MakeTempDirectory("player_prefs");

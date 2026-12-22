@@ -1087,5 +1087,19 @@
     "log_exported":  "Jurnal ixrac edildi",
     "log_export_failed":  "Jurnal faylı yazıla bilmədi",
     "select_in_hierarchy":  "İerarxiyada seç",
-    "runtime_console_key":  "Konsol düyməsi"
+    "runtime_console_key":  "Konsol düyməsi",
+    "post_processing":  "Son emal",
+    "tone_mapping":  "Ton uyğunlaşdırması",
+    "neutral":  "Neytral",
+    "color_adjustments":  "Rəng tənzimləmələri",
+    "post_exposure":  "Son ekspozisiya",
+    "contrast":  "Kontrast",
+    "color_filter":  "Rəng filtri",
+    "hue_shift":  "Çalar sürüşməsi",
+    "saturation":  "Doyğunluq",
+    "temperature":  "Temperatur",
+    "tint":  "Çalar",
+    "vignette":  "Vinyet",
+    "smoothness":  "Hamarlıq",
+    "chromatic_aberration":  "Xromatik aberrasiya"
 }

@@ -1087,5 +1087,19 @@
     "log_exported":  "ログをエクスポートしました",
     "log_export_failed":  "ログファイルを書き込めませんでした",
     "select_in_hierarchy":  "ヒエラルキーで選択",
-    "runtime_console_key":  "コンソールキー"
+    "runtime_console_key":  "コンソールキー",
+    "post_processing":  "ポストプロセス",
+    "tone_mapping":  "トーンマッピング",
+    "neutral":  "ニュートラル",
+    "color_adjustments":  "カラー調整",
+    "post_exposure":  "ポスト露出",
+    "contrast":  "コントラスト",
+    "color_filter":  "カラーフィルター",
+    "hue_shift":  "色相シフト",
+    "saturation":  "彩度",
+    "temperature":  "色温度",
+    "tint":  "色かぶり",
+    "vignette":  "ビネット",
+    "smoothness":  "滑らかさ",
+    "chromatic_aberration":  "色収差"
 }

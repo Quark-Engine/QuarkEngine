@@ -442,6 +442,7 @@ void CCameraComponent::Serialize(nlohmann::json& json) const
     json["orthographic_size"] = m_OrthographicSize;
     json["clear_flags"] = static_cast<int>(m_ClearFlags);
     json["background_color"] = SerializeGuiColor(m_BackgroundColor);
+    m_PostProcess.Serialize(json);
 }
 
 void CCameraComponent::Deserialize(const nlohmann::json& json)
@@ -457,6 +458,7 @@ void CCameraComponent::Deserialize(const nlohmann::json& json)
     }
     DeserializeEnum(json, "clear_flags", ECameraClearFlags::SKYBOX, ECameraClearFlags::SOLID_COLOR, m_ClearFlags);
     DeserializeGuiColor(json, "background_color", m_BackgroundColor);
+    m_PostProcess.Deserialize(json);
 }
 
 SPixelPerfectFrame CPixelPerfectCameraComponent::ComputeFrame(int screenWidth, int screenHeight) const

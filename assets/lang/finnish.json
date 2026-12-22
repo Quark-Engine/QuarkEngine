@@ -1087,5 +1087,19 @@
     "log_exported":  "Loki viety",
     "log_export_failed":  "Lokitiedostoa ei voitu kirjoittaa",
     "select_in_hierarchy":  "Valitse hierarkiassa",
-    "runtime_console_key":  "Konsolin näppäin"
+    "runtime_console_key":  "Konsolin näppäin",
+    "post_processing":  "Jälkikäsittely",
+    "tone_mapping":  "Sävykartoitus",
+    "neutral":  "Neutraali",
+    "color_adjustments":  "Värisäädöt",
+    "post_exposure":  "Jälkivalotus",
+    "contrast":  "Kontrasti",
+    "color_filter":  "Värisuodatin",
+    "hue_shift":  "Sävyn siirto",
+    "saturation":  "Kylläisyys",
+    "temperature":  "Lämpötila",
+    "tint":  "Sävy",
+    "vignette":  "Vinjetti",
+    "smoothness":  "Pehmeys",
+    "chromatic_aberration":  "Kromaattinen aberraatio"
 }

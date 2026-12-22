@@ -284,7 +284,7 @@ namespace
     }
 
     bool BuildEntityCamera(const CScene& scene, int entityIndex, Camera3D& camera,
-                           SCameraBackground* pOutBackground = nullptr)
+                           SCameraRenderState* pOutState = nullptr)
     {
         if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
         {
@@ -311,18 +311,18 @@ namespace
         camera.target = position + forward;
         camera.up = up;
         pCamera->ApplyProjection(camera);
-        if (pOutBackground)
+        if (pOutState)
         {
-            *pOutBackground = pCamera->GetBackground();
+            *pOutState = pCamera->GetRenderState();
         }
         return true;
     }
 
-    bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraBackground* pOutBackground = nullptr)
+    bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraRenderState* pOutState = nullptr)
     {
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
-            if (BuildEntityCamera(scene, entityIndex, camera, pOutBackground))
+            if (BuildEntityCamera(scene, entityIndex, camera, pOutState))
             {
                 return true;
             }
@@ -522,6 +522,7 @@ void CApplication::Initialize()
     quark::CLoadingProgress::Get().Report("Shaders");
     m_SceneRenderer.Initialize(m_Editor.m_Preferences.m_ShadowMapSize, m_Editor.m_Preferences.m_ShadowsEnabled,
                                m_Editor.m_Preferences.m_ShadowBias, m_Editor.m_Preferences.m_ShadowFilterQuality);
+    m_PostProcess.Initialize("assets/shader");
 
     m_PluginBridge.Initialize(m_Editor, m_PluginManager);
     m_PluginBridge.SetCamera(m_Camera);
@@ -826,8 +827,9 @@ void CApplication::RenderFrame()
         projectGraphics.emplace(m_Editor.m_Preferences, m_Editor.m_BuildSettings);
     }
     Camera3D gameCamera = m_Camera.GetCamera();
-    SCameraBackground gameBackground;
-    m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera, &gameBackground);
+    SCameraRenderState gameCameraState;
+    const SCameraBackground& gameBackground = gameCameraState.m_Background;
+    m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera, &gameCameraState);
     const Camera3D& renderCamera = m_Camera.GetCamera();
     BeginDrawing();
     const Vec3& renderCameraPosition =
@@ -1233,10 +1235,11 @@ void CApplication::RenderFrame()
     cameraPreview.m_Visible = false;
     const CViewportState& sceneViewport = m_Editor.m_Ui.m_Viewport;
     Camera3D previewCamera = renderCamera;
-    SCameraBackground previewBackground;
+    SCameraRenderState previewState;
+    const SCameraBackground& previewBackground = previewState.m_Background;
     if (!m_Editor.m_IsPlaying && sceneViewport.m_Visible && sceneViewport.m_WindowSize.x > 200.0f &&
         sceneViewport.m_WindowSize.y > 150.0f &&
-        BuildEntityCamera(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected, previewCamera, &previewBackground))
+        BuildEntityCamera(m_Editor.m_Scene, m_Editor.m_Scene.m_Selected, previewCamera, &previewState))
     {
         const ImVec2& gameSize = m_Editor.m_Ui.m_GameViewport.m_WindowSize;
         const float previewAspect = gameSize.x > 1.0f && gameSize.y > 1.0f ? gameSize.x / gameSize.y : 16.0f / 9.0f;
@@ -1262,12 +1265,15 @@ void CApplication::RenderFrame()
             const bool skyboxPreference = m_Editor.m_Preferences.m_SkyboxEnabled;
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference && !previewBackground.m_SolidColor;
             BeginMode3D(previewCamera);
+            m_SceneRenderer.SetToneMapping(previewState.m_PostProcess.GetToneMapping());
             m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, previewCamera, previewAspect, &m_Editor.m_Preferences,
                                               false);
+            m_SceneRenderer.SetToneMapping(quark::EToneMappingMode::PROJECT);
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference;
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, previewCamera);
             EndMode3D();
             EndTextureMode();
+            m_PostProcess.Apply(cameraPreview.m_RenderTexture, m_PreviewPostTarget, previewState.m_PostProcess);
             cameraPreview.m_Visible = true;
         }
     }
@@ -1295,8 +1301,10 @@ void CApplication::RenderFrame()
             const bool skyboxPreference = m_Editor.m_Preferences.m_SkyboxEnabled;
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference && !gameBackground.m_SolidColor;
             BeginMode3D(gameCamera);
+            m_SceneRenderer.SetToneMapping(gameCameraState.m_PostProcess.GetToneMapping());
             m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, gameCamera, aspectRatio, &m_Editor.m_Preferences,
                                               false);
+            m_SceneRenderer.SetToneMapping(quark::EToneMappingMode::PROJECT);
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference;
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, gameCamera);
             if (m_Editor.m_IsPlaying)
@@ -1311,11 +1319,32 @@ void CApplication::RenderFrame()
         };
         quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(m_Editor.m_Scene, gameViewport,
                                                                    EUiCanvasViewport::EDITOR_GAME);
-        const bool pixelPerfectActive = pPixelPerfect && m_GamePixelPerfect.BeginFrame(pixelFrame);
+        const auto renderGameTarget = [&](RenderTexture2D& target)
+        {
+            BeginTextureMode(target);
+            renderGameScene(target.texture.width, target.texture.height);
+            EndTextureMode();
+            m_SceneRenderer.ApplyBloom(target, &m_Editor.m_Preferences);
+            m_PostProcess.Apply(target, m_GamePostTarget, gameCameraState.m_PostProcess);
+        };
+        bool pixelPerfectActive = pPixelPerfect &&
+            quark::CPostProcessRenderer::EnsureTarget(m_GameSceneTarget, pixelFrame.m_TargetWidth,
+                                                      pixelFrame.m_TargetHeight);
         if (pixelPerfectActive)
         {
-            renderGameScene(pixelFrame.m_TargetWidth, pixelFrame.m_TargetHeight);
+            renderGameTarget(m_GameSceneTarget);
+            pixelPerfectActive = m_GamePixelPerfect.BeginFrame(pixelFrame);
+        }
+        if (pixelPerfectActive)
+        {
+            ClearBackground(BLACK);
+            quark::CPostProcessRenderer::DrawTarget(m_GameSceneTarget, pixelFrame.m_TargetWidth,
+                                                    pixelFrame.m_TargetHeight);
             EndTextureMode();
+        }
+        else if (m_Editor.m_GameCameraAvailable)
+        {
+            renderGameTarget(gameViewport.m_RenderTexture);
         }
         BeginTextureMode(gameViewport.m_RenderTexture);
         if (!m_Editor.m_GameCameraAvailable)
@@ -1325,10 +1354,6 @@ void CApplication::RenderFrame()
         else if (pixelPerfectActive)
         {
             m_GamePixelPerfect.Present(pixelFrame);
-        }
-        else
-        {
-            renderGameScene(gameTextureWidth, gameTextureHeight);
         }
         {
             const Vec2 rawMouse = GetMousePosition();
@@ -1354,10 +1379,6 @@ void CApplication::RenderFrame()
                                                               gameGuiInteractive, &worldUiViewport);
         }
         EndTextureMode();
-        if (m_Editor.m_GameCameraAvailable)
-        {
-            m_SceneRenderer.ApplyBloom(gameViewport.m_RenderTexture, &m_Editor.m_Preferences);
-        }
         if (quark::script::CScriptEngine::Get().HasImGuiFrame())
         {
             BeginTextureMode(gameViewport.m_RenderTexture);
@@ -1642,6 +1663,11 @@ void CApplication::Unload()
     m_Editor.Unload();
     m_SceneRenderer.Unload();
     m_GamePixelPerfect.Unload();
+    m_PostProcess.Unload();
+    for (RenderTexture2D* pTarget : { &m_GameSceneTarget, &m_GamePostTarget, &m_PreviewPostTarget })
+    {
+        quark::CPostProcessRenderer::UnloadTarget(*pTarget);
+    }
     quark::CAudioSystem::Get().Shutdown();
     quark::CParticleSystem::Get().Shutdown();
     quark::CSpriteSystem::Get().Shutdown();

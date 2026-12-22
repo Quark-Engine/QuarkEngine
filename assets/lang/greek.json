@@ -1087,5 +1087,19 @@
     "log_exported":  "Η καταγραφή εξήχθη",
     "log_export_failed":  "Δεν ήταν δυνατή η εγγραφή του αρχείου καταγραφής",
     "select_in_hierarchy":  "Επιλογή στην ιεραρχία",
-    "runtime_console_key":  "Πλήκτρο κονσόλας"
+    "runtime_console_key":  "Πλήκτρο κονσόλας",
+    "post_processing":  "Μετεπεξεργασία",
+    "tone_mapping":  "Αντιστοίχιση τόνων",
+    "neutral":  "Ουδέτερο",
+    "color_adjustments":  "Ρυθμίσεις χρωμάτων",
+    "post_exposure":  "Μεταγενέστερη έκθεση",
+    "contrast":  "Αντίθεση",
+    "color_filter":  "Φίλτρο χρώματος",
+    "hue_shift":  "Μετατόπιση απόχρωσης",
+    "saturation":  "Κορεσμός",
+    "temperature":  "Θερμοκρασία",
+    "tint":  "Απόχρωση",
+    "vignette":  "Βινιετάρισμα",
+    "smoothness":  "Ομαλότητα",
+    "chromatic_aberration":  "Χρωματική εκτροπή"
 }

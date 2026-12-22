@@ -1087,5 +1087,19 @@
     "log_exported":  "Дневник извезен",
     "log_export_failed":  "Није могуће уписати датотеку дневника",
     "select_in_hierarchy":  "Изабери у хијерархији",
-    "runtime_console_key":  "Тастер конзоле"
+    "runtime_console_key":  "Тастер конзоле",
+    "post_processing":  "Накнадна обрада",
+    "tone_mapping":  "Мапирање тонова",
+    "neutral":  "Неутрално",
+    "color_adjustments":  "Подешавања боја",
+    "post_exposure":  "Накнадна експозиција",
+    "contrast":  "Контраст",
+    "color_filter":  "Филтер боје",
+    "hue_shift":  "Померај нијансе",
+    "saturation":  "Засићеност",
+    "temperature":  "Температура",
+    "tint":  "Нијанса",
+    "vignette":  "Вињета",
+    "smoothness":  "Глаткоћа",
+    "chromatic_aberration":  "Хроматска аберација"
 }

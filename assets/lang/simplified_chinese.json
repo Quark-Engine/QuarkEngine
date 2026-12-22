@@ -1087,5 +1087,19 @@
     "log_exported":  "日志已导出",
     "log_export_failed":  "无法写入日志文件",
     "select_in_hierarchy":  "在层级中选择",
-    "runtime_console_key":  "控制台按键"
+    "runtime_console_key":  "控制台按键",
+    "post_processing":  "后处理",
+    "tone_mapping":  "色调映射",
+    "neutral":  "中性",
+    "color_adjustments":  "颜色调整",
+    "post_exposure":  "后曝光",
+    "contrast":  "对比度",
+    "color_filter":  "颜色滤镜",
+    "hue_shift":  "色相偏移",
+    "saturation":  "饱和度",
+    "temperature":  "色温",
+    "tint":  "色调",
+    "vignette":  "暗角",
+    "smoothness":  "平滑度",
+    "chromatic_aberration":  "色差"
 }

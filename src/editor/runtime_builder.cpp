@@ -204,6 +204,8 @@ namespace
                                                         "skybox.fs",
                                                         "bloom.vs",
                                                         "bloom.fs",
+                                                        "post_process.vs",
+                                                        "post_process.fs",
                                                         "lighting_vulkan.vs",
                                                         "lighting_vulkan.fs",
                                                         "shadow_depth_vulkan.vs",
@@ -212,6 +214,8 @@ namespace
                                                         "skybox_vulkan.fs",
                                                         "bloom_vulkan.vs",
                                                         "bloom_vulkan.fs",
+                                                        "post_process_vulkan.vs",
+                                                        "post_process_vulkan.fs",
                                                         "lighting_d3d11.vs",
                                                         "lighting_d3d11.fs",
                                                         "shadow_depth_d3d11.vs",
@@ -219,7 +223,9 @@ namespace
                                                         "skybox_d3d11.vs",
                                                         "skybox_d3d11.fs",
                                                         "bloom_d3d11.vs",
-                                                        "bloom_d3d11.fs" };
+                                                        "bloom_d3d11.fs",
+                                                        "post_process_d3d11.vs",
+                                                        "post_process_d3d11.fs" };
         std::vector<std::pair<std::string, std::string>> vShaderEntries;
         const fs::path shaderDirectory = executableDirectory / "assets" / "shader";
         const fs::path fallbackShaderDirectory = fs::current_path() / "assets" / "shader";

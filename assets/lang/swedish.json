@@ -1087,5 +1087,19 @@
     "log_exported":  "Logg exporterad",
     "log_export_failed":  "Det gick inte att skriva loggfilen",
     "select_in_hierarchy":  "Markera i hierarkin",
-    "runtime_console_key":  "Konsoltangent"
+    "runtime_console_key":  "Konsoltangent",
+    "post_processing":  "Efterbehandling",
+    "tone_mapping":  "Tonmappning",
+    "neutral":  "Neutral",
+    "color_adjustments":  "Färgjusteringar",
+    "post_exposure":  "Efterexponering",
+    "contrast":  "Kontrast",
+    "color_filter":  "Färgfilter",
+    "hue_shift":  "Nyansförskjutning",
+    "saturation":  "Mättnad",
+    "temperature":  "Temperatur",
+    "tint":  "Färgton",
+    "vignette":  "Vinjettering",
+    "smoothness":  "Mjukhet",
+    "chromatic_aberration":  "Kromatisk aberration"
 }

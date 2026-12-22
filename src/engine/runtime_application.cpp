@@ -10,6 +10,7 @@
 #include "engine/particle_system.h"
 #include "engine/sprite_system.h"
 #include "engine/pixel_perfect_renderer.h"
+#include "engine/post_process_renderer.h"
 #include "engine/runtime_console.h"
 #include "engine/scene_package.h"
 #include "engine/scene_runtime.h"
@@ -63,7 +64,7 @@ namespace fs = std::filesystem;
 
 namespace
 {
-    bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraBackground* pOutBackground = nullptr)
+    bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraRenderState* pOutState = nullptr)
     {
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
@@ -88,9 +89,9 @@ namespace
             camera.target = position + forward;
             camera.up = up;
             pCamera->ApplyProjection(camera);
-            if (pOutBackground)
+            if (pOutState)
             {
-                *pOutBackground = pCamera->GetBackground();
+                *pOutState = pCamera->GetRenderState();
             }
             return true;
         }
@@ -537,6 +538,9 @@ extern "C"
         quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(scene));
 
         RenderTexture2D runtimeTarget{};
+        RenderTexture2D postTarget{};
+        quark::CPostProcessRenderer postProcess;
+        postProcess.Initialize(shaderPath);
         quark::CPixelPerfectRenderer pixelPerfectRenderer;
 
         while (!WindowShouldClose())
@@ -584,8 +588,9 @@ extern "C"
                 RequestWindowClose();
             }
 
-            SCameraBackground cameraBackground;
-            FindSceneCamera(scene, camera, &cameraBackground);
+            SCameraRenderState cameraState;
+            FindSceneCamera(scene, camera, &cameraState);
+            const SCameraBackground& cameraBackground = cameraState.m_Background;
             renderer.PrepareFrameCache(scene);
             BeginDrawing();
             renderer.Update(scene, lights, camera.position, preferences.m_ShadowsEnabled, preferences.m_ShadowBias,
@@ -608,21 +613,12 @@ extern "C"
                          static_cast<unsigned char>(preferences.m_BackgroundBlue), 255 };
             const bool skyboxPreference = preferences.m_SkyboxEnabled;
             preferences.m_SkyboxEnabled = skyboxPreference && !cameraBackground.m_SolidColor;
-            const bool useBloom = preferences.m_BloomStrength > 0.001f;
-            if (useBloom)
-            {
-                if (runtimeTarget.id == 0 || runtimeTarget.texture.width != screenWidth ||
-                    runtimeTarget.texture.height != screenHeight)
-                {
-                    if (runtimeTarget.id != 0)
-                    {
-                        UnloadRenderTexture(runtimeTarget);
-                    }
-                    runtimeTarget = LoadRenderTexture(screenWidth, screenHeight);
-                }
-            }
+            const bool useSceneTarget =
+                (preferences.m_BloomStrength > 0.001f || cameraState.m_PostProcess.HasEffects()) &&
+                quark::CPostProcessRenderer::EnsureTarget(runtimeTarget, screenWidth, screenHeight);
+            renderer.SetToneMapping(cameraState.m_PostProcess.GetToneMapping());
 
-            if (useBloom && runtimeTarget.id != 0 && IsRenderTextureValid(runtimeTarget))
+            if (useSceneTarget)
             {
                 BeginTextureMode(runtimeTarget);
                 ClearBackground(clearColor);
@@ -635,19 +631,14 @@ extern "C"
                 EndTextureMode();
 
                 renderer.ApplyBloom(runtimeTarget, &preferences);
+                postProcess.Apply(runtimeTarget, postTarget, cameraState.m_PostProcess);
 
                 if (pixelPerfectActive)
                 {
                     pixelPerfectRenderer.BeginFrame(pixelFrame);
                 }
                 ClearBackground(BLACK);
-                DrawTexturePro(
-                    runtimeTarget.texture,
-                    Rectangle{ 0.0f, static_cast<float>(runtimeTarget.texture.height),
-                               static_cast<float>(runtimeTarget.texture.width),
-                               -static_cast<float>(runtimeTarget.texture.height) },
-                    Rectangle{ 0.0f, 0.0f, static_cast<float>(screenWidth), static_cast<float>(screenHeight) },
-                    Vec2{ 0.0f, 0.0f }, 0.0f, WHITE);
+                quark::CPostProcessRenderer::DrawTarget(runtimeTarget, screenWidth, screenHeight);
             }
             else
             {
@@ -695,11 +686,9 @@ extern "C"
         quark::script::CScriptEngine::Get().StopPlay(scene);
         runtimeConsole.Unload();
 
-        if (runtimeTarget.id != 0)
-        {
-            UnloadRenderTexture(runtimeTarget);
-            runtimeTarget = RenderTexture2D{};
-        }
+        quark::CPostProcessRenderer::UnloadTarget(runtimeTarget);
+        quark::CPostProcessRenderer::UnloadTarget(postTarget);
+        postProcess.Unload();
         pixelPerfectRenderer.Unload();
         renderer.Unload();
         scene.ReleaseResources();

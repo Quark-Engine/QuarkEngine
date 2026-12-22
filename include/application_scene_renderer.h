@@ -3,6 +3,7 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "QuarkCore/QuarkLights.hpp"
+#include "engine/post_process_settings.h"
 
 #include <array>
 #include <cstdint>
@@ -100,6 +101,7 @@ public:
                            bool drawEditorOverlays, std::uint32_t visibleLayers = 0xFFFFFFFFu);
 
     void ApplyBloom(RenderTexture2D& target, const CPreferences* pPreferences);
+    void SetToneMapping(quark::EToneMappingMode mode);
 
     bool IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTransform, const Camera3D& camera,
                        float aspectRatio) const;
@@ -156,6 +158,7 @@ private:
     void UnloadShaders();
     void UnloadShadowMaps();
     void UnloadBloomTargets();
+    float ResolveToneMapping(const CPreferences* pPreferences) const;
     void RenderSkybox(const Camera3D& camera, const CPreferences* pPreferences);
     void WriteVulkanGlobals(CScene& scene, bool shadowsEnabled, int shadowFilterQuality);
     bool NeedsRenderStateRefresh(const CMeshComponent& mesh) const;
@@ -186,6 +189,7 @@ private:
     int m_SkyboxSunDirLoc = -1;
     int m_SkyboxPostParamsLoc = -1;
     int m_BloomParamsLoc = -1;
+    quark::EToneMappingMode m_ToneMapping = quark::EToneMappingMode::PROJECT;
     std::array<SBloomTargetSet, 2> m_aBloomSets{};
     std::uint64_t m_BloomUseCounter = 0;
     int m_UseTexLoc = -1;

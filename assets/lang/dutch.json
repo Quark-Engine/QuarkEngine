@@ -1087,5 +1087,19 @@
     "log_exported":  "Log geëxporteerd",
     "log_export_failed":  "Kan logbestand niet schrijven",
     "select_in_hierarchy":  "Selecteren in hiërarchie",
-    "runtime_console_key":  "Consoletoets"
+    "runtime_console_key":  "Consoletoets",
+    "post_processing":  "Nabewerking",
+    "tone_mapping":  "Tonemapping",
+    "neutral":  "Neutraal",
+    "color_adjustments":  "Kleuraanpassingen",
+    "post_exposure":  "Nabelichting",
+    "contrast":  "Contrast",
+    "color_filter":  "Kleurfilter",
+    "hue_shift":  "Tintverschuiving",
+    "saturation":  "Verzadiging",
+    "temperature":  "Temperatuur",
+    "tint":  "Tint",
+    "vignette":  "Vignet",
+    "smoothness":  "Zachtheid",
+    "chromatic_aberration":  "Chromatische aberratie"
 }

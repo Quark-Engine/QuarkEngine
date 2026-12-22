@@ -1087,5 +1087,19 @@
     "log_exported":  "Günlük dışa aktarıldı",
     "log_export_failed":  "Günlük dosyası yazılamadı",
     "select_in_hierarchy":  "Hiyerarşide seç",
-    "runtime_console_key":  "Konsol tuşu"
+    "runtime_console_key":  "Konsol tuşu",
+    "post_processing":  "Son İşleme",
+    "tone_mapping":  "Ton Eşleme",
+    "neutral":  "Nötr",
+    "color_adjustments":  "Renk Ayarları",
+    "post_exposure":  "Son Pozlama",
+    "contrast":  "Kontrast",
+    "color_filter":  "Renk Filtresi",
+    "hue_shift":  "Ton Kaydırma",
+    "saturation":  "Doygunluk",
+    "temperature":  "Sıcaklık",
+    "tint":  "Renk Tonu",
+    "vignette":  "Vinyet",
+    "smoothness":  "Yumuşaklık",
+    "chromatic_aberration":  "Renk Sapması"
 }

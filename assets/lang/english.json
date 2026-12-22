@@ -1128,5 +1128,19 @@
     "log_exported": "Log exported",
     "log_export_failed": "Could not write the log file",
     "select_in_hierarchy": "Select in Hierarchy",
-    "runtime_console_key": "Console Key"
+    "runtime_console_key": "Console Key",
+    "post_processing": "Post Processing",
+    "tone_mapping": "Tone Mapping",
+    "neutral": "Neutral",
+    "color_adjustments": "Color Adjustments",
+    "post_exposure": "Post Exposure",
+    "contrast": "Contrast",
+    "color_filter": "Color Filter",
+    "hue_shift": "Hue Shift",
+    "saturation": "Saturation",
+    "temperature": "Temperature",
+    "tint": "Tint",
+    "vignette": "Vignette",
+    "smoothness": "Smoothness",
+    "chromatic_aberration": "Chromatic Aberration"
 }

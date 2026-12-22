@@ -3237,6 +3237,55 @@ namespace quark::script
         COUNT = 6                ///< Number of values; not a value.
     };
 
+    /**
+     * @brief Curve that turns bright scene colors into screen colors.
+     */
+    enum class EToneMapping
+    {
+        PROJECT,  ///< Uses the tone mapping setting of the project.
+        NONE,     ///< Clips colors brighter than white.
+        ACES,     ///< Filmic curve with strong contrast.
+        NEUTRAL,  ///< Soft curve that keeps hue and saturation close to the source.
+        REINHARD, ///< Compresses brightness and keeps the colors.
+    };
+
+    /**
+     * @brief Post-processing settings of a camera.
+     *
+     * The default values change nothing. Read the current settings with
+     * CameraAPI::GetPostProcess(), change what you need and pass them back to
+     * CameraAPI::SetPostProcess(). Values outside of a range are clamped.
+     */
+    struct SCameraPostProcess
+    {
+        /** True to apply the settings below. */
+        bool m_Enabled = false;
+        /** Tone mapping curve of the lit meshes and the skybox. */
+        EToneMapping m_ToneMapping = EToneMapping::PROJECT;
+        /** Brightness in stops, -10 to 10. Each stop doubles or halves the light. */
+        float m_PostExposure = 0.0f;
+        /** Contrast, -100 to 100. */
+        float m_Contrast = 0.0f;
+        /** Color that multiplies the image. */
+        Color m_ColorFilter = { 255, 255, 255, 255 };
+        /** Rotation of all hues in degrees, -180 to 180. */
+        float m_HueShift = 0.0f;
+        /** Saturation, -100 for a gray image to 100. */
+        float m_Saturation = 0.0f;
+        /** White balance, -100 for cold to 100 for warm. */
+        float m_Temperature = 0.0f;
+        /** White balance, -100 for green to 100 for magenta. */
+        float m_Tint = 0.0f;
+        /** Color of the darkened corners. */
+        Color m_VignetteColor = { 0, 0, 0, 255 };
+        /** Strength of the vignette, 0 to 1. */
+        float m_VignetteIntensity = 0.0f;
+        /** Width of the vignette border, 0.01 to 1. */
+        float m_VignetteSmoothness = 0.2f;
+        /** Color fringes at the edges of the image, 0 to 1. */
+        float m_ChromaticAberration = 0.0f;
+    };
+
     /** @brief Mode of the game window, set with Screen::SetWindowMode(). */
     enum class EWindowMode
     {
@@ -4102,6 +4151,20 @@ namespace quark::script
          * @return True when the camera clears with the background color.
          */
         bool (*pfnIsCameraSolidColor)(CScriptEntity* pCamera) = nullptr;
+        /**
+         * @brief Implements CameraAPI::SetPostProcess().
+         *
+         * @param pCamera Camera entity.
+         * @param settings New settings.
+         */
+        void (*pfnSetCameraPostProcess)(CScriptEntity* pCamera, const SCameraPostProcess& settings) = nullptr;
+        /**
+         * @brief Implements CameraAPI::GetPostProcess().
+         *
+         * @param pCamera Camera entity.
+         * @param settings Receives the settings.
+         */
+        void (*pfnGetCameraPostProcess)(CScriptEntity* pCamera, SCameraPostProcess& settings) = nullptr;
         /**
          * @brief Implements PlayerPrefs::SetInt().
          *
@@ -9871,6 +9934,45 @@ namespace quark::script
             }
             return false;
         }
+
+        /**
+         * @brief Changes the post-processing of a camera: color grading, vignette, tone mapping
+         * and chromatic aberration.
+         *
+         * @code
+         * SCameraPostProcess settings = CameraAPI::GetPostProcess(CameraAPI::GetMainCamera());
+         * settings.m_Enabled = true;
+         * settings.m_Saturation = -100.0f;
+         * settings.m_VignetteIntensity = 0.45f;
+         * CameraAPI::SetPostProcess(CameraAPI::GetMainCamera(), settings);
+         * @endcode
+         *
+         * @param pCamera Entity with a camera. Null is ignored.
+         * @param settings New settings. Values outside of a range are clamped.
+         */
+        static void SetPostProcess(CScriptEntity* pCamera, const SCameraPostProcess& settings)
+        {
+            if (g_SceneCallbacks.pfnSetCameraPostProcess && detail::CheckEntity(pCamera))
+            {
+                g_SceneCallbacks.pfnSetCameraPostProcess(pCamera, settings);
+            }
+        }
+
+        /**
+         * @brief Returns the post-processing settings of a camera.
+         *
+         * @param pCamera Entity with a camera.
+         * @return Current settings; default settings for null or no camera.
+         */
+        static SCameraPostProcess GetPostProcess(CScriptEntity* pCamera)
+        {
+            SCameraPostProcess settings;
+            if (g_SceneCallbacks.pfnGetCameraPostProcess && detail::CheckEntity(pCamera))
+            {
+                g_SceneCallbacks.pfnGetCameraPostProcess(pCamera, settings);
+            }
+            return settings;
+        }
     };
 
     /**
@@ -13188,15 +13290,17 @@ using Application = ::quark::script::Application;    ///< Global alias of quark:
 using Screen = ::quark::script::Screen;              ///< Global alias of quark::script::Screen.
 using Random = ::quark::script::Random;              ///< Global alias of quark::script::Random.
 using SAnimationEventInfo =
-    ::quark::script::SAnimationEventInfo;                    ///< Global alias of quark::script::SAnimationEventInfo.
-using AudioRolloffMode = ::quark::script::EAudioRolloffMode; ///< Global alias of quark::script::EAudioRolloffMode.
-using CRandomStream = ::quark::script::CRandomStream;        ///< Global alias of quark::script::CRandomStream.
-using EEase = ::quark::script::EEase;                        ///< Global alias of quark::script::EEase.
-using ETweenLoop = ::quark::script::ETweenLoop;              ///< Global alias of quark::script::ETweenLoop.
-using ECursorShape = ::quark::script::ECursorShape;          ///< Global alias of quark::script::ECursorShape.
-using EWindowMode = ::quark::script::EWindowMode;            ///< Global alias of quark::script::EWindowMode.
-using ESceneLoadMode = ::quark::script::ESceneLoadMode;      ///< Global alias of quark::script::ESceneLoadMode.
-using ESceneLoadState = ::quark::script::ESceneLoadState;    ///< Global alias of quark::script::ESceneLoadState.
+    ::quark::script::SAnimationEventInfo;                       ///< Global alias of quark::script::SAnimationEventInfo.
+using AudioRolloffMode = ::quark::script::EAudioRolloffMode;    ///< Global alias of quark::script::EAudioRolloffMode.
+using CRandomStream = ::quark::script::CRandomStream;           ///< Global alias of quark::script::CRandomStream.
+using EEase = ::quark::script::EEase;                           ///< Global alias of quark::script::EEase.
+using ETweenLoop = ::quark::script::ETweenLoop;                 ///< Global alias of quark::script::ETweenLoop.
+using ECursorShape = ::quark::script::ECursorShape;             ///< Global alias of quark::script::ECursorShape.
+using EWindowMode = ::quark::script::EWindowMode;               ///< Global alias of quark::script::EWindowMode.
+using EToneMapping = ::quark::script::EToneMapping;             ///< Global alias of quark::script::EToneMapping.
+using SCameraPostProcess = ::quark::script::SCameraPostProcess; ///< Global alias of quark::script::SCameraPostProcess.
+using ESceneLoadMode = ::quark::script::ESceneLoadMode;         ///< Global alias of quark::script::ESceneLoadMode.
+using ESceneLoadState = ::quark::script::ESceneLoadState;       ///< Global alias of quark::script::ESceneLoadState.
 using SSceneLoadOperation =
     ::quark::script::SSceneLoadOperation;                   ///< Global alias of quark::script::SSceneLoadOperation.
 using LayerMask = ::quark::script::LayerMask;               ///< Global alias of quark::script::LayerMask.

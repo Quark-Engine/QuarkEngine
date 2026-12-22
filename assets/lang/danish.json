@@ -1087,5 +1087,19 @@
     "log_exported":  "Log eksporteret",
     "log_export_failed":  "Logfilen kunne ikke skrives",
     "select_in_hierarchy":  "Vælg i hierarki",
-    "runtime_console_key":  "Konsoltast"
+    "runtime_console_key":  "Konsoltast",
+    "post_processing":  "Efterbehandling",
+    "tone_mapping":  "Tonemapping",
+    "neutral":  "Neutral",
+    "color_adjustments":  "Farvejusteringer",
+    "post_exposure":  "Efterfølgende eksponering",
+    "contrast":  "Kontrast",
+    "color_filter":  "Farvefilter",
+    "hue_shift":  "Nuanceforskydning",
+    "saturation":  "Mætning",
+    "temperature":  "Temperatur",
+    "tint":  "Farvetone",
+    "vignette":  "Vignettering",
+    "smoothness":  "Blødhed",
+    "chromatic_aberration":  "Kromatisk aberration"
 }

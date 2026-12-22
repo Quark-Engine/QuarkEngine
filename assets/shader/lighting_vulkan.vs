@@ -24,8 +24,8 @@ layout(push_constant) uniform MeshTransform {
     vec4 materialColor;
     int objectSpaceTransform;
     int useInstanceBuffer;
-    int _padding1;
-    int _padding2;
+    int toneMapping;
+    int _padding;
     vec4 uvParams;
     vec4 emissionParams;
     vec4 pbrParams;

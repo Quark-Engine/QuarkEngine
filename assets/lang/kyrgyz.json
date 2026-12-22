@@ -1087,5 +1087,19 @@
     "log_exported":  "Журнал экспорттолду",
     "log_export_failed":  "Журнал файлын жазуу мүмкүн болгон жок",
     "select_in_hierarchy":  "Иерархияда тандоо",
-    "runtime_console_key":  "Консоль баскычы"
+    "runtime_console_key":  "Консоль баскычы",
+    "post_processing":  "Кийинки иштетүү",
+    "tone_mapping":  "Тон компрессиясы",
+    "neutral":  "Нейтралдуу",
+    "color_adjustments":  "Түстөрдү жөндөө",
+    "post_exposure":  "Кийинки экспозиция",
+    "contrast":  "Контраст",
+    "color_filter":  "Түс чыпкасы",
+    "hue_shift":  "Түс жылышы",
+    "saturation":  "Каныккандык",
+    "temperature":  "Температура",
+    "tint":  "Түс реңи",
+    "vignette":  "Виньетка",
+    "smoothness":  "Жылмакайлык",
+    "chromatic_aberration":  "Хроматикалык аберрация"
 }

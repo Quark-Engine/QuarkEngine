@@ -1087,5 +1087,19 @@
     "log_exported":  "Protokolo eksportita",
     "log_export_failed":  "Ne eblis skribi la protokolan dosieron",
     "select_in_hierarchy":  "Elekti en hierarkio",
-    "runtime_console_key":  "Klavo de konzolo"
+    "runtime_console_key":  "Klavo de konzolo",
+    "post_processing":  "Postprilaborado",
+    "tone_mapping":  "Tona mapado",
+    "neutral":  "Neŭtrala",
+    "color_adjustments":  "Koloraj alĝustigoj",
+    "post_exposure":  "Posta eksponado",
+    "contrast":  "Kontrasto",
+    "color_filter":  "Kolora filtrilo",
+    "hue_shift":  "Nuanca ŝovo",
+    "saturation":  "Satureco",
+    "temperature":  "Temperaturo",
+    "tint":  "Nuanco",
+    "vignette":  "Vinjeto",
+    "smoothness":  "Glateco",
+    "chromatic_aberration":  "Kromata aberacio"
 }
