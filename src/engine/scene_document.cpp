@@ -85,6 +85,13 @@ namespace quark
             }
             return json;
         }
+
+        nlohmann::json RenderSettingsToJson(const SFogSettings& fog)
+        {
+            nlohmann::json json;
+            fog.Serialize(json);
+            return json;
+        }
     } // anonymous
 
     std::string CSceneDocument::Serialize(const CScene& scene, int indent)
@@ -96,6 +103,7 @@ namespace quark
         }
         nlohmann::json j;
         j["entities"] = std::move(entities);
+        j["render_settings"] = RenderSettingsToJson(scene.m_Fog);
         j["version"] = QUARK_ENGINE_VERSION;
         return j.dump(indent);
     }
@@ -294,7 +302,17 @@ namespace quark
         }
 
         scene.m_vEntities = std::move(vEntities);
+        DeserializeRenderSettings(j, scene);
         return true;
+    }
+
+    void CSceneDocument::DeserializeRenderSettings(const nlohmann::json& document, CScene& scene)
+    {
+        scene.m_Fog = {};
+        if (const auto it = document.find("render_settings"); it != document.end() && it->is_object())
+        {
+            scene.m_Fog.Deserialize(*it);
+        }
     }
 
     bool CSceneDocument::Deserialize(const std::string& document, CScene& scene,
@@ -640,6 +658,7 @@ namespace quark
                 snapshot.m_vEntities.push_back(std::make_shared<const std::string>(std::move(document)));
             }
         }
+        snapshot.m_Fog = scene.m_Fog;
         snapshot.m_Selected = scene.m_Selected;
         snapshot.m_vSelectedEntities = scene.m_vSelectedEntities;
         return snapshot;
@@ -647,7 +666,8 @@ namespace quark
 
     std::string SSceneSnapshot::Document() const
     {
-        size_t size = 64;
+        const std::string renderSettings = RenderSettingsToJson(m_Fog).dump();
+        size_t size = 64 + renderSettings.size();
         for (const std::shared_ptr<const std::string>& pEntity : m_vEntities)
         {
             size += pEntity->size() + 1;
@@ -663,7 +683,9 @@ namespace quark
             }
             document += *m_vEntities[i];
         }
-        document += "],\"version\":";
+        document += "],\"render_settings\":";
+        document += renderSettings;
+        document += ",\"version\":";
         document += nlohmann::json(QUARK_ENGINE_VERSION).dump();
         document += '}';
         return document;
@@ -671,7 +693,7 @@ namespace quark
 
     bool SSceneSnapshot::HasSameContent(const SSceneSnapshot& other) const
     {
-        return m_vEntities.size() == other.m_vEntities.size() &&
+        return m_Fog.IsSame(other.m_Fog) && m_vEntities.size() == other.m_vEntities.size() &&
             std::equal(
                    m_vEntities.begin(), m_vEntities.end(), other.m_vEntities.begin(),
                    [](const std::shared_ptr<const std::string>& left, const std::shared_ptr<const std::string>& right)

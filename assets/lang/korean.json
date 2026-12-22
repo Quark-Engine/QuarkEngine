@@ -1101,5 +1101,13 @@
     "tint":  "틴트",
     "vignette":  "비네트",
     "smoothness":  "부드러움",
-    "chromatic_aberration":  "색수차"
+    "chromatic_aberration":  "색수차",
+    "lighting":  "조명",
+    "environment":  "환경",
+    "fog":  "안개",
+    "density":  "밀도",
+    "start":  "시작",
+    "end":  "끝",
+    "exponential":  "지수",
+    "exponential_squared":  "지수 제곱"
 }

@@ -698,6 +698,9 @@ void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled, float sh
     m_ShadowBiasLoc = GetShaderLocation(m_LightingShader, "shadowBias");
     m_ShadowFilterLoc = GetShaderLocation(m_LightingShader, "shadowFilterQuality");
     m_PostParamsLoc = GetShaderLocation(m_LightingShader, "postParams");
+    m_FogPlaneLoc = GetShaderLocation(m_LightingShader, "fogPlane");
+    m_FogParamsLoc = GetShaderLocation(m_LightingShader, "fogParams");
+    m_FogColorLoc = GetShaderLocation(m_LightingShader, "fogColor");
     m_SkyboxSunDirLoc = m_SkyboxShader.id != 0 ? GetShaderLocation(m_SkyboxShader, "sunDir") : -1;
     m_SkyboxPostParamsLoc = m_SkyboxShader.id != 0 ? GetShaderLocation(m_SkyboxShader, "postParams") : -1;
     m_BloomParamsLoc = m_BloomShader.id != 0 ? GetShaderLocation(m_BloomShader, "bloomParams") : -1;
@@ -897,8 +900,8 @@ const Mat4& CSceneRenderer::GetCachedMeshWorldTransform(int entityIndex) const
     return m_vFrameData[entityIndex].m_MeshWorldTransform;
 }
 
-void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& cameraPosition, bool shadowsEnabled,
-                            float shadowBias, int shadowFilterQuality)
+void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsEnabled, float shadowBias,
+                            int shadowFilterQuality)
 {
     const auto updateStart = std::chrono::steady_clock::now();
     m_Timings = {};
@@ -914,8 +917,6 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, const Vec3& c
                                (sceneBounds.min.y + sceneBounds.max.y) * 0.5f,
                                (sceneBounds.min.z + sceneBounds.max.z) * 0.5f };
 
-    SetShaderValue(m_LightingShader, m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW], &cameraPosition,
-                   SHADER_UNIFORM_VEC3);
     const int runtimeShadowsEnabled = shadowsEnabled ? 1 : 0;
     SetShaderValue(m_LightingShader, m_ShadowsEnabledLoc, &runtimeShadowsEnabled, SHADER_UNIFORM_INT);
     SetShaderValue(m_LightingShader, m_ShadowBiasLoc, shadowBias);
@@ -1565,6 +1566,10 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
     EnableBackfaceCulling();
     bool backfaceCullingDisabled = false;
 
+    SetShaderValue(m_LightingShader, m_LightingShader.locs[SHADER_LOC_VECTOR_VIEW], &camera.position,
+                   SHADER_UNIFORM_VEC3);
+    const SFog3D fog = m_FogVisible ? scene.m_Fog.GetRendererFog() : SFog3D{};
+    UploadFog(BuildFogUniforms3D(fog, GetCameraMatrix(camera)));
     BeginLightingPass();
 
     const size_t commandCount = m_vDrawOrder.size();
@@ -1662,7 +1667,8 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
     }
 
     EndLightingPass();
-    quark::CSortedRenderer::Get().Render(scene, camera, visibleLayers);
+    UploadFog({});
+    quark::CSortedRenderer::Get().Render(scene, camera, visibleLayers, fog);
 
     if (drawEditorOverlays && pPreferences)
     {
@@ -1703,6 +1709,22 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
 void CSceneRenderer::SetToneMapping(quark::EToneMappingMode mode)
 {
     m_ToneMapping = mode;
+}
+
+void CSceneRenderer::SetFogVisible(bool visible)
+{
+    m_FogVisible = visible;
+}
+
+void CSceneRenderer::UploadFog(const SFogUniforms3D& uniforms)
+{
+    if (m_FogPlaneLoc < 0 || m_FogParamsLoc < 0 || m_FogColorLoc < 0)
+    {
+        return;
+    }
+    SetShaderValue(m_LightingShader, m_FogPlaneLoc, uniforms.m_Plane);
+    SetShaderValue(m_LightingShader, m_FogParamsLoc, uniforms.m_Params);
+    SetShaderValue(m_LightingShader, m_FogColorLoc, uniforms.m_Color);
 }
 
 float CSceneRenderer::ResolveToneMapping(const CPreferences* pPreferences) const

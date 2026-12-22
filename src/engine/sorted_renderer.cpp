@@ -121,8 +121,10 @@ namespace quark
         return vSorted;
     }
 
-    void CSortedRenderer::Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers)
+    void CSortedRenderer::Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers,
+                                 const SFog3D& fog)
     {
+        m_Fog = fog;
         CSpriteSystem::Get().ApplyPendingReload();
         Texture2D batchTexture = {};
         for (const SSortedItem& item : Collect(scene, camera, visibleLayers))
@@ -130,7 +132,7 @@ namespace quark
             if (item.m_pParticles)
             {
                 FlushSprites(batchTexture);
-                CParticleSystem::Get().Render(*item.m_pParticles, item.m_World, camera);
+                CParticleSystem::Get().Render(*item.m_pParticles, item.m_World, camera, fog);
                 continue;
             }
             if (item.m_pTilemap)
@@ -138,7 +140,7 @@ namespace quark
                 FlushSprites(batchTexture);
                 PushMatrix();
                 MultMatrix(item.m_World);
-                m_TilemapCache.Draw(*item.m_pTilemap, GetTime(), &CSortedRenderer::DrawBatch, nullptr);
+                m_TilemapCache.Draw(*item.m_pTilemap, GetTime(), &CSortedRenderer::DrawBatch, &m_Fog);
                 PopMatrix();
                 continue;
             }
@@ -159,10 +161,12 @@ namespace quark
         m_TilemapCache.EndFrame();
     }
 
-    void CSortedRenderer::DrawBatch(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices, void*)
+    void CSortedRenderer::DrawBatch(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices,
+                                    void* pUser)
     {
         BeginBlendMode(BLEND_ALPHA);
-        DrawTexturedTriangles3D(texture, vVertices.data(), static_cast<int>(vVertices.size()));
+        DrawTexturedTriangles3D(texture, vVertices.data(), static_cast<int>(vVertices.size()),
+                                *static_cast<const SFog3D*>(pUser));
         EndBlendMode();
     }
 
@@ -173,7 +177,7 @@ namespace quark
             return;
         }
         BeginBlendMode(BLEND_ALPHA);
-        DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()));
+        DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()), m_Fog);
         EndBlendMode();
         m_vVertices.clear();
     }

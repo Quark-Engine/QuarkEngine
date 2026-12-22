@@ -832,11 +832,8 @@ void CApplication::RenderFrame()
     m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera, &gameCameraState);
     const Camera3D& renderCamera = m_Camera.GetCamera();
     BeginDrawing();
-    const Vec3& renderCameraPosition =
-        m_Editor.m_GameViewActive && m_Editor.m_GameCameraAvailable ? gameCamera.position : renderCamera.position;
-    m_SceneRenderer.Update(m_Editor.m_Scene, m_Editor.m_Lights, renderCameraPosition,
-                           m_Editor.m_Preferences.m_ShadowsEnabled, m_Editor.m_Preferences.m_ShadowBias,
-                           m_Editor.m_Preferences.m_ShadowFilterQuality);
+    m_SceneRenderer.Update(m_Editor.m_Scene, m_Editor.m_Lights, m_Editor.m_Preferences.m_ShadowsEnabled,
+                           m_Editor.m_Preferences.m_ShadowBias, m_Editor.m_Preferences.m_ShadowFilterQuality);
     ClearBackground(DARKGRAY);
     quark::ui::CCanvasSystem::Get().UpdateCanvasTextures(m_Editor.m_Scene);
 
@@ -878,8 +875,10 @@ void CApplication::RenderFrame()
             const float viewportHeight = m_Editor.m_Ui.m_Viewport.m_WindowSize.y;
             const float aspectRatio = viewportHeight > 0.0f ? viewportWidth / viewportHeight : 1.0f;
 
+            m_SceneRenderer.SetFogVisible(m_Editor.m_Preferences.m_ShowFog && !m_Editor.m_Scene2DMode);
             m_SceneRenderer.RenderSceneMeshes(m_Editor.m_Scene, renderCamera, aspectRatio, &m_Editor.m_Preferences,
                                               true, m_Editor.m_Preferences.m_SceneVisibleLayers);
+            m_SceneRenderer.SetFogVisible(true);
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxEnabled;
             CSceneView2D::DrawSelection(m_Editor);
 

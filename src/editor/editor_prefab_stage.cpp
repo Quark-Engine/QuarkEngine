@@ -55,6 +55,7 @@ namespace
         }
         ClearScene(editor);
         editor.m_Scene.m_vEntities = std::move(restored.m_vEntities);
+        editor.m_Scene.m_Fog = restored.m_Fog;
         editor.m_Scene.m_Selected = snapshot.m_Selected;
         editor.m_Scene.m_vSelectedEntities = snapshot.m_vSelectedEntities;
         quark::CSceneRuntime::RestoreSceneEntityModels(editor.m_Scene, editor.m_Assets);

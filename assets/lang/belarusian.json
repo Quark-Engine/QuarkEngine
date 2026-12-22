@@ -1101,5 +1101,13 @@
     "tint":  "Адценне",
     "vignette":  "Віньетка",
     "smoothness":  "Плаўнасць",
-    "chromatic_aberration":  "Храматычная аберацыя"
+    "chromatic_aberration":  "Храматычная аберацыя",
+    "lighting":  "Асвятленне",
+    "environment":  "Асяроддзе",
+    "fog":  "Туман",
+    "density":  "Шчыльнасць",
+    "start":  "Пачатак",
+    "end":  "Канец",
+    "exponential":  "Экспаненцыяльны",
+    "exponential_squared":  "Экспаненцыяльны квадратычны"
 }

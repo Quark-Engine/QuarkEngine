@@ -1101,5 +1101,13 @@
     "tint":  "Renk Tonu",
     "vignette":  "Vinyet",
     "smoothness":  "Yumuşaklık",
-    "chromatic_aberration":  "Renk Sapması"
+    "chromatic_aberration":  "Renk Sapması",
+    "lighting":  "Aydınlatma",
+    "environment":  "Ortam",
+    "fog":  "Sis",
+    "density":  "Yoğunluk",
+    "start":  "Başlangıç",
+    "end":  "Bitiş",
+    "exponential":  "Üstel",
+    "exponential_squared":  "Üstel Kare"
 }

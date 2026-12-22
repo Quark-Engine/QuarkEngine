@@ -3286,6 +3286,38 @@ namespace quark::script
         float m_ChromaticAberration = 0.0f;
     };
 
+    /**
+     * @brief How fog gets thicker with the distance from the camera.
+     */
+    enum class EFogMode
+    {
+        LINEAR,              ///< Grows evenly from SFog::m_Start to SFog::m_End.
+        EXPONENTIAL,         ///< Grows quickly near the camera and slowly far away.
+        EXPONENTIAL_SQUARED, ///< Keeps near objects clear and grows quickly further away.
+    };
+
+    /**
+     * @brief Fog of the active scene.
+     *
+     * Read the current fog with RenderSettings::GetFog(), change what you need and pass it back to
+     * RenderSettings::SetFog(). Values outside of a range are clamped.
+     */
+    struct SFog
+    {
+        /** True to draw the fog. */
+        bool m_Enabled = false;
+        /** Color of the fog. Alpha is ignored. */
+        Color m_Color = { 128, 128, 128, 255 };
+        /** Fog curve. */
+        EFogMode m_Mode = EFogMode::EXPONENTIAL_SQUARED;
+        /** Thickness in the exponential modes, 0 to 1. */
+        float m_Density = 0.01f;
+        /** Distance where linear fog starts. */
+        float m_Start = 0.0f;
+        /** Distance where linear fog hides everything. */
+        float m_End = 300.0f;
+    };
+
     /** @brief Mode of the game window, set with Screen::SetWindowMode(). */
     enum class EWindowMode
     {
@@ -4165,6 +4197,18 @@ namespace quark::script
          * @param settings Receives the settings.
          */
         void (*pfnGetCameraPostProcess)(CScriptEntity* pCamera, SCameraPostProcess& settings) = nullptr;
+        /**
+         * @brief Implements RenderSettings::SetFog().
+         *
+         * @param fog New fog.
+         */
+        void (*pfnSetFog)(const SFog& fog) = nullptr;
+        /**
+         * @brief Implements RenderSettings::GetFog().
+         *
+         * @param fog Receives the fog.
+         */
+        void (*pfnGetFog)(SFog& fog) = nullptr;
         /**
          * @brief Implements PlayerPrefs::SetInt().
          *
@@ -9976,6 +10020,52 @@ namespace quark::script
     };
 
     /**
+     * @brief Look of the active scene, like RenderSettings in Unity.
+     *
+     * Every scene file has its own settings. SceneManager::LoadScene() replaces them; a scene
+     * added with ESceneLoadMode::ADDITIVE keeps the current ones. Changes made in play mode are
+     * reverted when it stops.
+     */
+    class RenderSettings
+    {
+    public:
+        /**
+         * @brief Changes the fog of the active scene.
+         *
+         * @code
+         * SFog fog = RenderSettings::GetFog();
+         * fog.m_Enabled = true;
+         * fog.m_Density = Math::Lerp(fog.m_Density, 0.08f, 2.0f * deltaTime);
+         * RenderSettings::SetFog(fog);
+         * @endcode
+         *
+         * @param fog New fog. Values outside of a range are clamped.
+         */
+        static void SetFog(const SFog& fog)
+        {
+            if (g_SceneCallbacks.pfnSetFog)
+            {
+                g_SceneCallbacks.pfnSetFog(fog);
+            }
+        }
+
+        /**
+         * @brief Returns the fog of the active scene.
+         *
+         * @return Current fog; default settings without an active scene.
+         */
+        static SFog GetFog()
+        {
+            SFog fog;
+            if (g_SceneCallbacks.pfnGetFog)
+            {
+                g_SceneCallbacks.pfnGetFog(fog);
+            }
+            return fog;
+        }
+    };
+
+    /**
      * @brief Application control, like Application in Unity.
      *
      * Frame rate and VSync change the game window only in a built game. In the editor the
@@ -13299,6 +13389,9 @@ using ECursorShape = ::quark::script::ECursorShape;             ///< Global alia
 using EWindowMode = ::quark::script::EWindowMode;               ///< Global alias of quark::script::EWindowMode.
 using EToneMapping = ::quark::script::EToneMapping;             ///< Global alias of quark::script::EToneMapping.
 using SCameraPostProcess = ::quark::script::SCameraPostProcess; ///< Global alias of quark::script::SCameraPostProcess.
+using EFogMode = ::quark::script::EFogMode;                     ///< Global alias of quark::script::EFogMode.
+using SFog = ::quark::script::SFog;                             ///< Global alias of quark::script::SFog.
+using RenderSettings = ::quark::script::RenderSettings;         ///< Global alias of quark::script::RenderSettings.
 using ESceneLoadMode = ::quark::script::ESceneLoadMode;         ///< Global alias of quark::script::ESceneLoadMode.
 using ESceneLoadState = ::quark::script::ESceneLoadState;       ///< Global alias of quark::script::ESceneLoadState.
 using SSceneLoadOperation =

@@ -17,6 +17,7 @@ public:
 
     bool m_WireframeEnabled = false;
     bool m_ShowGrid = true;
+    bool m_ShowFog = true;
     bool m_ShowAxes = false;
     bool m_ShowColliders = false;
     bool m_LimitFps = true;

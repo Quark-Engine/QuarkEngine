@@ -25,6 +25,10 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_ShowGrid = (*pPreferences)["show_grid"].get<bool>();
     }
+    if (pPreferences->contains("show_fog"))
+    {
+        preferences.m_ShowFog = (*pPreferences)["show_fog"].get<bool>();
+    }
     if (pPreferences->contains("show_axes"))
     {
         preferences.m_ShowAxes = (*pPreferences)["show_axes"].get<bool>();
@@ -400,6 +404,7 @@ void CPreferences::Save() const
     {
         Json preferences = { { "wireframe_enabled", m_WireframeEnabled },
                              { "show_grid", m_ShowGrid },
+                             { "show_fog", m_ShowFog },
                              { "show_axes", m_ShowAxes },
                              { "show_colliders", m_ShowColliders },
                              { "limit_fps", m_LimitFps },

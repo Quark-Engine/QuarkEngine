@@ -353,6 +353,7 @@ void CSceneToolbar::Draw(CEditor& editor, CFlyCamera& camera)
     if (BeginDropdown("##scene_effects_popup", effectsX))
     {
         save |= ImGui::Checkbox(lang.Word("procedural_skybox"), &prefs.m_SkyboxEnabled);
+        save |= ImGui::Checkbox(lang.Word("fog"), &prefs.m_ShowFog);
         save |= ImGui::Checkbox(lang.Word("enable_shadows"), &prefs.m_ShadowsEnabled);
         save |= ImGui::Checkbox(lang.Word("aces_tone_mapping"), &prefs.m_ToneMappingEnabled);
         EndDropdown();

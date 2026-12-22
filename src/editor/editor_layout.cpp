@@ -24,6 +24,7 @@ void CEditorLayout::Reset(ImGuiID dockspaceId, CEditor& editor)
 
     ImGui::DockBuilderDockWindow(lang.Word("hierarchy"), dockIdLeft);
     ImGui::DockBuilderDockWindow(lang.Word("inspector"), dockIdRight);
+    ImGui::DockBuilderDockWindow("###LightingWindow", dockIdRight);
     ImGui::DockBuilderDockWindow(lang.Word("assets"), dockIdBottom);
     ImGui::DockBuilderDockWindow(lang.Word("console"), dockIdBottom);
     ImGui::DockBuilderDockWindow(lang.Word("profiler"), dockIdBottom);

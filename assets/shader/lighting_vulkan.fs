@@ -40,6 +40,9 @@ layout(push_constant) uniform MeshTransform {
     vec4 uvParams;
     vec4 emissionParams;
     vec4 pbrParams;
+    vec4 fogPlane;
+    vec3 fogParams;
+    uint fogColor;
 } meshTransform;
 
 layout(location = 0) in vec2 fragTexCoord;
@@ -118,6 +121,19 @@ vec3 ReinhardToneMap(vec3 x)
     float luma = dot(x, vec3(0.2126729, 0.7151522, 0.0721750));
     float scale = (1.0 + luma / (whiteLevel * whiteLevel)) / (1.0 + luma);
     return clamp(x * scale, 0.0, 1.0);
+}
+
+vec3 ApplyFog(vec3 color, vec3 worldPosition)
+{
+    if (meshTransform.fogParams.z < 0.5)
+    {
+        return color;
+    }
+    float amount = max(dot(meshTransform.fogPlane.xyz, worldPosition) + meshTransform.fogPlane.w, 0.0) * meshTransform.fogParams.x;
+    float visibility = meshTransform.fogParams.z < 1.5
+        ? clamp(meshTransform.fogParams.y - amount, 0.0, 1.0)
+        : exp(meshTransform.fogParams.z < 2.5 ? -amount : -amount * amount);
+    return mix(unpackUnorm4x8(meshTransform.fogColor).rgb, color, visibility);
 }
 
 vec3 ApplyToneMap(vec3 color, int mode)
@@ -410,5 +426,5 @@ void main()
 
     float outAlpha = texelColor.a * fragColor.a;
     if (outAlpha < 0.1) discard;
-    finalColor = vec4(pow(color, vec3(1.0 / 2.2)), outAlpha);
+    finalColor = vec4(ApplyFog(pow(color, vec3(1.0 / 2.2)), fragPosition), outAlpha);
 }

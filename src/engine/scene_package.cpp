@@ -1,5 +1,7 @@
 #include "engine/scene_package.h"
 
+#include "engine/scene_files.h"
+
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -45,56 +47,33 @@ namespace quark
         std::vector<std::pair<std::string, std::string>> vEntries;
         vEntries.emplace_back(activeScenePath.generic_string(), activeScene);
         std::error_code error;
-        std::filesystem::recursive_directory_iterator iterator(projectRoot, error);
-        const std::filesystem::recursive_directory_iterator end;
-        while (!error && iterator != end)
+        const std::vector<std::string> vSceneFiles = CSceneFiles::Find(projectRoot, ESceneSearch::PROJECT, error);
+        if (error)
         {
-            const std::filesystem::directory_entry entry = *iterator;
-            const std::filesystem::path relativePath = std::filesystem::relative(entry.path(), projectRoot, error);
-            if (error)
+            errorMessage = "Failed to enumerate project scenes: " + error.message();
+            return false;
+        }
+        for (const std::string& sceneFilePath : vSceneFiles)
+        {
+            if (std::filesystem::path(sceneFilePath) == activeScenePath)
             {
-                break;
-            }
-            const std::string directoryName = entry.path().filename().string();
-            if (entry.is_directory() &&
-                (directoryName == "Build" || directoryName == "build" || directoryName == ".script_build" ||
-                 directoryName == ".git" || directoryName == "cmake-build" || directoryName == "resources"))
-            {
-                iterator.disable_recursion_pending();
-            }
-            if (relativePath.empty() || *relativePath.begin() == "Build" || *relativePath.begin() == "build" ||
-                *relativePath.begin() == ".script_build" || *relativePath.begin() == ".git" ||
-                *relativePath.begin() == "cmake-build" || *relativePath.begin() == "resources")
-            {
-                iterator.increment(error);
                 continue;
             }
-            if (!entry.is_regular_file() || entry.path().extension() != ".json" || relativePath == activeScenePath)
-            {
-                iterator.increment(error);
-                continue;
-            }
-
-            std::ifstream sceneFile(entry.path(), std::ios::binary);
+            const std::filesystem::path fullPath = projectRoot / sceneFilePath;
+            std::ifstream sceneFile(fullPath, std::ios::binary);
             if (!sceneFile)
             {
-                errorMessage = "Failed to read scene: " + entry.path().string();
+                errorMessage = "Failed to read scene: " + fullPath.string();
                 return false;
             }
             const std::string sceneDocument{ std::istreambuf_iterator<char>{ sceneFile },
                                              std::istreambuf_iterator<char>{} };
             if (sceneDocument.size() > MAX_ENTRY_SIZE)
             {
-                errorMessage = "Scene is too large to package: " + entry.path().string();
+                errorMessage = "Scene is too large to package: " + fullPath.string();
                 return false;
             }
-            vEntries.emplace_back(relativePath.generic_string(), sceneDocument);
-            iterator.increment(error);
-        }
-        if (error)
-        {
-            errorMessage = "Failed to enumerate project scenes: " + error.message();
-            return false;
+            vEntries.emplace_back(sceneFilePath, sceneDocument);
         }
         if (vEntries.size() > MAX_SCENE_COUNT)
         {

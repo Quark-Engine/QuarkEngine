@@ -45,6 +45,9 @@ uniform int shadowsEnabled;
 uniform float shadowBias;
 uniform int shadowFilterQuality;
 uniform vec4 postParams;
+uniform vec4 fogPlane;
+uniform vec4 fogParams;
+uniform vec4 fogColor;
 uniform vec4 pbrParams;
 
 #define SHADOW_DEPTH_RANGE 1000.0
@@ -94,6 +97,19 @@ vec3 ReinhardToneMap(vec3 x)
     float luma = dot(x, vec3(0.2126729, 0.7151522, 0.0721750));
     float scale = (1.0 + luma / (whiteLevel * whiteLevel)) / (1.0 + luma);
     return clamp(x * scale, 0.0, 1.0);
+}
+
+vec3 ApplyFog(vec3 color, vec3 worldPosition)
+{
+    if (fogParams.z < 0.5)
+    {
+        return color;
+    }
+    float amount = max(dot(fogPlane.xyz, worldPosition) + fogPlane.w, 0.0) * fogParams.x;
+    float visibility = fogParams.z < 1.5
+        ? clamp(fogParams.y - amount, 0.0, 1.0)
+        : exp(fogParams.z < 2.5 ? -amount : -amount * amount);
+    return mix(fogColor.rgb, color, visibility);
 }
 
 vec3 ApplyToneMap(vec3 color, int mode)
@@ -386,5 +402,5 @@ void main()
 
     float outAlpha = texelColor.a * tint.a;
     if (outAlpha < 0.1) discard;
-    finalColor = vec4(pow(color, vec3(1.0 / 2.2)), outAlpha);
+    finalColor = vec4(ApplyFog(pow(color, vec3(1.0 / 2.2)), fragPosition), outAlpha);
 }

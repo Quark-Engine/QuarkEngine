@@ -1101,5 +1101,13 @@
     "tint":  "Нијанса",
     "vignette":  "Вињета",
     "smoothness":  "Глаткоћа",
-    "chromatic_aberration":  "Хроматска аберација"
+    "chromatic_aberration":  "Хроматска аберација",
+    "lighting":  "Осветљење",
+    "environment":  "Окружење",
+    "fog":  "Магла",
+    "density":  "Густина",
+    "start":  "Почетак",
+    "end":  "Крај",
+    "exponential":  "Експоненцијално",
+    "exponential_squared":  "Експоненцијално на квадрат"
 }

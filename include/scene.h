@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "engine/fog_settings.h"
 #include "entity.h"
 #include "lighting.h"
 
@@ -165,6 +166,7 @@ public:
     }
 
     std::vector<CEntity> m_vEntities;
+    quark::SFogSettings m_Fog;
 
     int m_Selected = -1;
     std::vector<int> m_vSelectedEntities;

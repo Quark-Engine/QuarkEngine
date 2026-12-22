@@ -1101,5 +1101,13 @@
     "tint":  "Оттенок",
     "vignette":  "Виньетка",
     "smoothness":  "Плавность",
-    "chromatic_aberration":  "Хроматическая аберрация"
+    "chromatic_aberration":  "Хроматическая аберрация",
+    "lighting":  "Освещение",
+    "environment":  "Окружение",
+    "fog":  "Туман",
+    "density":  "Плотность",
+    "start":  "Начало",
+    "end":  "Конец",
+    "exponential":  "Экспоненциальный",
+    "exponential_squared":  "Экспоненциальный квадратичный"
 }

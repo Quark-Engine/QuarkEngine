@@ -1101,5 +1101,13 @@
     "tint":  "Çalar",
     "vignette":  "Vinyet",
     "smoothness":  "Hamarlıq",
-    "chromatic_aberration":  "Xromatik aberrasiya"
+    "chromatic_aberration":  "Xromatik aberrasiya",
+    "lighting":  "İşıqlandırma",
+    "environment":  "Mühit",
+    "fog":  "Duman",
+    "density":  "Sıxlıq",
+    "start":  "Başlanğıc",
+    "end":  "Son",
+    "exponential":  "Eksponensial",
+    "exponential_squared":  "Eksponensial kvadratik"
 }

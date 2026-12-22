@@ -462,6 +462,7 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     DrawProfilerWindow();
     m_Ui.m_AnimatorWindow.Draw(*this);
     m_Ui.m_AnimationWindow.Draw(*this);
+    m_Ui.m_LightingWindow.Draw(*this);
     m_Ui.m_AnimationUndo.Update(*this);
     ImGui::EndDisabled();
 
@@ -673,6 +674,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             ImGui::MenuItem(lang.Word("profiler"), nullptr, &m_ShowProfiler);
             ImGui::MenuItem(lang.Word("animator"), nullptr, &m_Ui.m_AnimatorWindow.m_Visible);
             ImGui::MenuItem(lang.Word("animation"), nullptr, &m_Ui.m_AnimationWindow.m_Visible);
+            ImGui::MenuItem(lang.Word("lighting"), nullptr, &m_Ui.m_LightingWindow.m_Visible);
             ImGui::MenuItem(lang.Word("build_console"), nullptr, &m_ShowBuildConsole);
             ImGui::EndMenu();
         }

@@ -36,7 +36,7 @@ namespace quark
         static std::vector<SSortedItem> Collect(const CScene& scene, const Camera3D& camera,
                                                 std::uint32_t visibleLayers);
 
-        void Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers);
+        void Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers, const SFog3D& fog);
 
     private:
         static void DrawBatch(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices, void* pUser);
@@ -44,6 +44,7 @@ namespace quark
 
         std::vector<ColoredVertex3D> m_vVertices;
         CTilemapRenderCache m_TilemapCache;
+        SFog3D m_Fog;
     };
 } // quark
 

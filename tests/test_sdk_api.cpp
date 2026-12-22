@@ -491,6 +491,31 @@ TEST(SdkApi, CameraPostProcessIsReadAndClampedFromScripts)
     engine.StopPlay(scene);
 }
 
+TEST(SdkApi, FogIsReadAndClampedFromScripts)
+{
+    CScene scene;
+    AddNamedEntity(scene, "Entity");
+    quark::script::CScriptEngine& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+
+    SFog fog = RenderSettings::GetFog();
+    CHECK(!fog.m_Enabled && fog.m_Mode == EFogMode::EXPONENTIAL_SQUARED);
+    fog.m_Enabled = true;
+    fog.m_Mode = EFogMode::LINEAR;
+    fog.m_Color = { 1, 2, 3, 255 };
+    fog.m_Density = 5.0f;
+    fog.m_End = 40.0f;
+    RenderSettings::SetFog(fog);
+    CHECK(scene.m_Fog.m_Enabled && scene.m_Fog.m_Type == quark::EFogType::LINEAR);
+    CHECK(scene.m_Fog.m_Density == quark::fog::MAX_DENSITY);
+
+    const SFog stored = RenderSettings::GetFog();
+    CHECK(stored.m_Enabled && stored.m_Mode == EFogMode::LINEAR);
+    CHECK(stored.m_Color.r == 1 && stored.m_Color.g == 2 && stored.m_Color.b == 3);
+    CHECK(Near(stored.m_End, 40.0f));
+    engine.StopPlay(scene);
+}
+
 TEST(SdkApi, PlayerPrefsPersistValuesInFile)
 {
     const std::filesystem::path directory = MakeTempDirectory("player_prefs");

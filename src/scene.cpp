@@ -93,6 +93,7 @@ void CScene::ReleaseResources()
     }
 
     m_vEntities.clear();
+    m_Fog = {};
     m_Selected = -1;
     m_vSelectedEntities.clear();
 }

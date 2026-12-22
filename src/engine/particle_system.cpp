@@ -88,7 +88,8 @@ namespace quark
         }
     }
 
-    void CParticleSystem::Render(const CParticleSystemComponent& component, const Mat4& world, const Camera3D& camera)
+    void CParticleSystem::Render(const CParticleSystemComponent& component, const Mat4& world, const Camera3D& camera,
+                                 const SFog3D& fog)
     {
         if (!component.GetEmitter())
         {
@@ -102,8 +103,14 @@ namespace quark
             return;
         }
         const Texture2D texture = AcquireTexture(settings.m_Renderer.m_Texture);
-        BeginBlendMode(settings.m_Renderer.m_BlendMode == EParticleBlendMode::ADDITIVE ? BLEND_ADDITIVE : BLEND_ALPHA);
-        DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()));
+        const bool additive = settings.m_Renderer.m_BlendMode == EParticleBlendMode::ADDITIVE;
+        SFog3D particleFog = fog;
+        if (additive)
+        {
+            particleFog.m_Color = BLACK;
+        }
+        BeginBlendMode(additive ? BLEND_ADDITIVE : BLEND_ALPHA);
+        DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()), particleFog);
         EndBlendMode();
     }
 

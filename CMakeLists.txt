@@ -155,6 +155,8 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/pixel_perfect_renderer.cpp
     src/engine/post_process_renderer.cpp
     src/engine/post_process_settings.cpp
+    src/engine/fog_settings.cpp
+    src/engine/scene_files.cpp
     src/engine/audio_system.cpp
     src/engine/particle_component.cpp
     src/engine/particle_emitter.cpp
@@ -465,6 +467,8 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
     src/engine/pixel_perfect_renderer.cpp
         src/engine/post_process_renderer.cpp
         src/engine/post_process_settings.cpp
+        src/engine/fog_settings.cpp
+        src/engine/scene_files.cpp
         src/engine/audio_system.cpp
         src/engine/particle_component.cpp
         src/engine/particle_emitter.cpp
@@ -587,6 +591,7 @@ if(BUILD_ENGINE)
         src/editor/editor_entity.cpp
         src/editor/editor_entity_clipboard.cpp
         src/editor/editor_curve_widgets.cpp
+        src/editor/editor_lighting_window.cpp
         src/editor/editor_multi_edit.cpp
         src/editor/editor_particle_preview.cpp
         src/editor/editor_animation_assets.cpp
@@ -1037,6 +1042,9 @@ if(QUARK_BUILD_TESTS)
         tests/test_audio.cpp
         tests/test_particles.cpp
         tests/test_post_process.cpp
+        tests/test_fog.cpp
+        tests/test_scene_files.cpp
+        src/engine/scene_package.cpp
         tests/test_physics2d.cpp
         tests/test_sprites.cpp
         tests/test_tilemap.cpp

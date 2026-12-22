@@ -53,6 +53,9 @@ cbuffer LightingParams : register(b0)
     float4 postParams;
     float4 pbrParams;
     float4 uvParams;
+    float4 fogPlane;
+    float4 fogParams;
+    float4 fogColor;
 };
 
 struct PSInput
@@ -113,6 +116,19 @@ float3 ReinhardToneMap(float3 x)
     float luma = dot(x, float3(0.2126729, 0.7151522, 0.0721750));
     float scale = (1.0 + luma / (whiteLevel * whiteLevel)) / (1.0 + luma);
     return clamp(x * scale, 0.0, 1.0);
+}
+
+float3 ApplyFog(float3 color, float3 worldPosition)
+{
+    if (fogParams.z < 0.5)
+    {
+        return color;
+    }
+    float amount = max(dot(fogPlane.xyz, worldPosition) + fogPlane.w, 0.0) * fogParams.x;
+    float visibility = fogParams.z < 1.5
+        ? clamp(fogParams.y - amount, 0.0, 1.0)
+        : exp(fogParams.z < 2.5 ? -amount : -amount * amount);
+    return lerp(fogColor.rgb, color, visibility);
 }
 
 float3 ApplyToneMap(float3 color, int mode)
@@ -452,5 +468,5 @@ float4 main(PSInput input) : SV_TARGET
     {
         discard;
     }
-    return float4(pow(color, float3(1.0 / 2.2, 1.0 / 2.2, 1.0 / 2.2)), outAlpha);
+    return float4(ApplyFog(pow(color, float3(1.0 / 2.2, 1.0 / 2.2, 1.0 / 2.2)), input.fragPosition), outAlpha);
 }

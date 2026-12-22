@@ -21,7 +21,8 @@ namespace quark
 
         void Update(CScene& scene, const Vec3& gravity, float deltaTime);
         void StopAll(CScene& scene);
-        void Render(const CParticleSystemComponent& component, const Mat4& world, const Camera3D& camera);
+        void Render(const CParticleSystemComponent& component, const Mat4& world, const Camera3D& camera,
+                    const SFog3D& fog);
         void Shutdown();
 
         CParticleEmitter& Awake(CParticleSystemComponent& component);

@@ -29,6 +29,9 @@ layout(push_constant) uniform MeshTransform {
     vec4 uvParams;
     vec4 emissionParams;
     vec4 pbrParams;
+    vec4 fogPlane;
+    vec3 fogParams;
+    uint fogColor;
 } meshTransform;
 
 layout(location = 0) out vec2 fragTexCoord;

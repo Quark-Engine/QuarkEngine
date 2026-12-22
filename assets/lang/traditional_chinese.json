@@ -1101,5 +1101,13 @@
     "tint":  "色調",
     "vignette":  "暗角",
     "smoothness":  "平滑度",
-    "chromatic_aberration":  "色差"
+    "chromatic_aberration":  "色差",
+    "lighting":  "光照",
+    "environment":  "環境",
+    "fog":  "霧",
+    "density":  "密度",
+    "start":  "起點",
+    "end":  "終點",
+    "exponential":  "指數",
+    "exponential_squared":  "指數平方"
 }

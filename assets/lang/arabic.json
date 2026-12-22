@@ -1101,5 +1101,13 @@
     "tint":  "الصبغة",
     "vignette":  "تعتيم الحواف",
     "smoothness":  "النعومة",
-    "chromatic_aberration":  "الزيغ اللوني"
+    "chromatic_aberration":  "الزيغ اللوني",
+    "lighting":  "الإضاءة",
+    "environment":  "البيئة",
+    "fog":  "الضباب",
+    "density":  "الكثافة",
+    "start":  "البداية",
+    "end":  "النهاية",
+    "exponential":  "أسي",
+    "exponential_squared":  "أسي تربيعي"
 }

@@ -86,8 +86,7 @@ public:
     void Initialize(int shadowMapSize, bool shadowsEnabled, float shadowBias, int shadowFilterQuality,
                     const std::filesystem::path& shaderDirectory = {});
 
-    void Update(CScene& scene, CLightRegistry& lights, const Vec3& cameraPosition, bool shadowsEnabled,
-                float shadowBias, int shadowFilterQuality);
+    void Update(CScene& scene, CLightRegistry& lights, bool shadowsEnabled, float shadowBias, int shadowFilterQuality);
 
     void PrepareFrameCache(CScene& scene);
     void SetTaskPool(CTaskPool& taskPool)
@@ -102,6 +101,7 @@ public:
 
     void ApplyBloom(RenderTexture2D& target, const CPreferences* pPreferences);
     void SetToneMapping(quark::EToneMappingMode mode);
+    void SetFogVisible(bool visible);
 
     bool IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTransform, const Camera3D& camera,
                        float aspectRatio) const;
@@ -159,6 +159,7 @@ private:
     void UnloadShadowMaps();
     void UnloadBloomTargets();
     float ResolveToneMapping(const CPreferences* pPreferences) const;
+    void UploadFog(const SFogUniforms3D& uniforms);
     void RenderSkybox(const Camera3D& camera, const CPreferences* pPreferences);
     void WriteVulkanGlobals(CScene& scene, bool shadowsEnabled, int shadowFilterQuality);
     bool NeedsRenderStateRefresh(const CMeshComponent& mesh) const;
@@ -186,10 +187,14 @@ private:
     int m_ShadowBiasLoc = -1;
     int m_ShadowFilterLoc = -1;
     int m_PostParamsLoc = -1;
+    int m_FogPlaneLoc = -1;
+    int m_FogParamsLoc = -1;
+    int m_FogColorLoc = -1;
     int m_SkyboxSunDirLoc = -1;
     int m_SkyboxPostParamsLoc = -1;
     int m_BloomParamsLoc = -1;
     quark::EToneMappingMode m_ToneMapping = quark::EToneMappingMode::PROJECT;
+    bool m_FogVisible = true;
     std::array<SBloomTargetSet, 2> m_aBloomSets{};
     std::uint64_t m_BloomUseCounter = 0;
     int m_UseTexLoc = -1;

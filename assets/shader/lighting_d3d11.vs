@@ -37,6 +37,9 @@ cbuffer LightingParams : register(b0)
     float4 postParams;
     float4 pbrParams;
     float4 uvParams;
+    float4 fogPlane;
+    float4 fogParams;
+    float4 fogColor;
 };
 
 struct InstanceTransform

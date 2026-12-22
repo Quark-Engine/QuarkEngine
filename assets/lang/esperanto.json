@@ -1101,5 +1101,13 @@
     "tint":  "Nuanco",
     "vignette":  "Vinjeto",
     "smoothness":  "Glateco",
-    "chromatic_aberration":  "Kromata aberacio"
+    "chromatic_aberration":  "Kromata aberacio",
+    "lighting":  "Lumigado",
+    "environment":  "Medio",
+    "fog":  "Nebulo",
+    "density":  "Denseco",
+    "start":  "Komenco",
+    "end":  "Fino",
+    "exponential":  "Eksponenta",
+    "exponential_squared":  "Eksponenta kvadrata"
 }

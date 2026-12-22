@@ -18,6 +18,7 @@
 #include "engine/particle_settings.h"
 #include "engine/particle_system.h"
 #include "engine/scene_document.h"
+#include "engine/scene_files.h"
 #include "engine/sprite_geometry.h"
 #include "engine/sprite_system.h"
 #include "engine/tilemap_rules.h"
@@ -1478,6 +1479,31 @@ namespace quark::script
             return result;
         }
 
+        quark::SFogSettings ToEngineFog(const SFog& fog)
+        {
+            quark::SFogSettings result;
+            result.m_Enabled = fog.m_Enabled;
+            result.m_Color = fog.m_Color;
+            result.m_Type = static_cast<quark::EFogType>(fog.m_Mode);
+            result.m_Density = fog.m_Density;
+            result.m_Start = fog.m_Start;
+            result.m_End = fog.m_End;
+            result.Sanitize();
+            return result;
+        }
+
+        SFog ToScriptFog(const quark::SFogSettings& fog)
+        {
+            SFog result;
+            result.m_Enabled = fog.m_Enabled;
+            result.m_Color = fog.m_Color;
+            result.m_Mode = static_cast<EFogMode>(fog.m_Type);
+            result.m_Density = fog.m_Density;
+            result.m_Start = fog.m_Start;
+            result.m_End = fog.m_End;
+            return result;
+        }
+
         fs::path ResolvePrefabPath(const std::string& prefabPath)
         {
             fs::path requested(prefabPath);
@@ -2655,87 +2681,26 @@ namespace quark::script
 
         g_SceneCallbacks.pfnGetSceneCount = []() -> int
         {
-            CScriptEngine& engine = CScriptEngine::Get();
-            const std::string& projectPath = engine.GetActiveProjectPath();
+            const std::string& projectPath = CScriptEngine::Get().GetActiveProjectPath();
             if (projectPath.empty())
             {
                 return 0;
             }
             std::error_code ec;
-            const fs::path rootPath = fs::path(projectPath);
-            if (!fs::exists(rootPath, ec))
-            {
-                return 0;
-            }
-            std::vector<std::string> vScenes;
-            for (const auto& dirEntry :
-                 fs::recursive_directory_iterator(rootPath, fs::directory_options::skip_permission_denied, ec))
-            {
-                if (ec || !dirEntry.is_regular_file(ec))
-                {
-                    continue;
-                }
-                const fs::path p = dirEntry.path();
-                if (p.extension() != ".json")
-                {
-                    continue;
-                }
-                const std::string fileName = p.filename().string();
-                if (fileName == "project.json" || fileName == "quark_project.json")
-                {
-                    continue;
-                }
-                const fs::path rel = fs::relative(p, rootPath, ec);
-                if (!ec && !rel.empty())
-                {
-                    vScenes.push_back(rel.generic_string());
-                }
-            }
-            std::sort(vScenes.begin(), vScenes.end());
-            static thread_local std::vector<std::string> s_vLastSceneList;
-            s_vLastSceneList = std::move(vScenes);
-            return static_cast<int>(s_vLastSceneList.size());
+            return static_cast<int>(
+                quark::CSceneFiles::Find(projectPath, quark::ESceneSearch::PROJECT_AND_RESOURCES, ec).size());
         };
 
         g_SceneCallbacks.pfnGetScenePath = [](int index) -> const char*
         {
-            CScriptEngine& engine = CScriptEngine::Get();
-            const std::string& projectPath = engine.GetActiveProjectPath();
+            const std::string& projectPath = CScriptEngine::Get().GetActiveProjectPath();
             if (projectPath.empty() || index < 0)
             {
                 return nullptr;
             }
             std::error_code ec;
-            const fs::path rootPath = fs::path(projectPath);
-            if (!fs::exists(rootPath, ec))
-            {
-                return nullptr;
-            }
-            std::vector<std::string> vScenes;
-            for (const auto& dirEntry :
-                 fs::recursive_directory_iterator(rootPath, fs::directory_options::skip_permission_denied, ec))
-            {
-                if (ec || !dirEntry.is_regular_file(ec))
-                {
-                    continue;
-                }
-                const fs::path p = dirEntry.path();
-                if (p.extension() != ".json")
-                {
-                    continue;
-                }
-                const std::string fileName = p.filename().string();
-                if (fileName == "project.json" || fileName == "quark_project.json")
-                {
-                    continue;
-                }
-                const fs::path rel = fs::relative(p, rootPath, ec);
-                if (!ec && !rel.empty())
-                {
-                    vScenes.push_back(rel.generic_string());
-                }
-            }
-            std::sort(vScenes.begin(), vScenes.end());
+            const std::vector<std::string> vScenes =
+                quark::CSceneFiles::Find(projectPath, quark::ESceneSearch::PROJECT_AND_RESOURCES, ec);
             if (index >= static_cast<int>(vScenes.size()))
             {
                 return nullptr;
@@ -3809,6 +3774,22 @@ namespace quark::script
             if (const CCameraComponent* pCam = GetScriptCameraComponent(pCamera))
             {
                 settings = ToScriptPostProcess(pCam->m_PostProcess);
+            }
+        };
+
+        g_SceneCallbacks.pfnSetFog = [](const SFog& fog)
+        {
+            if (CScene* pScene = CScriptEngine::Get().GetActiveScene())
+            {
+                pScene->m_Fog = ToEngineFog(fog);
+            }
+        };
+
+        g_SceneCallbacks.pfnGetFog = [](SFog& fog)
+        {
+            if (const CScene* pScene = CScriptEngine::Get().GetActiveScene())
+            {
+                fog = ToScriptFog(pScene->m_Fog);
             }
         };
 
@@ -7554,6 +7535,7 @@ namespace quark::script
         m_vAdditiveScenes.clear();
         const size_t newSceneEntityCount = loadedScene.m_vEntities.size();
         scene.m_vEntities = std::move(loadedScene.m_vEntities);
+        scene.m_Fog = loadedScene.m_Fog;
         scene.m_Selected = -1;
         scene.m_vSelectedEntities.clear();
         m_PhysicsWorld.Reset();

@@ -1101,5 +1101,13 @@
     "tint":  "Απόχρωση",
     "vignette":  "Βινιετάρισμα",
     "smoothness":  "Ομαλότητα",
-    "chromatic_aberration":  "Χρωματική εκτροπή"
+    "chromatic_aberration":  "Χρωματική εκτροπή",
+    "lighting":  "Φωτισμός",
+    "environment":  "Περιβάλλον",
+    "fog":  "Ομίχλη",
+    "density":  "Πυκνότητα",
+    "start":  "Αρχή",
+    "end":  "Τέλος",
+    "exponential":  "Εκθετική",
+    "exponential_squared":  "Εκθετική στο τετράγωνο"
 }

@@ -1101,5 +1101,13 @@
     "tint":  "Színezet",
     "vignette":  "Vignettálás",
     "smoothness":  "Lágyság",
-    "chromatic_aberration":  "Kromatikus aberráció"
+    "chromatic_aberration":  "Kromatikus aberráció",
+    "lighting":  "Világítás",
+    "environment":  "Környezet",
+    "fog":  "Köd",
+    "density":  "Sűrűség",
+    "start":  "Kezdet",
+    "end":  "Vég",
+    "exponential":  "Exponenciális",
+    "exponential_squared":  "Exponenciális négyzetes"
 }

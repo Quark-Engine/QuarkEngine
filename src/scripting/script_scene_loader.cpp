@@ -72,6 +72,7 @@ namespace quark::script
             return false;
         }
         outScene.m_vEntities = std::move(operation.m_Result.m_Scene.m_vEntities);
+        outScene.m_Fog = operation.m_Result.m_Scene.m_Fog;
         return true;
     }
 
@@ -151,6 +152,7 @@ namespace quark::script
         }
         if (operation.m_NextEntity >= entities.size())
         {
+            CSceneDocument::DeserializeRenderSettings(operation.m_Document.m_Document, scene);
             operation.m_State = ESceneLoadState::READY;
         }
     }

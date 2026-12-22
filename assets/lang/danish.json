@@ -1101,5 +1101,13 @@
     "tint":  "Farvetone",
     "vignette":  "Vignettering",
     "smoothness":  "Blødhed",
-    "chromatic_aberration":  "Kromatisk aberration"
+    "chromatic_aberration":  "Kromatisk aberration",
+    "lighting":  "Belysning",
+    "environment":  "Miljø",
+    "fog":  "Tåge",
+    "density":  "Tæthed",
+    "start":  "Start",
+    "end":  "Slut",
+    "exponential":  "Eksponentiel",
+    "exponential_squared":  "Eksponentiel i anden"
 }

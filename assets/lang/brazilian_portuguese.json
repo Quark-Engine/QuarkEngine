@@ -1101,5 +1101,13 @@
     "tint":  "Matiz",
     "vignette":  "Vinheta",
     "smoothness":  "Suavidade",
-    "chromatic_aberration":  "Aberração cromática"
+    "chromatic_aberration":  "Aberração cromática",
+    "lighting":  "Iluminação",
+    "environment":  "Ambiente",
+    "fog":  "Névoa",
+    "density":  "Densidade",
+    "start":  "Início",
+    "end":  "Fim",
+    "exponential":  "Exponencial",
+    "exponential_squared":  "Exponencial ao quadrado"
 }

@@ -6,6 +6,7 @@
 #include "assets/texture_metadata_store.h"
 #include "engine/json_fields.h"
 #include "engine/scene_document.h"
+#include "engine/scene_files.h"
 #include "engine/scene_runtime.h"
 #include "QuarkCore/QuarkCore.hpp"
 #include "nlohmann/json.hpp"
@@ -264,39 +265,12 @@ std::string CProjectService::GetActiveScenePath(const std::string& projectPath)
 std::vector<std::string> CProjectService::GetSceneFiles(const std::string& projectPath)
 {
     const fs::path rootPath = ResolveProjectRootPath(fs::path(projectPath));
-    std::vector<std::string> vSceneFiles;
     if (rootPath.empty())
     {
-        return vSceneFiles;
+        return {};
     }
-
     std::error_code error;
-    fs::recursive_directory_iterator iterator(rootPath, error);
-    const fs::recursive_directory_iterator end;
-    while (!error && iterator != end)
-    {
-        const fs::path relativePath = fs::relative(iterator->path(), rootPath, error);
-        if (error)
-        {
-            break;
-        }
-        const std::string directoryName = iterator->path().filename().string();
-        if (iterator->is_directory(error) &&
-            (directoryName == "Build" || directoryName == "build" || directoryName == ".script_build" ||
-             directoryName == "resources" || directoryName == ".git" || directoryName == "Debug" ||
-             directoryName == "Release"))
-        {
-            iterator.disable_recursion_pending();
-        }
-        else if (iterator->is_regular_file(error) && iterator->path().extension() == ".json" &&
-                 relativePath != "build_settings.json")
-        {
-            vSceneFiles.push_back(relativePath.generic_string());
-        }
-        iterator.increment(error);
-    }
-    std::sort(vSceneFiles.begin(), vSceneFiles.end());
-    return vSceneFiles;
+    return quark::CSceneFiles::Find(rootPath, quark::ESceneSearch::PROJECT, error);
 }
 
 bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProjectBuildSettings& settings)
@@ -879,6 +853,7 @@ bool CProjectService::LoadSceneFile(const std::string& projectPath, const std::s
     scene.ReleaseResources();
     lights.Reset();
     scene.m_vEntities = std::move(loadedScene.m_vEntities);
+    scene.m_Fog = loadedScene.m_Fog;
     scene.m_Selected = -1;
     scene.m_vSelectedEntities.clear();
     if (!rootPath.empty())

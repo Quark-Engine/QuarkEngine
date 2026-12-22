@@ -1101,5 +1101,13 @@
     "tint":  "Nijansa",
     "vignette":  "Vinjeta",
     "smoothness":  "Glatkoća",
-    "chromatic_aberration":  "Hromatska aberacija"
+    "chromatic_aberration":  "Hromatska aberacija",
+    "lighting":  "Osvjetljenje",
+    "environment":  "Okruženje",
+    "fog":  "Magla",
+    "density":  "Gustoća",
+    "start":  "Početak",
+    "end":  "Kraj",
+    "exponential":  "Eksponencijalno",
+    "exponential_squared":  "Eksponencijalno na kvadrat"
 }

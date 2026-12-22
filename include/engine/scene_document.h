@@ -4,6 +4,7 @@
 #include "../scene.h"
 #include "../editable_mesh.h"
 #include "component_factory_registry.h"
+#include "fog_settings.h"
 #include "nlohmann/json.hpp"
 #include <atomic>
 #include <cstdint>
@@ -18,6 +19,7 @@ namespace quark
     {
         std::vector<std::shared_ptr<const std::string>> m_vEntities;
         std::vector<int> m_vEntityIds;
+        SFogSettings m_Fog;
         std::uint64_t m_Revision = 0;
         int m_Selected = -1;
         std::vector<int> m_vSelectedEntities;
@@ -49,6 +51,8 @@ namespace quark
                                 const CComponentFactoryRegistry& factories);
 
         static bool Deserialize(const std::string& document, CScene& scene, const CComponentFactoryRegistry& factories);
+
+        static void DeserializeRenderSettings(const nlohmann::json& document, CScene& scene);
 
         static CEntity DeserializeEntity(const nlohmann::json& document, int entityId,
                                          const CComponentFactoryRegistry& factories);

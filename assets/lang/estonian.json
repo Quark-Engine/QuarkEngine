@@ -1101,5 +1101,13 @@
     "tint":  "Toon",
     "vignette":  "Vinjett",
     "smoothness":  "Sujuvus",
-    "chromatic_aberration":  "Kromaatiline aberratsioon"
+    "chromatic_aberration":  "Kromaatiline aberratsioon",
+    "lighting":  "Valgustus",
+    "environment":  "Keskkond",
+    "fog":  "Udu",
+    "density":  "Tihedus",
+    "start":  "Algus",
+    "end":  "Lõpp",
+    "exponential":  "Eksponentsiaalne",
+    "exponential_squared":  "Eksponentsiaalne ruudus"
 }

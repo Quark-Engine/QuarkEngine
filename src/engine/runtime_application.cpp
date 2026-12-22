@@ -593,7 +593,7 @@ extern "C"
             const SCameraBackground& cameraBackground = cameraState.m_Background;
             renderer.PrepareFrameCache(scene);
             BeginDrawing();
-            renderer.Update(scene, lights, camera.position, preferences.m_ShadowsEnabled, preferences.m_ShadowBias,
+            renderer.Update(scene, lights, preferences.m_ShadowsEnabled, preferences.m_ShadowBias,
                             preferences.m_ShadowFilterQuality);
             quark::ui::CCanvasSystem::Get().UpdateCanvasTextures(scene);
 

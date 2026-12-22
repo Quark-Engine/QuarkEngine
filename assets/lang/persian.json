@@ -1101,5 +1101,13 @@
     "tint":  "ته‌رنگ",
     "vignette":  "وینیت",
     "smoothness":  "نرمی",
-    "chromatic_aberration":  "ابیراهی رنگی"
+    "chromatic_aberration":  "ابیراهی رنگی",
+    "lighting":  "نورپردازی",
+    "environment":  "محیط",
+    "fog":  "مه",
+    "density":  "چگالی",
+    "start":  "شروع",
+    "end":  "پایان",
+    "exponential":  "نمایی",
+    "exponential_squared":  "نمایی مربعی"
 }

@@ -1101,5 +1101,13 @@
     "tint":  "Teinte",
     "vignette":  "Vignettage",
     "smoothness":  "Douceur",
-    "chromatic_aberration":  "Aberration chromatique"
+    "chromatic_aberration":  "Aberration chromatique",
+    "lighting":  "Éclairage",
+    "environment":  "Environnement",
+    "fog":  "Brouillard",
+    "density":  "Densité",
+    "start":  "Début",
+    "end":  "Fin",
+    "exponential":  "Exponentiel",
+    "exponential_squared":  "Exponentiel au carré"
 }

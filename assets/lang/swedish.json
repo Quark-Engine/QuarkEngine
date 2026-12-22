@@ -1101,5 +1101,13 @@
     "tint":  "Färgton",
     "vignette":  "Vinjettering",
     "smoothness":  "Mjukhet",
-    "chromatic_aberration":  "Kromatisk aberration"
+    "chromatic_aberration":  "Kromatisk aberration",
+    "lighting":  "Belysning",
+    "environment":  "Miljö",
+    "fog":  "Dimma",
+    "density":  "Densitet",
+    "start":  "Start",
+    "end":  "Slut",
+    "exponential":  "Exponentiell",
+    "exponential_squared":  "Exponentiell i kvadrat"
 }

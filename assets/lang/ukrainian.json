@@ -1101,5 +1101,13 @@
     "tint":  "Відтінок",
     "vignette":  "Віньєтка",
     "smoothness":  "Плавність",
-    "chromatic_aberration":  "Хроматична аберація"
+    "chromatic_aberration":  "Хроматична аберація",
+    "lighting":  "Освітлення",
+    "environment":  "Оточення",
+    "fog":  "Туман",
+    "density":  "Щільність",
+    "start":  "Початок",
+    "end":  "Кінець",
+    "exponential":  "Експоненційний",
+    "exponential_squared":  "Експоненційний квадратичний"
 }

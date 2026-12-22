@@ -1101,5 +1101,13 @@
     "tint":  "Odtieň",
     "vignette":  "Vinetácia",
     "smoothness":  "Hladkosť",
-    "chromatic_aberration":  "Chromatická aberácia"
+    "chromatic_aberration":  "Chromatická aberácia",
+    "lighting":  "Osvetlenie",
+    "environment":  "Prostredie",
+    "fog":  "Hmla",
+    "density":  "Hustota",
+    "start":  "Začiatok",
+    "end":  "Koniec",
+    "exponential":  "Exponenciálna",
+    "exponential_squared":  "Exponenciálna na druhú"
 }

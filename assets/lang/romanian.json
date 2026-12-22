@@ -1101,5 +1101,13 @@
     "tint":  "Nuanță",
     "vignette":  "Vignetă",
     "smoothness":  "Netezime",
-    "chromatic_aberration":  "Aberație cromatică"
+    "chromatic_aberration":  "Aberație cromatică",
+    "lighting":  "Iluminare",
+    "environment":  "Mediu",
+    "fog":  "Ceață",
+    "density":  "Densitate",
+    "start":  "Început",
+    "end":  "Sfârșit",
+    "exponential":  "Exponențial",
+    "exponential_squared":  "Exponențial la pătrat"
 }

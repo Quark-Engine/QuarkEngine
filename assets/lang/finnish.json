@@ -1101,5 +1101,13 @@
     "tint":  "Sävy",
     "vignette":  "Vinjetti",
     "smoothness":  "Pehmeys",
-    "chromatic_aberration":  "Kromaattinen aberraatio"
+    "chromatic_aberration":  "Kromaattinen aberraatio",
+    "lighting":  "Valaistus",
+    "environment":  "Ympäristö",
+    "fog":  "Sumu",
+    "density":  "Tiheys",
+    "start":  "Alku",
+    "end":  "Loppu",
+    "exponential":  "Eksponentiaalinen",
+    "exponential_squared":  "Eksponentiaalinen toiseen"
 }

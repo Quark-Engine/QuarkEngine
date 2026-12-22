@@ -1142,5 +1142,13 @@
     "tint": "Tint",
     "vignette": "Vignette",
     "smoothness": "Smoothness",
-    "chromatic_aberration": "Chromatic Aberration"
+    "chromatic_aberration": "Chromatic Aberration",
+    "lighting": "Lighting",
+    "environment": "Environment",
+    "fog": "Fog",
+    "density": "Density",
+    "start": "Start",
+    "end": "End",
+    "exponential": "Exponential",
+    "exponential_squared": "Exponential Squared"
 }

@@ -1101,5 +1101,13 @@
     "tint":  "Түс реңи",
     "vignette":  "Виньетка",
     "smoothness":  "Жылмакайлык",
-    "chromatic_aberration":  "Хроматикалык аберрация"
+    "chromatic_aberration":  "Хроматикалык аберрация",
+    "lighting":  "Жарыктандыруу",
+    "environment":  "Чөйрө",
+    "fog":  "Туман",
+    "density":  "Тыгыздык",
+    "start":  "Башы",
+    "end":  "Аягы",
+    "exponential":  "Экспоненциалдык",
+    "exponential_squared":  "Экспоненциалдык квадраттык"
 }

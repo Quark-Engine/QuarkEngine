@@ -1101,5 +1101,13 @@
     "tint":  "Tint",
     "vignette":  "Vinyeta",
     "smoothness":  "Suavitat",
-    "chromatic_aberration":  "Aberració cromàtica"
+    "chromatic_aberration":  "Aberració cromàtica",
+    "lighting":  "Il·luminació",
+    "environment":  "Entorn",
+    "fog":  "Boira",
+    "density":  "Densitat",
+    "start":  "Inici",
+    "end":  "Final",
+    "exponential":  "Exponencial",
+    "exponential_squared":  "Exponencial al quadrat"
 }

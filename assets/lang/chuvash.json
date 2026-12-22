@@ -1101,5 +1101,13 @@
     "tint":  "Тӗс сӗмӗ",
     "vignette":  "Виньетка",
     "smoothness":  "Якалӑх",
-    "chromatic_aberration":  "Хромати аберрацийӗ"
+    "chromatic_aberration":  "Хромати аберрацийӗ",
+    "lighting":  "Ҫутату",
+    "environment":  "Таврана",
+    "fog":  "Тӗтре",
+    "density":  "Тачӑлӑх",
+    "start":  "Пуҫламӑш",
+    "end":  "Вӗҫ",
+    "exponential":  "Экспоненциаллӑ",
+    "exponential_squared":  "Экспоненциаллӑ квадратлӑ"
 }

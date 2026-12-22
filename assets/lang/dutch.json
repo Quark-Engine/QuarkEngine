@@ -1101,5 +1101,13 @@
     "tint":  "Tint",
     "vignette":  "Vignet",
     "smoothness":  "Zachtheid",
-    "chromatic_aberration":  "Chromatische aberratie"
+    "chromatic_aberration":  "Chromatische aberratie",
+    "lighting":  "Belichting",
+    "environment":  "Omgeving",
+    "fog":  "Mist",
+    "density":  "Dichtheid",
+    "start":  "Begin",
+    "end":  "Einde",
+    "exponential":  "Exponentieel",
+    "exponential_squared":  "Exponentieel kwadraat"
 }
