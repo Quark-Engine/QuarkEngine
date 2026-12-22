@@ -1,5 +1,4 @@
 #include "editor/editor.h"
-#include "gui/gui_renderer_bridge.h"
 #include "scripting/script_engine.h"
 
 #include "editor/editor_assets.h"
@@ -16,6 +15,7 @@
 #include "editor/editor_preferences.h"
 #include "application_plugin_bridge.h"
 #include "engine/bundled_devkit.h"
+#include "engine/canvas_system.h"
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "plugins/plugin_manager.h"
@@ -282,14 +282,14 @@ bool CEditor::BeginPlayMode()
         [this](CScene& loadedScene)
         {
             quark::CSceneRuntime::ResetSceneLightRuntime(loadedScene, m_Lights);
-            quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(loadedScene));
+            quark::script::CScriptEngine::Get().SetCursorLocked(!quark::ui::CCanvasSystem::HasActiveUi(loadedScene));
             RequestSceneRedraw();
         },
         [this](CEntity& entity)
         {
             quark::CSceneRuntime::RestoreEntityModel(entity, m_Assets);
         });
-    quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(m_Scene));
+    quark::script::CScriptEngine::Get().SetCursorLocked(!quark::ui::CCanvasSystem::HasActiveUi(m_Scene));
     return true;
 }
 

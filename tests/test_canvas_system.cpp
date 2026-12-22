@@ -1,6 +1,7 @@
 #include "test_harness.h"
 
 #include "engine/canvas_system.h"
+#include "engine/ui_text.h"
 #include "engine/component_factory_registry.h"
 #include "engine/pixel_perfect_renderer.h"
 #include "engine/scene_document.h"
@@ -21,45 +22,6 @@
 
 namespace
 {
-    std::vector<std::string> s_vDrawnUiText;
-    std::vector<float> s_vDrawnUiFontSizes;
-    float s_UiTextRotation = 0.0f;
-    float s_UiTextCharacterSpacing = 0.0f;
-
-    void CaptureUiText(const char* pText, float x, float y, float fontSize, float lineSpacing, Color color)
-    {
-        (void)x;
-        (void)y;
-        (void)lineSpacing;
-        (void)color;
-        s_vDrawnUiText.emplace_back(pText);
-        s_vDrawnUiFontSizes.push_back(fontSize);
-    }
-
-    void CaptureTransformedUiText(const char* pText, float x, float y, float fontSize, float rotation, float spacing,
-                                  Color color)
-    {
-        (void)x;
-        (void)y;
-        (void)color;
-        s_vDrawnUiText.emplace_back(pText);
-        s_vDrawnUiFontSizes.push_back(fontSize);
-        s_UiTextRotation = rotation;
-        s_UiTextCharacterSpacing = spacing;
-    }
-
-    Vec2 MeasureUiTestText(const char* pText, float fontSize)
-    {
-        return { static_cast<float>(std::char_traits<char>::length(pText)) * fontSize * 0.5f, fontSize };
-    }
-
-    void SetUiTestTextContext(const char* pFontPath, int fontStyle, const char* pMaterialPath)
-    {
-        (void)pFontPath;
-        (void)fontStyle;
-        (void)pMaterialPath;
-    }
-
     int AddEntity(CScene& target, const std::string& name, int parentId = -1)
     {
         CEntity added(static_cast<int>(target.m_vEntities.size()));
@@ -476,44 +438,20 @@ TEST(SliderAndToggle, values_and_serialization)
     CHECK(loadedToggle.m_GroupId == 9);
 }
 
-TEST(CanvasText, layout_wrapping_and_transformed_spacing)
+TEST(CanvasText, LayoutWrapsAtTheBoxWidth)
 {
-    quark::gui::CGuiSystem& gui = quark::gui::CGuiSystem::Get();
-    const SGuiBackend previousBackend = gui.GetBackend();
-    SGuiBackend backend;
-    backend.pfnDrawText = &CaptureUiText;
-    backend.pfnDrawTextTransformed = &CaptureTransformedUiText;
-    backend.pfnMeasureText = &MeasureUiTestText;
-    backend.pfnSetTextContext = &SetUiTestTextContext;
-    gui.SetBackend(backend);
+    quark::ui::STextBlock block;
+    block.m_Text = "alpha beta gamma";
+    block.m_FontSize = 10.0f;
+    block.m_Box = { 10.0f, 20.0f, 50.0f, 60.0f };
+    const quark::ui::STextLayout wrapped = quark::ui::LayoutTextBlock(block);
+    CHECK(wrapped.m_vLines.size() > 1);
+    CHECK(wrapped.m_Size.x <= block.m_Box.width);
 
-    SGuiWidgetDesc widget;
-    widget.m_WidgetId = 1;
-    widget.m_WidgetType = EGuiWidgetType::TEXT;
-    widget.m_Position = { 10.0f, 20.0f };
-    widget.m_Size = { 50.0f, 60.0f };
-    widget.m_Text = "alpha beta gamma";
-    widget.m_TextFontSize = 10.0f;
-    widget.m_TextRotation = 30.0f;
-    widget.m_TextCharacterSpacing = 1.0f;
-    std::vector<SGuiWidgetDesc*> vWidgets = { &widget };
-    s_vDrawnUiText.clear();
-    s_vDrawnUiFontSizes.clear();
-
-    gui.RenderOnly(vWidgets);
-    CHECK(s_vDrawnUiText.size() > 1);
-    CHECK_NEAR(s_UiTextRotation, 30.0f, 0.001);
-    CHECK_NEAR(s_UiTextCharacterSpacing, 1.0f, 0.001);
-
-    widget.m_TextHorizontalOverflow = 1;
-    widget.m_TextRotation = 0.0f;
-    widget.m_TextCharacterSpacing = 0.0f;
-    s_vDrawnUiText.clear();
-    gui.RenderOnly(vWidgets);
-    gui.SetBackend(previousBackend);
-
-    CHECK(s_vDrawnUiText.size() == 1);
-    CHECK(s_vDrawnUiText[0] == "alpha beta gamma");
+    block.m_HorizontalOverflow = EUiTextOverflow::TRUNCATE;
+    const quark::ui::STextLayout overflowing = quark::ui::LayoutTextBlock(block);
+    CHECK(overflowing.m_vLines.size() == 1);
+    CHECK(overflowing.m_Size.x > block.m_Box.width);
 }
 
 TEST(ImageAndPanel, serialization_round_trip)

@@ -1,8 +1,8 @@
 #include "engine/ui_layout.h"
 
 #include "component.h"
+#include "engine/canvas_system.h"
 #include "entity.h"
-#include "gui/gui_renderer_bridge.h"
 #include "scene.h"
 
 #include <algorithm>
@@ -610,8 +610,13 @@ namespace quark::ui
         {
             SLayoutCandidate candidate;
             candidate.m_Min = 0.0f;
-            const Vec2 measured = quark::gui::MeasureUiText(
-                pText->m_Text.c_str(), pText->m_FontSize, pText->m_Font.c_str(), static_cast<int>(pText->m_FontStyle));
+            const int canvasIndex = CCanvasSystem::Get().FindCanvasForEntity(scene, entityIndex);
+            const CCanvasComponent* pCanvas =
+                canvasIndex >= 0 ? scene.m_vEntities[canvasIndex].GetCanvasComponent() : nullptr;
+            const bool wrapped = axis == 1 && pText->m_HorizontalOverflow == EUiTextOverflow::WRAP;
+            const Vec2 measured = CCanvasSystem::Get().MeasureTextComponent(
+                *pText, wrapped ? std::max(1.0f, GetElementSize(scene, entityIndex, canvasSize).x) : 0.0f,
+                pCanvas ? pCanvas->m_LayoutScale : 1.0f);
             candidate.m_Preferred = AxisValue(measured, axis);
             vCandidates.push_back(candidate);
         }

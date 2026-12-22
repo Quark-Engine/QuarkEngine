@@ -745,12 +745,6 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                 pRectTransform->m_ScaleZ = std::max(0.01f, std::fabs(aNextScale[2]));
             }
 
-            if (CUiComponent* pUi = pEntity->GetUiComponent())
-            {
-                auto pText = pComponents->GetComponentOfType<CTextComponent>();
-                pUi->SyncToRuntimeDesc(pRectTransform.get(), pText.get());
-            }
-
             editor.m_SceneDirty = true;
             DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED, selectedEntityIndex);
         }
@@ -878,12 +872,6 @@ void CGizmoController::Draw(CEditor& editor, CFlyCamera& camera)
                     const_cast<CCanvasComponent*>(pCanvas)->m_Width = pRectTransform->m_Size.x;
                     const_cast<CCanvasComponent*>(pCanvas)->m_Height = pRectTransform->m_Size.y;
                 }
-            }
-
-            if (CUiComponent* pUi = pEntity->GetUiComponent())
-            {
-                auto pText = pComponents->GetComponentOfType<CTextComponent>();
-                pUi->SyncToRuntimeDesc(pRectTransform.get(), pText.get());
             }
 
             editor.m_SceneDirty = true;

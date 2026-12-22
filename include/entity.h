@@ -69,8 +69,6 @@ public:
     CScriptComponent* GetScriptComponent();
     const CScriptComponent* GetScriptComponent() const;
     const CCameraComponent* GetCameraComponent() const;
-    CUiComponent* GetUiComponent();
-    const CUiComponent* GetUiComponent() const;
     CCanvasComponent* GetCanvasComponent();
     const CCanvasComponent* GetCanvasComponent() const;
     CUiRectTransformComponent* GetRectTransformComponent();

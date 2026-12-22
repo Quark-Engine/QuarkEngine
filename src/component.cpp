@@ -4,6 +4,7 @@
 
 #include "engine/audio_system.h"
 #include "engine/component_factory_registry.h"
+#include "engine/localization.h"
 #include "entity.h"
 #include "nlohmann/json.hpp"
 
@@ -705,99 +706,20 @@ void SUiSelectable::ForEachEntityReference(const std::function<void(int&)>& fnVi
     }
 }
 
-void CUiComponent::Serialize(nlohmann::json& json) const
+std::string CTextComponent::GetDisplayText() const
 {
-    json["widget_type"] = static_cast<int>(m_WidgetType);
-    json["placeholder"] = m_Placeholder;
-    json["items"] = m_vItems;
-    json["selected_index"] = m_SelectedIndex;
-    json["interactable"] = m_Interactable;
-    json["transition"] = static_cast<int>(m_Transition);
-    json["normal_color"] = SerializeGuiColor(m_NormalColor);
-    json["highlighted_color"] = SerializeGuiColor(m_HighlightedColor);
-    json["pressed_color"] = SerializeGuiColor(m_PressedColor);
-    json["selected_color"] = SerializeGuiColor(m_SelectedColor);
-    json["disabled_color"] = SerializeGuiColor(m_DisabledColor);
-    json["color_multiplier"] = m_ColorMultiplier;
-    json["fade_duration"] = m_FadeDuration;
-    json["navigation"] = static_cast<int>(m_Navigation);
-    json["show_navigation_visualization"] = m_ShowNavigationVisualization;
-}
-
-void CUiComponent::Deserialize(const nlohmann::json& json)
-{
-    if (json.contains("widget_type") && json["widget_type"].is_number_integer())
+    if (m_LocalizationKey.empty())
     {
-        int wt = json["widget_type"].get<int>();
-        if (wt >= 0 && wt <= 2)
-        {
-            m_WidgetType = static_cast<EGuiWidgetType>(wt);
-        }
+        return m_Text;
     }
-    if (json.contains("placeholder") && json["placeholder"].is_string())
-    {
-        m_Placeholder = json["placeholder"].get<std::string>();
-    }
-    if (json.contains("items") && json["items"].is_array())
-    {
-        m_vItems.clear();
-        for (const auto& item : json["items"])
-        {
-            if (item.is_string())
-            {
-                m_vItems.push_back(item.get<std::string>());
-            }
-        }
-    }
-    if (json.contains("selected_index") && json["selected_index"].is_number_integer())
-    {
-        m_SelectedIndex = json["selected_index"].get<int>();
-    }
-    if (json.contains("interactable") && json["interactable"].is_boolean())
-    {
-        m_Interactable = json["interactable"].get<bool>();
-    }
-    if (json.contains("transition") && json["transition"].is_number_integer())
-    {
-        const int transition = json["transition"].get<int>();
-        if (transition >= static_cast<int>(EGuiButtonTransition::NONE) &&
-            transition <= static_cast<int>(EGuiButtonTransition::COLOR_TINT))
-        {
-            m_Transition = static_cast<EGuiButtonTransition>(transition);
-        }
-    }
-    DeserializeGuiColor(json, "normal_color", m_NormalColor);
-    DeserializeGuiColor(json, "highlighted_color", m_HighlightedColor);
-    DeserializeGuiColor(json, "pressed_color", m_PressedColor);
-    DeserializeGuiColor(json, "selected_color", m_SelectedColor);
-    DeserializeGuiColor(json, "disabled_color", m_DisabledColor);
-    if (json.contains("color_multiplier") && json["color_multiplier"].is_number())
-    {
-        m_ColorMultiplier = std::clamp(json["color_multiplier"].get<float>(), 0.0f, 10.0f);
-    }
-    if (json.contains("fade_duration") && json["fade_duration"].is_number())
-    {
-        m_FadeDuration = std::clamp(json["fade_duration"].get<float>(), 0.0f, 10.0f);
-    }
-    if (json.contains("navigation") && json["navigation"].is_number_integer())
-    {
-        const int navigation = json["navigation"].get<int>();
-        if (navigation >= static_cast<int>(EGuiButtonNavigation::AUTOMATIC) &&
-            navigation <= static_cast<int>(EGuiButtonNavigation::NONE))
-        {
-            m_Navigation = static_cast<EGuiButtonNavigation>(navigation);
-        }
-    }
-    if (json.contains("show_navigation_visualization") && json["show_navigation_visualization"].is_boolean())
-    {
-        m_ShowNavigationVisualization = json["show_navigation_visualization"].get<bool>();
-    }
-    m_Name = GetTypeName();
+    const std::string* pText = quark::CLocalization::Get().Find(m_LocalizationKey);
+    return quark::CLocalization::Format(pText ? *pText : m_Text, m_vLocalizationArguments);
 }
 
 void CTextComponent::Serialize(nlohmann::json& json) const
 {
     json["text"] = m_Text;
+    json["localization_key"] = m_LocalizationKey;
     json["font"] = m_Font;
     json["font_style"] = static_cast<int>(m_FontStyle);
     json["font_size"] = m_FontSize;
@@ -824,6 +746,7 @@ void CTextComponent::Deserialize(const nlohmann::json& json)
     {
         m_Text = json["text"].get<std::string>();
     }
+    m_LocalizationKey = json.value("localization_key", std::string());
     if (json.contains("font") && json["font"].is_string())
     {
         m_Font = json["font"].get<std::string>();
@@ -913,7 +836,8 @@ CCanvasComponent::CCanvasComponent(const CCanvasComponent& other)
       m_PixelPerfect(other.m_PixelPerfect), m_SortingLayer(other.m_SortingLayer), m_SortingOrder(other.m_SortingOrder),
       m_TargetDisplay(other.m_TargetDisplay), m_AdditionalShaderChannels(other.m_AdditionalShaderChannels),
       m_Width(other.m_Width), m_Height(other.m_Height), m_PlaneDistance(other.m_PlaneDistance),
-      m_EventCameraEntityId(other.m_EventCameraEntityId), m_OverrideSorting(other.m_OverrideSorting)
+      m_EventCameraEntityId(other.m_EventCameraEntityId), m_OverrideSorting(other.m_OverrideSorting),
+      m_FirstSelectedId(other.m_FirstSelectedId)
 {
 }
 
@@ -938,6 +862,7 @@ CCanvasComponent& CCanvasComponent::operator=(const CCanvasComponent& other)
     m_PlaneDistance = other.m_PlaneDistance;
     m_EventCameraEntityId = other.m_EventCameraEntityId;
     m_OverrideSorting = other.m_OverrideSorting;
+    m_FirstSelectedId = other.m_FirstSelectedId;
     m_CanvasDirty = true;
     m_QuadBackend = RendererType::Auto;
     return *this;
@@ -985,6 +910,7 @@ void CCanvasComponent::Serialize(nlohmann::json& json) const
     json["plane_distance"] = m_PlaneDistance;
     json["event_camera_id"] = m_EventCameraEntityId;
     json["override_sorting"] = m_OverrideSorting;
+    json["first_selected_id"] = m_FirstSelectedId;
 }
 
 void CCanvasComponent::Deserialize(const nlohmann::json& json)
@@ -1002,12 +928,14 @@ void CCanvasComponent::Deserialize(const nlohmann::json& json)
     m_PlaneDistance = json.value("plane_distance", m_PlaneDistance);
     m_EventCameraEntityId = json.value("event_camera_id", m_EventCameraEntityId);
     m_OverrideSorting = json.value("override_sorting", m_OverrideSorting);
+    m_FirstSelectedId = json.value("first_selected_id", m_FirstSelectedId);
 }
 
 void CCanvasComponent::ForEachEntityReference(const std::function<void(int&)>& fnVisit)
 {
     fnVisit(m_RenderCameraEntityId);
     fnVisit(m_EventCameraEntityId);
+    fnVisit(m_FirstSelectedId);
 }
 
 Rectangle CUiRectTransformComponent::CalculateLocalRect(const Vec2& parentSize) const
@@ -1391,6 +1319,112 @@ void CSliderComponent::ForEachEntityReference(const std::function<void(int&)>& f
     m_Selectable.ForEachEntityReference(fnVisit);
     fnVisit(m_FillRectId);
     fnVisit(m_HandleRectId);
+    VisitCalls(m_vOnValueChanged, fnVisit);
+}
+
+void CInputFieldComponent::Serialize(nlohmann::json& json) const
+{
+    m_Selectable.Serialize(json);
+    json["text_component"] = m_TextId;
+    json["placeholder"] = m_PlaceholderId;
+    json["text"] = m_Text;
+    json["character_limit"] = m_CharacterLimit;
+    json["content_type"] = static_cast<int>(m_ContentType);
+    json["line_type"] = static_cast<int>(m_LineType);
+    json["caret_blink_rate"] = m_CaretBlinkRate;
+    json["caret_width"] = m_CaretWidth;
+    json["custom_caret_color"] = m_CustomCaretColor;
+    json["caret_color"] = SerializeGuiColor(m_CaretColor);
+    json["selection_color"] = SerializeGuiColor(m_SelectionColor);
+    json["read_only"] = m_ReadOnly;
+    json["on_value_changed"] = SerializeCalls(m_vOnValueChanged);
+    json["on_submit"] = SerializeCalls(m_vOnSubmit);
+    json["on_end_edit"] = SerializeCalls(m_vOnEndEdit);
+}
+
+void CInputFieldComponent::Deserialize(const nlohmann::json& json)
+{
+    m_Selectable.Deserialize(json);
+    m_TextId = json.value("text_component", m_TextId);
+    m_PlaceholderId = json.value("placeholder", m_PlaceholderId);
+    m_Text = json.value("text", m_Text);
+    m_CharacterLimit = std::max(0, json.value("character_limit", m_CharacterLimit));
+    DeserializeEnum(json, "content_type", EUiInputContentType::STANDARD, EUiInputContentType::PIN, m_ContentType);
+    DeserializeEnum(json, "line_type", EUiInputLineType::SINGLE_LINE, EUiInputLineType::MULTI_LINE_NEWLINE, m_LineType);
+    m_CaretBlinkRate = std::max(0.0f, json.value("caret_blink_rate", m_CaretBlinkRate));
+    m_CaretWidth = std::max(1, json.value("caret_width", m_CaretWidth));
+    m_CustomCaretColor = json.value("custom_caret_color", m_CustomCaretColor);
+    DeserializeGuiColor(json, "caret_color", m_CaretColor);
+    DeserializeGuiColor(json, "selection_color", m_SelectionColor);
+    m_ReadOnly = json.value("read_only", m_ReadOnly);
+    DeserializeCalls(json, "on_value_changed", m_vOnValueChanged);
+    DeserializeCalls(json, "on_submit", m_vOnSubmit);
+    DeserializeCalls(json, "on_end_edit", m_vOnEndEdit);
+}
+
+void CInputFieldComponent::ForEachEntityReference(const std::function<void(int&)>& fnVisit)
+{
+    m_Selectable.ForEachEntityReference(fnVisit);
+    fnVisit(m_TextId);
+    fnVisit(m_PlaceholderId);
+    VisitCalls(m_vOnValueChanged, fnVisit);
+    VisitCalls(m_vOnSubmit, fnVisit);
+    VisitCalls(m_vOnEndEdit, fnVisit);
+}
+
+int CDropdownComponent::ClampValue(int value) const
+{
+    return std::clamp(value, 0, std::max(0, static_cast<int>(m_vOptions.size()) - 1));
+}
+
+void CDropdownComponent::Serialize(nlohmann::json& json) const
+{
+    m_Selectable.Serialize(json);
+    json["template"] = m_TemplateId;
+    json["caption_text"] = m_CaptionTextId;
+    json["caption_image"] = m_CaptionImageId;
+    json["item_text"] = m_ItemTextId;
+    json["item_image"] = m_ItemImageId;
+    json["value"] = m_Value;
+    json["options"] = nlohmann::json::array();
+    for (const SUiDropdownOption& option : m_vOptions)
+    {
+        json["options"].push_back({ { "text", option.m_Text }, { "sprite", option.m_Sprite } });
+    }
+    json["on_value_changed"] = SerializeCalls(m_vOnValueChanged);
+}
+
+void CDropdownComponent::Deserialize(const nlohmann::json& json)
+{
+    m_Selectable.Deserialize(json);
+    m_TemplateId = json.value("template", m_TemplateId);
+    m_CaptionTextId = json.value("caption_text", m_CaptionTextId);
+    m_CaptionImageId = json.value("caption_image", m_CaptionImageId);
+    m_ItemTextId = json.value("item_text", m_ItemTextId);
+    m_ItemImageId = json.value("item_image", m_ItemImageId);
+    if (const auto options = json.find("options"); options != json.end() && options->is_array())
+    {
+        m_vOptions.clear();
+        for (const nlohmann::json& option : *options)
+        {
+            if (option.is_object())
+            {
+                m_vOptions.push_back({ option.value("text", ""), option.value("sprite", "") });
+            }
+        }
+    }
+    m_Value = ClampValue(json.value("value", m_Value));
+    DeserializeCalls(json, "on_value_changed", m_vOnValueChanged);
+}
+
+void CDropdownComponent::ForEachEntityReference(const std::function<void(int&)>& fnVisit)
+{
+    m_Selectable.ForEachEntityReference(fnVisit);
+    fnVisit(m_TemplateId);
+    fnVisit(m_CaptionTextId);
+    fnVisit(m_CaptionImageId);
+    fnVisit(m_ItemTextId);
+    fnVisit(m_ItemImageId);
     VisitCalls(m_vOnValueChanged, fnVisit);
 }
 
@@ -1897,7 +1931,7 @@ void CEventTriggerComponent::Deserialize(const nlohmann::json& json)
             continue;
         }
         SUiEventTriggerEntry entry;
-        DeserializeEnum(entryJson, "event", EUiEventType::POINTER_ENTER, EUiEventType::SUBMIT, entry.m_Event);
+        DeserializeEnum(entryJson, "event", EUiEventType::POINTER_ENTER, EUiEventType::CANCEL, entry.m_Event);
         DeserializeCalls(entryJson, "calls", entry.m_vCalls);
         m_vEntries.push_back(entry);
     }
@@ -1947,10 +1981,6 @@ void CComponentManager::Deserialize(const nlohmann::json& json, const CComponent
     }
 
     RebuildFastLookup();
-    if (GetUiComponent())
-    {
-        RemoveMeshAndMaterialForUi();
-    }
 }
 
 CScriptComponent* CComponentManager::GetScript()
@@ -1995,10 +2025,6 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
             pCloned = std::make_shared<CScriptComponent>(*static_cast<const CScriptComponent*>(&component));
             break;
 
-        case COMPONENT_UI:
-            pCloned = std::make_shared<CUiComponent>(*static_cast<const CUiComponent*>(&component));
-            break;
-
         case COMPONENT_TEXT:
             pCloned = std::make_shared<CTextComponent>(*static_cast<const CTextComponent*>(&component));
             break;
@@ -2030,6 +2056,14 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
 
         case COMPONENT_TOGGLE:
             pCloned = std::make_shared<CToggleComponent>(*static_cast<const CToggleComponent*>(&component));
+            break;
+
+        case COMPONENT_INPUT_FIELD:
+            pCloned = std::make_shared<CInputFieldComponent>(*static_cast<const CInputFieldComponent*>(&component));
+            break;
+
+        case COMPONENT_DROPDOWN:
+            pCloned = std::make_shared<CDropdownComponent>(*static_cast<const CDropdownComponent*>(&component));
             break;
 
         case COMPONENT_PROGRESS_BAR:

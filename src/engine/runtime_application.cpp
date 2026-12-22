@@ -6,6 +6,7 @@
 #include "engine/canvas_system.h"
 #include "engine/cpu_task_pool.h"
 #include "engine/json_fields.h"
+#include "engine/localization.h"
 #include "engine/log_level.h"
 #include "engine/particle_system.h"
 #include "engine/sprite_system.h"
@@ -15,7 +16,8 @@
 #include "engine/scene_package.h"
 #include "engine/scene_runtime.h"
 #include "engine/transform.h"
-#include "gui/gui_renderer_bridge.h"
+#include "engine/ui_clip.h"
+#include "engine/ui_font_cache.h"
 #include "input_map.h"
 #include "nlohmann/json.hpp"
 #include "project.h"
@@ -164,6 +166,8 @@ extern "C"
         const fs::path resourcePath = projectPath / "resources";
         fs::create_directories(resourcePath, error);
         quark::CAssetPaths::Get().SetProjectRoot(projectPath.string());
+        quark::CLocalization::Get().Load(projectPath.string());
+        quark::CLocalization::Get().SelectSystemLanguage();
         if (error)
         {
             std::cerr << "Could not prepare project resources\n";
@@ -209,7 +213,7 @@ extern "C"
         if (fs::is_regular_file(dataPath / "fonts.pak", error) &&
             quark::CScenePackage::Extract(dataPath / "fonts.pak", fontsPath))
         {
-            quark::gui::SetGuiFontSearchDirectory(fontsPath.string());
+            quark::ui::CUiFontCache::Get().SetSearchDirectory(fontsPath.string());
         }
 
         nlohmann::json runtimeSettings;
@@ -528,14 +532,15 @@ extern "C"
             [&assets, &lights](CScene& loadedScene)
             {
                 quark::CSceneRuntime::ResetSceneLightRuntime(loadedScene, lights);
-                quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(loadedScene));
+                quark::script::CScriptEngine::Get().SetCursorLocked(
+                    !quark::ui::CCanvasSystem::HasActiveUi(loadedScene));
             },
             [&assets](CEntity& entity)
             {
                 quark::CSceneRuntime::RestoreEntityModel(entity, assets);
             });
         quark::script::CScriptEngine::Get().LoadRuntimeInputBindings();
-        quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(scene));
+        quark::script::CScriptEngine::Get().SetCursorLocked(!quark::ui::CCanvasSystem::HasActiveUi(scene));
 
         RenderTexture2D runtimeTarget{};
         RenderTexture2D postTarget{};
@@ -554,12 +559,12 @@ extern "C"
                 }
             }
             runtimeConsole.Update();
-            const bool hasSceneUi = quark::gui::SceneHasActiveUiWidgets(scene);
+            const bool hasSceneUi = quark::ui::CCanvasSystem::HasActiveUi(scene);
             if (IsKeyPressed(KEY_ESCAPE) && quark::script::CScriptEngine::Get().IsCursorLocked())
             {
                 quark::script::CScriptEngine::Get().SetCursorLocked(false);
             }
-            else if (!runtimeConsole.IsOpen() && !hasSceneUi && !quark::gui::CGuiSystem::Get().WantsMouseCapture() &&
+            else if (!runtimeConsole.IsOpen() && !hasSceneUi &&
                      !quark::script::CScriptEngine::Get().IsImGuiCapturingMouse() &&
                      !quark::script::CScriptEngine::Get().IsCursorLocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             {
@@ -662,7 +667,6 @@ extern "C"
                 pixelPerfectRenderer.EndFrame(pixelFrame);
             }
             const Vec2 mousePosition = GetMousePosition();
-            quark::gui::RenderSceneGui(scene, mousePosition, true);
             {
                 const quark::ui::SUiViewport windowViewport(
                     { 0.0f, 0.0f }, { static_cast<float>(windowWidth), static_cast<float>(windowHeight) });
@@ -673,6 +677,7 @@ extern "C"
                 const quark::ui::SUiViewport worldViewport = pixelPerfectActive
                     ? quark::CPixelPerfectRenderer::MakeUiViewport(pixelFrame, windowViewport)
                     : windowViewport;
+                quark::ui::CCanvasSystem::Get().SetKeyboardEnabled(!runtimeConsole.IsOpen());
                 quark::ui::CCanvasSystem::Get().UpdateInteraction(scene, windowViewport, camera, true, &worldViewport);
                 quark::script::CScriptEngine::Get().RenderImGui();
                 if (runtimeConsole.IsOpen())
@@ -697,7 +702,7 @@ extern "C"
         quark::CSpriteSystem::Get().Shutdown();
         assets.Unload();
         textMesh.Unload();
-        quark::gui::ShutdownGuiBackend();
+        quark::ui::CUiFontCache::Get().Unload();
         CloseWindow();
 #ifdef _WIN32
         if (pGameIcon != nullptr)

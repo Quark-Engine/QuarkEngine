@@ -2,7 +2,6 @@
 #define __COMPONENT_H__
 
 #include "QuarkCore/QuarkCore.hpp"
-#include "QuarkGUI/QuarkGUI.h"
 #include "lighting.h"
 #include "nlohmann/json.hpp"
 #include "editable_mesh.h"
@@ -68,7 +67,6 @@ enum EComponentType
     COMPONENT_CUSTOM,
     COMPONENT_CAMERA,
     COMPONENT_SCRIPT,
-    COMPONENT_UI,
     COMPONENT_TEXT,
     COMPONENT_UI_RECT_TRANSFORM,
     COMPONENT_CANVAS,
@@ -77,6 +75,8 @@ enum EComponentType
     COMPONENT_BUTTON,
     COMPONENT_SLIDER,
     COMPONENT_TOGGLE,
+    COMPONENT_INPUT_FIELD,
+    COMPONENT_DROPDOWN,
     COMPONENT_PROGRESS_BAR,
     COMPONENT_SCROLL_VIEW,
     COMPONENT_HORIZONTAL_LAYOUT,
@@ -281,7 +281,8 @@ enum class EUiEventType
     DROP = 8,
     SELECT = 9,
     DESELECT = 10,
-    SUBMIT = 11
+    SUBMIT = 11,
+    CANCEL = 12
 };
 
 struct SUiPersistentCall
@@ -1631,7 +1632,10 @@ public:
     float m_PlaneDistance = 100.0f;
     int m_EventCameraEntityId = -1;
     bool m_OverrideSorting = false;
+    int m_FirstSelectedId = -1;
 
+    float m_LayoutScale = 1.0f;
+    bool m_FirstSelectionApplied = false;
     RenderTexture2D m_RuntimeTexture = {};
     std::array<RenderTexture2D, 3> m_aScreenSpaceTextures = {};
     Model m_RuntimeQuadModel = {};
@@ -1819,6 +1823,8 @@ class CTextComponent : public IComponent
 {
 public:
     std::string m_Text = "New Text";
+    std::string m_LocalizationKey;
+    std::vector<std::string> m_vLocalizationArguments;
     std::string m_Font = "Arial";
     EUiTextFontStyle m_FontStyle = EUiTextFontStyle::NORMAL;
     float m_FontSize = 16.0f;
@@ -1853,6 +1859,7 @@ public:
         return "Text";
     }
 
+    std::string GetDisplayText() const;
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
 };
@@ -1920,6 +1927,121 @@ public:
         return "Toggle";
     }
 
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
+};
+
+enum class EUiInputContentType : int
+{
+    STANDARD = 0,
+    INTEGER_NUMBER = 1,
+    DECIMAL_NUMBER = 2,
+    ALPHANUMERIC = 3,
+    NAME = 4,
+    EMAIL_ADDRESS = 5,
+    PASSWORD = 6,
+    PIN = 7
+};
+
+enum class EUiInputLineType : int
+{
+    SINGLE_LINE = 0,
+    MULTI_LINE_SUBMIT = 1,
+    MULTI_LINE_NEWLINE = 2
+};
+
+class CInputFieldComponent : public IComponent
+{
+public:
+    SUiSelectable m_Selectable;
+    int m_TextId = -1;
+    int m_PlaceholderId = -1;
+    std::string m_Text;
+    int m_CharacterLimit = 0;
+    EUiInputContentType m_ContentType = EUiInputContentType::STANDARD;
+    EUiInputLineType m_LineType = EUiInputLineType::SINGLE_LINE;
+    float m_CaretBlinkRate = 0.85f;
+    int m_CaretWidth = 1;
+    bool m_CustomCaretColor = false;
+    Color m_CaretColor = { 235, 235, 235, 255 };
+    Color m_SelectionColor = { 91, 137, 176, 160 };
+    bool m_ReadOnly = false;
+    std::vector<SUiPersistentCall> m_vOnValueChanged;
+    std::vector<SUiPersistentCall> m_vOnSubmit;
+    std::vector<SUiPersistentCall> m_vOnEndEdit;
+
+    bool m_IsFocused = false;
+    int m_CaretPosition = 0;
+    int m_SelectionAnchor = 0;
+    Vec2 m_Scroll = { 0.0f, 0.0f };
+    double m_CaretChangeTime = 0.0;
+    std::string m_OriginalText;
+
+    CInputFieldComponent() : IComponent(COMPONENT_INPUT_FIELD, "Input Field")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_INPUT_FIELD;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Input Field";
+    }
+
+    bool IsMultiLine() const
+    {
+        return m_LineType != EUiInputLineType::SINGLE_LINE;
+    }
+    bool IsMasked() const
+    {
+        return m_ContentType == EUiInputContentType::PASSWORD || m_ContentType == EUiInputContentType::PIN;
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+    void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
+};
+
+struct SUiDropdownOption
+{
+    std::string m_Text;
+    std::string m_Sprite;
+};
+
+class CDropdownComponent : public IComponent
+{
+public:
+    SUiSelectable m_Selectable;
+    int m_TemplateId = -1;
+    int m_CaptionTextId = -1;
+    int m_CaptionImageId = -1;
+    int m_ItemTextId = -1;
+    int m_ItemImageId = -1;
+    int m_Value = 0;
+    std::vector<SUiDropdownOption> m_vOptions;
+    std::vector<SUiPersistentCall> m_vOnValueChanged;
+
+    bool m_IsOpen = false;
+
+    CDropdownComponent() : IComponent(COMPONENT_DROPDOWN, "Dropdown")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_DROPDOWN;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Dropdown";
+    }
+
+    int ClampValue(int value) const;
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
     void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
@@ -2398,129 +2520,6 @@ public:
     void ForEachEntityReference(const std::function<void(int&)>& fnVisit) override;
 };
 
-class CUiComponent : public IComponent
-{
-public:
-    EGuiWidgetType m_WidgetType = EGuiWidgetType::BUTTON;
-    std::string m_Placeholder = "InputField";
-    std::vector<std::string> m_vItems = { "Combo" };
-    int m_SelectedIndex = 0;
-    bool m_Interactable = true;
-    EGuiButtonTransition m_Transition = EGuiButtonTransition::COLOR_TINT;
-    Color m_NormalColor = { 72, 72, 72, 255 };
-    Color m_HighlightedColor = { 88, 88, 88, 255 };
-    Color m_PressedColor = { 58, 58, 58, 255 };
-    Color m_SelectedColor = { 88, 88, 88, 255 };
-    Color m_DisabledColor = { 50, 50, 50, 255 };
-    float m_ColorMultiplier = 1.0f;
-    float m_FadeDuration = 0.1f;
-    EGuiButtonNavigation m_Navigation = EGuiButtonNavigation::AUTOMATIC;
-    bool m_ShowNavigationVisualization = false;
-
-    SGuiWidgetDesc m_RuntimeDesc;
-
-    CUiComponent()
-    {
-        m_Name = "Ui Button";
-        m_Type = COMPONENT_UI;
-    }
-
-    EComponentType GetType() const override
-    {
-        return COMPONENT_UI;
-    }
-
-    std::string GetTypeName() const override
-    {
-        switch (m_WidgetType)
-        {
-            case EGuiWidgetType::BUTTON:
-                return "Ui Button";
-            case EGuiWidgetType::INPUT_FIELD:
-                return "Ui Inputfield";
-            case EGuiWidgetType::COMBO:
-                return "Ui Combo";
-        }
-        return "Ui Button";
-    }
-
-    void SyncToRuntimeDesc(const CUiRectTransformComponent* pRectTransform, const CTextComponent* pTextComponent)
-    {
-        m_RuntimeDesc.m_WidgetId = reinterpret_cast<uint64_t>(this);
-        m_RuntimeDesc.m_WidgetType = m_WidgetType;
-        if (pRectTransform)
-        {
-            m_RuntimeDesc.m_Position = pRectTransform->m_AnchoredPosition;
-            m_RuntimeDesc.m_Size = pRectTransform->m_Size;
-        }
-        else
-        {
-            m_RuntimeDesc.m_Position = { 40.0f, 40.0f };
-            m_RuntimeDesc.m_Size = { 160.0f, 30.0f };
-        }
-        const bool textEnabled = (pTextComponent != nullptr && pTextComponent->m_Enabled);
-        m_RuntimeDesc.m_TextEnabled = textEnabled;
-        if (textEnabled)
-        {
-            m_RuntimeDesc.m_Text = pTextComponent->m_Text;
-            m_RuntimeDesc.m_TextFont = pTextComponent->m_Font;
-            m_RuntimeDesc.m_TextFontStyle = static_cast<int>(pTextComponent->m_FontStyle);
-            m_RuntimeDesc.m_TextFontSize = pTextComponent->m_FontSize;
-            m_RuntimeDesc.m_TextLineSpacing = pTextComponent->m_LineSpacing;
-            m_RuntimeDesc.m_TextRichText = pTextComponent->m_RichText;
-            m_RuntimeDesc.m_TextColor = pTextComponent->m_Color;
-            m_RuntimeDesc.m_TextHorizontalAlignment = static_cast<int>(pTextComponent->m_HorizontalAlignment);
-            m_RuntimeDesc.m_TextVerticalAlignment = static_cast<int>(pTextComponent->m_VerticalAlignment);
-            m_RuntimeDesc.m_TextHorizontalOverflow = static_cast<int>(pTextComponent->m_HorizontalOverflow);
-            m_RuntimeDesc.m_TextVerticalOverflow = static_cast<int>(pTextComponent->m_VerticalOverflow);
-            m_RuntimeDesc.m_TextBestFit = pTextComponent->m_BestFit;
-            m_RuntimeDesc.m_TextMaterial = pTextComponent->m_Material;
-        }
-        else
-        {
-            m_RuntimeDesc.m_Text.clear();
-            m_RuntimeDesc.m_TextFont.clear();
-            m_RuntimeDesc.m_TextFontStyle = 0;
-            m_RuntimeDesc.m_TextFontSize = 16.0f;
-            m_RuntimeDesc.m_TextLineSpacing = 1.0f;
-            m_RuntimeDesc.m_TextRichText = false;
-            m_RuntimeDesc.m_TextColor = { 235, 235, 235, 255 };
-            m_RuntimeDesc.m_TextHorizontalAlignment = 1;
-            m_RuntimeDesc.m_TextVerticalAlignment = 1;
-            m_RuntimeDesc.m_TextHorizontalOverflow = 0;
-            m_RuntimeDesc.m_TextVerticalOverflow = 1;
-            m_RuntimeDesc.m_TextBestFit = false;
-            m_RuntimeDesc.m_TextMaterial.clear();
-        }
-        m_RuntimeDesc.m_Placeholder = m_Placeholder;
-        m_RuntimeDesc.m_vItems = m_vItems;
-        m_RuntimeDesc.m_SelectedIndex = m_SelectedIndex;
-        m_RuntimeDesc.m_ButtonInteractable = m_Interactable;
-        m_RuntimeDesc.m_ButtonTransition = m_Transition;
-        m_RuntimeDesc.m_ButtonNormalColor = m_NormalColor;
-        m_RuntimeDesc.m_ButtonHighlightedColor = m_HighlightedColor;
-        m_RuntimeDesc.m_ButtonPressedColor = m_PressedColor;
-        m_RuntimeDesc.m_ButtonSelectedColor = m_SelectedColor;
-        m_RuntimeDesc.m_ButtonDisabledColor = m_DisabledColor;
-        m_RuntimeDesc.m_ButtonColorMultiplier = m_ColorMultiplier;
-        m_RuntimeDesc.m_ButtonFadeDuration = m_FadeDuration;
-        m_RuntimeDesc.m_ButtonNavigation = m_Navigation;
-        m_RuntimeDesc.m_ShowNavigationVisualization = m_ShowNavigationVisualization;
-    }
-
-    void SyncFromRuntimeDesc(CTextComponent* pTextComponent)
-    {
-        if (pTextComponent && pTextComponent->m_Enabled)
-        {
-            pTextComponent->m_Text = m_RuntimeDesc.m_Text;
-        }
-        m_SelectedIndex = m_RuntimeDesc.m_SelectedIndex;
-    }
-
-    void Serialize(nlohmann::json& json) const override;
-    void Deserialize(const nlohmann::json& json) override;
-};
-
 class CComponentManager
 {
 private:
@@ -2557,10 +2556,6 @@ private:
         {
             return COMPONENT_SCRIPT;
         }
-        else if constexpr (std::is_same_v<T, CUiComponent>)
-        {
-            return COMPONENT_UI;
-        }
         else if constexpr (std::is_same_v<T, CTextComponent>)
         {
             return COMPONENT_TEXT;
@@ -2584,6 +2579,14 @@ private:
         else if constexpr (std::is_same_v<T, CButtonComponent>)
         {
             return COMPONENT_BUTTON;
+        }
+        else if constexpr (std::is_same_v<T, CInputFieldComponent>)
+        {
+            return COMPONENT_INPUT_FIELD;
+        }
+        else if constexpr (std::is_same_v<T, CDropdownComponent>)
+        {
+            return COMPONENT_DROPDOWN;
         }
         else if constexpr (std::is_same_v<T, CSliderComponent>)
         {
@@ -2914,11 +2917,6 @@ public:
         return GetFastComponent<CCameraComponent>(COMPONENT_CAMERA);
     }
 
-    CUiComponent* GetUiComponent() const
-    {
-        return GetFastComponent<CUiComponent>(COMPONENT_UI);
-    }
-
     CCanvasComponent* GetCanvas() const
     {
         return GetFastComponent<CCanvasComponent>(COMPONENT_CANVAS);
@@ -3050,6 +3048,8 @@ public:
             case COMPONENT_BUTTON:
             case COMPONENT_SLIDER:
             case COMPONENT_TOGGLE:
+            case COMPONENT_INPUT_FIELD:
+            case COMPONENT_DROPDOWN:
             case COMPONENT_SCROLL_VIEW:
             case COMPONENT_EVENT_TRIGGER:
             case COMPONENT_SCRIPT:

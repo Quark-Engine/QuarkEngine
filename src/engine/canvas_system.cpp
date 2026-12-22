@@ -5,9 +5,13 @@
 #include "editor/editor_utils.h"
 #include "engine/asset_paths.h"
 #include "engine/bitmap_font.h"
+#include "engine/localization.h"
 #include "engine/transform.h"
+#include "engine/ui_clip.h"
+#include "engine/ui_font_cache.h"
 #include "engine/ui_layout.h"
-#include "gui/gui_renderer_bridge.h"
+#include "engine/ui_text.h"
+#include "engine/ui_text_editor.h"
 #include "models.h"
 #include "scripting/script_component.h"
 #include "scripting/script_engine.h"
@@ -20,6 +24,12 @@
 
 namespace
 {
+    using quark::ui::CUiClip;
+    using quark::ui::CUiTextEditor;
+    using quark::ui::STextBlock;
+    using quark::ui::STextLayout;
+    using quark::ui::STextSelection;
+
     Vec3 WorldToCanvasLocal(const Mat4& canvasWorld, const Vec3& worldPos)
     {
         const Vec3 canvasPos = { canvasWorld.m[12], canvasWorld.m[13], canvasWorld.m[14] };
@@ -123,6 +133,14 @@ namespace
         {
             return &pToggle->m_Selectable;
         }
+        if (const CInputFieldComponent* pField = entity.Get<CInputFieldComponent>(); pField && pField->m_Enabled)
+        {
+            return &pField->m_Selectable;
+        }
+        if (const CDropdownComponent* pDropdown = entity.Get<CDropdownComponent>(); pDropdown && pDropdown->m_Enabled)
+        {
+            return &pDropdown->m_Selectable;
+        }
         return nullptr;
     }
 
@@ -147,6 +165,16 @@ namespace
         {
             outEnabled = pToggle->m_Enabled;
             return &pToggle->m_Selectable;
+        }
+        if (CInputFieldComponent* pField = entity.Get<CInputFieldComponent>())
+        {
+            outEnabled = pField->m_Enabled;
+            return &pField->m_Selectable;
+        }
+        if (CDropdownComponent* pDropdown = entity.Get<CDropdownComponent>())
+        {
+            outEnabled = pDropdown->m_Enabled;
+            return &pDropdown->m_Selectable;
         }
         outEnabled = false;
         return nullptr;
@@ -185,6 +213,56 @@ namespace
             current = ParentIndexOf(scene, current);
         }
         return -1;
+    }
+
+    bool IsWithin(const CScene& scene, int entityIndex, int ancestorIndex)
+    {
+        for (int depth = 0; entityIndex >= 0 && depth < 64; ++depth)
+        {
+            if (entityIndex == ancestorIndex)
+            {
+                return true;
+            }
+            entityIndex = ParentIndexOf(scene, entityIndex);
+        }
+        return false;
+    }
+
+    int FindTemplateIndex(const CScene& scene, int entityIndex)
+    {
+        int ancestorIndex = entityIndex;
+        for (int depth = 0; ancestorIndex >= 0 && depth < 64; ++depth)
+        {
+            const CDropdownComponent* pDropdown = scene.m_vEntities[ancestorIndex].Get<CDropdownComponent>();
+            const int templateIndex = pDropdown ? FindEntityIndexById(scene, pDropdown->m_TemplateId) : -1;
+            if (templateIndex >= 0 && IsWithin(scene, entityIndex, templateIndex))
+            {
+                return templateIndex;
+            }
+            ancestorIndex = ParentIndexOf(scene, ancestorIndex);
+        }
+        return -1;
+    }
+
+    CInputFieldComponent* FindOwningInputField(CScene& scene, int entityIndex)
+    {
+        const int entityId = scene.m_vEntities[entityIndex].m_Id;
+        int ancestorIndex = ParentIndexOf(scene, entityIndex);
+        for (int depth = 0; ancestorIndex >= 0 && depth < 64; ++depth)
+        {
+            CInputFieldComponent* pField = scene.m_vEntities[ancestorIndex].Get<CInputFieldComponent>();
+            if (pField && (pField->m_TextId == entityId || pField->m_PlaceholderId == entityId))
+            {
+                return pField;
+            }
+            ancestorIndex = ParentIndexOf(scene, ancestorIndex);
+        }
+        return nullptr;
+    }
+
+    bool IsKeyTyped(KeyboardKey key)
+    {
+        return IsKeyPressed(key) || IsKeyPressedRepeat(key);
     }
 
     SUiGraphicRuntime* FindGraphicRuntime(CEntity& entity)
@@ -395,6 +473,47 @@ namespace
         return slider.m_WholeNumbers ? 1.0f : (slider.m_MaxValue - slider.m_MinValue) * 0.1f;
     }
 
+    CTextComponent* FindText(CScene& scene, int entityId)
+    {
+        const int entityIndex = FindEntityIndexById(scene, entityId);
+        return entityIndex >= 0 ? scene.m_vEntities[entityIndex].GetTextComponent() : nullptr;
+    }
+
+    CImageComponent* FindImage(CScene& scene, int entityId)
+    {
+        const int entityIndex = FindEntityIndexById(scene, entityId);
+        return entityIndex >= 0 ? scene.m_vEntities[entityIndex].GetImageComponent() : nullptr;
+    }
+
+    void ShowOption(CTextComponent* pText, CImageComponent* pImage, const SUiDropdownOption& option)
+    {
+        if (pText)
+        {
+            pText->m_Text = option.m_Text;
+            pText->m_LocalizationKey.clear();
+        }
+        if (pImage)
+        {
+            pImage->m_SourceTexture = option.m_Sprite;
+            pImage->m_Enabled = !option.m_Sprite.empty();
+        }
+    }
+
+    void UpdateDrivenGraphics(CScene& scene, int elementIndex)
+    {
+        const CEntity& entity = scene.m_vEntities[elementIndex];
+        if (const CInputFieldComponent* pField = entity.Get<CInputFieldComponent>())
+        {
+            ShowOption(FindText(scene, pField->m_TextId), nullptr, { CUiTextEditor::GetDisplayText(*pField), "" });
+        }
+        if (const CDropdownComponent* pDropdown = entity.Get<CDropdownComponent>())
+        {
+            const size_t value = static_cast<size_t>(pDropdown->ClampValue(pDropdown->m_Value));
+            ShowOption(FindText(scene, pDropdown->m_CaptionTextId), FindImage(scene, pDropdown->m_CaptionImageId),
+                       value < pDropdown->m_vOptions.size() ? pDropdown->m_vOptions[value] : SUiDropdownOption{});
+        }
+    }
+
     Rectangle IntersectRectangles(const Rectangle& first, const Rectangle& second)
     {
         const float minX = std::max(first.x, second.x);
@@ -432,6 +551,8 @@ namespace
                 return "deselect";
             case EUiEventType::SUBMIT:
                 return "submit";
+            case EUiEventType::CANCEL:
+                return "cancel";
         }
         return "unknown";
     }
@@ -739,7 +860,7 @@ namespace
     bool IsBuiltinSpriteName(const std::string& name)
     {
         return name == "UISprite" || name == "Background" || name == "Knob" || name == "Checkmark" ||
-            name == "UIMask" || name == "UIWhite";
+            name == "UIMask" || name == "UIWhite" || name == "DropdownArrow";
     }
 
     std::array<float, 4> BuiltinSpriteBorder(const std::string& name)
@@ -785,7 +906,7 @@ namespace
 
     bool HasHighResolutionBuiltinSprite(const std::string& name)
     {
-        return name == "Knob" || name == "Checkmark";
+        return name == "Knob" || name == "Checkmark" || name == "DropdownArrow";
     }
 
     Color BuiltinSpritePixel(const std::string& name, float x, float y, float texelsPerUnit)
@@ -807,6 +928,14 @@ namespace
             const float distance = std::min(SegmentDistance(x, y, 6.5f, 16.5f, 13.5f, 23.0f),
                                             SegmentDistance(x, y, 13.5f, 23.0f, 26.0f, 9.0f)) -
                 2.0f;
+            return { 255, 255, 255, toByte(coverage(distance) * 255.0f) };
+        }
+
+        if (name == "DropdownArrow")
+        {
+            const float distance = std::min(SegmentDistance(x, y, 9.0f, 13.0f, 16.0f, 20.0f),
+                                            SegmentDistance(x, y, 16.0f, 20.0f, 23.0f, 13.0f)) -
+                1.6f;
             return { 255, 255, 255, toByte(coverage(distance) * 255.0f) };
         }
 
@@ -1106,19 +1235,23 @@ namespace
                                 originY, texture, source, tint, pixelPerfect);
     }
 
+    constexpr float MIN_TEXT_BOX_SIZE = 16.0f;
+
+    constexpr double DOUBLE_CLICK_TIME = 0.35;
+
     std::vector<std::string> LayoutBitmapTextLines(const quark::CBitmapFont& font, const CTextComponent& text,
                                                    float scale, float boxWidth)
     {
         std::vector<std::string> vLines;
         std::string paragraph;
-        std::istringstream paragraphs(text.m_Text);
+        std::istringstream paragraphs(text.GetDisplayText());
         while (std::getline(paragraphs, paragraph))
         {
             if (!paragraph.empty() && paragraph.back() == '\r')
             {
                 paragraph.pop_back();
             }
-            if (text.m_HorizontalOverflow != EUiTextOverflow::WRAP)
+            if (text.m_HorizontalOverflow != EUiTextOverflow::WRAP || boxWidth <= 0.0f)
             {
                 vLines.push_back(paragraph);
                 continue;
@@ -1191,7 +1324,7 @@ namespace
             static_cast<unsigned char>(std::lround(static_cast<float>(color.a) * std::clamp(opacity, 0.0f, 1.0f)));
         if (hasClip)
         {
-            quark::gui::BeginGuiScissorRect(clipRect);
+            quark::ui::CUiClip::Get().BeginRect(clipRect);
         }
         for (size_t lineIndex = 0; lineIndex < vLines.size(); ++lineIndex)
         {
@@ -1213,36 +1346,130 @@ namespace
         }
     }
 
-    void DrawCanvasText(const CEntity& entity, const CTextComponent& text, const quark::CBitmapFont* pBitmapFont,
-                        const Mat4& transform, const Rectangle& rect, float canvasHeight, float originX, float originY,
-                        Color color, float opacity, const Rectangle& clipRect, bool hasClip, bool pixelPerfect)
+    STextBlock MakeTextBlock(const CTextComponent& text, const Vec2& scale, const Rectangle& box)
     {
-        if (pBitmapFont)
+        STextBlock block;
+        block.m_Text = text.GetDisplayText();
+        block.m_Font = text.m_Font;
+        block.m_Material = text.m_Material;
+        block.m_FontStyle = text.m_FontStyle;
+        block.m_HorizontalAlignment = text.m_HorizontalAlignment;
+        block.m_VerticalAlignment = text.m_VerticalAlignment;
+        block.m_HorizontalOverflow = text.m_HorizontalOverflow;
+        block.m_VerticalOverflow = text.m_VerticalOverflow;
+        block.m_FontSize = std::max(1.0f, text.m_FontSize) * scale.y;
+        block.m_LineSpacing = text.m_LineSpacing;
+        block.m_CharacterSpacing = text.m_CharacterSpacing * scale.x;
+        block.m_RichText = text.m_RichText;
+        block.m_BestFit = text.m_BestFit;
+        block.m_BestFitMinSize = static_cast<float>(text.m_BestFitMinSize) * scale.y;
+        block.m_BestFitMaxSize = static_cast<float>(text.m_BestFitMaxSize) * scale.y;
+        block.m_Color = text.m_Color;
+        block.m_Box = { box.x, box.y, std::max(MIN_TEXT_BOX_SIZE, box.width), std::max(MIN_TEXT_BOX_SIZE, box.height) };
+        return block;
+    }
+
+    void ConfigureInputBlock(STextBlock& block, const CInputFieldComponent& field)
+    {
+        block.m_Text = CUiTextEditor::GetDisplayText(field);
+        block.m_RichText = false;
+        block.m_BestFit = false;
+        block.m_Editable = true;
+        block.m_HorizontalOverflow = field.IsMultiLine() ? EUiTextOverflow::WRAP : EUiTextOverflow::TRUNCATE;
+        block.m_VerticalOverflow = EUiTextOverflow::TRUNCATE;
+        const Vec2 size = MeasureTextBlock(block, field.IsMultiLine() ? block.m_Box.width : 0.0f);
+        if (size.x > block.m_Box.width)
         {
-            DrawBitmapCanvasText(*pBitmapFont, text, transform, rect, canvasHeight, originX, originY, color, opacity,
-                                 clipRect, hasClip, pixelPerfect);
+            block.m_HorizontalAlignment = EUiTextAlignment::LEFT;
+        }
+        if (size.y > block.m_Box.height && field.IsMultiLine())
+        {
+            block.m_VerticalAlignment = EUiTextVerticalAlignment::TOP;
+        }
+    }
+
+    float ScrollTowards(float scroll, float start, float size, float available)
+    {
+        return std::max(0.0f, std::clamp(scroll, start + size - available, std::max(start, start + size - available)));
+    }
+
+    STextSelection UpdateInputView(CInputFieldComponent& field, const STextBlock& block, float scale, double now)
+    {
+        STextSelection selection;
+        const float safeScale = std::max(0.001f, scale);
+        const CUiTextEditor editor(field);
+        selection.m_Caret = CUiTextEditor::ToDisplayPosition(field, field.m_CaretPosition);
+        selection.m_Start = CUiTextEditor::ToDisplayPosition(field, editor.GetSelectionStart());
+        selection.m_End = CUiTextEditor::ToDisplayPosition(field, editor.GetSelectionEnd());
+        const double phase = std::fmod(now - field.m_CaretChangeTime, 1.0 / std::max(0.01f, field.m_CaretBlinkRate));
+        selection.m_CaretVisible = !field.m_ReadOnly && selection.m_Start == selection.m_End &&
+            (field.m_CaretBlinkRate <= 0.0f || phase * field.m_CaretBlinkRate < 0.5);
+        selection.m_CaretWidth = static_cast<float>(field.m_CaretWidth) * safeScale;
+        selection.m_CaretColor = field.m_CustomCaretColor ? field.m_CaretColor : block.m_Color;
+        selection.m_SelectionColor = field.m_SelectionColor;
+
+        const STextLayout layout = LayoutTextBlock(block);
+        const Vec2 caret = GetCaretPosition(block, layout, selection.m_Caret);
+        const Vec2 local = { (caret.x - block.m_Box.x) / safeScale, (caret.y - block.m_Box.y) / safeScale };
+        const float lineHeight = block.m_FontSize / safeScale;
+        const float width = block.m_Box.width / safeScale;
+        const float height = block.m_Box.height / safeScale;
+        const float maxScrollX = std::max(0.0f, layout.m_Size.x / safeScale + field.m_CaretWidth - width);
+        field.m_Scroll.x = layout.m_Size.x > block.m_Box.width - selection.m_CaretWidth
+            ? std::min(maxScrollX,
+                       ScrollTowards(field.m_Scroll.x, local.x, static_cast<float>(field.m_CaretWidth), width))
+            : 0.0f;
+        field.m_Scroll.y = field.IsMultiLine() && layout.m_Size.y > block.m_Box.height
+            ? ScrollTowards(field.m_Scroll.y, local.y, lineHeight, height)
+            : 0.0f;
+        selection.m_Scroll = { field.m_Scroll.x * safeScale, field.m_Scroll.y * safeScale };
+        return selection;
+    }
+
+    struct STextDrawContext
+    {
+        const quark::CBitmapFont* m_pBitmapFont = nullptr;
+        CInputFieldComponent* m_pInputField = nullptr;
+        double m_Time = 0.0;
+        float m_Opacity = 1.0f;
+        Rectangle m_Clip = {};
+        bool m_HasClip = false;
+        bool m_PixelPerfect = false;
+    };
+
+    void DrawPreparedText(STextBlock& block, const STextDrawContext& context, float scale)
+    {
+        if (!context.m_pInputField)
+        {
+            DrawTextBlock(block);
             return;
         }
-        SGuiWidgetDesc textWidget;
-        textWidget.m_WidgetId = static_cast<uint64_t>(entity.m_Id);
-        textWidget.m_WidgetType = EGuiWidgetType::TEXT;
-        textWidget.m_Text = text.m_Text;
-        textWidget.m_TextFont = text.m_Font;
-        textWidget.m_TextFontStyle = static_cast<int>(text.m_FontStyle);
-        textWidget.m_TextFontSize = std::max(1.0f, text.m_FontSize);
-        textWidget.m_TextLineSpacing = text.m_LineSpacing;
-        textWidget.m_TextCharacterSpacing = text.m_CharacterSpacing;
-        textWidget.m_TextRichText = text.m_RichText;
-        textWidget.m_TextColor = color;
-        textWidget.m_Opacity = opacity;
-        textWidget.m_TextHorizontalAlignment = static_cast<int>(text.m_HorizontalAlignment);
-        textWidget.m_TextVerticalAlignment = static_cast<int>(text.m_VerticalAlignment);
-        textWidget.m_TextHorizontalOverflow = static_cast<int>(text.m_HorizontalOverflow);
-        textWidget.m_TextVerticalOverflow = static_cast<int>(text.m_VerticalOverflow);
-        textWidget.m_TextBestFit = text.m_BestFit;
-        textWidget.m_TextMaterial = text.m_Material;
-        textWidget.m_UseTextClip = hasClip;
-        textWidget.m_TextClipRect = clipRect;
+        ConfigureInputBlock(block, *context.m_pInputField);
+        if (!context.m_pInputField->m_IsFocused)
+        {
+            DrawTextBlock(block);
+            return;
+        }
+        STextSelection selection = UpdateInputView(*context.m_pInputField, block, scale, context.m_Time);
+        const auto fade = [&context](Color color)
+        {
+            color.a = static_cast<unsigned char>(std::lround(static_cast<float>(color.a) * context.m_Opacity));
+            return color;
+        };
+        selection.m_CaretColor = fade(selection.m_CaretColor);
+        selection.m_SelectionColor = fade(selection.m_SelectionColor);
+        DrawTextBlock(block, &selection);
+    }
+
+    void DrawCanvasText(const CTextComponent& text, const STextDrawContext& context, const Mat4& transform,
+                        const Rectangle& rect, float canvasHeight, float originX, float originY, Color color)
+    {
+        if (context.m_pBitmapFont && !context.m_pInputField)
+        {
+            DrawBitmapCanvasText(*context.m_pBitmapFont, text, transform, rect, canvasHeight, originX, originY, color,
+                                 context.m_Opacity, context.m_Clip, context.m_HasClip, context.m_PixelPerfect);
+            return;
+        }
 
         if (!IsCanvasAxisAligned(transform))
         {
@@ -1252,27 +1479,32 @@ namespace
                 return;
             }
             const float layoutScale = std::sqrt(area);
-            textWidget.m_Position = { 0.0f, 0.0f };
-            textWidget.m_Size = { rect.width * layoutScale, rect.height * layoutScale };
-            textWidget.m_TextFontSize *= layoutScale;
-            textWidget.m_TextBestFitMinSize = static_cast<float>(text.m_BestFitMinSize) * layoutScale;
-            textWidget.m_TextBestFitMaxSize = static_cast<float>(text.m_BestFitMaxSize) * layoutScale;
-            textWidget.m_TextCharacterSpacing *= layoutScale;
-            textWidget.m_UseTextClip = false;
-            textWidget.m_TextBoxScissor = false;
+            STextBlock block = MakeTextBlock(text, { layoutScale, layoutScale },
+                                             { 0.0f, 0.0f, rect.width * layoutScale, rect.height * layoutScale });
+            block.m_pBitmapFont = context.m_pBitmapFont;
+            block.m_Color = color;
+            block.m_Opacity = context.m_Opacity;
+            block.m_ClipToBox = false;
+            Rectangle clip = context.m_Clip;
+            if (context.m_pInputField)
+            {
+                const Rectangle bounds =
+                    TransformCanvasRectToScreenBounds(transform, rect, canvasHeight, originX, originY);
+                clip = context.m_HasClip ? IntersectRectangles(clip, bounds) : bounds;
+            }
 
             const Mat4 screenFromCanvas =
                 Mat4::translation(originX, originY + canvasHeight, 0.0f) * Mat4::scale(1.0f, -1.0f, 1.0f);
             const Mat4 canvasFromLayout =
                 Mat4::translation(0.0f, rect.height, 0.0f) * Mat4::scale(1.0f / layoutScale, -1.0f / layoutScale, 1.0f);
+            const bool clipped = context.m_HasClip || context.m_pInputField;
             BeginTransform2D(screenFromCanvas * transform * canvasFromLayout);
-            if (hasClip)
+            if (clipped)
             {
-                quark::gui::BeginGuiScissorRect(clipRect);
+                CUiClip::Get().BeginRect(clip);
             }
-            std::vector<SGuiWidgetDesc*> vTransformedWidgets = { &textWidget };
-            quark::gui::CGuiSystem::Get().RenderOnly(vTransformedWidgets);
-            if (hasClip)
+            DrawPreparedText(block, context, layoutScale);
+            if (clipped)
             {
                 EndScissorMode();
             }
@@ -1280,24 +1512,21 @@ namespace
             return;
         }
 
-        Vec2 screenTextPosition =
-            TransformCanvasPointToScreen(transform, { 0.0f, rect.height }, canvasHeight, originX, originY);
-        if (pixelPerfect)
+        Vec2 position = TransformCanvasPointToScreen(transform, { 0.0f, rect.height }, canvasHeight, originX, originY);
+        if (context.m_PixelPerfect)
         {
-            screenTextPosition.x = std::round(screenTextPosition.x);
-            screenTextPosition.y = std::round(screenTextPosition.y);
+            position = { std::round(position.x), std::round(position.y) };
         }
-        const float textScaleX = std::sqrt(transform.m[0] * transform.m[0] + transform.m[1] * transform.m[1]);
-        const float textScaleY = std::sqrt(transform.m[4] * transform.m[4] + transform.m[5] * transform.m[5]);
-        textWidget.m_Position = screenTextPosition;
-        textWidget.m_Size = { rect.width * textScaleX, rect.height * textScaleY };
-        textWidget.m_TextFontSize *= textScaleY;
-        textWidget.m_TextBestFitMinSize = static_cast<float>(text.m_BestFitMinSize) * textScaleY;
-        textWidget.m_TextBestFitMaxSize = static_cast<float>(text.m_BestFitMaxSize) * textScaleY;
-        textWidget.m_TextCharacterSpacing *= textScaleX;
-
-        std::vector<SGuiWidgetDesc*> vTextWidgets = { &textWidget };
-        quark::gui::CGuiSystem::Get().RenderOnly(vTextWidgets);
+        const Vec2 scale = { std::sqrt(transform.m[0] * transform.m[0] + transform.m[1] * transform.m[1]),
+                             std::sqrt(transform.m[4] * transform.m[4] + transform.m[5] * transform.m[5]) };
+        STextBlock block =
+            MakeTextBlock(text, scale, { position.x, position.y, rect.width * scale.x, rect.height * scale.y });
+        block.m_pBitmapFont = context.m_pBitmapFont;
+        block.m_Color = color;
+        block.m_Opacity = context.m_Opacity;
+        block.m_HasClip = context.m_HasClip;
+        block.m_Clip = context.m_Clip;
+        DrawPreparedText(block, context, scale.y);
     }
 
     void CollectEffectPasses(const CEntity& entity, const Color& graphicColor, std::vector<SEffectPass>& vOutPasses)
@@ -1404,6 +1633,17 @@ namespace quark::ui
         return s_Instance;
     }
 
+    bool CCanvasSystem::HasActiveUi(const CScene& scene)
+    {
+        return std::any_of(scene.m_vEntities.begin(), scene.m_vEntities.end(),
+                           [](const CEntity& entity)
+                           {
+                               const CCanvasComponent* pCanvas = entity.GetCanvasComponent();
+                               const CButtonComponent* pButton = entity.GetButtonComponent();
+                               return (pCanvas && pCanvas->m_Enabled) || (pButton && pButton->m_Enabled);
+                           });
+    }
+
     void CCanvasSystem::Initialize()
     {
         m_Initialized = true;
@@ -1414,6 +1654,10 @@ namespace quark::ui
         m_HoveredEntityIndex = -1;
         m_PressedEntityIndex = -1;
         m_SelectedEntityIndex = -1;
+        m_Navigation.Reset();
+        m_DropdownList = {};
+        m_InputPressTime = -1.0;
+        m_LocalizationRevision = 0;
         m_ActiveCanvasIndex = -1;
         m_PointerDownPosition = { 0.0f, 0.0f };
         m_DragStarted = false;
@@ -1537,15 +1781,23 @@ namespace quark::ui
             {
                 continue;
             }
-            ApplyCanvasLayoutGroups(scene, entityIndex, ResolveCanvasSize(scene, entityIndex, viewportSize));
+            const bool worldSpace = pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE;
+            ApplyCanvasLayoutGroups(scene, entityIndex, ResolveCanvasSize(scene, entityIndex, viewportSize),
+                                    worldSpace ? 1.0f
+                                               : ComputeScreenSpaceCanvasScale(scene, entityIndex, viewportSize));
         }
     }
 
-    void CCanvasSystem::ApplyCanvasLayoutGroups(CScene& scene, int canvasEntityIndex, const Vec2& canvasSize)
+    void CCanvasSystem::ApplyCanvasLayoutGroups(CScene& scene, int canvasEntityIndex, const Vec2& canvasSize,
+                                                float scale)
     {
         if (canvasEntityIndex < 0 || canvasEntityIndex >= static_cast<int>(scene.m_vEntities.size()))
         {
             return;
+        }
+        if (CCanvasComponent* pCanvas = scene.m_vEntities[canvasEntityIndex].GetCanvasComponent())
+        {
+            pCanvas->m_LayoutScale = scale;
         }
         UpdateDrivenRects(scene, canvasEntityIndex);
         ApplyCanvasLayout(scene, canvasEntityIndex, canvasSize);
@@ -1557,6 +1809,7 @@ namespace quark::ui
         CollectCanvasElementsRecursive(scene, canvasEntityIndex, vElementIndices);
         for (int elementIndex : vElementIndices)
         {
+            UpdateDrivenGraphics(scene, elementIndex);
             const CSliderComponent* pSlider = scene.m_vEntities[elementIndex].GetSliderComponent();
             if (!pSlider || !pSlider->m_Enabled)
             {
@@ -1813,6 +2066,10 @@ namespace quark::ui
         const std::vector<int>& vChildren = scene.GetChildrenIndices(parentIndex);
         for (int childIndex : vChildren)
         {
+            if (FindTemplateIndex(scene, childIndex) >= 0)
+            {
+                continue;
+            }
             vOutIndices.push_back(childIndex);
             CollectCanvasElementsRecursive(scene, childIndex, vOutIndices);
         }
@@ -1991,7 +2248,7 @@ namespace quark::ui
             const Vec2 canvasSize = { viewport.m_WindowSize.x / scale, viewport.m_WindowSize.y / scale };
             const Vec2 canvasPoint = { (screenPoint.x - viewport.m_WindowPos.x) / scale,
                                        (viewport.m_WindowSize.y - (screenPoint.y - viewport.m_WindowPos.y)) / scale };
-            ApplyCanvasLayoutGroups(scene, canvasIndex, canvasSize);
+            ApplyCanvasLayoutGroups(scene, canvasIndex, canvasSize, scale);
             const int hitElementIndex = RaycastCanvasGraphics(scene, canvasIndex, canvasSize, canvasPoint);
             if (hitElementIndex < 0 || pCanvas->m_SortingOrder < bestSortingOrder)
             {
@@ -2016,7 +2273,11 @@ namespace quark::ui
             return false;
         }
         const SUiSelectable* pSelectable = FindSelectable(scene.m_vEntities[entityIndex]);
-        return pSelectable && pSelectable->m_Interactable && ResolveCanvasGroup(scene, entityIndex).m_Interactable;
+        const int canvasIndex = FindCanvasForEntity(scene, entityIndex);
+        return pSelectable && pSelectable->m_Interactable && canvasIndex >= 0 &&
+            FindTemplateIndex(scene, entityIndex) < 0 &&
+            scene.m_vEntities[canvasIndex].GetCanvasComponent()->m_Enabled &&
+            ResolveCanvasGroup(scene, entityIndex).m_Interactable;
     }
 
     void CCanvasSystem::InvokePersistentCalls(CScene& scene, int ownerIndex, std::vector<SUiPersistentCall> vCalls,
@@ -2075,7 +2336,7 @@ namespace quark::ui
         }
     }
 
-    void CCanvasSystem::ClickSelectable(CScene& scene, int entityIndex)
+    void CCanvasSystem::ClickSelectable(CScene& scene, int entityIndex, const Vec2& viewportSize)
     {
         if (!IsSelectableInteractable(scene, entityIndex))
         {
@@ -2097,6 +2358,413 @@ namespace quark::ui
         if (CToggleComponent* pToggle = entity.GetToggleComponent(); pToggle && pToggle->m_Enabled)
         {
             SetToggleValue(scene, entityIndex, !pToggle->m_IsOn);
+            return;
+        }
+        if (const CInputFieldComponent* pField = entity.Get<CInputFieldComponent>(); pField && pField->m_Enabled)
+        {
+            ActivateInputField(scene, entityIndex);
+            return;
+        }
+        if (const CDropdownComponent* pDropdown = entity.Get<CDropdownComponent>(); pDropdown && pDropdown->m_Enabled)
+        {
+            OpenDropdown(scene, entityIndex, viewportSize);
+        }
+    }
+
+    void CCanvasSystem::ActivateInputField(CScene& scene, int entityIndex)
+    {
+        if (!IsSelectableInteractable(scene, entityIndex))
+        {
+            return;
+        }
+        CInputFieldComponent* pField = scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        if (!pField || pField->m_IsFocused)
+        {
+            return;
+        }
+        const int entityId = scene.m_vEntities[entityIndex].m_Id;
+        SetSelected(scene, entityIndex);
+        const int focusedIndex = FindEntityIndexById(scene, entityId);
+        pField = focusedIndex >= 0 ? scene.m_vEntities[focusedIndex].Get<CInputFieldComponent>() : nullptr;
+        if (!pField || m_SelectedEntityIndex != focusedIndex)
+        {
+            return;
+        }
+        pField->m_IsFocused = true;
+        pField->m_OriginalText = pField->m_Text;
+        pField->m_CaretChangeTime = GetTime();
+        pField->m_Scroll = { 0.0f, 0.0f };
+        CUiTextEditor(*pField).SelectAll();
+    }
+
+    void CCanvasSystem::SetInputText(CScene& scene, int entityIndex, const std::string& text)
+    {
+        CInputFieldComponent* pField = scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        if (!pField || pField->m_Text == text)
+        {
+            return;
+        }
+        const std::string previousText = pField->m_Text;
+        CUiTextEditor editor(*pField);
+        editor.SelectAll();
+        editor.EraseSelection();
+        editor.Insert(text);
+        if (pField->m_Text != previousText)
+        {
+            InvokePersistentCalls(scene, entityIndex, pField->m_vOnValueChanged, "value_changed");
+        }
+    }
+
+    void CCanvasSystem::DeactivateInputField(CScene& scene, int entityIndex)
+    {
+        CInputFieldComponent* pField = entityIndex >= 0 && entityIndex < static_cast<int>(scene.m_vEntities.size())
+            ? scene.m_vEntities[entityIndex].Get<CInputFieldComponent>()
+            : nullptr;
+        if (!pField || !pField->m_IsFocused)
+        {
+            return;
+        }
+        pField->m_IsFocused = false;
+        pField->m_SelectionAnchor = pField->m_CaretPosition;
+        pField->m_Scroll = { 0.0f, 0.0f };
+        InvokePersistentCalls(scene, entityIndex, pField->m_vOnEndEdit, "end_edit");
+    }
+
+    void CCanvasSystem::SubmitInputField(CScene& scene, int entityIndex)
+    {
+        const int entityId = scene.m_vEntities[entityIndex].m_Id;
+        InvokePersistentCalls(scene, entityIndex,
+                              scene.m_vEntities[entityIndex].Get<CInputFieldComponent>()->m_vOnSubmit, "submit");
+        DeactivateInputField(scene, FindEntityIndexById(scene, entityId));
+    }
+
+    bool CCanvasSystem::LayoutInputField(const CScene& scene, int entityIndex, const Vec2& canvasSize,
+                                         STextBlock& outBlock, STextLayout& outLayout)
+    {
+        const CInputFieldComponent& field = *scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        const int textIndex = FindEntityIndexById(scene, field.m_TextId);
+        const CTextComponent* pText = textIndex >= 0 ? scene.m_vEntities[textIndex].GetTextComponent() : nullptr;
+        const int canvasIndex = FindCanvasForEntity(scene, entityIndex);
+        if (!pText || canvasIndex < 0)
+        {
+            return false;
+        }
+        const float scale = std::max(0.001f, scene.m_vEntities[canvasIndex].GetCanvasComponent()->m_LayoutScale);
+        const Rectangle rect = ComputeElementCanvasRect(scene, textIndex, canvasSize);
+        outBlock = MakeTextBlock(*pText, { scale, scale }, { 0.0f, 0.0f, rect.width * scale, rect.height * scale });
+        outBlock.m_pBitmapFont = AcquireBitmapFont(pText->m_Font);
+        ConfigureInputBlock(outBlock, field);
+        outLayout = LayoutTextBlock(outBlock);
+        return true;
+    }
+
+    int CCanvasSystem::FindInputPosition(const CScene& scene, int entityIndex, const Vec2& canvasPoint,
+                                         const Vec2& canvasSize)
+    {
+        const CInputFieldComponent& field = *scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        const int textIndex = FindEntityIndexById(scene, field.m_TextId);
+        STextBlock block;
+        STextLayout layout;
+        Vec2 localPoint = { 0.0f, 0.0f };
+        if (!LayoutInputField(scene, entityIndex, canvasSize, block, layout) ||
+            !TransformCanvasPointToLocal(ComputeElementCanvasTransform(scene, textIndex, canvasSize), canvasPoint,
+                                         localPoint))
+        {
+            return static_cast<int>(field.m_Text.size());
+        }
+        const Rectangle rect = ComputeElementCanvasRect(scene, textIndex, canvasSize);
+        const float scale = rect.width > 0.0f ? block.m_Box.width / rect.width : 1.0f;
+        const Vec2 point = { (localPoint.x + field.m_Scroll.x) * scale,
+                             (rect.height - localPoint.y + field.m_Scroll.y) * scale };
+        return CUiTextEditor::FromDisplayPosition(field, FindCaretPosition(block, layout, point));
+    }
+
+    void CCanvasSystem::PressInputField(CScene& scene, int entityIndex, const Vec2& canvasPoint, const Vec2& canvasSize)
+    {
+        CInputFieldComponent& field = *scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        const double now = GetTime();
+        const int position = FindInputPosition(scene, entityIndex, canvasPoint, canvasSize);
+        const bool doubleClick =
+            field.m_IsFocused && now - m_InputPressTime <= DOUBLE_CLICK_TIME && position == m_InputPressPosition;
+        m_InputPressPosition = position;
+        m_InputPressTime = now;
+        if (!field.m_IsFocused)
+        {
+            ActivateInputField(scene, entityIndex);
+            return;
+        }
+        field.m_CaretChangeTime = now;
+        CUiTextEditor editor(field);
+        if (doubleClick)
+        {
+            editor.SelectWord(position);
+            return;
+        }
+        editor.SetCaret(position, IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
+    }
+
+    void CCanvasSystem::DragInputField(CScene& scene, int entityIndex, const Vec2& canvasPoint, const Vec2& canvasSize)
+    {
+        CInputFieldComponent& field = *scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        if (!field.m_IsFocused)
+        {
+            return;
+        }
+        CUiTextEditor editor(field);
+        editor.SetCaret(m_InputPressPosition, false);
+        editor.SetCaret(FindInputPosition(scene, entityIndex, canvasPoint, canvasSize), true);
+        field.m_CaretChangeTime = GetTime();
+    }
+
+    void CCanvasSystem::UpdateInputField(CScene& scene, int entityIndex, const Vec2& viewportSize)
+    {
+        CInputFieldComponent& field = *scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        const int entityId = scene.m_vEntities[entityIndex].m_Id;
+        const std::string textBefore = field.m_Text;
+        const int caretBefore = field.m_CaretPosition;
+        const bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+        const bool control = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) || IsKeyDown(KEY_LEFT_SUPER) ||
+            IsKeyDown(KEY_RIGHT_SUPER);
+        const bool canceled = CUiNavigation::IsCancelPressed();
+        bool submitted = false;
+        CUiTextEditor editor(field);
+        const auto moveToLine = [&](int offset)
+        {
+            STextBlock block;
+            STextLayout layout;
+            const int canvasIndex = FindCanvasForEntity(scene, entityIndex);
+            if (!field.IsMultiLine() ||
+                !LayoutInputField(scene, entityIndex, ResolveCanvasSize(scene, canvasIndex, viewportSize), block,
+                                  layout))
+            {
+                editor.SetCaret(offset < 0 ? 0 : static_cast<int>(field.m_Text.size()), shift);
+                return;
+            }
+            const int caret = CUiTextEditor::ToDisplayPosition(field, field.m_CaretPosition);
+            const int line = FindTextLine(layout, caret) + offset;
+            if (line < 0 || line >= static_cast<int>(layout.m_vLines.size()))
+            {
+                editor.SetCaret(offset < 0 ? 0 : static_cast<int>(field.m_Text.size()), shift);
+                return;
+            }
+            const Vec2 point = { GetCaretPosition(block, layout, caret).x,
+                                 layout.m_vLines[static_cast<size_t>(line)].m_Position.y + 1.0f };
+            editor.SetCaret(CUiTextEditor::FromDisplayPosition(field, FindCaretPosition(block, layout, point)), shift);
+        };
+        const auto moveToEdge = [&](bool end)
+        {
+            STextBlock block;
+            STextLayout layout;
+            const int canvasIndex = FindCanvasForEntity(scene, entityIndex);
+            int position = end ? static_cast<int>(field.m_Text.size()) : 0;
+            if (!control && field.IsMultiLine() &&
+                LayoutInputField(scene, entityIndex, ResolveCanvasSize(scene, canvasIndex, viewportSize), block,
+                                 layout))
+            {
+                const int caret = CUiTextEditor::ToDisplayPosition(field, field.m_CaretPosition);
+                const STextLine& line = layout.m_vLines[static_cast<size_t>(FindTextLine(layout, caret))];
+                position = CUiTextEditor::FromDisplayPosition(field, end ? line.m_End : line.m_Start);
+            }
+            editor.SetCaret(position, shift);
+        };
+
+        for (int codepoint = GetCharPressed(); codepoint > 0; codepoint = GetCharPressed())
+        {
+            int byteCount = 0;
+            const char* pBytes = CodepointToUTF8(codepoint, &byteCount);
+            if (!field.m_ReadOnly && pBytes)
+            {
+                editor.Insert(std::string(pBytes, static_cast<size_t>(byteCount)));
+            }
+        }
+        if (IsKeyTyped(KEY_BACKSPACE) && !field.m_ReadOnly)
+        {
+            editor.Erase(-1, control);
+        }
+        if (IsKeyTyped(KEY_DELETE) && !field.m_ReadOnly)
+        {
+            editor.Erase(1, control);
+        }
+        if (IsKeyTyped(KEY_LEFT))
+        {
+            editor.Move(-1, control, shift);
+        }
+        if (IsKeyTyped(KEY_RIGHT))
+        {
+            editor.Move(1, control, shift);
+        }
+        if (IsKeyTyped(KEY_UP))
+        {
+            moveToLine(-1);
+        }
+        if (IsKeyTyped(KEY_DOWN))
+        {
+            moveToLine(1);
+        }
+        if (IsKeyTyped(KEY_HOME))
+        {
+            moveToEdge(false);
+        }
+        if (IsKeyTyped(KEY_END))
+        {
+            moveToEdge(true);
+        }
+        if (control && IsKeyPressed(KEY_A))
+        {
+            editor.SelectAll();
+        }
+        if (control && (IsKeyPressed(KEY_C) || IsKeyPressed(KEY_X)) && editor.HasSelection() && !field.IsMasked())
+        {
+            SetClipboardText(editor.GetSelectedText().c_str());
+        }
+        if (control && IsKeyPressed(KEY_X) && !field.m_ReadOnly && !field.IsMasked())
+        {
+            editor.EraseSelection();
+        }
+        if (control && IsKeyTyped(KEY_V) && !field.m_ReadOnly)
+        {
+            const char* pClipboard = GetClipboardText();
+            editor.Insert(pClipboard ? pClipboard : "");
+        }
+        if (IsKeyTyped(KEY_ENTER) || IsKeyTyped(KEY_KP_ENTER))
+        {
+            submitted = field.m_LineType != EUiInputLineType::MULTI_LINE_NEWLINE;
+            if (!submitted && !field.m_ReadOnly)
+            {
+                editor.Insert("\n");
+            }
+        }
+        if (canceled)
+        {
+            field.m_Text = field.m_OriginalText;
+            editor.SetCaret(field.m_CaretPosition, false);
+        }
+        if (field.m_CaretPosition != caretBefore || field.m_Text != textBefore)
+        {
+            field.m_CaretChangeTime = GetTime();
+        }
+        if (field.m_Text != textBefore)
+        {
+            InvokePersistentCalls(scene, entityIndex, field.m_vOnValueChanged, "value_changed");
+        }
+        const int currentIndex = FindEntityIndexById(scene, entityId);
+        if (currentIndex < 0 || !scene.m_vEntities[currentIndex].Get<CInputFieldComponent>())
+        {
+            return;
+        }
+        if (canceled)
+        {
+            DeactivateInputField(scene, currentIndex);
+        }
+        else if (submitted)
+        {
+            SubmitInputField(scene, currentIndex);
+        }
+    }
+
+    void CCanvasSystem::SynchronizeTextInput(const CScene& scene)
+    {
+        const bool editing = std::any_of(scene.m_vEntities.begin(), scene.m_vEntities.end(),
+                                         [](const CEntity& entity)
+                                         {
+                                             const CInputFieldComponent* pField = entity.Get<CInputFieldComponent>();
+                                             return pField && pField->m_IsFocused;
+                                         });
+        if (editing && !IsTextInputActive())
+        {
+            m_TextInputStarted = StartTextInput();
+        }
+        else if (!editing && m_TextInputStarted)
+        {
+            StopTextInput();
+            m_TextInputStarted = false;
+        }
+    }
+
+    bool CCanvasSystem::OpenDropdown(CScene& scene, int entityIndex, const Vec2& viewportSize)
+    {
+        if (!IsSelectableInteractable(scene, entityIndex))
+        {
+            return false;
+        }
+        const int canvasIndex = FindCanvasForEntity(scene, entityIndex);
+        return m_DropdownList.Open(scene, entityIndex, ResolveCanvasSize(scene, canvasIndex, viewportSize));
+    }
+
+    void CCanvasSystem::CloseDropdown(CScene& scene)
+    {
+        m_DropdownList.Close(scene);
+    }
+
+    void CCanvasSystem::SetDropdownValue(CScene& scene, int entityIndex, int value)
+    {
+        CDropdownComponent* pDropdown = scene.m_vEntities[entityIndex].Get<CDropdownComponent>();
+        if (!pDropdown || pDropdown->ClampValue(value) == pDropdown->m_Value)
+        {
+            return;
+        }
+        pDropdown->m_Value = pDropdown->ClampValue(value);
+        InvokePersistentCalls(scene, entityIndex, pDropdown->m_vOnValueChanged, "value_changed");
+    }
+
+    void CCanvasSystem::ChooseDropdownOption(CScene& scene, int option)
+    {
+        const int dropdownIndex = m_DropdownList.GetDropdownIndex(scene);
+        m_DropdownList.Close(scene);
+        SetDropdownValue(scene, dropdownIndex, option);
+    }
+
+    void CCanvasSystem::UpdateDropdownList(CScene& scene, bool pointerValid, const Vec2& canvasPoint,
+                                           const Vec2& viewportSize)
+    {
+        const int canvasIndex = FindCanvasForEntity(scene, m_DropdownList.GetDropdownIndex(scene));
+        const Vec2 canvasSize = ResolveCanvasSize(scene, canvasIndex, viewportSize);
+        const bool inside = pointerValid && m_DropdownList.ContainsPoint(scene, canvasPoint, canvasSize);
+        const float wheel = GetMouseWheelMove();
+        if (inside && std::fabs(wheel) > 1e-4f)
+        {
+            m_DropdownList.Scroll(scene, -wheel * m_DropdownList.GetItemHeight(), canvasSize);
+        }
+
+        const int hoveredOption = inside ? m_DropdownList.FindOption(scene, canvasPoint, canvasSize) : -1;
+        const int pressedOption = m_DropdownList.GetPressedOption();
+        m_DropdownList.SetPointer(hoveredOption, pressedOption);
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+        {
+            if (!inside)
+            {
+                m_DropdownList.Close(scene);
+                return;
+            }
+            m_DropdownList.SetPointer(hoveredOption, hoveredOption);
+        }
+        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && pressedOption >= 0)
+        {
+            m_DropdownList.SetPointer(hoveredOption, -1);
+            if (pressedOption == hoveredOption)
+            {
+                ChooseDropdownOption(scene, pressedOption);
+                return;
+            }
+        }
+
+        if (!m_KeyboardEnabled)
+        {
+            return;
+        }
+        const int direction = m_Navigation.Poll(GetTime());
+        if (direction == 0 || direction == 2)
+        {
+            m_DropdownList.FocusOption(scene, m_DropdownList.GetFocusedOption() + (direction == 0 ? -1 : 1),
+                                       canvasSize);
+        }
+        if (CUiNavigation::IsSubmitPressed())
+        {
+            ChooseDropdownOption(scene, m_DropdownList.GetFocusedOption());
+        }
+        else if (CUiNavigation::IsCancelPressed())
+        {
+            m_DropdownList.Close(scene);
         }
     }
 
@@ -2290,15 +2958,7 @@ namespace quark::ui
 
     void CCanvasSystem::SetSelected(CScene& scene, int entityIndex)
     {
-        if (entityIndex >= 0 && entityIndex < static_cast<int>(scene.m_vEntities.size()))
-        {
-            const SUiSelectable* pSelectable = FindSelectable(scene.m_vEntities[entityIndex]);
-            if (!pSelectable || !pSelectable->m_Interactable)
-            {
-                entityIndex = -1;
-            }
-        }
-        else
+        if (!IsSelectableInteractable(scene, entityIndex))
         {
             entityIndex = -1;
         }
@@ -2310,6 +2970,10 @@ namespace quark::ui
 
         const int previousIndex = m_SelectedEntityIndex;
         m_SelectedEntityIndex = entityIndex;
+        if (m_DropdownList.GetDropdownIndex(scene) != entityIndex)
+        {
+            m_DropdownList.Close(scene);
+        }
         if (previousIndex >= 0 && previousIndex < static_cast<int>(scene.m_vEntities.size()))
         {
             bool enabled = false;
@@ -2318,6 +2982,7 @@ namespace quark::ui
                 pPrevious->m_HasSelection = false;
             }
             DispatchUiEvent(scene, previousIndex, EUiEventType::DESELECT);
+            DeactivateInputField(scene, previousIndex);
         }
         if (m_SelectedEntityIndex >= 0 && m_SelectedEntityIndex < static_cast<int>(scene.m_vEntities.size()))
         {
@@ -2326,6 +2991,149 @@ namespace quark::ui
                 pSelectable->m_HasSelection = true;
             }
             DispatchUiEvent(scene, m_SelectedEntityIndex, EUiEventType::SELECT);
+        }
+    }
+
+    void CCanvasSystem::SynchronizeSelection(CScene& scene)
+    {
+        const auto isSelected = [&scene](int entityIndex)
+        {
+            const SUiSelectable* pSelectable = FindSelectable(scene.m_vEntities[entityIndex]);
+            return pSelectable && pSelectable->m_HasSelection;
+        };
+        const int entityCount = static_cast<int>(scene.m_vEntities.size());
+        if (m_SelectedEntityIndex >= entityCount || (m_SelectedEntityIndex >= 0 && !isSelected(m_SelectedEntityIndex)))
+        {
+            m_SelectedEntityIndex = -1;
+            for (int entityIndex = 0; entityIndex < entityCount && m_SelectedEntityIndex < 0; ++entityIndex)
+            {
+                if (isSelected(entityIndex))
+                {
+                    m_SelectedEntityIndex = entityIndex;
+                }
+            }
+        }
+        if (m_SelectedEntityIndex >= 0 && !IsSelectableInteractable(scene, m_SelectedEntityIndex))
+        {
+            SetSelected(scene, -1);
+        }
+    }
+
+    void CCanvasSystem::ApplyFirstSelection(CScene& scene)
+    {
+        int firstIndex = -1;
+        int bestSortingOrder = std::numeric_limits<int>::min();
+        for (CEntity& entity : scene.m_vEntities)
+        {
+            CCanvasComponent* pCanvas = entity.GetCanvasComponent();
+            if (!pCanvas)
+            {
+                continue;
+            }
+            const bool opened = pCanvas->m_Enabled && !pCanvas->m_FirstSelectionApplied;
+            pCanvas->m_FirstSelectionApplied = pCanvas->m_Enabled;
+            const int candidateIndex = opened ? FindEntityIndexById(scene, pCanvas->m_FirstSelectedId) : -1;
+            if (IsSelectableInteractable(scene, candidateIndex) && pCanvas->m_SortingOrder >= bestSortingOrder)
+            {
+                firstIndex = candidateIndex;
+                bestSortingOrder = pCanvas->m_SortingOrder;
+            }
+        }
+        if (firstIndex >= 0)
+        {
+            SetSelected(scene, firstIndex);
+        }
+    }
+
+    void CCanvasSystem::UpdateSelection(CScene& scene)
+    {
+        SynchronizeSelection(scene);
+        ApplyFirstSelection(scene);
+    }
+
+    void CCanvasSystem::Navigate(CScene& scene, int direction, const Vec2& viewportSize)
+    {
+        if (direction < 0)
+        {
+            return;
+        }
+        if (m_SelectedEntityIndex >= 0)
+        {
+            const CSliderComponent* pSlider = scene.m_vEntities[m_SelectedEntityIndex].GetSliderComponent();
+            const int moveAxis = direction == 1 || direction == 3 ? 0 : 1;
+            if (pSlider && pSlider->m_Enabled && moveAxis == SliderAxis(pSlider->m_Direction))
+            {
+                const float sign = direction == 0 || direction == 1 ? 1.0f : -1.0f;
+                const float reverse = IsSliderReversed(pSlider->m_Direction) ? -1.0f : 1.0f;
+                SetSliderValue(scene, m_SelectedEntityIndex,
+                               pSlider->m_Value + sign * reverse * SliderStepSize(*pSlider));
+                return;
+            }
+        }
+        const int canvasIndex = FindCanvasForEntity(scene, m_SelectedEntityIndex);
+        const int nextIndex = FindNavigableSelectable(scene, m_SelectedEntityIndex, direction,
+                                                      ResolveCanvasSize(scene, canvasIndex, viewportSize));
+        if (nextIndex >= 0)
+        {
+            SetSelected(scene, nextIndex);
+            ScrollIntoView(scene, nextIndex, viewportSize);
+        }
+    }
+
+    void CCanvasSystem::ScrollIntoView(CScene& scene, int entityIndex, const Vec2& viewportSize)
+    {
+        if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
+        {
+            return;
+        }
+        const Vec2 canvasSize = ResolveCanvasSize(scene, FindCanvasForEntity(scene, entityIndex), viewportSize);
+        int ancestorIndex = ParentIndexOf(scene, entityIndex);
+        for (int depth = 0; ancestorIndex >= 0 && depth < 64; ++depth)
+        {
+            CScrollViewComponent* pScroll = scene.m_vEntities[ancestorIndex].GetScrollViewComponent();
+            if (pScroll && pScroll->m_Enabled)
+            {
+                const Rectangle view = ComputeElementCanvasRect(scene, ancestorIndex, canvasSize);
+                const Rectangle rect = ComputeElementCanvasRect(scene, entityIndex, canvasSize);
+                const float maxScrollX = std::max(0.0f, pScroll->m_ContentSize.x - view.width);
+                const float maxScrollY = std::max(0.0f, pScroll->m_ContentSize.y - view.height);
+                if (pScroll->m_Horizontal && maxScrollX > 0.0f)
+                {
+                    const float overflow = std::max(0.0f, rect.x + rect.width - view.x - view.width);
+                    const float offset = pScroll->m_ScrollOffset.x + std::min(overflow, rect.x - view.x);
+                    pScroll->m_ScrollOffset.x = std::clamp(offset, 0.0f, maxScrollX);
+                    pScroll->m_NormalizedPosition.x = pScroll->m_ScrollOffset.x / maxScrollX;
+                }
+                if (pScroll->m_Vertical && maxScrollY > 0.0f)
+                {
+                    const float overflow = std::max(0.0f, view.y - rect.y);
+                    const float topGap = view.y + view.height - rect.y - rect.height;
+                    const float offset = pScroll->m_ScrollOffset.y + std::min(overflow, topGap);
+                    pScroll->m_ScrollOffset.y = std::clamp(offset, 0.0f, maxScrollY);
+                    pScroll->m_NormalizedPosition.y = 1.0f - pScroll->m_ScrollOffset.y / maxScrollY;
+                }
+            }
+            ancestorIndex = ParentIndexOf(scene, ancestorIndex);
+        }
+    }
+
+    void CCanvasSystem::DispatchCancel(CScene& scene)
+    {
+        int entityIndex = m_SelectedEntityIndex;
+        for (int depth = 0; entityIndex >= 0 && depth < 64; ++depth)
+        {
+            const CEventTriggerComponent* pTrigger = scene.m_vEntities[entityIndex].Get<CEventTriggerComponent>();
+            if (pTrigger && pTrigger->m_Enabled &&
+                std::any_of(pTrigger->m_vEntries.begin(), pTrigger->m_vEntries.end(),
+                            [](const SUiEventTriggerEntry& entry)
+                            {
+                                return entry.m_Event == EUiEventType::CANCEL;
+                            }))
+            {
+                DispatchUiEvent(scene, entityIndex, EUiEventType::CANCEL);
+                return;
+            }
+            entityIndex = ParentIndexOf(scene, entityIndex);
         }
     }
 
@@ -2339,22 +3147,32 @@ namespace quark::ui
 
         const auto isNavigable = [this, &scene](int candidateIndex)
         {
-            const SUiSelectable* pSelectable = FindSelectable(scene.m_vEntities[candidateIndex]);
-            return pSelectable && pSelectable->m_Interactable &&
-                pSelectable->m_Navigation.m_Mode != EUiNavigation::NONE &&
-                ResolveCanvasGroup(scene, candidateIndex).m_Interactable;
+            return IsSelectableInteractable(scene, candidateIndex) &&
+                FindSelectable(scene.m_vEntities[candidateIndex])->m_Navigation.m_Mode != EUiNavigation::NONE;
         };
 
         if (entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()))
         {
+            int defaultIndex = -1;
+            std::pair<int, bool> bestRank = { std::numeric_limits<int>::min(), false };
             for (int candidateIndex = 0; candidateIndex < static_cast<int>(scene.m_vEntities.size()); ++candidateIndex)
             {
-                if (isNavigable(candidateIndex))
+                if (!isNavigable(candidateIndex))
                 {
-                    return candidateIndex;
+                    continue;
+                }
+                const CCanvasComponent& canvas =
+                    *scene.m_vEntities[FindCanvasForEntity(scene, candidateIndex)].GetCanvasComponent();
+                const std::pair<int, bool> rank = {
+                    canvas.m_SortingOrder, canvas.m_FirstSelectedId == scene.m_vEntities[candidateIndex].m_Id
+                };
+                if (defaultIndex < 0 || rank > bestRank)
+                {
+                    defaultIndex = candidateIndex;
+                    bestRank = rank;
                 }
             }
-            return -1;
+            return defaultIndex;
         }
 
         const SUiSelectable* pCurrent = FindSelectable(scene.m_vEntities[entityIndex]);
@@ -2501,6 +3319,29 @@ namespace quark::ui
         return true;
     }
 
+    void CCanvasSystem::UpdateKeyboard(CScene& scene, const Vec2& viewportSize)
+    {
+        const CInputFieldComponent* pField =
+            m_SelectedEntityIndex >= 0 ? scene.m_vEntities[m_SelectedEntityIndex].Get<CInputFieldComponent>() : nullptr;
+        if (pField && pField->m_IsFocused)
+        {
+            m_Navigation.Reset();
+            UpdateInputField(scene, m_SelectedEntityIndex, viewportSize);
+            return;
+        }
+        Navigate(scene, m_Navigation.Poll(GetTime()), viewportSize);
+        if (m_SelectedEntityIndex >= 0 && CUiNavigation::IsSubmitPressed())
+        {
+            const int submitIndex = m_SelectedEntityIndex;
+            DispatchUiEvent(scene, submitIndex, EUiEventType::SUBMIT);
+            ClickSelectable(scene, submitIndex, viewportSize);
+        }
+        else if (CUiNavigation::IsCancelPressed())
+        {
+            DispatchCancel(scene);
+        }
+    }
+
     void CCanvasSystem::UpdateInteraction(CScene& scene, const SUiViewport& viewport, const Camera3D& camera,
                                           bool interactive, const SUiViewport* pWorldViewport)
     {
@@ -2509,11 +3350,10 @@ namespace quark::ui
             return;
         }
 
+        UpdateSelection(scene);
+        m_DropdownList.Synchronize(scene);
+        const bool listOpen = m_DropdownList.IsOpen();
         const int entityCount = static_cast<int>(scene.m_vEntities.size());
-        if (m_SelectedEntityIndex >= entityCount || !IsSelectableInteractable(scene, m_SelectedEntityIndex))
-        {
-            SetSelected(scene, -1);
-        }
         if (m_HoveredEntityIndex >= entityCount)
         {
             m_HoveredEntityIndex = -1;
@@ -2542,12 +3382,17 @@ namespace quark::ui
             return ResolvePointerOnCanvas(scene, canvasEntityIndex, worldSpace ? worldViewport : viewport, camera,
                                           worldSpace ? worldMouse : rawMouse, outCanvasPoint, outCanvasSize);
         };
+        const auto isInputField = [&](int entityIndex)
+        {
+            return IsSelectableInteractable(scene, entityIndex) &&
+                scene.m_vEntities[entityIndex].Get<CInputFieldComponent>();
+        };
         SCanvasHitResult hit;
-        if (mouseInside)
+        if (mouseInside && !listOpen)
         {
             hit = PickScreenSpaceUiElement(scene, viewport, rawMouse);
         }
-        if (!hit.m_Hit && worldMouseInside)
+        if (!hit.m_Hit && worldMouseInside && !listOpen)
         {
             hit = PickUiElement(scene, ScreenToWorldRay(worldViewport, worldMouse, camera), camera);
         }
@@ -2576,56 +3421,18 @@ namespace quark::ui
             }
         }
 
-        const bool gamepadAvailable = IsGamepadAvailable(0);
-        const bool moveUp =
-            IsKeyPressed(KEY_UP) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_UP));
-        const bool moveRight =
-            IsKeyPressed(KEY_RIGHT) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT));
-        const bool moveDown =
-            IsKeyPressed(KEY_DOWN) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));
-        const bool moveLeft =
-            IsKeyPressed(KEY_LEFT) || (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT));
-        const int navigationDirection = moveUp ? 0 : (moveRight ? 1 : (moveDown ? 2 : (moveLeft ? 3 : -1)));
-        if (navigationDirection >= 0)
+        if (listOpen)
         {
-            bool consumed = false;
-            if (m_SelectedEntityIndex >= 0)
-            {
-                const CSliderComponent* pSlider = scene.m_vEntities[m_SelectedEntityIndex].GetSliderComponent();
-                if (pSlider && pSlider->m_Enabled)
-                {
-                    const int moveAxis = (navigationDirection == 1 || navigationDirection == 3) ? 0 : 1;
-                    if (moveAxis == SliderAxis(pSlider->m_Direction))
-                    {
-                        const float sign = (navigationDirection == 1 || navigationDirection == 0) ? 1.0f : -1.0f;
-                        const float reverse = IsSliderReversed(pSlider->m_Direction) ? -1.0f : 1.0f;
-                        SetSliderValue(scene, m_SelectedEntityIndex,
-                                       pSlider->m_Value + sign * reverse * SliderStepSize(*pSlider));
-                        consumed = true;
-                    }
-                }
-            }
-            if (!consumed)
-            {
-                const int canvasEntityIndex =
-                    m_SelectedEntityIndex >= 0 ? FindCanvasForEntity(scene, m_SelectedEntityIndex) : -1;
-                const Vec2 canvasSize = ResolveCanvasSize(scene, canvasEntityIndex, viewport.m_WindowSize);
-                const int nextIndex =
-                    FindNavigableSelectable(scene, m_SelectedEntityIndex, navigationDirection, canvasSize);
-                if (nextIndex >= 0)
-                {
-                    SetSelected(scene, nextIndex);
-                }
-            }
+            Vec2 canvasPoint = { 0.0f, 0.0f };
+            Vec2 canvasSize = { 0.0f, 0.0f };
+            const int canvasIndex = FindCanvasForEntity(scene, m_DropdownList.GetDropdownIndex(scene));
+            const bool pointerValid = resolvePointer(canvasIndex, canvasPoint, canvasSize);
+            UpdateDropdownList(scene, pointerValid, canvasPoint, viewport.m_WindowSize);
+            return;
         }
-
-        const bool submitPressed = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
-            (gamepadAvailable && IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN));
-        if (submitPressed && m_SelectedEntityIndex >= 0)
+        if (m_KeyboardEnabled)
         {
-            const int submitIndex = m_SelectedEntityIndex;
-            DispatchUiEvent(scene, submitIndex, EUiEventType::SUBMIT);
-            ClickSelectable(scene, submitIndex);
+            UpdateKeyboard(scene, viewport.m_WindowSize);
         }
 
         if (mouseInside && hit.m_Hit)
@@ -2680,7 +3487,9 @@ namespace quark::ui
                 if (pSelectable && IsSelectableInteractable(scene, pressedIndex))
                 {
                     pSelectable->m_IsPointerDown = true;
-                    SetSelected(scene, pSelectable->m_Navigation.m_Mode != EUiNavigation::NONE ? pressedIndex : -1);
+                    const bool selects =
+                        pSelectable->m_Navigation.m_Mode != EUiNavigation::NONE || isInputField(pressedIndex);
+                    SetSelected(scene, selects ? pressedIndex : -1);
                 }
                 else
                 {
@@ -2696,6 +3505,11 @@ namespace quark::ui
                     resolvePointer(FindCanvasForEntity(scene, pressedIndex), canvasPoint, canvasSize))
                 {
                     BeginSliderDrag(scene, pressedIndex, canvasPoint, canvasSize);
+                }
+                if (isInputField(pressedIndex) &&
+                    resolvePointer(FindCanvasForEntity(scene, pressedIndex), canvasPoint, canvasSize))
+                {
+                    PressInputField(scene, pressedIndex, canvasPoint, canvasSize);
                 }
             }
             else
@@ -2729,6 +3543,11 @@ namespace quark::ui
             {
                 UpdateSliderDrag(scene, pressedIndex, canvasPoint, canvasSize);
             }
+            if (m_DragStarted && isInputField(pressedIndex) &&
+                resolvePointer(FindCanvasForEntity(scene, pressedIndex), canvasPoint, canvasSize))
+            {
+                DragInputField(scene, pressedIndex, canvasPoint, canvasSize);
+            }
         }
 
         if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
@@ -2754,7 +3573,7 @@ namespace quark::ui
                 if (pressedIndex == m_HoveredEntityIndex)
                 {
                     DispatchUiEvent(scene, pressedIndex, EUiEventType::CLICK);
-                    ClickSelectable(scene, pressedIndex);
+                    ClickSelectable(scene, pressedIndex, viewport.m_WindowSize);
                 }
             }
             m_DragStarted = false;
@@ -2895,7 +3714,7 @@ namespace quark::ui
         context.m_Scale = { scaleX, scaleY };
         context.m_Time = GetTime();
 
-        ApplyCanvasLayoutGroups(scene, canvasEntityIndex, context.m_CanvasSize);
+        ApplyCanvasLayoutGroups(scene, canvasEntityIndex, context.m_CanvasSize, scaleY);
         UpdateSelectableVisuals(scene, canvasEntityIndex, context.m_Time);
 
         const std::vector<int> vChildren = scene.GetChildrenIndices(canvasEntityIndex);
@@ -2903,13 +3722,71 @@ namespace quark::ui
         {
             RenderElementRecursive(scene, context, childIndex, Rectangle{}, false, 0, 0);
         }
+
+        const int listIndex = m_DropdownList.GetTemplateIndex(scene);
+        if (listIndex >= 0 && FindCanvasForEntity(scene, listIndex) == canvasEntityIndex)
+        {
+            m_DrawingDropdownList = true;
+            RenderElementRecursive(scene, context, listIndex, Rectangle{}, false, 0, 0);
+            m_DrawingDropdownList = false;
+        }
+    }
+
+    void CCanvasSystem::RenderDropdownOptions(CScene& scene, const SCanvasDrawContext& context, int itemIndex,
+                                              const Rectangle& clipRect, bool hasClip, int stencilDepth, int depth)
+    {
+        const int dropdownIndex = m_DropdownList.GetDropdownIndex(scene);
+        const CDropdownComponent& dropdown = *scene.m_vEntities[dropdownIndex].Get<CDropdownComponent>();
+        CUiRectTransformComponent& itemRect = *scene.m_vEntities[itemIndex].GetRectTransformComponent();
+        const CToggleComponent& toggle = *scene.m_vEntities[itemIndex].GetToggleComponent();
+        CTextComponent* pText = FindText(scene, dropdown.m_ItemTextId);
+        CImageComponent* pImage = FindImage(scene, dropdown.m_ItemImageId);
+        const int checkmarkIndex = FindEntityIndexById(scene, toggle.m_GraphicId);
+        SUiGraphicRuntime* pCheckmark =
+            checkmarkIndex >= 0 ? FindGraphicRuntime(scene.m_vEntities[checkmarkIndex]) : nullptr;
+        const float itemTop = itemRect.m_AnchoredPosition.y;
+        const std::string itemText = pText ? pText->m_Text : std::string();
+        const std::string itemSprite = pImage ? pImage->m_SourceTexture : std::string();
+        for (int option = 0; option < static_cast<int>(dropdown.m_vOptions.size()); ++option)
+        {
+            itemRect.m_AnchoredPosition.y = itemTop - m_DropdownList.GetItemHeight() * static_cast<float>(option);
+            const Mat4 transform = Mat4::scale(context.m_Scale.x, context.m_Scale.y, 1.0f) *
+                ComputeElementCanvasTransform(scene, itemIndex, context.m_CanvasSize);
+            const Rectangle bounds = TransformCanvasRectToScreenBounds(
+                transform, ComputeElementCanvasRect(scene, itemIndex, context.m_CanvasSize),
+                context.m_CanvasSize.y * context.m_Scale.y, context.m_Origin.x, context.m_Origin.y);
+            const Rectangle visible = hasClip ? IntersectRectangles(bounds, clipRect) : bounds;
+            if (visible.width <= 0.0f || visible.height <= 0.0f)
+            {
+                continue;
+            }
+            SUiSelectable selectable = toggle.m_Selectable;
+            selectable.m_StateApplied = false;
+            ApplySelectableTransition(scene, selectable, m_DropdownList.GetOptionState(option), context.m_Time);
+            if (pCheckmark)
+            {
+                const bool chosen = option == dropdown.ClampValue(dropdown.m_Value);
+                pCheckmark->m_AlphaTween.Start(chosen ? WHITE : Color{ 255, 255, 255, 0 }, 0.0f, context.m_Time);
+            }
+            ShowOption(pText, pImage, dropdown.m_vOptions[static_cast<size_t>(option)]);
+            RenderElementRecursive(scene, context, itemIndex, clipRect, hasClip, stencilDepth, depth);
+        }
+        itemRect.m_AnchoredPosition.y = itemTop;
+        ShowOption(pText, pImage, { itemText, itemSprite });
+    }
+
+    bool CCanvasSystem::IsHiddenElement(const CScene& scene, int entityIndex, int previewIndex) const
+    {
+        const int templateIndex = FindTemplateIndex(scene, entityIndex);
+        return templateIndex >= 0 && !IsWithin(scene, previewIndex, templateIndex);
     }
 
     void CCanvasSystem::RenderElementRecursive(CScene& scene, const SCanvasDrawContext& context, int entityIndex,
                                                const Rectangle& clipRect, bool hasClip, int stencilDepth, int depth)
     {
         if (depth > 64 || entityIndex < 0 || entityIndex >= static_cast<int>(scene.m_vEntities.size()) ||
-            !scene.m_vEntities[entityIndex].GetComponents())
+            !scene.m_vEntities[entityIndex].GetComponents() ||
+            (!m_DrawingDropdownList && IsHiddenElement(scene, entityIndex, m_PreviewEntityIndex)))
         {
             return;
         }
@@ -2970,10 +3847,17 @@ namespace quark::ui
         }
 
         const std::vector<int> vChildren = scene.GetChildrenIndices(entityIndex);
+        const int childStencilDepth = stencilMask ? stencilDepth + 1 : stencilDepth;
+        const int optionIndex = m_DrawingDropdownList ? m_DropdownList.GetItemIndex(scene) : -1;
         for (int childIndex : vChildren)
         {
-            RenderElementRecursive(scene, context, childIndex, childClip, childHasClip,
-                                   stencilMask ? stencilDepth + 1 : stencilDepth, depth + 1);
+            if (childIndex == optionIndex)
+            {
+                RenderDropdownOptions(scene, context, childIndex, childClip, childHasClip, childStencilDepth,
+                                      depth + 1);
+                continue;
+            }
+            RenderElementRecursive(scene, context, childIndex, childClip, childHasClip, childStencilDepth, depth + 1);
         }
         m_SoftClipActive = previousSoftClipActive;
         m_SoftClipRect = previousSoftClipRect;
@@ -2991,6 +3875,11 @@ namespace quark::ui
                                             const Rectangle& clipRect, bool hasClip)
     {
         CEntity& entity = scene.m_vEntities[entityIndex];
+        CInputFieldComponent* pInputField = FindOwningInputField(scene, entityIndex);
+        if (pInputField && pInputField->m_PlaceholderId == entity.m_Id && !pInputField->m_Text.empty())
+        {
+            return;
+        }
         const SCanvasGroupState groupState = ResolveCanvasGroup(scene, entityIndex);
         if (groupState.m_Alpha <= 0.0f)
         {
@@ -3016,10 +3905,10 @@ namespace quark::ui
             {
                 return false;
             }
-            quark::gui::BeginGuiScissorRect(clipRect);
+            quark::ui::CUiClip::Get().BeginRect(clipRect);
             if (m_SoftClipActive)
             {
-                quark::gui::BeginGuiSoftClipRect(m_SoftClipRect, m_SoftClipSoftness.x, m_SoftClipSoftness.y);
+                CUiClip::Get().BeginSoftRect(m_SoftClipRect, m_SoftClipSoftness);
             }
             return true;
         };
@@ -3142,7 +4031,7 @@ namespace quark::ui
             }
         }
 
-        const bool legacyClipped = beginClip(true);
+        const bool controlClipped = beginClip(true);
         if (auto* pScroll = entity.GetScrollViewComponent())
         {
             if (pScroll->m_Enabled)
@@ -3247,13 +4136,13 @@ namespace quark::ui
                 }
             }
         }
-        if (legacyClipped)
+        if (controlClipped)
         {
             endClip();
         }
 
         if (const CTextComponent* pText = entity.GetTextComponent();
-            pText && pText->m_Enabled && !pText->m_Text.empty())
+            pText && pText->m_Enabled && (pInputField || !pText->GetDisplayText().empty()))
         {
             const Color baseColor = MultiplyColor(pText->m_Color, pText->m_Runtime.RendererColor(context.m_Time));
             const bool textClip = hasClip && pText->m_Maskable;
@@ -3263,8 +4152,16 @@ namespace quark::ui
             const bool textSoftClip = textClip && m_SoftClipActive;
             if (textSoftClip)
             {
-                quark::gui::BeginGuiSoftClipRect(m_SoftClipRect, m_SoftClipSoftness.x, m_SoftClipSoftness.y);
+                CUiClip::Get().BeginSoftRect(m_SoftClipRect, m_SoftClipSoftness);
             }
+            STextDrawContext textContext;
+            textContext.m_pBitmapFont = AcquireBitmapFont(pText->m_Font);
+            textContext.m_pInputField = pInputField && pInputField->m_TextId == entity.m_Id ? pInputField : nullptr;
+            textContext.m_Time = GetTime();
+            textContext.m_Opacity = groupState.m_Alpha;
+            textContext.m_Clip = clipRect;
+            textContext.m_HasClip = textClip;
+            textContext.m_PixelPerfect = canvas.m_PixelPerfect;
             for (const SEffectPass& pass : vPasses)
             {
                 if (pass.m_Color.a == 0)
@@ -3272,9 +4169,8 @@ namespace quark::ui
                     continue;
                 }
                 const Mat4 transform = OffsetTextPassInScreenPixels(elementTransform, pass.m_Offset);
-                DrawCanvasText(entity, *pText, AcquireBitmapFont(pText->m_Font), transform, rect, renderedCanvasHeight,
-                               originX, originY, pass.m_Color, groupState.m_Alpha, clipRect, textClip,
-                               canvas.m_PixelPerfect);
+                DrawCanvasText(*pText, textContext, transform, rect, renderedCanvasHeight, originX, originY,
+                               pass.m_Color);
             }
             if (textSoftClip)
             {
@@ -3288,9 +4184,60 @@ namespace quark::ui
         return !scene.GetChildrenIndices(canvasEntityIndex).empty();
     }
 
+    Vec2 CCanvasSystem::MeasureTextComponent(const CTextComponent& text, float maxWidth, float scale)
+    {
+        if (const quark::CBitmapFont* pFont = AcquireBitmapFont(text.m_Font); pFont && pFont->GetLineHeight() > 0.0f)
+        {
+            const float fontScale = text.m_FontSize / pFont->GetLineHeight();
+            const std::vector<std::string> vLines = LayoutBitmapTextLines(*pFont, text, fontScale, maxWidth);
+            const float lineCount = static_cast<float>(std::max<size_t>(1, vLines.size()));
+            Vec2 size = { 0.0f, text.m_FontSize * (1.0f + (lineCount - 1.0f) * text.m_LineSpacing) };
+            for (const std::string& line : vLines)
+            {
+                size.x = std::max(size.x, pFont->MeasureLine(line, fontScale));
+            }
+            return size;
+        }
+        const float safeScale = std::max(0.001f, scale);
+        const Vec2 size = MeasureTextBlock(MakeTextBlock(text, { safeScale, safeScale }, {}), maxWidth * safeScale);
+        return { size.x / safeScale, size.y / safeScale };
+    }
+
+    void CCanvasSystem::RequireSceneGlyphs(const CScene& scene)
+    {
+        const quark::CLocalization& localization = quark::CLocalization::Get();
+        if (m_LocalizationRevision != localization.GetRevision())
+        {
+            m_LocalizationRevision = localization.GetRevision();
+            for (const quark::SLocalizationEntry& entry : localization.GetEntries())
+            {
+                if (const std::string* pText = localization.Find(entry.m_Key))
+                {
+                    CUiFontCache::Get().RequireGlyphs(*pText);
+                }
+            }
+        }
+        for (const CEntity& entity : scene.m_vEntities)
+        {
+            if (const CTextComponent* pText = entity.GetTextComponent())
+            {
+                CUiFontCache::Get().RequireGlyphs(pText->GetDisplayText());
+            }
+            if (const CDropdownComponent* pDropdown = entity.Get<CDropdownComponent>())
+            {
+                for (const SUiDropdownOption& option : pDropdown->m_vOptions)
+                {
+                    CUiFontCache::Get().RequireGlyphs(option.m_Text);
+                }
+            }
+        }
+    }
+
     void CCanvasSystem::UpdateCanvasTextures(CScene& scene)
     {
-        quark::gui::EnsureGuiBackendInstalled();
+        SynchronizeTextInput(scene);
+        RequireSceneGlyphs(scene);
+        CUiFontCache::Get().ReloadOutdated();
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
             CEntity& entity = scene.m_vEntities[entityIndex];
@@ -3400,7 +4347,9 @@ namespace quark::ui
                      static_cast<int>(canvasX + 8.0f), static_cast<int>(canvasY + 6.0f), 14,
                      Color{ 160, 210, 255, 255 });
 
+            m_PreviewEntityIndex = selectedEntityIndex;
             RenderCanvasElements(scene, entityIndex, *pCanvas, w, h, canvasX, canvasY);
+            m_PreviewEntityIndex = -1;
 
             if (selectedEntityIndex >= 0 && selectedEntityIndex < static_cast<int>(scene.m_vEntities.size()))
             {
@@ -3506,7 +4455,8 @@ namespace quark::ui
                 TraceLog(LogLevel::Error, "UI", "[Canvas UI] Failed to create the camera-space canvas render texture.");
                 continue;
             }
-            ApplyCanvasLayoutGroups(scene, entityIndex, { layout.m_CanvasWidth, layout.m_CanvasHeight });
+            ApplyCanvasLayoutGroups(scene, entityIndex, { layout.m_CanvasWidth, layout.m_CanvasHeight },
+                                    layout.m_Scale);
             UpdateSelectableVisuals(scene, entityIndex, GetTime());
             BeginTextureMode(screenSpaceTexture);
             ClearBackground(Color{ 0, 0, 0, 0 });

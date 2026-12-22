@@ -151,6 +151,8 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/transform.cpp
     src/engine/canvas_system.cpp
     src/engine/ui_layout.cpp
+    src/engine/ui_navigation.cpp
+    src/engine/localization.cpp
     src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
     src/engine/post_process_renderer.cpp
@@ -194,7 +196,11 @@ add_library(QuarkEngineRuntime SHARED
     src/text_mesh.cpp
     src/editor/editor_preferences.cpp
     src/editor/editor_utils.cpp
-    src/gui/gui_renderer_bridge.cpp
+    src/engine/ui_clip.cpp
+    src/engine/ui_dropdown_list.cpp
+    src/engine/ui_font_cache.cpp
+    src/engine/ui_text.cpp
+    src/engine/ui_text_editor.cpp
     src/scripting/script_component.cpp
     src/scripting/script_build_diagnostics.cpp
     src/scripting/script_call_guard.cpp
@@ -211,40 +217,6 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/bundled_devkit.cpp
     src/engine/scene_debug_draw.cpp
 )
-
-add_library(QuarkEngineGUI SHARED
-    src/gui/quark_gui.cpp
-)
-target_include_directories(QuarkEngineGUI PUBLIC
-    ${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/include
-    ${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/external/SDL3/include
-    ${CMAKE_SOURCE_DIR}/include
-)
-target_link_libraries(QuarkEngineGUI PUBLIC
-    SDL3::SDL3
-)
-target_compile_definitions(QuarkEngineGUI PRIVATE
-    QUARK_GUI_BUILD_DLL
-    QUARKCORE_STATIC
-)
-set_target_properties(QuarkEngineGUI PROPERTIES
-    PREFIX ""
-    OUTPUT_NAME "QuarkEngineGUI"
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
-    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
-)
-if(APPLE)
-    set_target_properties(QuarkEngineGUI PROPERTIES
-        BUILD_RPATH "@loader_path"
-        INSTALL_RPATH "@loader_path"
-    )
-elseif(UNIX)
-    set_target_properties(QuarkEngineGUI PROPERTIES
-        BUILD_RPATH "$ORIGIN"
-        INSTALL_RPATH "$ORIGIN"
-    )
-endif()
 
 if(WIN32)
     target_sources(QuarkEngineRuntime PRIVATE imgui/imgui_impl_dx11.cpp imgui/imgui_impl_dx12.cpp)
@@ -273,7 +245,6 @@ if(WIN32)
 endif()
 target_link_libraries(QuarkEngineRuntime PRIVATE
     QuarkCoreRuntime
-    QuarkEngineGUI
     SDL3::SDL3
     assimp::assimp
     freetype
@@ -450,7 +421,11 @@ endif()
 
 if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
     add_library(QuarkEngineCore STATIC
-        src/gui/gui_renderer_bridge.cpp
+        src/engine/ui_clip.cpp
+        src/engine/ui_dropdown_list.cpp
+        src/engine/ui_font_cache.cpp
+        src/engine/ui_text.cpp
+        src/engine/ui_text_editor.cpp
         src/dynamic_library.cpp
         src/component.cpp
         src/editable_mesh.cpp
@@ -463,6 +438,8 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/transform.cpp
         src/engine/canvas_system.cpp
         src/engine/ui_layout.cpp
+        src/engine/ui_navigation.cpp
+        src/engine/localization.cpp
         src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
         src/engine/post_process_renderer.cpp
@@ -531,7 +508,6 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
 
     target_link_libraries(QuarkEngineCore PUBLIC
         QuarkCore-Combined
-        QuarkEngineGUI
     )
 
     if(WIN32)
@@ -592,6 +568,7 @@ if(BUILD_ENGINE)
         src/editor/editor_entity_clipboard.cpp
         src/editor/editor_curve_widgets.cpp
         src/editor/editor_lighting_window.cpp
+        src/editor/editor_localization_window.cpp
         src/editor/editor_multi_edit.cpp
         src/editor/editor_particle_preview.cpp
         src/editor/editor_animation_assets.cpp
@@ -651,7 +628,7 @@ if(BUILD_ENGINE)
     )
 
     add_executable(${PROJECT_NAME} ${SOURCE_FILES} ${EDITOR_FILES})
-    add_dependencies(${PROJECT_NAME} QuarkCoreRuntime QuarkEngineRuntime QuarkEngineGUI)
+    add_dependencies(${PROJECT_NAME} QuarkCoreRuntime QuarkEngineRuntime)
 
     set_target_properties(${PROJECT_NAME} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
@@ -697,7 +674,6 @@ if(BUILD_ENGINE)
     target_link_libraries(${PROJECT_NAME} PRIVATE
         QuarkEngineCore
         QuarkCore-Combined
-        QuarkEngineGUI
         imgui
         imgui-opengl
         imgui-vulkan
@@ -885,7 +861,6 @@ if(BUILD_ENGINE)
                 $<TARGET_FILE:QuarkCore>
                 $<TARGET_FILE:QuarkCore-OpenGL>
                 $<TARGET_FILE:QuarkCore-D3D11>
-                $<TARGET_FILE:QuarkEngineGUI>
                 $<TARGET_FILE:imgui>
                 $<TARGET_FILE:imgui-opengl>
                 $<TARGET_FILE:imgui-vulkan>
@@ -957,7 +932,6 @@ if(BUILD_ENGINE)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 $<TARGET_FILE:QuarkCore>
                 $<TARGET_FILE:QuarkCore-OpenGL>
-                $<TARGET_FILE:QuarkEngineGUI>
                 $<TARGET_FILE:imgui>
                 $<TARGET_FILE:imgui-opengl>
                 $<TARGET_FILE:imgui-vulkan>
@@ -1043,6 +1017,9 @@ if(QUARK_BUILD_TESTS)
         tests/test_particles.cpp
         tests/test_post_process.cpp
         tests/test_fog.cpp
+        tests/test_localization.cpp
+        tests/test_ui_controls.cpp
+        tests/test_ui_navigation.cpp
         tests/test_scene_files.cpp
         src/engine/scene_package.cpp
         tests/test_physics2d.cpp
@@ -1062,7 +1039,7 @@ if(QUARK_BUILD_TESTS)
         ${CMAKE_SOURCE_DIR}/include
     )
 
-    target_link_libraries(QuarkEngineTests PRIVATE QuarkEngineCore QuarkCore-Combined QuarkEngineGUI)
+    target_link_libraries(QuarkEngineTests PRIVATE QuarkEngineCore QuarkCore-Combined)
     target_precompile_headers(QuarkEngineTests REUSE_FROM QuarkEngineCore)
     if(MSVC)
         target_link_options(QuarkEngineTests PRIVATE "$<$<CONFIG:Debug>:/DEBUG:FASTLINK>")
@@ -1112,7 +1089,6 @@ if(QUARK_BUILD_TESTS)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 $<TARGET_FILE:QuarkCore-OpenGL>
                 $<TARGET_FILE:QuarkCore-D3D11>
-                $<TARGET_FILE:QuarkEngineGUI>
                 $<TARGET_FILE:SDL3::SDL3>
                 $<TARGET_FILE:assimp::assimp>
                 $<TARGET_FILE:freetype>
@@ -1165,7 +1141,6 @@ if(QUARK_BUILD_TESTS)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 $<TARGET_FILE:QuarkCore>
                 $<TARGET_FILE:QuarkCore-OpenGL>
-                $<TARGET_FILE:QuarkEngineGUI>
                 $<TARGET_FILE:assimp::assimp>
                 $<TARGET_FILE:freetype>
                 $<TARGET_FILE:SDL3::SDL3>

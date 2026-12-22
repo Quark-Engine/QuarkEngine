@@ -15,7 +15,6 @@
 #endif
 
 #include "editor/editor.h"
-#include "gui/gui_renderer_bridge.h"
 #include "scripting/script_engine.h"
 
 #include "application_plugin_bridge.h"
@@ -45,6 +44,7 @@
 #include "editor/editor_utils.h"
 #include "update_notice.h"
 #include "editor/editor_viewers.h"
+#include "engine/canvas_system.h"
 #include "engine/sorting_layers.h"
 #include "engine/sprite_system.h"
 #include "language_manager.h"
@@ -321,6 +321,8 @@ void CEditor::DrawCreateUiMenuItems(int canvasParentId, int contextParentIndex)
                                                   { "button", EUiObjectKind::BUTTON, false },
                                                   { "toggle", EUiObjectKind::TOGGLE, false },
                                                   { "slider", EUiObjectKind::SLIDER, false },
+                                                  { "dropdown", EUiObjectKind::DROPDOWN, false },
+                                                  { "input_field", EUiObjectKind::INPUT_FIELD, false },
                                                   { "canvas", EUiObjectKind::CANVAS, true },
                                                   { "panel", EUiObjectKind::PANEL, false },
                                                   { "scroll_view", EUiObjectKind::SCROLL_VIEW, false },
@@ -463,6 +465,7 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     m_Ui.m_AnimatorWindow.Draw(*this);
     m_Ui.m_AnimationWindow.Draw(*this);
     m_Ui.m_LightingWindow.Draw(*this);
+    m_Ui.m_LocalizationWindow.Draw();
     m_Ui.m_AnimationUndo.Update(*this);
     ImGui::EndDisabled();
 
@@ -675,6 +678,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             ImGui::MenuItem(lang.Word("animator"), nullptr, &m_Ui.m_AnimatorWindow.m_Visible);
             ImGui::MenuItem(lang.Word("animation"), nullptr, &m_Ui.m_AnimationWindow.m_Visible);
             ImGui::MenuItem(lang.Word("lighting"), nullptr, &m_Ui.m_LightingWindow.m_Visible);
+            ImGui::MenuItem(lang.Word("localization"), nullptr, &m_Ui.m_LocalizationWindow.m_Visible);
             ImGui::MenuItem(lang.Word("build_console"), nullptr, &m_ShowBuildConsole);
             ImGui::EndMenu();
         }
@@ -734,24 +738,6 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             if (ImGui::BeginMenu(lang.Word("ui")))
             {
                 DrawCreateUiMenuItems(-1, m_Scene.m_Selected);
-                ImGui::Separator();
-                auto createUiEntity = [this](EGuiWidgetType type)
-                {
-                    SaveState();
-                    CEntity created = CEntityFactory::UiWidget(m_Scene, type, -1);
-                    m_Scene.m_vEntities.push_back(std::move(created));
-                    const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                    DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                    m_Scene.SelectEntity(entityIndex, false);
-                };
-                if (ImGui::MenuItem(lang.Word("input_field")))
-                {
-                    createUiEntity(EGuiWidgetType::INPUT_FIELD);
-                }
-                if (ImGui::MenuItem(lang.Word("dropdown")))
-                {
-                    createUiEntity(EGuiWidgetType::COMBO);
-                }
                 ImGui::EndMenu();
             }
             ImGui::EndMenu();
@@ -1304,24 +1290,6 @@ void CEditor::HierarchyDrawCreateMenu(int parentIndex)
         if (ImGui::BeginMenu(lang.Word("ui")))
         {
             DrawCreateUiMenuItems(parentIndex, parentIndex);
-            ImGui::Separator();
-            auto createUiEntity = [this, parentIndex](EGuiWidgetType type)
-            {
-                SaveState();
-                CEntity entity = CEntityFactory::UiWidget(m_Scene, type, parentIndex);
-                m_Scene.m_vEntities.push_back(std::move(entity));
-                const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-                DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-                m_Scene.SelectEntity(entityIndex, false);
-            };
-            if (ImGui::MenuItem(lang.Word("input_field")))
-            {
-                createUiEntity(EGuiWidgetType::INPUT_FIELD);
-            }
-            if (ImGui::MenuItem(lang.Word("dropdown")))
-            {
-                createUiEntity(EGuiWidgetType::COMBO);
-            }
             ImGui::EndMenu();
         }
         ImGui::EndMenu();
@@ -2325,7 +2293,8 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     const ImGuiWindowFlags gameWindowFlags =
-        m_Ui.m_GameViewport.m_Hovered ? ImGuiWindowFlags_NoMove : ImGuiWindowFlags_None;
+        (m_Ui.m_GameViewport.m_Hovered ? ImGuiWindowFlags_NoMove : ImGuiWindowFlags_None) |
+        (m_IsPlaying ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None);
     const bool isOpen = ImGui::Begin(lang.Word("game"), &m_ShowGameView, gameWindowFlags);
     m_SelectGameTab = false;
     if (isOpen)
@@ -2416,7 +2385,7 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
                             topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
         }
 
-        if (!sceneView && !m_GameCameraAvailable && !quark::gui::SceneHasActiveUiWidgets(m_Scene))
+        if (!sceneView && !m_GameCameraAvailable && !quark::ui::CCanvasSystem::HasActiveUi(m_Scene))
         {
             const float textFontSize = ImGui::GetFontSize() * 2.5f;
             const char* pCameraMessage = lang.Word("no_cameras_found");

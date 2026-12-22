@@ -20,6 +20,8 @@ enum class EUiObjectKind
     IMAGE,
     SLIDER,
     TOGGLE,
+    INPUT_FIELD,
+    DROPDOWN,
     PROGRESS_BAR,
     SCROLL_VIEW
 };
@@ -35,7 +37,6 @@ public:
     static CEntity Sprite(CScene& scene, const std::string& sprite, int parentIndex = -1);
     static CEntity Tilemap(CScene& scene, int parentIndex);
     static CEntity Empty(CScene& scene, int parentIndex);
-    static CEntity UiWidget(CScene& scene, EGuiWidgetType widgetType, int parentIndex = -1);
     static CEntity Canvas(CScene& scene, ECanvasRenderMode mode = ECanvasRenderMode::WORLD_SPACE, int parentIndex = -1);
     static int CreateUiObject(CScene& scene, EUiObjectKind kind, int parentId);
 

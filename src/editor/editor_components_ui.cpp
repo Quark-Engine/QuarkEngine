@@ -102,8 +102,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::PopStyleColor();
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
-                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_ANIMATOR &&
-                    componentType != COMPONENT_UI;
+                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_ANIMATOR;
                 if (ImGui::MenuItem(lang.Word("reset"), nullptr, false, canReset))
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToReset = static_cast<int>(i);
@@ -185,6 +184,12 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         break;
                     case COMPONENT_TOGGLE:
                         DrawToggleComponent(editor, entity, static_cast<CToggleComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_INPUT_FIELD:
+                        DrawInputFieldComponent(editor, entity, static_cast<CInputFieldComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_DROPDOWN:
+                        DrawDropdownComponent(editor, entity, static_cast<CDropdownComponent*>(pComp.get()));
                         break;
                     case COMPONENT_PROGRESS_BAR:
                         DrawProgressBarComponent(editor, entity, static_cast<CProgressBarComponent*>(pComp.get()));
@@ -283,9 +288,6 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                         break;
                     case COMPONENT_SCRIPT:
                         DrawScriptComponent(editor, entity, static_cast<CScriptComponent*>(pComp.get()));
-                        break;
-                    case COMPONENT_UI:
-                        DrawUiComponent(editor, entity, static_cast<CUiComponent*>(pComp.get()));
                         break;
                     default:
                         break;

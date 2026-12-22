@@ -1,5 +1,4 @@
 #include "application.h"
-#include "gui/gui_renderer_bridge.h"
 #include "scripting/script_engine.h"
 #include "qcImGui.h"
 #include "imgui.h"
@@ -32,6 +31,9 @@
 #include "engine/sprite_system.h"
 #include "engine/bundled_devkit.h"
 #include "engine/loading_progress.h"
+#include "engine/localization.h"
+#include "engine/ui_clip.h"
+#include "engine/ui_font_cache.h"
 #include "project_loading_screen.h"
 #include <algorithm>
 #include <cfloat>
@@ -512,6 +514,8 @@ void CApplication::Initialize()
         quark::script::CScriptEngine::UpdateIdeProject(m_ProjectPath);
     }
     quark::CAssetPaths::Get().SetProjectRoot(m_ProjectPath);
+    quark::CLocalization::Get().Load(m_ProjectPath);
+    quark::CLocalization::Get().SelectSystemLanguage();
     quark::CAnimationAssets::Get().Invalidate();
     m_Editor.m_Ui.m_AnimationUndo.Clear();
     m_Camera.m_Speed = m_Editor.m_Preferences.m_CameraSpeed;
@@ -1201,17 +1205,10 @@ void CApplication::RenderFrame()
                 guiCamera.target = guiCamera.offset + m_Editor.m_Scene2DPan;
                 guiCamera.zoom = m_Editor.m_Scene2DZoom;
                 BeginMode2D(guiCamera);
-                quark::gui::SetGuiScissorCamera2D(&guiCamera);
-            }
-            quark::gui::RenderSceneGui(m_Editor.m_Scene, localMouse, sceneGuiInteractive);
-            if (sceneGui2D)
-            {
+                quark::ui::CUiClip::Get().SetCamera(&guiCamera);
                 quark::ui::CCanvasSystem::Get().Render2DCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
                                                                  m_Editor.m_Scene.m_Selected);
-            }
-            if (sceneGui2D)
-            {
-                quark::gui::SetGuiScissorCamera2D(nullptr);
+                quark::ui::CUiClip::Get().SetCamera(nullptr);
                 EndMode2D();
             }
             else
@@ -1364,9 +1361,8 @@ void CApplication::RenderFrame()
                 : 1.0f;
             const Vec2 localMouse = { (rawMouse.x - gameViewport.m_WindowPos.x) * scaleX,
                                       (rawMouse.y - gameViewport.m_WindowPos.y) * scaleY };
-            const bool gameGuiInteractive =
-                m_Editor.m_IsPlaying || m_Editor.m_GameViewActive || m_Editor.m_Ui.m_GameViewport.m_Hovered;
-            quark::gui::RenderSceneGui(m_Editor.m_Scene, localMouse, gameGuiInteractive);
+            const bool gameGuiInteractive = m_Editor.m_IsPlaying;
+            quark::ui::CCanvasSystem::Get().SetKeyboardEnabled(!ImGui::GetIO().WantTextInput);
             quark::ui::CCanvasSystem::Get().RenderScreenSpaceCanvases(m_Editor.m_Scene, gameViewport, localMouse,
                                                                       gameGuiInteractive, gameCamera,
                                                                       EUiCanvasViewport::EDITOR_GAME);
@@ -1403,14 +1399,13 @@ void CApplication::RenderFrame()
             mousePos.y >= gameViewport.m_WindowPos.y &&
             mousePos.y <= gameViewport.m_WindowPos.y + gameViewport.m_WindowSize.y;
 
-        const bool hasSceneUi = quark::gui::SceneHasActiveUiWidgets(m_Editor.m_Scene);
+        const bool hasSceneUi = quark::ui::CCanvasSystem::HasActiveUi(m_Editor.m_Scene);
         if ((!gameViewport.m_Visible || m_Camera.m_Active || m_Editor.m_IsPaused || IsKeyPressed(KEY_ESCAPE)) &&
             quark::script::CScriptEngine::Get().IsCursorLocked())
         {
             quark::script::CScriptEngine::Get().SetCursorLocked(false);
         }
         else if (!hasSceneUi && !m_Camera.m_Active && !m_Editor.m_IsPaused &&
-                 !quark::gui::CGuiSystem::Get().WantsMouseCapture() &&
                  !quark::script::CScriptEngine::Get().IsImGuiCapturingMouse() &&
                  !quark::script::CScriptEngine::Get().IsCursorLocked() && mouseOverGameViewport &&
                  IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -1670,7 +1665,7 @@ void CApplication::Unload()
     quark::CAudioSystem::Get().Shutdown();
     quark::CParticleSystem::Get().Shutdown();
     quark::CSpriteSystem::Get().Shutdown();
-    quark::gui::ShutdownGuiBackend();
+    quark::ui::CUiFontCache::Get().Unload();
     QcImGuiShutdown();
 
     m_PluginBridge.Reset();

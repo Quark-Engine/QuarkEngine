@@ -233,16 +233,6 @@ const CCameraComponent* CEntity::GetCameraComponent() const
     return m_pComponents ? m_pComponents->GetCamera() : nullptr;
 }
 
-CUiComponent* CEntity::GetUiComponent()
-{
-    return m_pComponents ? m_pComponents->GetUiComponent() : nullptr;
-}
-
-const CUiComponent* CEntity::GetUiComponent() const
-{
-    return m_pComponents ? m_pComponents->GetUiComponent() : nullptr;
-}
-
 CCanvasComponent* CEntity::GetCanvasComponent()
 {
     return m_pComponents ? m_pComponents->GetCanvas() : nullptr;
@@ -385,7 +375,7 @@ const CCanvasGroupComponent* CEntity::GetCanvasGroupComponent() const
 
 bool CEntity::HasUiComponent() const
 {
-    return GetUiComponent() != nullptr || GetCanvasComponent() != nullptr || GetRectTransformComponent() != nullptr ||
+    return GetCanvasComponent() != nullptr || GetRectTransformComponent() != nullptr ||
         GetImageComponent() != nullptr || GetPanelComponent() != nullptr || GetButtonComponent() != nullptr ||
         GetTextComponent() != nullptr || GetSliderComponent() != nullptr || GetToggleComponent() != nullptr ||
         GetProgressBarComponent() != nullptr || GetScrollViewComponent() != nullptr ||
@@ -396,5 +386,6 @@ bool CEntity::HasUiComponent() const
         Get<CAspectRatioFitterComponent>() != nullptr || Get<CContentSizeFitterComponent>() != nullptr ||
         Get<CLayoutElementComponent>() != nullptr || Get<COutlineComponent>() != nullptr ||
         Get<CShadowComponent>() != nullptr || Get<CToggleGroupComponent>() != nullptr ||
-        Get<CEventTriggerComponent>() != nullptr;
+        Get<CEventTriggerComponent>() != nullptr || Get<CInputFieldComponent>() != nullptr ||
+        Get<CDropdownComponent>() != nullptr;
 }

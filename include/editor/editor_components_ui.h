@@ -31,6 +31,8 @@ public:
     static void DrawUiTextComponent(CEditor& editor, CEntity& entity, CTextComponent* pText);
     static void DrawSliderComponent(CEditor& editor, CEntity& entity, CSliderComponent* pSlider);
     static void DrawToggleComponent(CEditor& editor, CEntity& entity, CToggleComponent* pToggle);
+    static void DrawInputFieldComponent(CEditor& editor, CEntity& entity, CInputFieldComponent* pField);
+    static void DrawDropdownComponent(CEditor& editor, CEntity& entity, CDropdownComponent* pDropdown);
     static void DrawToggleGroupComponent(CEditor& editor, CEntity& entity, CToggleGroupComponent* pGroup);
     static void DrawProgressBarComponent(CEditor& editor, CEntity& entity, CProgressBarComponent* pProgressBar);
     static void DrawScrollViewComponent(CEditor& editor, CEntity& entity, CScrollViewComponent* pScrollView);
@@ -58,7 +60,6 @@ public:
     static void PrepareAddedUiComponent(CEntity& entity, IComponent& component);
     static void DrawAddComponentPopup(CEditor& editor, CEntity& entity);
     static void DrawScriptComponent(CEditor& editor, CEntity& entity, CScriptComponent* pScript);
-    static void DrawUiComponent(CEditor& editor, CEntity& entity, CUiComponent* pUi);
 };
 
 #endif // __EDITOR_COMPONENTS_UI_H__

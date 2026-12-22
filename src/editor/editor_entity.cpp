@@ -227,74 +227,10 @@ CEntity CEntityFactory::Empty(CScene& scene, int parentIndex)
     return entity;
 }
 
-CEntity CEntityFactory::UiWidget(CScene& scene, EGuiWidgetType widgetType, int parentIndex)
-{
-    const char* baseName = "Ui Button";
-    if (widgetType == EGuiWidgetType::INPUT_FIELD)
-    {
-        baseName = "Ui Inputfield";
-    }
-    else if (widgetType == EGuiWidgetType::COMBO)
-    {
-        baseName = "Ui Combo";
-    }
-
-    int existingUiCount = 0;
-    for (const CEntity& existing : scene.m_vEntities)
-    {
-        if (existing.GetUiComponent() != nullptr)
-        {
-            ++existingUiCount;
-        }
-    }
-
-    CEntity entity;
-    entity.m_Name = scene.MakeUniqueName(baseName);
-    entity.m_Id = static_cast<int>(scene.m_vEntities.size());
-    entity.m_ParentId = parentIndex;
-
-    CComponentManager* pCm = entity.GetComponents();
-    pCm->RemoveMeshAndMaterialForUi(false);
-
-    auto pUi = std::make_shared<CUiComponent>();
-    pUi->m_WidgetType = widgetType;
-    pUi->m_Name = pUi->GetTypeName();
-    auto pRectTransform = std::make_shared<CUiRectTransformComponent>();
-    auto pText = std::make_shared<CTextComponent>();
-    pRectTransform->m_AnchoredPosition = { 32.0f, 32.0f + static_cast<float>(existingUiCount) * 42.0f };
-
-    switch (widgetType)
-    {
-        case EGuiWidgetType::BUTTON:
-            pRectTransform->m_Size = { 150.0f, 30.0f };
-            pText->m_Text = "Button";
-            pText->m_HorizontalAlignment = EUiTextAlignment::CENTER;
-            break;
-        case EGuiWidgetType::INPUT_FIELD:
-            pRectTransform->m_Size = { 260.0f, 30.0f };
-            pText->m_Text.clear();
-            pText->m_HorizontalAlignment = EUiTextAlignment::LEFT;
-            pUi->m_Placeholder = "InputField";
-            break;
-        case EGuiWidgetType::COMBO:
-            pRectTransform->m_Size = { 260.0f, 30.0f };
-            pUi->m_vItems = { "Combo" };
-            pUi->m_SelectedIndex = 0;
-            pText->m_Text = "Combo";
-            pText->m_HorizontalAlignment = EUiTextAlignment::LEFT;
-            break;
-    }
-
-    pCm->AddComponent(pRectTransform);
-    pCm->AddComponent(pUi);
-    pCm->AddComponent(pText);
-    pUi->SyncToRuntimeDesc(pRectTransform.get(), pText.get());
-    return entity;
-}
-
 namespace
 {
     constexpr Color UI_TEXT_COLOR = { 235, 235, 235, 255 };
+    constexpr Color UI_CONTROL_COLOR = { 75, 78, 78, 255 };
 
     int PushUiEntity(CScene& scene, const std::string& name, int parentId)
     {
@@ -469,6 +405,107 @@ namespace
         return rootIndex;
     }
 
+    void SetInsets(CUiRectTransformComponent& rect, const Vec2& offsetMin, const Vec2& offsetMax)
+    {
+        rect.SetOffsetMin(offsetMin);
+        rect.SetOffsetMax(offsetMax);
+    }
+
+    int CreateUiInputField(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Input Field"), parentId);
+        const int rootId = scene.m_vEntities[rootIndex].m_Id;
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 200.0f, 36.0f });
+        auto pBackground = AddImage(scene, rootIndex, "UISprite", EUiImageType::SLICED);
+        pBackground->m_Color = UI_CONTROL_COLOR;
+
+        const auto addLabel = [&](const char* pName, const char* pText, const Color& color)
+        {
+            const int labelIndex = PushUiEntity(scene, pName, rootId);
+            auto pRect = AddRect(scene, labelIndex, { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f });
+            SetInsets(*pRect, { 10.0f, 6.0f }, { -10.0f, -6.0f });
+            auto pLabel =
+                AddText(scene, labelIndex, pText, EUiTextAlignment::LEFT, EUiTextVerticalAlignment::MIDDLE, 16.0f);
+            pLabel->m_Color = color;
+            return labelIndex;
+        };
+        const int placeholderIndex = addLabel("Placeholder", "Enter text...", { 150, 152, 152, 255 });
+        scene.m_vEntities[placeholderIndex].GetTextComponent()->m_FontStyle = EUiTextFontStyle::ITALIC;
+        const int textIndex = addLabel("Text", "", UI_TEXT_COLOR);
+        scene.m_vEntities[textIndex].GetTextComponent()->m_RichText = false;
+
+        auto pField = std::make_shared<CInputFieldComponent>();
+        pField->m_Selectable.m_TargetGraphicId = rootId;
+        pField->m_PlaceholderId = scene.m_vEntities[placeholderIndex].m_Id;
+        pField->m_TextId = scene.m_vEntities[textIndex].m_Id;
+        scene.m_vEntities[rootIndex].GetComponents()->AddComponent(pField);
+        return rootIndex;
+    }
+
+    int CreateUiDropdown(CScene& scene, int parentId)
+    {
+        const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Dropdown"), parentId);
+        const int rootId = scene.m_vEntities[rootIndex].m_Id;
+        AddRect(scene, rootIndex, { 0.5f, 0.5f }, { 0.5f, 0.5f }, { 0.0f, 0.0f }, { 180.0f, 36.0f });
+        auto pBackground = AddImage(scene, rootIndex, "UISprite", EUiImageType::SLICED);
+        pBackground->m_Color = UI_CONTROL_COLOR;
+
+        const auto addLabel = [&](const char* pName, int ownerId, const Vec2& offsetMin, const Vec2& offsetMax)
+        {
+            const int labelIndex = PushUiEntity(scene, pName, ownerId);
+            auto pRect = AddRect(scene, labelIndex, { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f });
+            SetInsets(*pRect, offsetMin, offsetMax);
+            AddText(scene, labelIndex, "Option A", EUiTextAlignment::LEFT, EUiTextVerticalAlignment::MIDDLE, 16.0f);
+            return scene.m_vEntities[labelIndex].m_Id;
+        };
+        const int captionId = addLabel("Label", rootId, { 10.0f, 4.0f }, { -30.0f, -4.0f });
+
+        const int arrowIndex = PushUiEntity(scene, "Arrow", rootId);
+        AddRect(scene, arrowIndex, { 1.0f, 0.5f }, { 1.0f, 0.5f }, { -17.0f, 0.0f }, { 20.0f, 20.0f });
+        AddImage(scene, arrowIndex, "DropdownArrow", EUiImageType::SIMPLE);
+
+        const int templateIndex = PushUiEntity(scene, "Template", rootId);
+        const int templateId = scene.m_vEntities[templateIndex].m_Id;
+        auto pTemplateRect =
+            AddRect(scene, templateIndex, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, -2.0f }, { 0.0f, 150.0f });
+        pTemplateRect->m_Pivot = { 0.5f, 1.0f };
+        auto pScrollView = std::make_shared<CScrollViewComponent>();
+        pScrollView->m_ContentSize = { 180.0f, 36.0f };
+        pScrollView->m_BackgroundColor = { 45, 47, 47, 255 };
+        scene.m_vEntities[templateIndex].GetComponents()->AddComponent(pScrollView);
+
+        const int itemIndex = PushUiEntity(scene, "Item", templateId);
+        const int itemId = scene.m_vEntities[itemIndex].m_Id;
+        AddRect(scene, itemIndex, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 0.0f, -18.0f }, { -8.0f, 28.0f });
+        const int itemBackgroundIndex = PushUiEntity(scene, "Item Background", itemId);
+        const int itemBackgroundId = scene.m_vEntities[itemBackgroundIndex].m_Id;
+        AddRect(scene, itemBackgroundIndex, { 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f });
+        AddImage(scene, itemBackgroundIndex, "", EUiImageType::SIMPLE);
+        const int checkmarkIndex = PushUiEntity(scene, "Item Checkmark", itemId);
+        AddRect(scene, checkmarkIndex, { 0.0f, 0.5f }, { 0.0f, 0.5f }, { 13.0f, 0.0f }, { 16.0f, 16.0f });
+        AddImage(scene, checkmarkIndex, "Checkmark", EUiImageType::SIMPLE);
+        const int itemTextId = addLabel("Item Label", itemId, { 26.0f, 1.0f }, { -10.0f, -1.0f });
+
+        auto pItem = std::make_shared<CToggleComponent>();
+        pItem->m_IsOn = true;
+        pItem->m_Selectable.m_TargetGraphicId = itemBackgroundId;
+        pItem->m_Selectable.m_Colors.m_NormalColor = { 45, 47, 47, 255 };
+        pItem->m_Selectable.m_Colors.m_HighlightedColor = { 72, 76, 76, 255 };
+        pItem->m_Selectable.m_Colors.m_PressedColor = { 58, 61, 61, 255 };
+        pItem->m_Selectable.m_Colors.m_SelectedColor = { 62, 66, 66, 255 };
+        pItem->m_GraphicId = scene.m_vEntities[checkmarkIndex].m_Id;
+        scene.m_vEntities[itemIndex].GetComponents()->AddComponent(pItem);
+
+        auto pDropdown = std::make_shared<CDropdownComponent>();
+        pDropdown->m_Selectable.m_TargetGraphicId = rootId;
+        pDropdown->m_TemplateId = templateId;
+        pDropdown->m_CaptionTextId = captionId;
+        pDropdown->m_ItemTextId = itemTextId;
+        pDropdown->m_vOptions = { { "Option A", "" }, { "Option B", "" }, { "Option C", "" } };
+        scene.m_vEntities[rootIndex].GetComponents()->AddComponent(pDropdown);
+        return rootIndex;
+    }
+
     int CreateUiProgressBar(CScene& scene, int parentId)
     {
         const int rootIndex = PushUiEntity(scene, scene.MakeUniqueName("Progress Bar"), parentId);
@@ -545,6 +582,10 @@ int CEntityFactory::CreateUiObject(CScene& scene, EUiObjectKind kind, int parent
             return CreateUiSlider(scene, parentId);
         case EUiObjectKind::TOGGLE:
             return CreateUiToggle(scene, parentId);
+        case EUiObjectKind::INPUT_FIELD:
+            return CreateUiInputField(scene, parentId);
+        case EUiObjectKind::DROPDOWN:
+            return CreateUiDropdown(scene, parentId);
         case EUiObjectKind::PROGRESS_BAR:
             return CreateUiProgressBar(scene, parentId);
         case EUiObjectKind::SCROLL_VIEW:

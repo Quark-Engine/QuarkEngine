@@ -789,7 +789,7 @@ TEST(ComponentFactory, TypeNames_lists_built_ins_and_registrations_in_a_stable_o
 {
     CComponentFactoryRegistry registry;
     const std::vector<std::string> vBuiltIns = registry.TypeNames();
-    CHECK(vBuiltIns.size() == 49);
+    CHECK(vBuiltIns.size() == 47);
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Animator") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Tilemap") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Audio Source") != vBuiltIns.end());
@@ -816,10 +816,8 @@ TEST(ComponentFactory, TypeNames_lists_built_ins_and_registrations_in_a_stable_o
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Vertical Layout Group") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Grid Layout Group") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Canvas Group") != vBuiltIns.end());
-    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "UI") != vBuiltIns.end());
-    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Ui Button") != vBuiltIns.end());
-    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Ui Inputfield") != vBuiltIns.end());
-    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Ui Combo") != vBuiltIns.end());
+    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Input Field") != vBuiltIns.end());
+    CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Dropdown") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Text") != vBuiltIns.end());
     CHECK(std::find(vBuiltIns.begin(), vBuiltIns.end(), "Rect Transform") != vBuiltIns.end());
     CHECK(vBuiltIns.back() == "Vertical Layout Group");

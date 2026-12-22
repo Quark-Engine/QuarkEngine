@@ -98,6 +98,16 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CToggleComponent>();
          });
+    seed("Input Field",
+         []()
+         {
+             return std::make_shared<CInputFieldComponent>();
+         });
+    seed("Dropdown",
+         []()
+         {
+             return std::make_shared<CDropdownComponent>();
+         });
     seed("Progress Bar",
          []()
          {
@@ -242,26 +252,6 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          []()
          {
              return std::make_shared<CScriptComponent>();
-         });
-    seed("UI",
-         []()
-         {
-             return std::make_shared<CUiComponent>();
-         });
-    seed("Ui Button",
-         []()
-         {
-             return std::make_shared<CUiComponent>();
-         });
-    seed("Ui Inputfield",
-         []()
-         {
-             return std::make_shared<CUiComponent>();
-         });
-    seed("Ui Combo",
-         []()
-         {
-             return std::make_shared<CUiComponent>();
          });
 }
 

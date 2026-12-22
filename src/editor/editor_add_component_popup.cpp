@@ -69,12 +69,13 @@ namespace
             { "ui", "Toggle", "Toggle", true },
             { "ui", "Toggle Group", "Toggle Group", false },
             { "ui", "Slider", "Slider", true },
+            { "ui", "Input Field", "Input Field", true },
+            { "ui", "Dropdown", "Dropdown", true },
             { "ui", "Scroll View", "Scroll View", true },
             { "ui", "Progress Bar", "Progress Bar", true },
             { "ui", "Mask", "Mask", true },
             { "ui", "Rect Mask 2D", "Rect Mask 2D", true },
             { "ui", "Canvas Group", "Canvas Group", false },
-            { "ui", "Legacy UI", "UI", false },
             { "ui_effects", "Shadow", "Shadow", true },
             { "ui_effects", "Outline", "Outline", true },
             { "layout", "Horizontal Layout Group", "Horizontal Layout Group", true },
@@ -175,16 +176,6 @@ namespace
                 pLight->m_Light.m_Position = pTransform->m_Position;
             }
             pComponents->AddComponent(pLight);
-        }
-        else if (entry.m_TypeName == "UI")
-        {
-            pComponents->RemoveMeshAndMaterialForUi();
-            auto pText = std::make_shared<CTextComponent>();
-            pText->m_Text = "Button";
-            pComponents->AddComponent(std::make_shared<CUiRectTransformComponent>());
-            pComponents->AddComponent(std::make_shared<CUiComponent>());
-            pComponents->AddComponent(pText);
-            pComponents->RemoveMeshAndMaterialForUi();
         }
         else
         {

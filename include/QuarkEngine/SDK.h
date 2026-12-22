@@ -4933,6 +4933,118 @@ namespace quark::script
          * @return True while the in-game console is open.
          */
         bool (*pfnConsoleIsOpen)() = nullptr;
+        /**
+         * @brief Implements UI::SetSelected().
+         *
+         * @param pEntity Entity to select, or null to clear the selection.
+         */
+        void (*pfnUiSetSelected)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::GetSelected().
+         *
+         * @return Selected entity, or null.
+         */
+        CScriptEntity* (*pfnUiGetSelected)() = nullptr;
+        /**
+         * @brief Implements UI::SetLocalizedText().
+         *
+         * @param pEntity Entity with a Text component.
+         * @param pKey Key of the localization table.
+         * @param apArguments Values for {0}, {1} and so on; may be null without arguments.
+         * @param argumentCount Number of values.
+         */
+        void (*pfnUiSetLocalizedText)(CScriptEntity* pEntity, const char* pKey, const char* const* apArguments,
+                                      int argumentCount) = nullptr;
+        /**
+         * @brief Implements Localization::SetLanguage().
+         *
+         * @param pLanguage Language code.
+         * @return False when the table has no such language.
+         */
+        bool (*pfnLocalizationSetLanguage)(const char* pLanguage) = nullptr;
+        /**
+         * @brief Implements Localization::GetLanguage().
+         *
+         * @param pOutBuffer Buffer for the code; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the code without the terminating zero.
+         */
+        int (*pfnLocalizationGetLanguage)(char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements Localization::GetLanguages().
+         *
+         * @return Number of languages in the table.
+         */
+        int (*pfnLocalizationGetLanguageCount)() = nullptr;
+        /**
+         * @brief Implements Localization::GetLanguages().
+         *
+         * @param index Index of the language.
+         * @param nativeName True returns the name of the language in that language.
+         * @param pOutBuffer Buffer for the text; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the text without the terminating zero.
+         */
+        int (*pfnLocalizationGetLanguageAt)(int index, bool nativeName, char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements Localization::HasKey().
+         *
+         * @param pKey Key of the localization table.
+         * @return True when the table has the key.
+         */
+        bool (*pfnLocalizationHasKey)(const char* pKey) = nullptr;
+        /**
+         * @brief Implements Localization::Get().
+         *
+         * @param pKey Key of the localization table.
+         * @param apArguments Values for {0}, {1} and so on; may be null without arguments.
+         * @param argumentCount Number of values.
+         * @param pOutBuffer Buffer for the text; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the text without the terminating zero.
+         */
+        int (*pfnLocalizationGetText)(const char* pKey, const char* const* apArguments, int argumentCount,
+                                      char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements UI::SetDropdownOptions().
+         *
+         * @param pEntity Entity with a Dropdown component.
+         * @param apOptions Texts of the options; may be null without options.
+         * @param optionCount Number of options.
+         */
+        void (*pfnUiSetDropdownOptions)(CScriptEntity* pEntity, const char* const* apOptions,
+                                        int optionCount) = nullptr;
+        /**
+         * @brief Implements UI::GetDropdownOptionCount().
+         *
+         * @param pEntity Entity with a Dropdown component.
+         * @return Number of options.
+         */
+        int (*pfnUiGetDropdownOptionCount)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements UI::GetDropdownOption().
+         *
+         * @param pEntity Entity with a Dropdown component.
+         * @param index Index of the option.
+         * @param pOutBuffer Buffer for the text; may be null to query the length.
+         * @param bufferSize Size of pOutBuffer in bytes.
+         * @return Length of the text without the terminating zero.
+         */
+        int (*pfnUiGetDropdownOption)(CScriptEntity* pEntity, int index, char* pOutBuffer, int bufferSize) = nullptr;
+        /**
+         * @brief Implements UI::ActivateInputField() and UI::DeactivateInputField().
+         *
+         * @param pEntity Entity with an Input Field component.
+         * @param active True to start editing.
+         */
+        void (*pfnUiSetInputFieldActive)(CScriptEntity* pEntity, bool active) = nullptr;
+        /**
+         * @brief Implements UI::IsInputFieldFocused().
+         *
+         * @param pEntity Entity with an Input Field component.
+         * @return True while the player edits the field.
+         */
+        bool (*pfnUiIsInputFieldFocused)(CScriptEntity* pEntity) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -9161,7 +9273,10 @@ namespace quark::script
         /**
          * @brief Sets the text of a UI element.
          *
-         * Sets the text of a text element, or the placeholder of an input field.
+         * Sets the text of a Text component, or the value of an Input Field. An Input Field applies
+         * its content type and character limit and raises "value_changed" when the value is
+         * different. A Text component with a localization key loses the key and shows this text in
+         * every language.
          *
          * @param pEntity Entity with the UI element. Null and entities without a matching
          *                element are ignored.
@@ -9190,16 +9305,16 @@ namespace quark::script
         }
 
         /**
-         * @brief Returns the text of a UI element.
+         * @brief Returns the text of a Text component, or the value of an Input Field.
          *
-         * @param pEntity Entity to query. Null returns the fallback.
-         * @return Text truncated to 1023 characters, or an empty string.
+         * @param pEntity Entity to query. Null returns an empty string.
+         * @return Text truncated to 16383 bytes, or an empty string.
          */
         static std::string GetText(CScriptEntity* pEntity)
         {
             if (g_SceneCallbacks.pfnUiGetText && detail::CheckEntity(pEntity))
             {
-                char aBuffer[1024] = {};
+                char aBuffer[16384] = {};
                 if (g_SceneCallbacks.pfnUiGetText(pEntity, aBuffer, static_cast<int>(sizeof(aBuffer))))
                 {
                     return std::string(aBuffer);
@@ -9441,8 +9556,8 @@ namespace quark::script
         /**
          * @brief Enables or disables input for a UI element and all its children.
          *
-         * A non-interactable group is still drawn and still catches the mouse, but its buttons,
-         * sliders and toggles do not react and send no UI events. A Canvas Group is added if
+         * A non-interactable group is still drawn and still catches the mouse, but its
+         * controls do not react and send no UI events. A Canvas Group is added if
          * the entity has none.
          *
          * @param pEntity Entity with the UI element. Null is ignored.
@@ -9544,6 +9659,63 @@ namespace quark::script
                 return g_SceneCallbacks.pfnUiGetPreferredSize(pEntity);
             }
             return Vec2{ 0.0f, 0.0f };
+        }
+
+        /**
+         * @brief Shows a text of the localization table and keeps it up to date.
+         *
+         * The element switches by itself when Localization::SetLanguage() changes the language.
+         *
+         * @code
+         * UI::SetLocalizedText(m_pScoreLabel, "hud.score", { std::to_string(m_Score) });
+         * @endcode
+         *
+         * @param pEntity Entity with a Text component. Null is ignored.
+         * @param key Key of the localization table.
+         * @param vArguments Values that replace {0}, {1} and so on.
+         * @see Localization
+         */
+        static void SetLocalizedText(CScriptEntity* pEntity, const std::string& key,
+                                     const std::vector<std::string>& vArguments = {})
+        {
+            if (g_SceneCallbacks.pfnUiSetLocalizedText && detail::CheckEntity(pEntity))
+            {
+                std::vector<const char*> vpArguments;
+                for (const std::string& argument : vArguments)
+                {
+                    vpArguments.push_back(argument.c_str());
+                }
+                g_SceneCallbacks.pfnUiSetLocalizedText(pEntity, key.c_str(), vpArguments.data(),
+                                                       static_cast<int>(vpArguments.size()));
+            }
+        }
+
+        /**
+         * @brief Selects a UI element for the gamepad and the keyboard, like
+         *        EventSystem.SetSelectedGameObject() in Unity.
+         *
+         * Scroll views around the element scroll to it. The element of a menu that opens first is
+         * set in the First Selected field of its Canvas and needs no script.
+         *
+         * @param pEntity Entity with an interactable Button, Slider, Toggle, Input Field or
+         *                Dropdown. Null and any other entity clear the selection.
+         */
+        static void SetSelected(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiSetSelected)
+            {
+                g_SceneCallbacks.pfnUiSetSelected(pEntity);
+            }
+        }
+
+        /**
+         * @brief Returns the UI element selected with the gamepad, the keyboard or the mouse.
+         *
+         * @return Selected entity, or null when nothing is selected.
+         */
+        static CScriptEntity* GetSelected()
+        {
+            return g_SceneCallbacks.pfnUiGetSelected ? g_SceneCallbacks.pfnUiGetSelected() : nullptr;
         }
 
         /**
@@ -9737,7 +9909,9 @@ namespace quark::script
         /**
          * @brief Selects an option of a dropdown, like Dropdown.value in Unity.
          *
-         * @param pEntity Entity with a dropdown. Null is ignored.
+         * Raises "value_changed" when the option is different from the current one.
+         *
+         * @param pEntity Entity with a Dropdown component. Null is ignored.
          * @param index Index of the option; clamped to the option list.
          */
         static void SetDropdownValue(CScriptEntity* pEntity, int index)
@@ -9751,8 +9925,8 @@ namespace quark::script
         /**
          * @brief Returns the selected option of a dropdown.
          *
-         * @param pEntity Entity with a dropdown.
-         * @return Selected index; -1 without a dropdown or for null.
+         * @param pEntity Entity with a Dropdown component.
+         * @return Selected index; -1 without a dropdown, without options or for null.
          */
         static int GetDropdownValue(CScriptEntity* pEntity)
         {
@@ -9761,6 +9935,110 @@ namespace quark::script
                 return g_SceneCallbacks.pfnUiGetDropdownValue(pEntity);
             }
             return -1;
+        }
+
+        /**
+         * @brief Replaces the options of a dropdown.
+         *
+         * Closes the list when it is open. The selected index stays and is clamped to the new
+         * list; no event is raised.
+         *
+         * @code
+         * UI::SetDropdownOptions(pQuality, { "Low", "Medium", "High" });
+         * UI::SetDropdownValue(pQuality, 1);
+         * @endcode
+         *
+         * @param pEntity Entity with a Dropdown component. Null is ignored.
+         * @param vOptions Texts of the options.
+         */
+        static void SetDropdownOptions(CScriptEntity* pEntity, const std::vector<std::string>& vOptions)
+        {
+            if (g_SceneCallbacks.pfnUiSetDropdownOptions && detail::CheckEntity(pEntity))
+            {
+                std::vector<const char*> vpOptions;
+                for (const std::string& option : vOptions)
+                {
+                    vpOptions.push_back(option.c_str());
+                }
+                g_SceneCallbacks.pfnUiSetDropdownOptions(pEntity, vpOptions.data(), static_cast<int>(vpOptions.size()));
+            }
+        }
+
+        /**
+         * @brief Returns the number of options of a dropdown.
+         *
+         * @param pEntity Entity with a Dropdown component.
+         * @return Number of options; 0 without a dropdown or for null.
+         */
+        static int GetDropdownOptionCount(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnUiGetDropdownOptionCount && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnUiGetDropdownOptionCount(pEntity)
+                : 0;
+        }
+
+        /**
+         * @brief Returns the text of a dropdown option.
+         *
+         * @param pEntity Entity with a Dropdown component.
+         * @param index Index of the option.
+         * @return Text of the option; empty when there is no such option.
+         */
+        static std::string GetDropdownOption(CScriptEntity* pEntity, int index)
+        {
+            if (!g_SceneCallbacks.pfnUiGetDropdownOption || !detail::CheckEntity(pEntity))
+            {
+                return "";
+            }
+            const int length = g_SceneCallbacks.pfnUiGetDropdownOption(pEntity, index, nullptr, 0);
+            std::string text(static_cast<size_t>(length) + 1, '\0');
+            g_SceneCallbacks.pfnUiGetDropdownOption(pEntity, index, text.data(), length + 1);
+            text.resize(static_cast<size_t>(length));
+            return text;
+        }
+
+        /**
+         * @brief Selects an input field and starts editing it, like ActivateInputField() in Unity.
+         *
+         * The whole value is selected. Does nothing when the field is disabled or not interactable.
+         *
+         * @param pEntity Entity with an Input Field component. Null is ignored.
+         */
+        static void ActivateInputField(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiSetInputFieldActive && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnUiSetInputFieldActive(pEntity, true);
+            }
+        }
+
+        /**
+         * @brief Stops editing an input field and keeps its value.
+         *
+         * Raises "end_edit" when the field was being edited.
+         *
+         * @param pEntity Entity with an Input Field component. Null is ignored.
+         */
+        static void DeactivateInputField(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnUiSetInputFieldActive && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnUiSetInputFieldActive(pEntity, false);
+            }
+        }
+
+        /**
+         * @brief Checks whether the player is editing an input field.
+         *
+         * Use it to ignore game keys while the player types.
+         *
+         * @param pEntity Entity with an Input Field component.
+         * @return True while the field receives the keyboard.
+         */
+        static bool IsInputFieldFocused(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnUiIsInputFieldFocused && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnUiIsInputFieldFocused(pEntity);
         }
 
     private:
@@ -10060,6 +10338,141 @@ namespace quark::script
                 g_SceneCallbacks.pfnGetCameraPostProcess(pCamera, settings);
             }
             return settings;
+        }
+    };
+
+    /** @brief Language of the localization table. */
+    struct SLanguage
+    {
+        std::string m_Code; /**< Code from the header of the table, such as "en" or "pt-br". */
+        std::string m_Name; /**< Name in that language, such as "Deutsch"; the code when unknown. */
+    };
+
+    /**
+     * @brief Texts of the game in several languages.
+     *
+     * The texts are in resources/localization.csv and are edited in Layout > Localization. The game
+     * starts in the language of the system when the table has it, and in the first language of the
+     * table otherwise. A text that is not translated is shown in the first language.
+     *
+     * @code
+     * for (const SLanguage& language : Localization::GetLanguages())
+     * {
+     *     Console::Print(language.m_Code + ": " + language.m_Name);
+     * }
+     * Localization::SetLanguage("de");
+     * UI::SetText("Title", Localization::Get("menu.title"));
+     * @endcode
+     *
+     * @see UI::SetLocalizedText()
+     */
+    class Localization
+    {
+    public:
+        /**
+         * @brief Switches the language. Text components with a localization key change at once.
+         *
+         * @param language Code of the language. "de-AT" also finds "de" and the other way round.
+         * @return False when the table has no such language; the current one stays.
+         */
+        static bool SetLanguage(const std::string& language)
+        {
+            return g_SceneCallbacks.pfnLocalizationSetLanguage &&
+                g_SceneCallbacks.pfnLocalizationSetLanguage(language.c_str());
+        }
+
+        /**
+         * @brief Returns the current language.
+         *
+         * @return Code of the language, or an empty string without a localization table.
+         */
+        static std::string GetLanguage()
+        {
+            return g_SceneCallbacks.pfnLocalizationGetLanguage ? ReadString(g_SceneCallbacks.pfnLocalizationGetLanguage)
+                                                               : std::string();
+        }
+
+        /**
+         * @brief Returns every language of the table, for example for a settings menu.
+         *
+         * @return Languages in the order of the table.
+         */
+        static std::vector<SLanguage> GetLanguages()
+        {
+            std::vector<SLanguage> vLanguages;
+            if (!g_SceneCallbacks.pfnLocalizationGetLanguageCount || !g_SceneCallbacks.pfnLocalizationGetLanguageAt)
+            {
+                return vLanguages;
+            }
+            const int count = g_SceneCallbacks.pfnLocalizationGetLanguageCount();
+            for (int i = 0; i < count; ++i)
+            {
+                const auto read = [i](bool nativeName)
+                {
+                    return ReadString(
+                        [i, nativeName](char* pBuffer, int bufferSize)
+                        {
+                            return g_SceneCallbacks.pfnLocalizationGetLanguageAt(i, nativeName, pBuffer, bufferSize);
+                        });
+                };
+                vLanguages.push_back({ read(false), read(true) });
+            }
+            return vLanguages;
+        }
+
+        /**
+         * @brief Checks whether the table has a key.
+         *
+         * @param key Key to look for.
+         * @return True when the key exists, translated or not.
+         */
+        static bool HasKey(const std::string& key)
+        {
+            return g_SceneCallbacks.pfnLocalizationHasKey && g_SceneCallbacks.pfnLocalizationHasKey(key.c_str());
+        }
+
+        /**
+         * @brief Returns a text in the current language.
+         *
+         * @code
+         * Localization::Get("shop.price", { "250" });
+         * @endcode
+         *
+         * @param key Key of the text.
+         * @param vArguments Values that replace {0}, {1} and so on.
+         * @return Text in the current language, then in the first one, then the key itself.
+         */
+        static std::string Get(const std::string& key, const std::vector<std::string>& vArguments = {})
+        {
+            if (!g_SceneCallbacks.pfnLocalizationGetText)
+            {
+                return key;
+            }
+            std::vector<const char*> vpArguments;
+            for (const std::string& argument : vArguments)
+            {
+                vpArguments.push_back(argument.c_str());
+            }
+            return ReadString(
+                [&key, &vpArguments](char* pBuffer, int bufferSize)
+                {
+                    return g_SceneCallbacks.pfnLocalizationGetText(
+                        key.c_str(), vpArguments.data(), static_cast<int>(vpArguments.size()), pBuffer, bufferSize);
+                });
+        }
+
+    private:
+        template <typename TReader> static std::string ReadString(const TReader& reader)
+        {
+            const int length = reader(nullptr, 0);
+            if (length <= 0)
+            {
+                return "";
+            }
+            std::string text(static_cast<size_t>(length) + 1, '\0');
+            reader(text.data(), length + 1);
+            text.resize(static_cast<size_t>(length));
+            return text;
         }
     };
 
@@ -13505,6 +13918,8 @@ using SCameraPostProcess = ::quark::script::SCameraPostProcess; ///< Global alia
 using EFogMode = ::quark::script::EFogMode;                     ///< Global alias of quark::script::EFogMode.
 using SFog = ::quark::script::SFog;                             ///< Global alias of quark::script::SFog.
 using RenderSettings = ::quark::script::RenderSettings;         ///< Global alias of quark::script::RenderSettings.
+using SLanguage = ::quark::script::SLanguage;                   ///< Global alias of quark::script::SLanguage.
+using Localization = ::quark::script::Localization;             ///< Global alias of quark::script::Localization.
 using ESceneLoadMode = ::quark::script::ESceneLoadMode;         ///< Global alias of quark::script::ESceneLoadMode.
 using ESceneLoadState = ::quark::script::ESceneLoadState;       ///< Global alias of quark::script::ESceneLoadState.
 using SSceneLoadOperation =

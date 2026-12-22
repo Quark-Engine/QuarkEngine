@@ -221,7 +221,8 @@ namespace
 
     bool HasVisibleElement(const CEntity& entity)
     {
-        return entity.GetUiComponent() || entity.Get<CTextComponent>();
+        return entity.Get<CTextComponent>() || entity.Get<CImageComponent>() || entity.Get<CPanelComponent>() ||
+            entity.Get<CProgressBarComponent>() || entity.Get<CScrollViewComponent>();
     }
 
     int PickCanvasElement(const CEditor& editor, const Vec2& point)
@@ -232,6 +233,7 @@ namespace
             const CUiRectTransformComponent* pRect = entity.GetRectTransformComponent();
             SFrameBounds bounds;
             if (!pRect || !pRect->m_Enabled || entity.GetCanvasComponent() || !HasVisibleElement(entity) ||
+                quark::ui::CCanvasSystem::Get().IsHiddenElement(editor.m_Scene, i, editor.m_Scene.m_Selected) ||
                 !AddCanvasElement(editor, i, bounds))
             {
                 continue;

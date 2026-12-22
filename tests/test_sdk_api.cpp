@@ -314,9 +314,7 @@ TEST(SdkApi, UiSettersChangeComponents)
     CScrollViewComponent& scrollView = AddComponent<CScrollViewComponent>(scroll);
     scrollView.m_ContentSize = { 4000.0f, 4000.0f };
     CEntity& combo = AddNamedEntity(scene, "Combo");
-    CUiComponent& comboUi = AddComponent<CUiComponent>(combo);
-    comboUi.m_WidgetType = EGuiWidgetType::COMBO;
-    comboUi.m_vItems = { "Low", "Medium", "High" };
+    AddComponent<CDropdownComponent>(combo).m_vOptions = { { "Low", "" }, { "Medium", "" }, { "High", "" } };
 
     auto& engine = quark::script::CScriptEngine::Get();
     engine.StartPlay(scene, "");
@@ -356,6 +354,14 @@ TEST(SdkApi, UiSettersChangeComponents)
     UI::SetDropdownValue(pCombo, -5);
     CHECK(UI::GetDropdownValue(pCombo) == 0);
     CHECK(UI::GetDropdownValue(pPanel) == -1);
+    CHECK(UI::GetDropdownOptionCount(pCombo) == 3);
+    CHECK(UI::GetDropdownOption(pCombo, 1) == "Medium");
+    CHECK(UI::GetDropdownOption(pCombo, 7).empty());
+    UI::SetDropdownValue(pCombo, 2);
+    UI::SetDropdownOptions(pCombo, { "On", "Off" });
+    CHECK(UI::GetDropdownOptionCount(pCombo) == 2 && UI::GetDropdownValue(pCombo) == 1);
+    UI::SetDropdownOptions(pCombo, {});
+    CHECK(UI::GetDropdownValue(pCombo) == -1);
     engine.StopPlay(scene);
 }
 

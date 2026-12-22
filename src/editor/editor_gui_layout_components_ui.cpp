@@ -17,37 +17,6 @@ using namespace component_widgets;
 
 namespace
 {
-    bool EditGuiColor4(CEditor& editor, const char* pLabel, Color& c)
-    {
-        static ImGuiID s_ActiveColorEditId = 0;
-        float aRgba[4] = { c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, c.a / 255.0f };
-        const ImGuiID currentId = ImGui::GetID(pLabel);
-        const bool colorChanged = ImGui::ColorEdit4(pLabel, aRgba, ImGuiColorEditFlags_NoInputs);
-        if (ImGui::IsItemActivated())
-        {
-            editor.SaveState();
-            s_ActiveColorEditId = currentId;
-        }
-        if (colorChanged)
-        {
-            if (s_ActiveColorEditId != currentId)
-            {
-                editor.SaveState();
-                s_ActiveColorEditId = currentId;
-            }
-            c.r = static_cast<unsigned char>(std::clamp(aRgba[0] * 255.0f, 0.0f, 255.0f));
-            c.g = static_cast<unsigned char>(std::clamp(aRgba[1] * 255.0f, 0.0f, 255.0f));
-            c.b = static_cast<unsigned char>(std::clamp(aRgba[2] * 255.0f, 0.0f, 255.0f));
-            c.a = static_cast<unsigned char>(std::clamp(aRgba[3] * 255.0f, 0.0f, 255.0f));
-            return true;
-        }
-        if (s_ActiveColorEditId == currentId && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsAnyItemActive())
-        {
-            s_ActiveColorEditId = 0;
-        }
-        return false;
-    }
-
     bool PropertyBoolPair(SPropertyGrid& grid, const char* pLabel, bool& first, bool& second, int indentLevel = 0)
     {
         PropertyLabel(pLabel, indentLevel);
@@ -357,9 +326,9 @@ void CComponentUIHelper::DrawEventTriggerComponent(CEditor& editor, CEntity& ent
         return;
     }
     SPropertyGrid grid{ &editor, &entity };
-    const char* const apEventNames[] = { "PointerEnter", "PointerExit", "PointerDown", "PointerUp",
-                                         "PointerClick", "BeginDrag",   "Drag",        "EndDrag",
-                                         "Drop",         "Select",      "Deselect",    "Submit" };
+    const char* const apEventNames[] = { "PointerEnter", "PointerExit", "PointerDown", "PointerUp", "PointerClick",
+                                         "BeginDrag",    "Drag",        "EndDrag",     "Drop",      "Select",
+                                         "Deselect",     "Submit",      "Cancel" };
     int entryToRemove = -1;
     for (size_t entryIndex = 0; entryIndex < pTrigger->m_vEntries.size(); ++entryIndex)
     {
@@ -425,239 +394,13 @@ void CComponentUIHelper::PrepareAddedUiComponent(CEntity& entity, IComponent& co
         case COMPONENT_TOGGLE:
             AssignSelfTargetGraphic(entity, static_cast<CToggleComponent&>(component).m_Selectable);
             break;
+        case COMPONENT_INPUT_FIELD:
+            AssignSelfTargetGraphic(entity, static_cast<CInputFieldComponent&>(component).m_Selectable);
+            break;
+        case COMPONENT_DROPDOWN:
+            AssignSelfTargetGraphic(entity, static_cast<CDropdownComponent&>(component).m_Selectable);
+            break;
         default:
             break;
-    }
-}
-
-void CComponentUIHelper::DrawUiComponent(CEditor& editor, CEntity& entity, CUiComponent* pUi)
-{
-    if (!pUi)
-    {
-        return;
-    }
-
-    bool changed = false;
-
-    const char* apWidgetTypes[] = { lang.Word("button"), lang.Word("inputfield"), lang.Word("combo") };
-    int currentType = static_cast<int>(pUi->m_WidgetType);
-    if (ImGui::Combo(lang.Word("widget_type"), &currentType, apWidgetTypes, IM_ARRAYSIZE(apWidgetTypes)))
-    {
-        editor.SaveState();
-        pUi->m_WidgetType = static_cast<EGuiWidgetType>(currentType);
-        auto pComponents = entity.GetComponents();
-        auto pText = pComponents->GetComponentOfType<CTextComponent>();
-        auto pRectTransform = pComponents->GetComponentOfType<CUiRectTransformComponent>();
-        if (pUi->m_WidgetType == EGuiWidgetType::BUTTON)
-        {
-            if (pText)
-            {
-                pText->m_Text = "Button";
-                pText->m_HorizontalAlignment = EUiTextAlignment::CENTER;
-            }
-            if (pRectTransform)
-            {
-                pRectTransform->m_Size = { 150.0f, 30.0f };
-            }
-        }
-        else if (pUi->m_WidgetType == EGuiWidgetType::INPUT_FIELD)
-        {
-            pUi->m_Placeholder = "InputField";
-            if (pText)
-            {
-                pText->m_Text.clear();
-                pText->m_HorizontalAlignment = EUiTextAlignment::LEFT;
-            }
-            if (pRectTransform)
-            {
-                pRectTransform->m_Size = { 260.0f, 30.0f };
-            }
-        }
-        else if (pUi->m_WidgetType == EGuiWidgetType::COMBO)
-        {
-            pUi->m_vItems = { "Combo" };
-            pUi->m_SelectedIndex = 0;
-            if (pText)
-            {
-                pText->m_Text = "Combo";
-                pText->m_HorizontalAlignment = EUiTextAlignment::LEFT;
-            }
-            if (pRectTransform)
-            {
-                pRectTransform->m_Size = { 260.0f, 30.0f };
-            }
-        }
-        changed = true;
-    }
-
-    if (pUi->m_WidgetType == EGuiWidgetType::BUTTON)
-    {
-        ImGui::Spacing();
-        ImGui::Separator();
-        bool interactable = pUi->m_Interactable;
-        if (ImGui::Checkbox(lang.Word("interactable"), &interactable))
-        {
-            editor.SaveState();
-            pUi->m_Interactable = interactable;
-            changed = true;
-        }
-
-        const char* apTransitionOptions[] = { lang.Word("none"), lang.Word("color_tint") };
-        int transition = static_cast<int>(pUi->m_Transition);
-        if (ImGui::Combo(lang.Word("transition"), &transition, apTransitionOptions, IM_ARRAYSIZE(apTransitionOptions)))
-        {
-            editor.SaveState();
-            pUi->m_Transition = static_cast<EGuiButtonTransition>(transition);
-            changed = true;
-        }
-
-        const char* apTargetGraphics[] = { lang.Word("button_background") };
-        int targetGraphic = 0;
-        ImGui::BeginDisabled();
-        ImGui::Combo(lang.Word("target_graphic"), &targetGraphic, apTargetGraphics, IM_ARRAYSIZE(apTargetGraphics));
-        ImGui::EndDisabled();
-
-        ImGui::BeginDisabled(pUi->m_Transition == EGuiButtonTransition::NONE);
-        changed |= EditGuiColor4(editor, lang.Word("normal_color"), pUi->m_NormalColor);
-        changed |= EditGuiColor4(editor, lang.Word("highlighted_color"), pUi->m_HighlightedColor);
-        changed |= EditGuiColor4(editor, lang.Word("pressed_color"), pUi->m_PressedColor);
-        changed |= EditGuiColor4(editor, lang.Word("selected_color"), pUi->m_SelectedColor);
-        changed |= EditGuiColor4(editor, lang.Word("disabled_color"), pUi->m_DisabledColor);
-
-        float colorMultiplier = pUi->m_ColorMultiplier;
-        const bool colorMultChanged =
-            ImGui::SliderFloat(lang.Word("color_multiplier"), &colorMultiplier, 0.0f, 2.0f, "%.2f");
-        if (ImGui::IsItemActivated())
-        {
-            editor.SaveState();
-        }
-        if (colorMultChanged)
-        {
-            pUi->m_ColorMultiplier = colorMultiplier;
-            changed = true;
-        }
-
-        float fadeDuration = pUi->m_FadeDuration;
-        const bool fadeDurationChanged =
-            ImGui::SliderFloat(lang.Word("fade_duration"), &fadeDuration, 0.0f, 1.0f, "%.2f s");
-        if (ImGui::IsItemActivated())
-        {
-            editor.SaveState();
-        }
-        if (fadeDurationChanged)
-        {
-            pUi->m_FadeDuration = fadeDuration;
-            changed = true;
-        }
-        ImGui::EndDisabled();
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        const char* apNavigationOptions[] = { lang.Word("automatic"), lang.Word("none") };
-        int navigation = static_cast<int>(pUi->m_Navigation);
-        if (ImGui::Combo(lang.Word("navigation"), &navigation, apNavigationOptions, IM_ARRAYSIZE(apNavigationOptions)))
-        {
-            editor.SaveState();
-            pUi->m_Navigation = static_cast<EGuiButtonNavigation>(navigation);
-            changed = true;
-        }
-        if (ImGui::Button(lang.Word("visualize"), ImVec2(-1.0f, 0.0f)))
-        {
-            editor.SaveState();
-            pUi->m_ShowNavigationVisualization = !pUi->m_ShowNavigationVisualization;
-            changed = true;
-        }
-    }
-
-    if (pUi->m_WidgetType == EGuiWidgetType::INPUT_FIELD)
-    {
-        char aPhBuf[256] = {};
-        std::snprintf(aPhBuf, sizeof(aPhBuf), "%s", pUi->m_Placeholder.c_str());
-        const bool phChanged = ImGui::InputText(lang.Word("placeholder"), aPhBuf, sizeof(aPhBuf));
-        if (ImGui::IsItemActivated())
-        {
-            editor.SaveState();
-        }
-        if (phChanged)
-        {
-            pUi->m_Placeholder = aPhBuf;
-            changed = true;
-        }
-    }
-    else if (pUi->m_WidgetType == EGuiWidgetType::COMBO)
-    {
-        ImGui::Spacing();
-        ImGui::TextDisabled("%s", lang.Word("combo_items"));
-        int removeIdx = -1;
-        for (int i = 0; i < static_cast<int>(pUi->m_vItems.size()); ++i)
-        {
-            ImGui::PushID(i);
-            char aItemBuf[256] = {};
-            std::snprintf(aItemBuf, sizeof(aItemBuf), "%s", pUi->m_vItems[static_cast<size_t>(i)].c_str());
-            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 36.0f);
-            const bool itemChanged = ImGui::InputText("##item", aItemBuf, sizeof(aItemBuf));
-            if (ImGui::IsItemActivated())
-            {
-                editor.SaveState();
-            }
-            if (itemChanged)
-            {
-                pUi->m_vItems[static_cast<size_t>(i)] = aItemBuf;
-                changed = true;
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("X", ImVec2(28.0f, 0.0f)))
-            {
-                removeIdx = i;
-            }
-            ImGui::PopID();
-        }
-        if (removeIdx >= 0 && removeIdx < static_cast<int>(pUi->m_vItems.size()))
-        {
-            editor.SaveState();
-            pUi->m_vItems.erase(pUi->m_vItems.begin() + removeIdx);
-            if (pUi->m_SelectedIndex >= static_cast<int>(pUi->m_vItems.size()))
-            {
-                pUi->m_SelectedIndex = std::max(0, static_cast<int>(pUi->m_vItems.size()) - 1);
-            }
-            changed = true;
-        }
-        if (ImGui::Button(lang.Word("add_item"), ImVec2(-1.0f, 0.0f)))
-        {
-            editor.SaveState();
-            pUi->m_vItems.push_back("New Item " + std::to_string(pUi->m_vItems.size() + 1));
-            changed = true;
-        }
-        if (!pUi->m_vItems.empty())
-        {
-            int sel = std::clamp(pUi->m_SelectedIndex, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
-            const bool selChanged =
-                ImGui::SliderInt(lang.Word("selected_index"), &sel, 0, static_cast<int>(pUi->m_vItems.size()) - 1);
-            if (ImGui::IsItemActivated())
-            {
-                editor.SaveState();
-            }
-            if (selChanged)
-            {
-                pUi->m_SelectedIndex = sel;
-                pUi->m_RuntimeDesc.m_SelectedIndex = sel;
-                changed = true;
-            }
-        }
-    }
-
-    if (pUi->m_WidgetType == EGuiWidgetType::BUTTON)
-    {
-        ImGui::Spacing();
-        ImGui::TextDisabled(lang.Word("clicks_in_play_mode_n"), pUi->m_RuntimeDesc.m_ClickCount);
-    }
-
-    if (changed)
-    {
-        pUi->m_Name = pUi->GetTypeName();
-        auto pComponents = entity.GetComponents();
-        pUi->SyncToRuntimeDesc(pComponents->GetComponentOfType<CUiRectTransformComponent>().get(),
-                               pComponents->GetComponentOfType<CTextComponent>().get());
-        editor.m_SceneDirty = true;
     }
 }

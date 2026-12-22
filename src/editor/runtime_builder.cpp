@@ -681,18 +681,17 @@ namespace
             }
         }
 #elif defined(__APPLE__)
-        for (const std::string& fileName :
-             std::vector<std::string>{ "QuarkCore.dylib", "QuarkEngine.dylib", "QuarkEngineGUI.dylib", "libSDL3.dylib",
-                                       "libfreetype.dylib", "libassimp.dylib", "libopenal.dylib", "libcurl.dylib",
-                                       "libssl.dylib", "libcrypto.dylib", "libnghttp2.dylib" })
+        for (const std::string& fileName : std::vector<std::string>{
+                 "QuarkCore.dylib", "QuarkEngine.dylib", "libSDL3.dylib", "libfreetype.dylib", "libassimp.dylib",
+                 "libopenal.dylib", "libcurl.dylib", "libssl.dylib", "libcrypto.dylib", "libnghttp2.dylib" })
         {
             CopyRuntimeFile(executableDirectory, buildRoot, fileName, errorMessage, false);
         }
 #else
-        for (const std::string& fileName : std::vector<std::string>{
-                 "QuarkCore.so", "QuarkEngine.so", "QuarkEngineGUI.so", "libSDL3.so", "libSDL3.so.0", "libfreetype.so",
-                 "libfreetype.so.6", "libassimp.so", "libassimp.so.6", "libopenal.so", "libopenal.so.1", "libcurl.so",
-                 "libssl.so", "libcrypto.so" })
+        for (const std::string& fileName :
+             std::vector<std::string>{ "QuarkCore.so", "QuarkEngine.so", "libSDL3.so", "libSDL3.so.0", "libfreetype.so",
+                                       "libfreetype.so.6", "libassimp.so", "libassimp.so.6", "libopenal.so",
+                                       "libopenal.so.1", "libcurl.so", "libssl.so", "libcrypto.so" })
         {
             CopyRuntimeFile(executableDirectory, buildRoot, fileName, errorMessage, false);
         }

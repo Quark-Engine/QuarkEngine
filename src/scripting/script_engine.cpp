@@ -11,6 +11,7 @@
 #include "engine/process_runner.h"
 #include "engine/bundled_devkit.h"
 #include "engine/canvas_system.h"
+#include "engine/localization.h"
 #include "engine/component_factory_registry.h"
 #include "engine/console_commands.h"
 #include "engine/entity_resources.h"
@@ -24,7 +25,6 @@
 #include "engine/tilemap_rules.h"
 #include "engine/transform.h"
 #include "entity.h"
-#include "gui/gui_renderer_bridge.h"
 #include "project.h"
 
 #include <SDL3/SDL.h>
@@ -671,34 +671,23 @@ namespace quark::script
             return 0.0f;
         }
 
-        std::string GetSystemLanguageCode()
+        int CopyToBuffer(const std::string& text, char* pOutBuffer, int bufferSize)
         {
-            std::string locale;
-#ifdef _WIN32
-            wchar_t aLocaleName[LOCALE_NAME_MAX_LENGTH] = {};
-            if (GetUserDefaultLocaleName(aLocaleName, LOCALE_NAME_MAX_LENGTH) > 0)
+            if (pOutBuffer && bufferSize > 0)
             {
-                for (const wchar_t* pChar = aLocaleName; *pChar && *pChar < 128; ++pChar)
-                {
-                    locale.push_back(static_cast<char>(*pChar));
-                }
+                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", text.c_str());
             }
-#else
-            if (const char* pLocale = std::getenv("LANG"))
+            return static_cast<int>(text.size());
+        }
+
+        std::vector<std::string> ReadArguments(const char* const* apArguments, int argumentCount)
+        {
+            std::vector<std::string> vArguments;
+            for (int i = 0; apArguments && i < argumentCount; ++i)
             {
-                locale = pLocale;
+                vArguments.emplace_back(apArguments[i] ? apArguments[i] : "");
             }
-#endif
-            std::string language;
-            for (char character : locale)
-            {
-                if (!std::isalpha(static_cast<unsigned char>(character)))
-                {
-                    break;
-                }
-                language.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(character))));
-            }
-            return language.size() >= 2 ? language.substr(0, 2) : std::string("en");
+            return vArguments;
         }
     } // anonymous
 
@@ -1290,9 +1279,13 @@ namespace quark::script
             {
                 pCanvas->m_Enabled = active;
             }
-            if (CUiComponent* pUi = pRaw->GetUiComponent())
+            if (CInputFieldComponent* pField = pRaw->Get<CInputFieldComponent>())
             {
-                pUi->m_Enabled = active;
+                pField->m_Enabled = active;
+            }
+            if (CDropdownComponent* pDropdown = pRaw->Get<CDropdownComponent>())
+            {
+                pDropdown->m_Enabled = active;
             }
             if (CTextComponent* pText = pRaw->GetTextComponent())
             {
@@ -3845,14 +3838,16 @@ namespace quark::script
                 return;
             }
             CEntity* pRaw = pEntity->GetRawEntity();
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (pScene && pRaw->Get<CInputFieldComponent>())
+            {
+                quark::ui::CCanvasSystem::Get().SetInputText(*pScene, pScene->FindEntityIndexById(pRaw->m_Id), pText);
+                return;
+            }
             if (CTextComponent* pTextComp = pRaw->GetTextComponent())
             {
                 pTextComp->m_Text = pText;
-                return;
-            }
-            if (CUiComponent* pUi = pRaw->GetUiComponent())
-            {
-                pUi->m_Placeholder = pText;
+                pTextComp->m_LocalizationKey.clear();
             }
         };
 
@@ -3863,14 +3858,14 @@ namespace quark::script
                 return false;
             }
             CEntity* pRaw = pEntity->GetRawEntity();
-            if (CTextComponent* pTextComp = pRaw->GetTextComponent())
+            if (const CInputFieldComponent* pField = pRaw->Get<CInputFieldComponent>())
             {
-                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", pTextComp->m_Text.c_str());
+                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", pField->m_Text.c_str());
                 return true;
             }
-            if (CUiComponent* pUi = pRaw->GetUiComponent())
+            if (CTextComponent* pTextComp = pRaw->GetTextComponent())
             {
-                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", pUi->m_Placeholder.c_str());
+                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", pTextComp->GetDisplayText().c_str());
                 return true;
             }
             return false;
@@ -4059,12 +4054,97 @@ namespace quark::script
         {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
             const CTextComponent* pText = pRaw ? pRaw->GetTextComponent() : nullptr;
-            if (!pText || pText->m_Text.empty())
+            if (!pText || pText->GetDisplayText().empty())
             {
                 return Vec2{ 0.0f, 0.0f };
             }
-            return quark::gui::MeasureUiText(pText->m_Text.c_str(), std::max(1.0f, pText->m_FontSize),
-                                             pText->m_Font.c_str(), static_cast<int>(pText->m_FontStyle));
+            return quark::ui::CCanvasSystem::Get().MeasureTextComponent(*pText, 0.0f);
+        };
+
+        g_SceneCallbacks.pfnUiSetSelected = [](CScriptEntity* pEntity)
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pScene)
+            {
+                return;
+            }
+            const CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const int entityIndex = pRaw ? pScene->FindEntityIndexById(pRaw->m_Id) : -1;
+            quark::ui::CCanvasSystem& canvasSystem = quark::ui::CCanvasSystem::Get();
+            canvasSystem.SetSelected(*pScene, entityIndex);
+            canvasSystem.ScrollIntoView(*pScene, canvasSystem.GetSelectedIndex(),
+                                        CScriptEngine::Get().GetActiveViewportSize());
+        };
+
+        g_SceneCallbacks.pfnUiGetSelected = []() -> CScriptEntity*
+        {
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            const int entityIndex = quark::ui::CCanvasSystem::Get().GetSelectedIndex();
+            if (!pScene || entityIndex < 0 || entityIndex >= static_cast<int>(pScene->m_vEntities.size()))
+            {
+                return nullptr;
+            }
+            return GetOrCreateScriptEntityWrapper(pScene->m_vEntities[entityIndex]);
+        };
+
+        g_SceneCallbacks.pfnUiSetLocalizedText =
+            [](CScriptEntity* pEntity, const char* pKey, const char* const* apArguments, int argumentCount)
+        {
+            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            CTextComponent* pText = pRaw ? pRaw->GetTextComponent() : nullptr;
+            if (!pText || !pKey)
+            {
+                return;
+            }
+            if (!quark::CLocalization::Get().HasKey(pKey))
+            {
+                TraceLog(LogLevel::Warn, "UI", TextFormat("The localization table has no key '%s'", pKey));
+            }
+            pText->m_LocalizationKey = pKey;
+            pText->m_vLocalizationArguments = ReadArguments(apArguments, argumentCount);
+        };
+
+        g_SceneCallbacks.pfnLocalizationSetLanguage = [](const char* pLanguage) -> bool
+        {
+            return pLanguage && quark::CLocalization::Get().SetLanguage(pLanguage);
+        };
+
+        g_SceneCallbacks.pfnLocalizationGetLanguage = [](char* pOutBuffer, int bufferSize) -> int
+        {
+            return CopyToBuffer(quark::CLocalization::Get().GetLanguage(), pOutBuffer, bufferSize);
+        };
+
+        g_SceneCallbacks.pfnLocalizationGetLanguageCount = []() -> int
+        {
+            return static_cast<int>(quark::CLocalization::Get().GetLanguages().size());
+        };
+
+        g_SceneCallbacks.pfnLocalizationGetLanguageAt = [](int index, bool nativeName, char* pOutBuffer,
+                                                           int bufferSize) -> int
+        {
+            const std::vector<std::string>& vLanguages = quark::CLocalization::Get().GetLanguages();
+            if (index < 0 || index >= static_cast<int>(vLanguages.size()))
+            {
+                return 0;
+            }
+            const std::string code = vLanguages[static_cast<size_t>(index)];
+            const std::string name = nativeName ? quark::CLocalization::GetLanguageName(code) : "";
+            return CopyToBuffer(name.empty() ? code : name, pOutBuffer, bufferSize);
+        };
+
+        g_SceneCallbacks.pfnLocalizationHasKey = [](const char* pKey) -> bool
+        {
+            return pKey && quark::CLocalization::Get().HasKey(pKey);
+        };
+
+        g_SceneCallbacks.pfnLocalizationGetText = [](const char* pKey, const char* const* apArguments,
+                                                     int argumentCount, char* pOutBuffer, int bufferSize) -> int
+        {
+            const std::string key = pKey ? pKey : "";
+            const std::string* pText = quark::CLocalization::Get().Find(key);
+            return CopyToBuffer(
+                quark::CLocalization::Format(pText ? *pText : key, ReadArguments(apArguments, argumentCount)),
+                pOutBuffer, bufferSize);
         };
 
         g_SceneCallbacks.pfnUiAddClickListener = [](CScriptEntity* pEntity, void (*pfnInvoke)(void*),
@@ -4247,20 +4327,77 @@ namespace quark::script
         g_SceneCallbacks.pfnUiSetDropdownValue = [](CScriptEntity* pEntity, int index)
         {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
-            CUiComponent* pUi = pRaw ? pRaw->GetUiComponent() : nullptr;
-            if (!pUi || pUi->m_WidgetType != EGuiWidgetType::COMBO)
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (pRaw && pScene)
             {
-                return;
+                quark::ui::CCanvasSystem::Get().SetDropdownValue(*pScene, pScene->FindEntityIndexById(pRaw->m_Id),
+                                                                 index);
             }
-            const int lastIndex = static_cast<int>(pUi->m_vItems.size()) - 1;
-            pUi->m_SelectedIndex = lastIndex < 0 ? -1 : std::clamp(index, 0, lastIndex);
         };
 
         g_SceneCallbacks.pfnUiGetDropdownValue = [](CScriptEntity* pEntity) -> int
         {
+            const CDropdownComponent* pDropdown = FindScriptComponent<CDropdownComponent>(pEntity);
+            return pDropdown && !pDropdown->m_vOptions.empty() ? pDropdown->ClampValue(pDropdown->m_Value) : -1;
+        };
+
+        g_SceneCallbacks.pfnUiSetDropdownOptions =
+            [](CScriptEntity* pEntity, const char* const* apOptions, int optionCount)
+        {
+            CDropdownComponent* pDropdown = FindScriptComponent<CDropdownComponent>(pEntity);
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pDropdown || !pScene)
+            {
+                return;
+            }
+            if (pDropdown->m_IsOpen)
+            {
+                quark::ui::CCanvasSystem::Get().CloseDropdown(*pScene);
+            }
+            pDropdown->m_vOptions.clear();
+            for (const std::string& option : ReadArguments(apOptions, optionCount))
+            {
+                pDropdown->m_vOptions.push_back({ option, "" });
+            }
+            pDropdown->m_Value = pDropdown->ClampValue(pDropdown->m_Value);
+        };
+
+        g_SceneCallbacks.pfnUiGetDropdownOptionCount = [](CScriptEntity* pEntity) -> int
+        {
+            const CDropdownComponent* pDropdown = FindScriptComponent<CDropdownComponent>(pEntity);
+            return pDropdown ? static_cast<int>(pDropdown->m_vOptions.size()) : 0;
+        };
+
+        g_SceneCallbacks.pfnUiGetDropdownOption = [](CScriptEntity* pEntity, int index, char* pOutBuffer,
+                                                     int bufferSize) -> int
+        {
+            const CDropdownComponent* pDropdown = FindScriptComponent<CDropdownComponent>(pEntity);
+            const bool valid = pDropdown && index >= 0 && index < static_cast<int>(pDropdown->m_vOptions.size());
+            return CopyToBuffer(valid ? pDropdown->m_vOptions[static_cast<size_t>(index)].m_Text : std::string(),
+                                pOutBuffer, bufferSize);
+        };
+
+        g_SceneCallbacks.pfnUiSetInputFieldActive = [](CScriptEntity* pEntity, bool active)
+        {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
-            const CUiComponent* pUi = pRaw ? pRaw->GetUiComponent() : nullptr;
-            return pUi && pUi->m_WidgetType == EGuiWidgetType::COMBO ? pUi->m_SelectedIndex : -1;
+            CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            if (!pRaw || !pScene)
+            {
+                return;
+            }
+            const int entityIndex = pScene->FindEntityIndexById(pRaw->m_Id);
+            if (active)
+            {
+                quark::ui::CCanvasSystem::Get().ActivateInputField(*pScene, entityIndex);
+                return;
+            }
+            quark::ui::CCanvasSystem::Get().DeactivateInputField(*pScene, entityIndex);
+        };
+
+        g_SceneCallbacks.pfnUiIsInputFieldFocused = [](CScriptEntity* pEntity) -> bool
+        {
+            const CInputFieldComponent* pField = FindScriptComponent<CInputFieldComponent>(pEntity);
+            return pField && pField->m_IsFocused;
         };
 
         g_SceneCallbacks.pfnScreenGetSize = []() -> Vec2
@@ -4433,12 +4570,7 @@ namespace quark::script
 
         g_SceneCallbacks.pfnApplicationGetSystemLanguage = [](char* pOutBuffer, int bufferSize) -> int
         {
-            const std::string language = GetSystemLanguageCode();
-            if (pOutBuffer && bufferSize > 0)
-            {
-                std::snprintf(pOutBuffer, static_cast<size_t>(bufferSize), "%s", language.c_str());
-            }
-            return static_cast<int>(language.size());
+            return CopyToBuffer(quark::CLocalization::GetSystemLanguage().substr(0, 2), pOutBuffer, bufferSize);
         };
 
         g_SceneCallbacks.pfnParticlePlay = [](CScriptEntity* pEntity, bool withChildren)
@@ -6215,6 +6347,8 @@ namespace quark::script
         {
             quark::CAssetPaths::Get().SetProjectRoot(projectPath);
         }
+        quark::CLocalization::Get().ReloadIfChanged();
+        m_LanguageBeforePlay = quark::CLocalization::Get().GetLanguage();
         if (!activeScenePath.empty())
         {
             UpdateActiveSceneIdentity(activeScenePath);
@@ -6739,6 +6873,7 @@ namespace quark::script
 
         CScriptCallGuard::RemoveFaultHandlers();
         m_ImGuiLayer.Unbind();
+        quark::CLocalization::Get().SetLanguage(m_LanguageBeforePlay);
         SetCursorLocked(false);
         quark::CAudioSystem::Get().StopAll(scene);
         quark::CParticleSystem::Get().StopAll(scene);

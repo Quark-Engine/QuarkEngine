@@ -473,6 +473,7 @@ namespace quark::script
         std::string m_ActiveProjectPath;
         std::string m_ActiveScenePath;
         std::string m_ActiveSceneName;
+        std::string m_LanguageBeforePlay;
         float m_FixedAccumulator = 0.0f;
         float m_ConfiguredFixedTimestep = 0.02f;
         quark::physics::SPhysicsLayerSettings m_PhysicsLayers;

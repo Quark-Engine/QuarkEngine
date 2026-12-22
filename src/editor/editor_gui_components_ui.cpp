@@ -2,6 +2,8 @@
 
 #include "editor/editor_component_widgets.h"
 #include "editor/editor_viewers.h"
+#include "engine/localization.h"
+#include "engine/ui_text_editor.h"
 #include "imgui.h"
 #include "text_mesh.h"
 #include "entity.h"
@@ -9,11 +11,13 @@
 #include "language_manager.h"
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <filesystem>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #define lang CLanguageManager::Get()
 
@@ -21,7 +25,10 @@ using namespace component_widgets;
 
 namespace
 {
-    const char* const A_BUILTIN_SPRITES[] = { "UISprite", "Background", "Knob", "Checkmark", "UIMask" };
+    constexpr size_t TEXT_AREA_CAPACITY = 4096;
+    const char* const A_BUILTIN_SPRITES[] = {
+        "UISprite", "Background", "Knob", "Checkmark", "UIMask", "DropdownArrow"
+    };
 
     bool PropertyText(SPropertyGrid& grid, const char* pLabel, std::string& value, int indentLevel = 0)
     {
@@ -64,7 +71,68 @@ namespace
 
     bool IsSelectableEntity(const CEntity& entity)
     {
-        return entity.GetButtonComponent() || entity.GetSliderComponent() || entity.GetToggleComponent();
+        return entity.GetButtonComponent() || entity.GetSliderComponent() || entity.GetToggleComponent() ||
+            entity.Get<CInputFieldComponent>() || entity.Get<CDropdownComponent>();
+    }
+
+    void DrawLocalizationKeyRow(SPropertyGrid& grid, std::string& key)
+    {
+        static std::array<char, 128> s_aSearch = {};
+        const quark::CLocalization& localization = quark::CLocalization::Get();
+        const auto choose = [&grid, &key](const std::string& newKey)
+        {
+            if (newKey != key)
+            {
+                grid.m_pEditor->SaveState();
+                key = newKey;
+                grid.m_Changed = true;
+            }
+            ImGui::CloseCurrentPopup();
+        };
+        PropertyLabel(lang.Word("localization_key"), 0);
+        const float buttonWidth = ImGui::GetFrameHeight();
+        ImGui::SetNextItemWidth(-buttonWidth - ImGui::GetStyle().ItemInnerSpacing.x);
+        const bool missing = !key.empty() && !localization.HasKey(key);
+        if (missing)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.45f, 0.4f, 1.0f));
+        }
+        const bool open = ImGui::BeginCombo("##LocalizationKey", key.empty() ? lang.Word("none") : key.c_str(),
+                                            ImGuiComboFlags_HeightLarge);
+        if (missing)
+        {
+            ImGui::PopStyleColor();
+        }
+        if (open)
+        {
+            if (ImGui::IsWindowAppearing())
+            {
+                s_aSearch[0] = '\0';
+                ImGui::SetKeyboardFocusHere();
+            }
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            ImGui::InputTextWithHint("##KeySearch", lang.Word("search_hint"), s_aSearch.data(), s_aSearch.size());
+            if (ImGui::Selectable(lang.Word("none"), key.empty()))
+            {
+                choose("");
+            }
+            const std::string needle = ToLowerAscii(s_aSearch.data());
+            for (const quark::SLocalizationEntry& entry : localization.GetEntries())
+            {
+                if (ToLowerAscii(entry.m_Key).find(needle) != std::string::npos &&
+                    ImGui::Selectable(entry.m_Key.c_str(), entry.m_Key == key))
+                {
+                    choose(entry.m_Key);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+        if (ImGui::Button("...##OpenLocalization", ImVec2(buttonWidth, 0.0f)))
+        {
+            grid.m_pEditor->m_Ui.m_LocalizationWindow.ShowKey(key);
+        }
+        ImGui::SetItemTooltip("%s", lang.Word("localization"));
     }
 
     bool PropertyEntityReference(SPropertyGrid& grid, const char* pLabel, int& entityId, const char* pTypeLabel,
@@ -161,6 +229,71 @@ namespace
     const char* const A_TRANSITION_KEYS[] = { "none", "color_tint", "sprite_swap", "animation" };
 
     const char* const A_NAVIGATION_KEYS[] = { "none", "horizontal", "vertical", "automatic", "explicit" };
+
+    bool HasText(const CEntity& entity)
+    {
+        return entity.GetTextComponent() != nullptr;
+    }
+
+    bool InputTextArea(const char* pLabel, std::string& text)
+    {
+        std::vector<char> vBuffer(text.begin(), text.end());
+        vBuffer.resize(text.size() + TEXT_AREA_CAPACITY, '\0');
+        if (!ImGui::InputTextMultiline(pLabel, vBuffer.data(), vBuffer.size(), ImVec2(-FLT_MIN, 54.0f)))
+        {
+            return false;
+        }
+        text = vBuffer.data();
+        return true;
+    }
+
+    void DrawDropdownOptions(SPropertyGrid& grid, CDropdownComponent& dropdown)
+    {
+        ImGui::Spacing();
+        ImGui::TextUnformatted(lang.Word("options"));
+        int removedIndex = -1;
+        for (int i = 0; i < static_cast<int>(dropdown.m_vOptions.size()); ++i)
+        {
+            SUiDropdownOption& option = dropdown.m_vOptions[static_cast<size_t>(i)];
+            ImGui::PushID(i);
+            ImGui::Separator();
+            const float buttonWidth = ImGui::GetFrameHeight();
+            char aText[512] = {};
+            std::snprintf(aText, sizeof(aText), "%s", option.m_Text.c_str());
+            ImGui::SetNextItemWidth(-buttonWidth - ImGui::GetStyle().ItemInnerSpacing.x);
+            if (ImGui::InputText("##OptionText", aText, sizeof(aText)))
+            {
+                option.m_Text = aText;
+                grid.m_Changed = true;
+            }
+            TrackActivation(grid);
+            ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+            if (ImGui::Button("-", ImVec2(buttonWidth, 0.0f)))
+            {
+                removedIndex = i;
+            }
+            if (BeginPropertyGrid("##Option"))
+            {
+                PropertySprite(grid, lang.Word("sprite"), option.m_Sprite);
+                ImGui::EndTable();
+            }
+            ImGui::PopID();
+        }
+        if (removedIndex >= 0)
+        {
+            grid.m_pEditor->SaveState();
+            dropdown.m_vOptions.erase(dropdown.m_vOptions.begin() + removedIndex);
+            dropdown.m_Value = dropdown.ClampValue(dropdown.m_Value);
+            grid.m_Changed = true;
+        }
+        if (ImGui::Button(lang.Word("add_item"), ImVec2(-FLT_MIN, 0.0f)))
+        {
+            grid.m_pEditor->SaveState();
+            dropdown.m_vOptions.push_back(
+                { TextFormat("Option %d", static_cast<int>(dropdown.m_vOptions.size()) + 1), "" });
+            grid.m_Changed = true;
+        }
+    }
 
     void DrawSelectableProperties(SPropertyGrid& grid, SUiSelectable& selectable)
     {
@@ -414,6 +547,8 @@ void CComponentUIHelper::DrawCanvasComponent(CEditor& editor, CEntity& entity, C
     PropertyEnum(grid, lang.Word("additional_shader_channels"), channel, apShaderChannels,
                  IM_ARRAYSIZE(apShaderChannels));
     pCanvas->m_AdditionalShaderChannels = channel;
+    PropertyEntityReference(grid, lang.Word("first_selected"), pCanvas->m_FirstSelectedId, "Selectable",
+                            IsSelectableEntity);
     ImGui::EndTable();
     if (grid.m_Changed)
     {
@@ -682,14 +817,22 @@ void CComponentUIHelper::DrawUiTextComponent(CEditor& editor, CEntity& entity, C
     }
     SPropertyGrid grid{ &editor, &entity };
     ImGui::TextUnformatted(lang.Word("text"));
+    const bool localized = quark::CLocalization::Get().HasKey(pText->m_LocalizationKey);
     char aText[4096] = {};
-    std::snprintf(aText, sizeof(aText), "%s", pText->m_Text.c_str());
+    std::snprintf(aText, sizeof(aText), "%s", (localized ? pText->GetDisplayText() : pText->m_Text).c_str());
+    ImGui::BeginDisabled(localized);
     if (ImGui::InputTextMultiline("##Text", aText, sizeof(aText), ImVec2(-FLT_MIN, 82.0f)))
     {
         pText->m_Text = aText;
         grid.m_Changed = true;
     }
     TrackActivation(grid);
+    ImGui::EndDisabled();
+    if (BeginPropertyGrid("##TextLocalization"))
+    {
+        DrawLocalizationKeyRow(grid, pText->m_LocalizationKey);
+        ImGui::EndTable();
+    }
 
     ImGui::Spacing();
     ImGui::TextUnformatted(lang.Word("character"));
@@ -854,6 +997,105 @@ void CComponentUIHelper::DrawSliderComponent(CEditor& editor, CEntity& entity, C
         ImGui::EndTable();
     }
     DrawPersistentCalls(grid, lang.Word("on_value_changed_single"), pSlider->m_vOnValueChanged);
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawInputFieldComponent(CEditor& editor, CEntity& entity, CInputFieldComponent* pField)
+{
+    if (!pField)
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    if (BeginPropertyGrid("##InputField"))
+    {
+        DrawSelectableProperties(grid, pField->m_Selectable);
+        PropertySpacer();
+        PropertyEntityReference(grid, lang.Word("text_component"), pField->m_TextId, "Text", HasText);
+        PropertyEntityReference(grid, lang.Word("placeholder"), pField->m_PlaceholderId, "Graphic", IsGraphicEntity);
+        ImGui::EndTable();
+    }
+
+    ImGui::Spacing();
+    ImGui::TextUnformatted(lang.Word("text"));
+    std::string text = pField->m_Text;
+    if (InputTextArea("##InputText", text))
+    {
+        quark::ui::CUiTextEditor textEditor(*pField);
+        textEditor.SelectAll();
+        textEditor.EraseSelection();
+        textEditor.Insert(text);
+        grid.m_Changed = true;
+    }
+    TrackActivation(grid);
+
+    if (BeginPropertyGrid("##InputFieldText"))
+    {
+        PropertyInt(grid, lang.Word("character_limit"), pField->m_CharacterLimit, 0, 100000);
+        const char* const apContentTypes[] = { lang.Word("standard"),       lang.Word("integer_number"),
+                                               lang.Word("decimal_number"), lang.Word("alphanumeric"),
+                                               lang.Word("name"),           lang.Word("email_address"),
+                                               lang.Word("password"),       lang.Word("pin_code") };
+        PropertyEnum(grid, lang.Word("content_type"), pField->m_ContentType, apContentTypes,
+                     IM_ARRAYSIZE(apContentTypes));
+        const char* const apLineTypes[] = { lang.Word("single_line"), lang.Word("multi_line_submit"),
+                                            lang.Word("multi_line_newline") };
+        PropertyEnum(grid, lang.Word("line_type"), pField->m_LineType, apLineTypes, IM_ARRAYSIZE(apLineTypes));
+        PropertySpacer();
+        PropertyFloat(grid, lang.Word("caret_blink_rate"), pField->m_CaretBlinkRate, 0.01f, 0.0f, 4.0f);
+        PropertyInt(grid, lang.Word("caret_width"), pField->m_CaretWidth, 1, 5);
+        PropertyCheckbox(grid, lang.Word("custom_caret_color"), pField->m_CustomCaretColor);
+        if (pField->m_CustomCaretColor)
+        {
+            PropertyColor(grid, lang.Word("caret_color"), pField->m_CaretColor, 1);
+        }
+        PropertyColor(grid, lang.Word("selection_color"), pField->m_SelectionColor);
+        PropertyCheckbox(grid, lang.Word("read_only"), pField->m_ReadOnly);
+        ImGui::EndTable();
+    }
+    DrawPersistentCalls(grid, lang.Word("on_value_changed_string"), pField->m_vOnValueChanged);
+    DrawPersistentCalls(grid, lang.Word("on_submit_string"), pField->m_vOnSubmit);
+    DrawPersistentCalls(grid, lang.Word("on_end_edit_string"), pField->m_vOnEndEdit);
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+    }
+}
+
+void CComponentUIHelper::DrawDropdownComponent(CEditor& editor, CEntity& entity, CDropdownComponent* pDropdown)
+{
+    if (!pDropdown)
+    {
+        return;
+    }
+    SPropertyGrid grid{ &editor, &entity };
+    if (BeginPropertyGrid("##Dropdown"))
+    {
+        DrawSelectableProperties(grid, pDropdown->m_Selectable);
+        PropertySpacer();
+        const TEntityFilter fnRectFilter = [](const CEntity& candidate)
+        {
+            return candidate.GetRectTransformComponent() != nullptr;
+        };
+        const TEntityFilter fnImageFilter = [](const CEntity& candidate)
+        {
+            return candidate.GetImageComponent() != nullptr;
+        };
+        PropertyEntityReference(grid, lang.Word("template"), pDropdown->m_TemplateId, "Rect Transform", fnRectFilter);
+        PropertyEntityReference(grid, lang.Word("caption_text"), pDropdown->m_CaptionTextId, "Text", HasText);
+        PropertyEntityReference(grid, lang.Word("caption_image"), pDropdown->m_CaptionImageId, "Image", fnImageFilter);
+        PropertyEntityReference(grid, lang.Word("item_text"), pDropdown->m_ItemTextId, "Text", HasText);
+        PropertyEntityReference(grid, lang.Word("item_image"), pDropdown->m_ItemImageId, "Image", fnImageFilter);
+        PropertySpacer();
+        PropertyInt(grid, lang.Word("value"), pDropdown->m_Value, 0,
+                    std::max(0, static_cast<int>(pDropdown->m_vOptions.size()) - 1));
+        ImGui::EndTable();
+    }
+    DrawDropdownOptions(grid, *pDropdown);
+    DrawPersistentCalls(grid, lang.Word("on_value_changed_integer"), pDropdown->m_vOnValueChanged);
     if (grid.m_Changed)
     {
         editor.m_SceneDirty = true;
