@@ -120,6 +120,7 @@ public:
     int m_ParentId = -1;
     bool m_IsGroup = false;
     std::string m_PrefabPath;
+    int m_LoadedSceneId = 0;
 
     std::unique_ptr<CComponentManager> m_pComponents;
 };

@@ -819,6 +819,7 @@ public:
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
     void OnEntityTransformChanged() override;
+    void ResetRuntimeState();
 };
 
 class CCollisionComponent : public IComponent

@@ -281,10 +281,13 @@ bool CEditor::BeginPlayMode()
         m_Scene, m_ProjectPath, nullptr, activeScenePath,
         [this](CScene& loadedScene)
         {
-            quark::CSceneRuntime::RestoreSceneEntityModels(loadedScene, m_Assets);
             quark::CSceneRuntime::ResetSceneLightRuntime(loadedScene, m_Lights);
             quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(loadedScene));
             RequestSceneRedraw();
+        },
+        [this](CEntity& entity)
+        {
+            quark::CSceneRuntime::RestoreEntityModel(entity, m_Assets);
         });
     quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(m_Scene));
     return true;
@@ -904,8 +907,7 @@ void CEditor::PollScriptHotReload()
             else
             {
                 scriptBuildFailed = true;
-                scriptEngine.LogMessage(quark::script::EScriptLogLevel::ERR,
-                                        "Hot Reload failed: " + result.m_ErrorMessage);
+                scriptEngine.LogBuildErrors("Hot Reload failed", result.m_ErrorMessage);
                 SetStatusMessage(CLanguageManager::Get().Word("script_hot_reload_failed"));
             }
         }

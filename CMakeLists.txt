@@ -192,8 +192,13 @@ add_library(QuarkEngineRuntime SHARED
     src/editor/editor_utils.cpp
     src/gui/gui_renderer_bridge.cpp
     src/scripting/script_component.cpp
+    src/scripting/script_build_diagnostics.cpp
+    src/scripting/script_call_guard.cpp
+    src/scripting/script_debug_info.cpp
     src/scripting/script_engine.cpp
     src/scripting/script_imgui_layer.cpp
+    src/scripting/script_scene_loader.cpp
+    src/scripting/script_tween.cpp
     src/engine/console_commands.cpp
     src/scripting/player_prefs.cpp
     src/engine/bundled_devkit.cpp
@@ -487,8 +492,13 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/lighting.cpp
         src/input_map.cpp
         src/scripting/script_component.cpp
+        src/scripting/script_build_diagnostics.cpp
+        src/scripting/script_call_guard.cpp
+        src/scripting/script_debug_info.cpp
         src/scripting/script_engine.cpp
         src/scripting/script_imgui_layer.cpp
+        src/scripting/script_scene_loader.cpp
+        src/scripting/script_tween.cpp
         src/engine/console_commands.cpp
         src/scripting/player_prefs.cpp
         src/engine/bundled_devkit.cpp
@@ -1011,6 +1021,8 @@ if(QUARK_BUILD_TESTS)
         tests/test_component_properties.cpp
         tests/test_script_lifecycle.cpp
         tests/test_sdk_api.cpp
+        tests/test_script_sdk.cpp
+        tests/test_script_diagnostics.cpp
         tests/test_audio.cpp
         tests/test_particles.cpp
         tests/test_physics2d.cpp

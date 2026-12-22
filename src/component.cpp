@@ -159,6 +159,21 @@ void CLightComponent::Deserialize(const nlohmann::json& json)
     }
 }
 
+void CLightComponent::ResetRuntimeState()
+{
+    m_Created = false;
+    m_Light.m_Id = -1;
+    m_Light.m_Light.enabledLoc = -1;
+    m_Light.m_Light.typeLoc = -1;
+    m_Light.m_Light.positionLoc = -1;
+    m_Light.m_Light.targetLoc = -1;
+    m_Light.m_Light.colorLoc = -1;
+    m_Light.m_Light.attenuationLoc = -1;
+    m_Light.m_SpotAngleLoc = -1;
+    m_Light.m_IntensityLoc = -1;
+    m_Light.m_RangeLoc = -1;
+}
+
 void CLightComponent::OnEntityTransformChanged()
 {
 }

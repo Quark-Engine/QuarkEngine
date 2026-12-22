@@ -288,7 +288,7 @@ namespace quark::script
         }
         if (m_AppliedCursor >= 0)
         {
-            SetMouseCursor(MOUSE_CURSOR_DEFAULT);
+            SetMouseCursor(m_DefaultCursor);
             m_AppliedCursor = -1;
         }
         m_pContext = nullptr;
@@ -434,24 +434,33 @@ namespace quark::script
         }
     }
 
+    void CScriptImGuiLayer::SetDefaultCursor(MouseCursor cursor)
+    {
+        m_DefaultCursor = cursor;
+        if (m_AppliedCursor < 0)
+        {
+            SetMouseCursor(cursor);
+        }
+    }
+
     void CScriptImGuiLayer::UpdateMouseCursor(bool inputEnabled)
     {
         if (!m_Standalone)
         {
             return;
         }
-        int cursor = static_cast<int>(MOUSE_CURSOR_DEFAULT);
+        int cursor = static_cast<int>(m_DefaultCursor);
         if (inputEnabled && m_Output.m_WantCaptureMouse && m_Output.m_MouseCursor >= 0 &&
             m_Output.m_MouseCursor < static_cast<int>(std::size(MOUSE_CURSORS)))
         {
             cursor = static_cast<int>(MOUSE_CURSORS[m_Output.m_MouseCursor]);
         }
-        if (cursor == m_AppliedCursor || (m_AppliedCursor < 0 && cursor == static_cast<int>(MOUSE_CURSOR_DEFAULT)))
+        if (cursor == m_AppliedCursor || (m_AppliedCursor < 0 && cursor == static_cast<int>(m_DefaultCursor)))
         {
             return;
         }
         SetMouseCursor(static_cast<MouseCursor>(cursor));
-        m_AppliedCursor = cursor == static_cast<int>(MOUSE_CURSOR_DEFAULT) ? -1 : cursor;
+        m_AppliedCursor = cursor == static_cast<int>(m_DefaultCursor) ? -1 : cursor;
     }
 
     void CScriptImGuiLayer::UpdateTextures(ImDrawData& drawData)

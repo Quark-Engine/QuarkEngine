@@ -8,8 +8,12 @@
 #include "input_map.h"
 #include "scene.h"
 #include "scripting/player_prefs.h"
+#include "scripting/script_call_guard.h"
 #include "scripting/script_component.h"
+#include "scripting/script_debug_info.h"
 #include "scripting/script_imgui_layer.h"
+#include "scripting/script_scene_loader.h"
+#include "scripting/script_tween.h"
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -41,6 +45,7 @@ namespace quark::script
         std::string m_EntityName;
         std::string m_ScriptName;
         std::string m_Callback;
+        std::shared_ptr<CScriptStackTrace> m_pStackTrace;
     };
 
     struct SScriptTimerEntry
@@ -112,6 +117,9 @@ namespace quark::script
 
         IScript* CreateScript(const std::string& scriptName);
         void DestroyScript(const std::string& scriptName, IScript* pScript);
+        bool CreateEntityScript(CEntity& entity);
+        void StartEntityScript(const CEntity& entity);
+        void StartEntityScripts(CScene& scene, size_t firstIndex, size_t lastIndex);
         void ApplyScriptFields(CScriptComponent& scriptComponent);
 
         IScript* GetCurrentScript() const
@@ -140,13 +148,24 @@ namespace quark::script
         void FlushPendingDestroys(CScene& scene);
 
         void StartPlay(CScene& scene, const std::string& projectPath, CDynamicLibrary* pExternalDll = nullptr,
-                       const std::string& activeScenePath = "", FSceneLoadedCallback onSceneLoaded = nullptr);
+                       const std::string& activeScenePath = "", FSceneLoadedCallback onSceneLoaded = nullptr,
+                       CScriptSceneLoader::FRestoreEntity restoreEntity = nullptr);
         void UpdatePlay(CScene& scene, float deltaTime);
         void StopPlay(CScene& scene);
 
         bool RequestLoadScene(const std::string& scenePath);
         bool ReloadActiveScene();
-        bool FlushPendingSceneLoad(CScene& scene);
+        void FlushPendingSceneLoad(CScene& scene);
+        std::uint64_t RequestLoadSceneAsync(const std::string& scenePath, ESceneLoadMode mode);
+        bool RequestLoadSceneAdditive(const std::string& scenePath);
+        bool RequestUnloadScene(const std::string& scenePath);
+        const char* GetLoadedScenePath(int index) const;
+
+        CScriptSceneLoader& GetSceneLoader()
+        {
+            return m_SceneLoader;
+        }
+
         const std::string& GetActiveScenePath() const
         {
             return m_ActiveScenePath;
@@ -233,6 +252,8 @@ namespace quark::script
 
         void LogMessage(EScriptLogLevel level, const std::string& message, bool emitToTraceLog = true);
         void LogMessageAt(EScriptLogLevel level, const std::string& message, const char* pSourceFile, int sourceLine);
+        void LogBuildErrors(const std::string& summary, const std::string& buildOutput);
+        void HandleScriptFailure(IScript* pScript, const SScriptFailure& failure);
         std::vector<SScriptLogEntry> GetLogs() const;
         std::uint64_t CopyLogsAfter(std::uint64_t lastId, std::vector<SScriptLogEntry>& vOut) const;
         void ClearLogs();
@@ -304,6 +325,11 @@ namespace quark::script
         }
         void SetFullscreen(bool fullscreen);
         bool IsFullscreen() const;
+        void SetResolution(int width, int height);
+        void SetWindowMode(EWindowMode mode);
+        EWindowMode GetWindowMode() const;
+        Vec3 GetDisplayInfo() const;
+        void SetCursorShape(ECursorShape shape);
         std::string GetPersistentDataPath() const;
         void SetPersistentDataPathOverride(const std::string& path)
         {
@@ -312,7 +338,9 @@ namespace quark::script
         CPlayerPrefs& GetPlayerPrefs();
 
         void RenderDebugDraw();
+        void RenderDebugTexts(const Camera3D& camera, int targetWidth, int targetHeight);
         void AddDebugDrawShape(const quark::SSceneDebugShape& shape);
+        void AddDebugDrawText(const quark::SSceneDebugText& text);
         void ClearDebugDraw();
         size_t GetDebugDrawCount() const
         {
@@ -333,9 +361,19 @@ namespace quark::script
                                      void (*pfnDestroy)(void*), void* pUserData);
         void UnsubscribeEvent(std::uint64_t subscriptionId);
         void UnsubscribeOwnerEvents(IScript* pOwner);
+        void UnsubscribeEventName(const char* pEventName);
         void EmitEvent(const char* pEventName, const char* pPayload);
+        void EmitEventData(const char* pEventName, const void* pData);
         void ClearEvents();
         size_t GetEventSubscriptionCount() const;
+        int GetEventSubscriberCount(const char* pEventName) const;
+
+        CScriptTweenSystem& GetTweens()
+        {
+            return m_Tweens;
+        }
+
+        void WarnOnce(const std::string& message);
 
         std::uint64_t AddUiClickListener(int entityId, void (*pfnInvoke)(void*), void (*pfnDestroy)(void*),
                                          void* pUserData);
@@ -377,13 +415,40 @@ namespace quark::script
         void UpdateDebugDraw(float deltaTime);
         void AddLogEntry(SScriptLogEntry entry, bool emitToTraceLog);
         void FillLogContext(SScriptLogEntry& entry) const;
+        std::shared_ptr<CScriptStackTrace> MakeStackTrace(const std::vector<std::uintptr_t>& vAddresses) const;
+        void DisableFailedScript(IScript* pScript);
         CScriptEngine();
         ~CScriptEngine();
 
         CScriptEngine(const CScriptEngine&) = delete;
         CScriptEngine& operator=(const CScriptEngine&) = delete;
 
-        bool ExecuteLoadScene(CScene& scene, const std::string& resolvedScenePath);
+        enum class ESceneRequestType
+        {
+            LOAD_SINGLE,
+            LOAD_ADDITIVE,
+            UNLOAD,
+        };
+
+        struct SSceneRequest
+        {
+            ESceneRequestType m_Type = ESceneRequestType::LOAD_SINGLE;
+            std::string m_Path;
+        };
+
+        struct SAdditiveScene
+        {
+            int m_Id = 0;
+            std::string m_Path;
+        };
+
+        bool SubmitSceneRequest(SSceneRequest request);
+        bool ExecuteSceneRequest(CScene& scene, const SSceneRequest& request);
+        void ReplaceScene(CScene& scene, CScene& loadedScene, const std::string& resolvedScenePath);
+        void AppendScene(CScene& scene, CScene& loadedScene, const std::string& resolvedScenePath);
+        bool UnloadAdditiveScene(CScene& scene, const std::string& displayPath);
+        static void RemapEntityIds(std::vector<CEntity>& vEntities, const std::unordered_map<int, int>& oldIdToNewId);
+        std::string MakeSceneDisplayPath(const std::string& resolvedScenePath) const;
         void DispatchPhysicsEvents2D(CScene& scene, const std::vector<quark::physics2d::SPhysicsEvent>& vEvents);
         void DestroyEntitiesNow(CScene& scene, const std::vector<int>& vEntityIds);
         void PurgeRemovedEventSubscriptions();
@@ -398,6 +463,10 @@ namespace quark::script
         CDynamicLibrary* m_pActiveDll = nullptr;
         CScene* m_pActiveScene = nullptr;
         FSceneLoadedCallback m_OnSceneLoaded;
+        CScriptSceneLoader::FRestoreEntity m_RestoreEntity;
+        CScriptSceneLoader m_SceneLoader;
+        std::vector<SAdditiveScene> m_vAdditiveScenes;
+        int m_NextAdditiveSceneId = 1;
         quark::physics::CPhysicsWorld m_PhysicsWorld;
         quark::physics2d::CPhysicsWorld2D m_PhysicsWorld2D;
         std::string m_ActiveProjectPath;
@@ -413,7 +482,7 @@ namespace quark::script
         std::string m_LoadedDllPath;
         std::vector<SParsedScriptInfo> m_vAvailableScripts;
         std::vector<int> m_vPendingDestroyIds;
-        std::string m_PendingLoadScenePath;
+        std::vector<SSceneRequest> m_vPendingSceneRequests;
         std::unordered_set<int> m_DontDestroyEntityIds;
         std::unordered_map<std::string, std::string> m_PersistentStrings;
         std::unordered_map<std::string, int> m_PersistentInts;
@@ -429,6 +498,8 @@ namespace quark::script
         std::uint64_t m_TimerFrame = 0;
         std::vector<SScriptEventSubscription> m_vEventSubscriptions;
         int m_EventDispatchDepth = 0;
+        CScriptTweenSystem m_Tweens;
+        std::unordered_set<std::string> m_ShownWarnings;
         std::vector<SScriptUiClickListener> m_vUiClickListeners;
         int m_UiClickDispatchDepth = 0;
         IScript* m_pCurrentScript = nullptr;
@@ -447,36 +518,15 @@ namespace quark::script
         std::string m_ProductName;
         int m_TargetFrameRate = 0;
         bool m_VSyncEnabled = false;
-        bool m_FullscreenRequested = false;
+        EWindowMode m_RequestedWindowMode = EWindowMode::WINDOWED;
         std::string m_PersistentDataPathOverride;
         CPlayerPrefs m_PlayerPrefs;
         std::string m_PlayerPrefsLocationKey;
         CInputMap m_InputMap;
         std::string m_ShadowDllPath;
+        std::shared_ptr<CScriptDebugInfo> m_pScriptDebugInfo;
+        std::uintptr_t m_ScriptImageBase = 0;
         std::uint64_t m_ShadowDllCounter = 0;
-    };
-
-    class CScriptCallScope
-    {
-    public:
-        explicit CScriptCallScope(IScript* pScript, const char* pCallback = nullptr)
-            : m_pPrevious(CScriptEngine::Get().SetCurrentScript(pScript)),
-              m_pPreviousCallback(CScriptEngine::Get().SetCurrentCallback(pCallback))
-        {
-        }
-
-        ~CScriptCallScope()
-        {
-            CScriptEngine::Get().SetCurrentCallback(m_pPreviousCallback);
-            CScriptEngine::Get().SetCurrentScript(m_pPrevious);
-        }
-
-        CScriptCallScope(const CScriptCallScope&) = delete;
-        CScriptCallScope& operator=(const CScriptCallScope&) = delete;
-
-    private:
-        IScript* m_pPrevious = nullptr;
-        const char* m_pPreviousCallback = nullptr;
     };
 } // quark::script
 

@@ -472,6 +472,11 @@ std::string CEditorConsole::FormatRow(const SRow& row, bool withContext) const
         {
             text += "\n    " + location.m_File + ":" + std::to_string(location.m_Line);
         }
+        if (entry.m_Log.m_pStackTrace)
+        {
+            const std::string stackText = entry.m_Log.m_pStackTrace->Format();
+            text += stackText.empty() ? "" : "\n" + stackText;
+        }
     }
     return text;
 }
@@ -806,8 +811,33 @@ void CEditorConsole::DrawDetails(CEditor& editor, float height)
     ImGui::TextUnformatted(log.m_Message.c_str(), log.m_Message.c_str() + log.m_Message.size());
     ImGui::PopTextWrapPos();
     ImGui::PopStyleColor();
+    if (log.m_pStackTrace)
+    {
+        DrawStackTrace(*log.m_pStackTrace);
+    }
     ImGui::EndChild();
     ImGui::EndChild();
+}
+
+void CEditorConsole::DrawStackTrace(quark::script::CScriptStackTrace& trace)
+{
+    const std::vector<quark::script::SScriptStackFrame>& vFrames = trace.GetFrames();
+    for (size_t i = 0; i < vFrames.size(); ++i)
+    {
+        const quark::script::SScriptStackFrame& frame = vFrames[i];
+        const std::string text = "at " + frame.m_Function +
+            (frame.m_Line > 0 ? " (" + LocationLabel(frame.m_File, frame.m_Line) + ")" : std::string());
+        ImGui::PushID(static_cast<int>(i));
+        if (ImGui::Selectable(text.c_str()) && frame.m_Line > 0)
+        {
+            CDesktopIntegration::OpenFileInCodeEditor(frame.m_File, frame.m_Line);
+        }
+        if (frame.m_Line > 0 && ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("%s (%s:%d)", lang.Word("open_in_editor"), frame.m_File.c_str(), frame.m_Line);
+        }
+        ImGui::PopID();
+    }
 }
 
 void CEditorConsole::Draw(CEditor& editor, bool& visible)

@@ -204,19 +204,19 @@ TEST(Audio, SdkPropertiesChangeTheSource)
     AudioSource::SetRolloffMode(pSpeaker, quark::script::EAudioRolloffMode::LINEAR);
     CHECK(AudioSource::GetRolloffMode(pSpeaker) == quark::script::EAudioRolloffMode::LINEAR);
     AudioSource::SetLoop(pSpeaker, true);
-    AudioSource::SetMute(pSpeaker, true);
+    AudioSource::SetMuted(pSpeaker, true);
     AudioSource::SetPlayOnAwake(pSpeaker, true);
-    CHECK(AudioSource::GetLoop(pSpeaker) && AudioSource::GetMute(pSpeaker) && AudioSource::GetPlayOnAwake(pSpeaker));
+    CHECK(AudioSource::IsLooping(pSpeaker) && AudioSource::IsMuted(pSpeaker) && AudioSource::IsPlayOnAwake(pSpeaker));
     CHECK(!AudioSource::IsPlaying(pSpeaker));
     CHECK(!AudioSource::IsPaused(pSpeaker));
     CHECK(AudioSource::GetTime(pSpeaker) == 0.0f);
 
     AudioListener::SetVolume(0.5f);
     CHECK_NEAR(AudioListener::GetVolume(), 0.5f, 1e-6f);
-    AudioListener::SetPause(true);
-    CHECK(AudioListener::GetPause());
+    AudioListener::SetPaused(true);
+    CHECK(AudioListener::IsPaused());
     engine.StopPlay(scene);
-    CHECK(!AudioListener::GetPause());
+    CHECK(!AudioListener::IsPaused());
     CHECK_NEAR(AudioListener::GetVolume(), 1.0f, 1e-6f);
     CHECK(AudioSource::GetClip(nullptr).empty());
 }

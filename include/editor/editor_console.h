@@ -51,6 +51,7 @@ private:
     void DrawToolbar(CEditor& editor);
     void DrawRows(CEditor& editor);
     void DrawDetails(CEditor& editor, float height);
+    void DrawStackTrace(quark::script::CScriptStackTrace& trace);
     void DrawContextMenu(CEditor& editor);
     void HandleRowClick(int rowIndex, bool additive, bool range);
     void SelectAll();

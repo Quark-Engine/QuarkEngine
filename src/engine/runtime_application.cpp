@@ -526,9 +526,12 @@ extern "C"
             scene, projectPath.string(), nullptr, startScenePath.string(),
             [&assets, &lights](CScene& loadedScene)
             {
-                quark::CSceneRuntime::RestoreSceneEntityModels(loadedScene, assets);
                 quark::CSceneRuntime::ResetSceneLightRuntime(loadedScene, lights);
                 quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(loadedScene));
+            },
+            [&assets](CEntity& entity)
+            {
+                quark::CSceneRuntime::RestoreEntityModel(entity, assets);
             });
         quark::script::CScriptEngine::Get().LoadRuntimeInputBindings();
         quark::script::CScriptEngine::Get().SetCursorLocked(!quark::gui::SceneHasActiveUiWidgets(scene));
@@ -628,6 +631,7 @@ extern "C"
                 quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(scene, camera);
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
                 EndMode3D();
+                quark::script::CScriptEngine::Get().RenderDebugTexts(camera, screenWidth, screenHeight);
                 EndTextureMode();
 
                 renderer.ApplyBloom(runtimeTarget, &preferences);
@@ -657,6 +661,7 @@ extern "C"
                 quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(scene, camera);
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
                 EndMode3D();
+                quark::script::CScriptEngine::Get().RenderDebugTexts(camera, screenWidth, screenHeight);
             }
 
             preferences.m_SkyboxEnabled = skyboxPreference;

@@ -1105,6 +1105,12 @@ void CApplication::RenderFrame()
             }
             m_PluginBridge.RenderSceneDebugDraw();
             EndMode3D();
+            if (m_Editor.m_IsPlaying)
+            {
+                quark::script::CScriptEngine::Get().RenderDebugTexts(
+                    renderCamera, static_cast<int>(m_Editor.m_Ui.m_Viewport.m_WindowSize.x),
+                    static_cast<int>(m_Editor.m_Ui.m_Viewport.m_WindowSize.y));
+            }
             m_FrameTimings.m_Main3dPassMs = ElapsedMilliseconds(main3dStart);
 
             if (m_Editor.m_Preferences.m_ShowLightHelpers && m_Editor.m_Ui.m_Viewport.m_WindowSize.x > 0.0f &&
@@ -1294,6 +1300,10 @@ void CApplication::RenderFrame()
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
             }
             EndMode3D();
+            if (m_Editor.m_IsPlaying)
+            {
+                quark::script::CScriptEngine::Get().RenderDebugTexts(gameCamera, targetWidth, targetHeight);
+            }
         };
         quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(m_Editor.m_Scene, gameViewport,
                                                                    EUiCanvasViewport::EDITOR_GAME);

@@ -240,6 +240,42 @@ namespace quark
         return parsed;
     }
 
+    CEntity CSceneDocument::DeserializeEntity(const nlohmann::json& document, int entityId,
+                                              const CComponentFactoryRegistry& factories)
+    {
+        CEntity entity;
+        entity.m_Id = entityId;
+        if (document.contains("name") && document["name"].is_string())
+        {
+            entity.m_Name = document["name"].get<std::string>();
+        }
+        if (document.contains("tags") && document["tags"].is_array())
+        {
+            entity.m_vTags = document["tags"].get<std::vector<std::string>>();
+        }
+        if (document.contains("layer") && document["layer"].is_number_integer())
+        {
+            entity.m_Layer = std::clamp(document["layer"].get<int>(), 0, quark::physics::LAYER_COUNT - 1);
+        }
+        if (document.contains("is_group"))
+        {
+            entity.m_IsGroup = document["is_group"].get<bool>();
+        }
+        if (document.contains("parent_id"))
+        {
+            entity.m_ParentId = document["parent_id"].get<int>();
+        }
+        if (document.contains("prefab_path") && document["prefab_path"].is_string())
+        {
+            entity.m_PrefabPath = document["prefab_path"].get<std::string>();
+        }
+        if (document.contains("components"))
+        {
+            entity.m_pComponents->Deserialize(document, factories);
+        }
+        return entity;
+    }
+
     bool CSceneDocument::Deserialize(const SParsedSceneDocument& parsed, CScene& scene,
                                      const CComponentFactoryRegistry& factories)
     {
@@ -254,38 +290,7 @@ namespace quark
 
         for (const auto& ej : j["entities"])
         {
-            CEntity entity;
-            entity.m_Id = static_cast<int>(vEntities.size());
-            if (ej.contains("name") && ej["name"].is_string())
-            {
-                entity.m_Name = ej["name"].get<std::string>();
-            }
-            if (ej.contains("tags") && ej["tags"].is_array())
-            {
-                entity.m_vTags = ej["tags"].get<std::vector<std::string>>();
-            }
-            if (ej.contains("layer") && ej["layer"].is_number_integer())
-            {
-                entity.m_Layer = std::clamp(ej["layer"].get<int>(), 0, quark::physics::LAYER_COUNT - 1);
-            }
-            if (ej.contains("is_group"))
-            {
-                entity.m_IsGroup = ej["is_group"].get<bool>();
-            }
-            if (ej.contains("parent_id"))
-            {
-                entity.m_ParentId = ej["parent_id"].get<int>();
-            }
-            if (ej.contains("prefab_path") && ej["prefab_path"].is_string())
-            {
-                entity.m_PrefabPath = ej["prefab_path"].get<std::string>();
-            }
-            if (ej.contains("components"))
-            {
-                entity.m_pComponents->Deserialize(ej, factories);
-            }
-
-            vEntities.push_back(std::move(entity));
+            vEntities.push_back(DeserializeEntity(ej, static_cast<int>(vEntities.size()), factories));
         }
 
         scene.m_vEntities = std::move(vEntities);

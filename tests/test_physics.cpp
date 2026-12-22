@@ -885,7 +885,7 @@ TEST(SceneManager, DeferredLoadDontDestroyAndPersistentData)
     SceneManager::SetBool("has_key", true);
     SceneManager::SetInt("temp_key", 99);
     CHECK(SceneManager::HasKey("temp_key"));
-    SceneManager::RemoveKey("temp_key");
+    SceneManager::DeleteKey("temp_key");
     CHECK(!SceneManager::HasKey("temp_key"));
 
     CPersistentTrackerScript::ms_TargetScene = "level2";
@@ -1390,15 +1390,15 @@ TEST(Physics, ScriptLayerApiUsesProjectLayers)
     CHECK(LayerMask::GetMask({ "Player", "Enemy", "Nope" }).m_Value == ((1u << 8) | (1u << 9)));
     CHECK(LayerMask::DefaultRaycastLayers().m_Value == quark::physics::DEFAULT_RAYCAST_LAYERS);
     CHECK((~LayerMask::FromLayer(0)).Contains(1) && !(~LayerMask::FromLayer(0)).Contains(0));
-    CHECK(Physics::GetIgnoreLayerCollision(8, 9));
+    CHECK(Physics::IsLayerCollisionIgnored(8, 9));
     Physics::IgnoreLayerCollision(8, 9, false);
-    CHECK(!Physics::GetIgnoreLayerCollision(9, 8));
+    CHECK(!Physics::IsLayerCollisionIgnored(9, 8));
 
     CScene scene;
     AddBoxEntity(scene, "Enemy", { 0.0f, 0.0f, -3.0f }, { 2.0f, 2.0f, 2.0f }).m_Layer = 9;
     AddBoxEntity(scene, "Wall", { 0.0f, 0.0f, -8.0f }, { 2.0f, 2.0f, 2.0f });
     engine.StartPlay(scene, "");
-    CHECK(Physics::GetIgnoreLayerCollision(8, 9));
+    CHECK(Physics::IsLayerCollisionIgnored(8, 9));
 
     CScriptEntity* pEnemy = Scene::FindEntityByName("Enemy");
     CHECK(pEnemy && pEnemy->GetLayer() == 9);

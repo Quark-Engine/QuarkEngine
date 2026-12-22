@@ -71,19 +71,22 @@
  */
 #include "QuarkCore/QuarkCore.hpp"
 #include "QuarkEngine/Export.h"
+#include "QuarkEngine/ScriptMath.h"
+#include "QuarkEngine/ScriptRandom.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <coroutine>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <initializer_list>
 #include <string>
 #include <type_traits>
+#include <typeinfo>
 #include <vector>
 #include <functional>
 #include <memory>
-#include <random>
 #include <source_location>
 #include <unordered_map>
 #include <utility>
@@ -130,7 +133,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 4;
+    constexpr int SDK_VERSION = 5;
 
     /**
      * @brief Ray in world space.
@@ -1982,6 +1985,28 @@ namespace quark::script
         RightTrigger = 5 ///< Right trigger.
     };
 
+    /** @cond INTERNAL */
+    namespace detail
+    {
+        void ReportMisuse(const std::string& problem, const std::source_location& location);
+        bool CheckEntity(const CScriptEntity* pEntity,
+                         const std::source_location& location = std::source_location::current());
+    } // detail
+    /** @endcond */
+
+    /** @brief Picture of the mouse cursor, set with Input::SetCursorShape(). */
+    enum class ECursorShape
+    {
+        ARROW,       ///< Normal arrow of the system.
+        TEXT,        ///< Text cursor.
+        CROSSHAIR,   ///< Crosshair.
+        HAND,        ///< Pointing hand for clickable things.
+        MOVE,        ///< Four arrows.
+        RESIZE_X,    ///< Horizontal double arrow.
+        RESIZE_Y,    ///< Vertical double arrow.
+        NOT_ALLOWED, ///< Crossed circle.
+    };
+
     /**
      * @brief Input callback table filled by the engine.
      *
@@ -2089,6 +2114,12 @@ namespace quark::script
          * @return True when the cursor is visible.
          */
         bool (*pfnIsCursorVisible)() = nullptr;
+        /**
+         * @brief Implements Input::SetCursorShape().
+         *
+         * @param shape Cursor picture.
+         */
+        void (*pfnSetCursorShape)(ECursorShape shape) = nullptr;
         /**
          * @brief Implements Input::IsViewportHovered().
          *
@@ -2539,6 +2570,22 @@ namespace quark::script
             if (g_InputCallbacks.pfnSetCursorVisible)
             {
                 g_InputCallbacks.pfnSetCursorVisible(visible);
+            }
+        }
+
+        /**
+         * @brief Changes the picture of the mouse cursor.
+         *
+         * The shape stays until the next call. It works in a built game; the editor keeps its
+         * own cursor.
+         *
+         * @param shape Cursor picture.
+         */
+        static void SetCursorShape(ECursorShape shape)
+        {
+            if (g_InputCallbacks.pfnSetCursorShape)
+            {
+                g_InputCallbacks.pfnSetCursorShape(shape);
             }
         }
 
@@ -3190,6 +3237,93 @@ namespace quark::script
         COUNT = 6                ///< Number of values; not a value.
     };
 
+    /** @brief Mode of the game window, set with Screen::SetWindowMode(). */
+    enum class EWindowMode
+    {
+        WINDOWED,   ///< Window with a border.
+        MAXIMIZED,  ///< Window as large as the desktop allows.
+        FULLSCREEN, ///< Whole display without a border.
+    };
+
+    /** @brief How SceneManager::LoadSceneAsync() treats the loaded scenes. */
+    enum class ESceneLoadMode
+    {
+        SINGLE,   ///< Replaces the active scene and all added scenes.
+        ADDITIVE, ///< Adds the scene to the ones that are loaded.
+    };
+
+    /** @brief State of an asynchronous scene load. */
+    enum class ESceneLoadState
+    {
+        NONE,    ///< Unknown or empty operation.
+        LOADING, ///< The scene is being read and prepared.
+        READY,   ///< Prepared and waiting for SSceneLoadOperation::SetActivationAllowed().
+        DONE,    ///< The scene is active.
+        FAILED,  ///< The scene could not be loaded; the console has the reason.
+    };
+
+    /** @brief How a tween repeats. */
+    enum class ETweenLoop
+    {
+        RESTART, ///< Every pass starts from the beginning.
+        YOYO,    ///< Every second pass plays backward.
+    };
+
+    /** @cond INTERNAL */
+    enum class ETweenProperty
+    {
+        NONE,
+        POSITION,
+        ANCHORED_POSITION,
+        ROTATION,
+        SCALE,
+        ALPHA,
+        COLOR,
+        VALUE,
+        FUNCTION,
+    };
+
+    enum class ETweenAction
+    {
+        QUERY,
+        KILL,
+        COMPLETE,
+        PAUSE,
+        RESUME,
+    };
+
+    struct STweenCallback
+    {
+        void (*m_pfnInvoke)(float value, void* pUserData) = nullptr;
+        void (*m_pfnDestroy)(void* pUserData) = nullptr;
+        void* m_pUserData = nullptr;
+    };
+
+    struct STweenStep
+    {
+        ETweenProperty m_Property = ETweenProperty::NONE;
+        EEase m_Ease = EEase::OUT_QUAD;
+        float m_Duration = 0.0f;
+        float m_Delay = 0.0f;
+        bool m_Joined = false;
+        bool m_Relative = false;
+        float m_aStart[4] = {};
+        float m_aTarget[4] = {};
+        STweenCallback m_Callback;
+    };
+
+    struct STweenDescription
+    {
+        CScriptEntity* m_pEntity = nullptr;
+        const STweenStep* m_pSteps = nullptr;
+        int m_StepCount = 0;
+        int m_Loops = 1;
+        ETweenLoop m_LoopMode = ETweenLoop::RESTART;
+        bool m_Unscaled = false;
+        STweenCallback m_OnComplete;
+    };
+    /** @endcond */
+
     /**
      * @brief Scene, timer, event, camera and UI callback table filled by the engine.
      *
@@ -3383,12 +3517,12 @@ namespace quark::script
          */
         bool (*pfnHasPersistentKey)(const char* pKey) = nullptr;
         /**
-         * @brief Implements SceneManager::RemoveKey().
+         * @brief Implements SceneManager::DeleteKey().
          *
          * @param pKey Null-terminated key.
          */
         void (*pfnRemovePersistentKey)(const char* pKey) = nullptr;
-        /** @brief Implements SceneManager::ClearPersistentData(). */
+        /** @brief Implements SceneManager::DeleteAllKeys(). */
         void (*pfnClearPersistentData)() = nullptr;
         /**
          * @brief Implements CScriptEntity::GetScriptRaw().
@@ -3501,6 +3635,93 @@ namespace quark::script
         void (*pfnEmitEvent)(const char* pEventName, const char* pPayload) = nullptr;
         /** @brief Implements EventBus::Clear(). */
         void (*pfnClearEvents)() = nullptr;
+        /**
+         * @brief Implements CSignal::Emit() and the typed EventBus::Emit().
+         *
+         * @param pEventName Null-terminated event name.
+         * @param pData Payload passed to the subscribers as it is.
+         */
+        void (*pfnEmitEventData)(const char* pEventName, const void* pData) = nullptr;
+        /**
+         * @brief Implements CSignal::Clear().
+         *
+         * @param pEventName Null-terminated name of the event whose subscriptions are removed.
+         */
+        void (*pfnUnsubscribeEventName)(const char* pEventName) = nullptr;
+        /**
+         * @brief Implements CSignal::GetListenerCount().
+         *
+         * @param pEventName Null-terminated event name.
+         * @return Number of subscriptions.
+         */
+        int (*pfnGetEventSubscriberCount)(const char* pEventName) = nullptr;
+        /**
+         * @brief Implements CTween::Start(). The engine takes over the callbacks.
+         *
+         * @param pDescription Steps and settings.
+         * @return Tween id, or 0 when the tween was rejected.
+         */
+        std::uint64_t (*pfnStartTween)(const STweenDescription* pDescription) = nullptr;
+        /**
+         * @brief Implements STweenHandle.
+         *
+         * @param tweenId Tween id.
+         * @param action What to do.
+         * @return True when the tween was active before the call.
+         */
+        bool (*pfnControlTween)(std::uint64_t tweenId, ETweenAction action) = nullptr;
+        /**
+         * @brief Implements KillTweens().
+         *
+         * @param pEntity Entity handle.
+         * @return Number of stopped tweens.
+         */
+        int (*pfnKillEntityTweens)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements SceneManager::LoadSceneAsync().
+         *
+         * @param pScenePath Null-terminated scene path.
+         * @param mode What happens to the loaded scenes.
+         * @return Operation id, or 0 when the scene was not found.
+         */
+        std::uint64_t (*pfnLoadSceneAsync)(const char* pScenePath, ESceneLoadMode mode) = nullptr;
+        /**
+         * @brief Implements SSceneLoadOperation::GetState() and SSceneLoadOperation::GetProgress().
+         *
+         * @param operationId Operation id.
+         * @param pOutProgress Receives the progress from 0 to 1.
+         * @return State of the operation.
+         */
+        ESceneLoadState (*pfnGetSceneLoadState)(std::uint64_t operationId, float* pOutProgress) = nullptr;
+        /**
+         * @brief Implements SSceneLoadOperation::SetActivationAllowed().
+         *
+         * @param operationId Operation id.
+         * @param allowed False to hold the scene in the READY state.
+         */
+        void (*pfnSetSceneActivationAllowed)(std::uint64_t operationId, bool allowed) = nullptr;
+        /**
+         * @brief Implements SceneManager::LoadSceneAdditive().
+         *
+         * @param pScenePath Null-terminated scene path.
+         * @return True when the load was scheduled or done.
+         */
+        bool (*pfnLoadSceneAdditive)(const char* pScenePath) = nullptr;
+        /**
+         * @brief Implements SceneManager::UnloadScene().
+         *
+         * @param pScenePath Null-terminated scene path.
+         * @return True when the scene is loaded and will be removed.
+         */
+        bool (*pfnUnloadScene)(const char* pScenePath) = nullptr;
+        /**
+         * @brief Implements SceneManager::GetLoadedScenes().
+         *
+         * @param index Index of the scene; 0 is the active one.
+         * @return Null-terminated path, or null when there is no such scene. Copy it before the
+         *         next call.
+         */
+        const char* (*pfnGetLoadedScenePath)(int index) = nullptr;
         /**
          * @brief Implements CameraAPI::GetMainCamera().
          *
@@ -3763,6 +3984,28 @@ namespace quark::script
         void (*pfnScreenSetFullscreen)(bool fullscreen) = nullptr;
         /** @brief Implements Screen::IsFullscreen(). */
         bool (*pfnScreenIsFullscreen)() = nullptr;
+        /**
+         * @brief Implements Screen::SetResolution().
+         *
+         * @param width Width of the game area in pixels.
+         * @param height Height of the game area in pixels.
+         */
+        void (*pfnScreenSetResolution)(int width, int height) = nullptr;
+        /**
+         * @brief Implements Screen::SetWindowMode().
+         *
+         * @param mode Window mode.
+         */
+        void (*pfnScreenSetWindowMode)(EWindowMode mode) = nullptr;
+        /** @brief Implements Screen::GetWindowMode(). */
+        EWindowMode (*pfnScreenGetWindowMode)() = nullptr;
+        /**
+         * @brief Implements Screen::GetDisplayWidth(), Screen::GetDisplayHeight() and
+         *        Screen::GetRefreshRate().
+         *
+         * @return Width and height in pixels and the refresh rate in hertz.
+         */
+        Vec3 (*pfnScreenGetDisplay)() = nullptr;
         /** @brief Implements Application::IsEditor(). */
         bool (*pfnApplicationIsEditor)() = nullptr;
         /**
@@ -4037,7 +4280,7 @@ namespace quark::script
          */
         void (*pfnAudioPause)(CScriptEntity* pEntity) = nullptr;
         /**
-         * @brief Implements AudioSource::UnPause().
+         * @brief Implements AudioSource::Resume().
          *
          * @param pEntity Entity with an Audio Source.
          */
@@ -4092,13 +4335,13 @@ namespace quark::script
          */
         float (*pfnAudioListenerGetVolume)() = nullptr;
         /**
-         * @brief Implements AudioListener::SetPause().
+         * @brief Implements AudioListener::SetPaused().
          *
          * @param paused True pauses every sound.
          */
         void (*pfnAudioListenerSetPause)(bool paused) = nullptr;
         /**
-         * @brief Implements AudioListener::GetPause().
+         * @brief Implements AudioListener::IsPaused().
          *
          * @return True while every sound is paused.
          */
@@ -4668,7 +4911,7 @@ namespace quark::script
          */
         static CScriptEntity* Instantiate(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnInstantiateEntity && pEntity)
+            if (g_SceneCallbacks.pfnInstantiateEntity && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnInstantiateEntity(pEntity);
             }
@@ -4789,7 +5032,7 @@ namespace quark::script
          */
         static void Destroy(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnDestroyEntity && pEntity)
+            if (g_SceneCallbacks.pfnDestroyEntity && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnDestroyEntity(pEntity);
             }
@@ -4815,8 +5058,9 @@ namespace quark::script
          * @param scenePath Scene path.
          * @return True when the load was scheduled or done.
          * @see SceneManager::LoadScene()
+         * @deprecated Use SceneManager::LoadScene().
          */
-        static bool LoadScene(const std::string& scenePath)
+        [[deprecated("Use SceneManager::LoadScene")]] static bool LoadScene(const std::string& scenePath)
         {
             if (g_SceneCallbacks.pfnLoadScene && !scenePath.empty())
             {
@@ -4825,6 +5069,99 @@ namespace quark::script
             return false;
         }
     };
+
+    /**
+     * @brief Scene that is being loaded by SceneManager::LoadSceneAsync().
+     *
+     * @code
+     * CCoroutine LoadLevel()
+     * {
+     *     SSceneLoadOperation load = SceneManager::LoadSceneAsync("scenes/level2.json");
+     *     while (!load.IsDone())
+     *     {
+     *         UI::SetProgress("LoadingBar", load.GetProgress());
+     *         co_await WaitForNextFrame();
+     *     }
+     * }
+     * @endcode
+     */
+    struct SSceneLoadOperation
+    {
+        /** @brief Id of the operation, or 0 for an empty one. */
+        std::uint64_t m_Id = 0;
+
+        /**
+         * @brief Returns what the load is doing.
+         *
+         * @return State; NONE for an empty operation.
+         */
+        ESceneLoadState GetState() const
+        {
+            float progress = 0.0f;
+            return g_SceneCallbacks.pfnGetSceneLoadState ? g_SceneCallbacks.pfnGetSceneLoadState(m_Id, &progress)
+                                                         : ESceneLoadState::NONE;
+        }
+
+        /**
+         * @brief Returns how much of the scene is prepared.
+         *
+         * @return Progress from 0 to 1.
+         */
+        float GetProgress() const
+        {
+            float progress = 0.0f;
+            if (g_SceneCallbacks.pfnGetSceneLoadState)
+            {
+                g_SceneCallbacks.pfnGetSceneLoadState(m_Id, &progress);
+            }
+            return progress;
+        }
+
+        /**
+         * @brief Checks whether the load ended, with or without success.
+         *
+         * @return False while the scene is loading or waiting for activation.
+         */
+        bool IsDone() const
+        {
+            const ESceneLoadState state = GetState();
+            return state != ESceneLoadState::LOADING && state != ESceneLoadState::READY;
+        }
+
+        /**
+         * @brief Holds a prepared scene back, or lets it start.
+         *
+         * Use it to show "Press any key" after loading.
+         *
+         * @param allowed False to stop in the READY state, true to activate the scene as soon
+         *                as it is ready. True by default.
+         */
+        void SetActivationAllowed(bool allowed) const
+        {
+            if (g_SceneCallbacks.pfnSetSceneActivationAllowed)
+            {
+                g_SceneCallbacks.pfnSetSceneActivationAllowed(m_Id, allowed);
+            }
+        }
+    };
+
+    /**
+     * @brief Waits in a coroutine until an asynchronous scene load ends.
+     *
+     * A load with ESceneLoadMode::SINGLE destroys the scripts of the old scene, so the coroutine
+     * continues only in a script marked with SceneManager::DontDestroyOnLoad().
+     *
+     * @param operation Operation returned by SceneManager::LoadSceneAsync().
+     * @return Awaiter for co_await.
+     */
+    inline SWaitCondition WaitForSceneLoad(const SSceneLoadOperation& operation)
+    {
+        return WaitUntil(
+            [operation]()
+            {
+                return operation.IsDone();
+            });
+    }
 
     /**
      * @brief Loads scenes and keeps data between them.
@@ -4856,6 +5193,79 @@ namespace quark::script
                 return g_SceneCallbacks.pfnLoadScene(scenePath.c_str());
             }
             return false;
+        }
+
+        /**
+         * @brief Loads a scene without stopping the game.
+         *
+         * The file is read and parsed on another thread and the entities are prepared in small
+         * parts over several frames. The scene starts at the end of a frame, like after
+         * LoadScene().
+         *
+         * @param scenePath Scene path, as in LoadScene().
+         * @param mode SINGLE replaces the loaded scenes, ADDITIVE adds to them.
+         * @return Operation with the progress; empty when the file was not found.
+         * @see WaitForSceneLoad()
+         */
+        static SSceneLoadOperation LoadSceneAsync(const std::string& scenePath,
+                                                  ESceneLoadMode mode = ESceneLoadMode::SINGLE)
+        {
+            SSceneLoadOperation operation;
+            if (g_SceneCallbacks.pfnLoadSceneAsync)
+            {
+                operation.m_Id = g_SceneCallbacks.pfnLoadSceneAsync(scenePath.c_str(), mode);
+            }
+            return operation;
+        }
+
+        /**
+         * @brief Adds the entities of another scene to the running one.
+         *
+         * Use it for rooms of a large level or for a menu kept in its own file. The active scene
+         * and its settings stay. When called from a script callback, the scene is added at the
+         * end of the frame.
+         *
+         * @param scenePath Scene path, as in LoadScene().
+         * @return True when the scene file was found.
+         * @see UnloadScene()
+         */
+        static bool LoadSceneAdditive(const std::string& scenePath)
+        {
+            return g_SceneCallbacks.pfnLoadSceneAdditive && g_SceneCallbacks.pfnLoadSceneAdditive(scenePath.c_str());
+        }
+
+        /**
+         * @brief Destroys the entities that came from an added scene.
+         *
+         * Entities the scripts created stay, and so do entities marked with
+         * DontDestroyOnLoad(). The active scene cannot be unloaded; load another one instead.
+         *
+         * @param scenePath Path given to LoadSceneAdditive() or LoadSceneAsync().
+         * @return True when the scene is loaded and will be removed at the end of the frame.
+         */
+        static bool UnloadScene(const std::string& scenePath)
+        {
+            return g_SceneCallbacks.pfnUnloadScene && g_SceneCallbacks.pfnUnloadScene(scenePath.c_str());
+        }
+
+        /**
+         * @brief Returns the paths of the loaded scenes.
+         *
+         * @return Active scene first, then the added scenes in load order.
+         */
+        static std::vector<std::string> GetLoadedScenes()
+        {
+            std::vector<std::string> vPaths;
+            while (g_SceneCallbacks.pfnGetLoadedScenePath)
+            {
+                const char* pPath = g_SceneCallbacks.pfnGetLoadedScenePath(static_cast<int>(vPaths.size()));
+                if (!pPath)
+                {
+                    break;
+                }
+                vPaths.emplace_back(pPath);
+            }
+            return vPaths;
         }
 
         /**
@@ -4966,7 +5376,7 @@ namespace quark::script
          */
         static void DontDestroyOnLoad(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnDontDestroyOnLoad && pEntity)
+            if (g_SceneCallbacks.pfnDontDestroyOnLoad && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnDontDestroyOnLoad(pEntity);
             }
@@ -5116,7 +5526,7 @@ namespace quark::script
          *
          * @param key Key to remove from all value types.
          */
-        static void RemoveKey(const std::string& key)
+        static void DeleteKey(const std::string& key)
         {
             if (g_SceneCallbacks.pfnRemovePersistentKey && !key.empty())
             {
@@ -5124,13 +5534,25 @@ namespace quark::script
             }
         }
 
+        /** @deprecated Use DeleteKey(). */
+        [[deprecated("Use SceneManager::DeleteKey")]] static void RemoveKey(const std::string& key)
+        {
+            DeleteKey(key);
+        }
+
         /** @brief Removes all persistent values. */
-        static void ClearPersistentData()
+        static void DeleteAllKeys()
         {
             if (g_SceneCallbacks.pfnClearPersistentData)
             {
                 g_SceneCallbacks.pfnClearPersistentData();
             }
+        }
+
+        /** @deprecated Use DeleteAllKeys(). */
+        [[deprecated("Use SceneManager::DeleteAllKeys")]] static void ClearPersistentData()
+        {
+            DeleteAllKeys();
         }
     };
 
@@ -5487,7 +5909,7 @@ namespace quark::script
          */
         void (*pfnIgnoreLayerCollision)(int layerA, int layerB, bool ignore) = nullptr;
         /**
-         * @brief Implements Physics::GetIgnoreLayerCollision().
+         * @brief Implements Physics::IsLayerCollisionIgnored().
          *
          * @param layerA First layer.
          * @param layerB Second layer.
@@ -6093,7 +6515,7 @@ namespace quark::script
          */
         static void AddForce(CScriptEntity* pEntity, const Vec3& force)
         {
-            if (g_PhysicsCallbacks.pfnAddForce && pEntity)
+            if (g_PhysicsCallbacks.pfnAddForce && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnAddForce(pEntity, force);
             }
@@ -6110,7 +6532,7 @@ namespace quark::script
          */
         static void AddImpulse(CScriptEntity* pEntity, const Vec3& impulse)
         {
-            if (g_PhysicsCallbacks.pfnAddImpulse && pEntity)
+            if (g_PhysicsCallbacks.pfnAddImpulse && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnAddImpulse(pEntity, impulse);
             }
@@ -6125,7 +6547,7 @@ namespace quark::script
          */
         static void AddTorque(CScriptEntity* pEntity, const Vec3& torque)
         {
-            if (g_PhysicsCallbacks.pfnAddTorque && pEntity)
+            if (g_PhysicsCallbacks.pfnAddTorque && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnAddTorque(pEntity, torque);
             }
@@ -6140,7 +6562,7 @@ namespace quark::script
          */
         static void SetVelocity(CScriptEntity* pEntity, const Vec3& velocity)
         {
-            if (g_PhysicsCallbacks.pfnSetVelocity && pEntity)
+            if (g_PhysicsCallbacks.pfnSetVelocity && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnSetVelocity(pEntity, velocity);
             }
@@ -6154,7 +6576,7 @@ namespace quark::script
          */
         static Vec3 GetVelocity(CScriptEntity* pEntity)
         {
-            if (g_PhysicsCallbacks.pfnGetVelocity && pEntity)
+            if (g_PhysicsCallbacks.pfnGetVelocity && detail::CheckEntity(pEntity))
             {
                 return g_PhysicsCallbacks.pfnGetVelocity(pEntity);
             }
@@ -6170,7 +6592,7 @@ namespace quark::script
          */
         static void SetAngularVelocity(CScriptEntity* pEntity, const Vec3& angularVelocity)
         {
-            if (g_PhysicsCallbacks.pfnSetAngularVelocity && pEntity)
+            if (g_PhysicsCallbacks.pfnSetAngularVelocity && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnSetAngularVelocity(pEntity, angularVelocity);
             }
@@ -6184,7 +6606,7 @@ namespace quark::script
          */
         static Vec3 GetAngularVelocity(CScriptEntity* pEntity)
         {
-            if (g_PhysicsCallbacks.pfnGetAngularVelocity && pEntity)
+            if (g_PhysicsCallbacks.pfnGetAngularVelocity && detail::CheckEntity(pEntity))
             {
                 return g_PhysicsCallbacks.pfnGetAngularVelocity(pEntity);
             }
@@ -6200,7 +6622,7 @@ namespace quark::script
          */
         static bool IsGrounded(CScriptEntity* pEntity)
         {
-            if (g_PhysicsCallbacks.pfnIsGrounded && pEntity)
+            if (g_PhysicsCallbacks.pfnIsGrounded && detail::CheckEntity(pEntity))
             {
                 return g_PhysicsCallbacks.pfnIsGrounded(pEntity);
             }
@@ -6218,7 +6640,7 @@ namespace quark::script
          */
         static void SetTrigger(CScriptEntity* pEntity, bool isTrigger)
         {
-            if (g_PhysicsCallbacks.pfnSetTrigger && pEntity)
+            if (g_PhysicsCallbacks.pfnSetTrigger && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnSetTrigger(pEntity, isTrigger);
             }
@@ -6232,7 +6654,7 @@ namespace quark::script
          */
         static bool IsTrigger(CScriptEntity* pEntity)
         {
-            if (g_PhysicsCallbacks.pfnIsTrigger && pEntity)
+            if (g_PhysicsCallbacks.pfnIsTrigger && detail::CheckEntity(pEntity))
             {
                 return g_PhysicsCallbacks.pfnIsTrigger(pEntity);
             }
@@ -6483,11 +6905,18 @@ namespace quark::script
          * @param layerB Second layer, 0 to 31.
          * @return True when the layers do not collide.
          */
-        static bool GetIgnoreLayerCollision(int layerA, int layerB)
+        static bool IsLayerCollisionIgnored(int layerA, int layerB)
         {
             return g_PhysicsCallbacks.pfnGetIgnoreLayerCollision
                 ? g_PhysicsCallbacks.pfnGetIgnoreLayerCollision(layerA, layerB)
                 : false;
+        }
+
+        /** @deprecated Use IsLayerCollisionIgnored(). */
+        [[deprecated("Use Physics::IsLayerCollisionIgnored")]] static bool GetIgnoreLayerCollision(int layerA,
+                                                                                                   int layerB)
+        {
+            return IsLayerCollisionIgnored(layerA, layerB);
         }
     };
 
@@ -6572,7 +7001,7 @@ namespace quark::script
          */
         static Vec2 GetVelocity(CScriptEntity* pEntity)
         {
-            return g_PhysicsCallbacks.pfnRigidbody2DGetVelocity && pEntity
+            return g_PhysicsCallbacks.pfnRigidbody2DGetVelocity && detail::CheckEntity(pEntity)
                 ? g_PhysicsCallbacks.pfnRigidbody2DGetVelocity(pEntity)
                 : Vec2{ 0.0f, 0.0f };
         }
@@ -6740,9 +7169,16 @@ namespace quark::script
          * @param pEntity Entity with a Rigidbody 2D. Null is ignored.
          * @param freeze True to lock the rotation.
          */
-        static void SetFreezeRotation(CScriptEntity* pEntity, bool freeze)
+        static void SetRotationFrozen(CScriptEntity* pEntity, bool freeze)
         {
             SetProperty(pEntity, ERigidbody2DProperty::FREEZE_ROTATION, freeze ? 1.0f : 0.0f);
+        }
+
+        /** @deprecated Use SetRotationFrozen(). */
+        [[deprecated("Use Rigidbody2D::SetRotationFrozen")]] static void SetFreezeRotation(CScriptEntity* pEntity,
+                                                                                           bool freeze)
+        {
+            SetRotationFrozen(pEntity, freeze);
         }
 
         /**
@@ -6791,7 +7227,7 @@ namespace quark::script
          */
         static void Apply(CScriptEntity* pEntity, ERigidbody2DAction action, const Vec2& value)
         {
-            if (g_PhysicsCallbacks.pfnRigidbody2DApply && pEntity)
+            if (g_PhysicsCallbacks.pfnRigidbody2DApply && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnRigidbody2DApply(pEntity, static_cast<int>(action), value);
             }
@@ -6806,7 +7242,7 @@ namespace quark::script
          */
         static void SetProperty(CScriptEntity* pEntity, ERigidbody2DProperty property, float value)
         {
-            if (g_PhysicsCallbacks.pfnRigidbody2DSetProperty && pEntity)
+            if (g_PhysicsCallbacks.pfnRigidbody2DSetProperty && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnRigidbody2DSetProperty(pEntity, static_cast<int>(property), value);
             }
@@ -6822,7 +7258,7 @@ namespace quark::script
          */
         static float GetProperty(CScriptEntity* pEntity, ERigidbody2DProperty property, float fallback)
         {
-            return g_PhysicsCallbacks.pfnRigidbody2DGetProperty && pEntity
+            return g_PhysicsCallbacks.pfnRigidbody2DGetProperty && detail::CheckEntity(pEntity)
                 ? g_PhysicsCallbacks.pfnRigidbody2DGetProperty(pEntity, static_cast<int>(property))
                 : fallback;
         }
@@ -7037,7 +7473,7 @@ namespace quark::script
          */
         static void SetTrigger(CScriptEntity* pEntity, bool isTrigger)
         {
-            if (g_PhysicsCallbacks.pfnRigidbody2DSetProperty && pEntity)
+            if (g_PhysicsCallbacks.pfnRigidbody2DSetProperty && detail::CheckEntity(pEntity))
             {
                 g_PhysicsCallbacks.pfnRigidbody2DSetProperty(
                     pEntity, static_cast<int>(ERigidbody2DProperty::IS_TRIGGER), isTrigger ? 1.0f : 0.0f);
@@ -7052,7 +7488,7 @@ namespace quark::script
          */
         static bool IsTrigger(CScriptEntity* pEntity)
         {
-            return g_PhysicsCallbacks.pfnRigidbody2DGetProperty && pEntity &&
+            return g_PhysicsCallbacks.pfnRigidbody2DGetProperty && detail::CheckEntity(pEntity) &&
                 g_PhysicsCallbacks.pfnRigidbody2DGetProperty(
                     pEntity, static_cast<int>(ERigidbody2DProperty::IS_TRIGGER)) != 0.0f;
         }
@@ -7337,7 +7773,7 @@ namespace quark::script
          */
         static void SetColor(CScriptEntity* pEntity, const Color& color)
         {
-            if (g_RenderCallbacks.pfnSetMaterialColor && pEntity)
+            if (g_RenderCallbacks.pfnSetMaterialColor && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetMaterialColor(pEntity, color);
             }
@@ -7351,7 +7787,7 @@ namespace quark::script
          */
         static Color GetColor(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetMaterialColor && pEntity)
+            if (g_RenderCallbacks.pfnGetMaterialColor && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetMaterialColor(pEntity);
             }
@@ -7367,7 +7803,7 @@ namespace quark::script
          */
         static void SetEmissionColor(CScriptEntity* pEntity, const Color& color)
         {
-            if (g_RenderCallbacks.pfnSetEmissionColor && pEntity)
+            if (g_RenderCallbacks.pfnSetEmissionColor && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetEmissionColor(pEntity, color);
             }
@@ -7381,7 +7817,7 @@ namespace quark::script
          */
         static Color GetEmissionColor(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetEmissionColor && pEntity)
+            if (g_RenderCallbacks.pfnGetEmissionColor && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetEmissionColor(pEntity);
             }
@@ -7397,7 +7833,7 @@ namespace quark::script
          */
         static void SetEmissionIntensity(CScriptEntity* pEntity, float intensity)
         {
-            if (g_RenderCallbacks.pfnSetEmissionIntensity && pEntity)
+            if (g_RenderCallbacks.pfnSetEmissionIntensity && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetEmissionIntensity(pEntity, intensity);
             }
@@ -7411,7 +7847,7 @@ namespace quark::script
          */
         static float GetEmissionIntensity(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetEmissionIntensity && pEntity)
+            if (g_RenderCallbacks.pfnGetEmissionIntensity && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetEmissionIntensity(pEntity);
             }
@@ -7427,7 +7863,7 @@ namespace quark::script
          */
         static void SetMetallic(CScriptEntity* pEntity, float metallic)
         {
-            if (g_RenderCallbacks.pfnSetMetallic && pEntity)
+            if (g_RenderCallbacks.pfnSetMetallic && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetMetallic(pEntity, metallic);
             }
@@ -7441,7 +7877,7 @@ namespace quark::script
          */
         static float GetMetallic(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetMetallic && pEntity)
+            if (g_RenderCallbacks.pfnGetMetallic && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetMetallic(pEntity);
             }
@@ -7457,7 +7893,7 @@ namespace quark::script
          */
         static void SetRoughness(CScriptEntity* pEntity, float roughness)
         {
-            if (g_RenderCallbacks.pfnSetRoughness && pEntity)
+            if (g_RenderCallbacks.pfnSetRoughness && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetRoughness(pEntity, roughness);
             }
@@ -7471,7 +7907,7 @@ namespace quark::script
          */
         static float GetRoughness(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetRoughness && pEntity)
+            if (g_RenderCallbacks.pfnGetRoughness && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetRoughness(pEntity);
             }
@@ -7488,7 +7924,7 @@ namespace quark::script
          */
         static void SetTexture(CScriptEntity* pEntity, const std::string& texturePath)
         {
-            if (g_RenderCallbacks.pfnSetMaterialTexture && pEntity)
+            if (g_RenderCallbacks.pfnSetMaterialTexture && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetMaterialTexture(pEntity, texturePath.c_str());
             }
@@ -7502,7 +7938,7 @@ namespace quark::script
          */
         static std::string GetTexture(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetMaterialTexture && pEntity)
+            if (g_RenderCallbacks.pfnGetMaterialTexture && detail::CheckEntity(pEntity))
             {
                 const char* pName = g_RenderCallbacks.pfnGetMaterialTexture(pEntity);
                 return pName ? std::string(pName) : std::string();
@@ -7519,7 +7955,7 @@ namespace quark::script
          */
         static void SetUVScale(CScriptEntity* pEntity, const Vec2& uvScale)
         {
-            if (g_RenderCallbacks.pfnSetMaterialUVScale && pEntity)
+            if (g_RenderCallbacks.pfnSetMaterialUVScale && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetMaterialUVScale(pEntity, uvScale);
             }
@@ -7533,7 +7969,7 @@ namespace quark::script
          */
         static Vec2 GetUVScale(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetMaterialUVScale && pEntity)
+            if (g_RenderCallbacks.pfnGetMaterialUVScale && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetMaterialUVScale(pEntity);
             }
@@ -7553,7 +7989,7 @@ namespace quark::script
          */
         static void SetEnabled(CScriptEntity* pEntity, bool enabled)
         {
-            if (g_RenderCallbacks.pfnSetLightEnabled && pEntity)
+            if (g_RenderCallbacks.pfnSetLightEnabled && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetLightEnabled(pEntity, enabled);
             }
@@ -7567,7 +8003,7 @@ namespace quark::script
          */
         static bool IsEnabled(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnIsLightEnabled && pEntity)
+            if (g_RenderCallbacks.pfnIsLightEnabled && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnIsLightEnabled(pEntity);
             }
@@ -7582,7 +8018,7 @@ namespace quark::script
          */
         static void SetColor(CScriptEntity* pEntity, const Color& color)
         {
-            if (g_RenderCallbacks.pfnSetLightColor && pEntity)
+            if (g_RenderCallbacks.pfnSetLightColor && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetLightColor(pEntity, color);
             }
@@ -7596,7 +8032,7 @@ namespace quark::script
          */
         static Color GetColor(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetLightColor && pEntity)
+            if (g_RenderCallbacks.pfnGetLightColor && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetLightColor(pEntity);
             }
@@ -7611,7 +8047,7 @@ namespace quark::script
          */
         static void SetIntensity(CScriptEntity* pEntity, float intensity)
         {
-            if (g_RenderCallbacks.pfnSetLightIntensity && pEntity)
+            if (g_RenderCallbacks.pfnSetLightIntensity && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetLightIntensity(pEntity, intensity);
             }
@@ -7625,7 +8061,7 @@ namespace quark::script
          */
         static float GetIntensity(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetLightIntensity && pEntity)
+            if (g_RenderCallbacks.pfnGetLightIntensity && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetLightIntensity(pEntity);
             }
@@ -7640,7 +8076,7 @@ namespace quark::script
          */
         static void SetRange(CScriptEntity* pEntity, float range)
         {
-            if (g_RenderCallbacks.pfnSetLightRange && pEntity)
+            if (g_RenderCallbacks.pfnSetLightRange && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetLightRange(pEntity, range);
             }
@@ -7654,7 +8090,7 @@ namespace quark::script
          */
         static float GetRange(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetLightRange && pEntity)
+            if (g_RenderCallbacks.pfnGetLightRange && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetLightRange(pEntity);
             }
@@ -7669,7 +8105,7 @@ namespace quark::script
          */
         static void SetSpotAngle(CScriptEntity* pEntity, float spotAngle)
         {
-            if (g_RenderCallbacks.pfnSetLightSpotAngle && pEntity)
+            if (g_RenderCallbacks.pfnSetLightSpotAngle && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetLightSpotAngle(pEntity, spotAngle);
             }
@@ -7683,7 +8119,7 @@ namespace quark::script
          */
         static float GetSpotAngle(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetLightSpotAngle && pEntity)
+            if (g_RenderCallbacks.pfnGetLightSpotAngle && detail::CheckEntity(pEntity))
             {
                 return g_RenderCallbacks.pfnGetLightSpotAngle(pEntity);
             }
@@ -7698,7 +8134,7 @@ namespace quark::script
          */
         static void SetType(CScriptEntity* pEntity, EScriptLightType type)
         {
-            if (g_RenderCallbacks.pfnSetLightType && pEntity)
+            if (g_RenderCallbacks.pfnSetLightType && detail::CheckEntity(pEntity))
             {
                 g_RenderCallbacks.pfnSetLightType(pEntity, static_cast<int>(type));
             }
@@ -7712,7 +8148,7 @@ namespace quark::script
          */
         static EScriptLightType GetType(CScriptEntity* pEntity)
         {
-            if (g_RenderCallbacks.pfnGetLightType && pEntity)
+            if (g_RenderCallbacks.pfnGetLightType && detail::CheckEntity(pEntity))
             {
                 return static_cast<EScriptLightType>(g_RenderCallbacks.pfnGetLightType(pEntity));
             }
@@ -7772,10 +8208,56 @@ namespace quark::script
          * @param duration Seconds to keep the shape.
          */
         void (*pfnDrawWireSphere)(Vec3 center, float radius, Color color, float duration) = nullptr;
+        /**
+         * @brief Implements Debug::DrawText().
+         *
+         * @param position World-space position of the middle of the text.
+         * @param pText Null-terminated text.
+         * @param color Text color.
+         * @param fontSize Height in pixels.
+         * @param duration Seconds to keep the text.
+         */
+        void (*pfnDrawText)(Vec3 position, const char* pText, Color color, int fontSize, float duration) = nullptr;
+        /**
+         * @brief Reports a mistake in the use of the SDK. Every message is shown once per play
+         *        session.
+         *
+         * @param pFunction Null-terminated signature of the SDK function.
+         * @param pProblem Null-terminated description.
+         */
+        void (*pfnReportMisuse)(const char* pFunction, const char* pProblem) = nullptr;
+        /**
+         * @brief Reports the exception that is being handled, with the stack of its throw.
+         *
+         * @param pfnDescribe Writes the text of the exception to its argument.
+         */
+        void (*pfnReportException)(void (*pfnDescribe)(std::string& outMessage)) = nullptr;
     };
 
     /** @brief Debug callbacks installed by the engine. */
     extern SDebugCallbacks g_DebugCallbacks;
+
+    /** @cond INTERNAL */
+    namespace detail
+    {
+        inline void ReportMisuse(const std::string& problem, const std::source_location& location)
+        {
+            if (g_DebugCallbacks.pfnReportMisuse)
+            {
+                g_DebugCallbacks.pfnReportMisuse(location.function_name(), problem.c_str());
+            }
+        }
+
+        inline bool CheckEntity(const CScriptEntity* pEntity, const std::source_location& location)
+        {
+            if (!pEntity)
+            {
+                ReportMisuse("the entity is null", location);
+            }
+            return pEntity != nullptr;
+        }
+    } // detail
+    /** @endcond */
 
     /**
      * @brief Console logging and debug shapes in the scene.
@@ -7919,6 +8401,195 @@ namespace quark::script
             if (g_DebugCallbacks.pfnDrawWireSphere)
             {
                 g_DebugCallbacks.pfnDrawWireSphere(center, radius, color, duration);
+            }
+        }
+
+        /**
+         * @brief Draws a rotated wireframe box.
+         *
+         * @param center World-space center.
+         * @param size Full size along each axis.
+         * @param rotation Euler angles in degrees, as in SScriptTransform::rotation.
+         * @param color Line color; yellow by default.
+         * @param duration Seconds of unscaled time to keep the shape. 0 keeps it until it has
+         *                 been drawn once.
+         */
+        static void DrawRotatedWireBox(const Vec3& center, const Vec3& size, const Vec3& rotation,
+                                       const Color& color = YELLOW, float duration = 0.0f)
+        {
+            const Quaternion orientation = Math::Euler(rotation);
+            Vec3 aCorners[8];
+            for (int i = 0; i < 8; ++i)
+            {
+                const Vec3 corner = { (i & 1) != 0 ? size.x * 0.5f : size.x * -0.5f,
+                                      (i & 2) != 0 ? size.y * 0.5f : size.y * -0.5f,
+                                      (i & 4) != 0 ? size.z * 0.5f : size.z * -0.5f };
+                aCorners[i] = center + Math::Rotate(orientation, corner);
+            }
+            for (int i = 0; i < 8; ++i)
+            {
+                for (int axis = 1; axis < 8; axis *= 2)
+                {
+                    if ((i & axis) == 0)
+                    {
+                        DrawLine(aCorners[i], aCorners[i | axis], color, duration);
+                    }
+                }
+            }
+        }
+
+        /**
+         * @brief Draws a circle.
+         *
+         * @param center World-space center.
+         * @param radius Radius.
+         * @param normal Direction the circle faces; up by default.
+         * @param color Line color; yellow by default.
+         * @param duration Seconds of unscaled time to keep the shape. 0 keeps it until it has
+         *                 been drawn once.
+         */
+        static void DrawWireCircle(const Vec3& center, float radius, const Vec3& normal = { 0.0f, 1.0f, 0.0f },
+                                   const Color& color = YELLOW, float duration = 0.0f)
+        {
+            const Quaternion orientation = Math::LookRotation(normal, GetSideAxis(normal));
+            DrawArc(center, orientation, radius, 0.0f, 360.0f, color, duration);
+        }
+
+        /**
+         * @brief Draws a wireframe capsule, such as the shape of a character.
+         *
+         * @param start World-space center of the first half-sphere.
+         * @param end World-space center of the second half-sphere.
+         * @param radius Radius.
+         * @param color Line color; sky blue by default.
+         * @param duration Seconds of unscaled time to keep the shape. 0 keeps it until it has
+         *                 been drawn once.
+         */
+        static void DrawWireCapsule(const Vec3& start, const Vec3& end, float radius, const Color& color = SKYBLUE,
+                                    float duration = 0.0f)
+        {
+            Vec3 axis = Math::Normalize(end - start);
+            if (axis.lengthSquared() < 0.5f)
+            {
+                axis = { 0.0f, 1.0f, 0.0f };
+            }
+            const Vec3 side = Math::Normalize(Math::Cross(axis, GetSideAxis(axis)));
+            const Vec3 front = Math::Cross(axis, side);
+            DrawWireCircle(start, radius, axis, color, duration);
+            DrawWireCircle(end, radius, axis, color, duration);
+            for (const Vec3& direction : { side, side * -1.0f, front, front * -1.0f })
+            {
+                DrawLine(start + direction * radius, end + direction * radius, color, duration);
+            }
+            for (const Vec3& direction : { side, front })
+            {
+                const Quaternion orientation = Math::LookRotation(direction, axis);
+                DrawArc(end, orientation, radius, 0.0f, 180.0f, color, duration);
+                DrawArc(start, orientation, radius, 180.0f, 360.0f, color, duration);
+            }
+        }
+
+        /**
+         * @brief Draws an arrow.
+         *
+         * @code
+         * Debug::DrawArrow(m_Entity->GetWorldPosition(), Physics::GetVelocity(m_Entity));
+         * @endcode
+         *
+         * @param origin World-space start point.
+         * @param direction Direction; its length is the length of the arrow.
+         * @param color Line color; red by default.
+         * @param duration Seconds of unscaled time to keep the shape. 0 keeps it until it has
+         *                 been drawn once.
+         */
+        static void DrawArrow(const Vec3& origin, const Vec3& direction, const Color& color = RED,
+                              float duration = 0.0f)
+        {
+            const float length = direction.length();
+            if (length <= 0.0f)
+            {
+                return;
+            }
+            const Vec3 tip = origin + direction;
+            const Vec3 axis = direction * (1.0f / length);
+            const Vec3 side = Math::Normalize(Math::Cross(axis, GetSideAxis(axis)));
+            const Vec3 front = Math::Cross(axis, side);
+            const float headLength = std::min(length * 0.25f, 0.5f);
+            DrawLine(origin, tip, color, duration);
+            for (const Vec3& offset : { side, side * -1.0f, front, front * -1.0f })
+            {
+                DrawLine(tip, tip - axis * headLength + offset * (headLength * 0.5f), color, duration);
+            }
+        }
+
+        /**
+         * @brief Marks a point with three short lines.
+         *
+         * @param position World-space point.
+         * @param size Length of the lines.
+         * @param color Line color; yellow by default.
+         * @param duration Seconds of unscaled time to keep the shape. 0 keeps it until it has
+         *                 been drawn once.
+         */
+        static void DrawPoint(const Vec3& position, float size = 0.25f, const Color& color = YELLOW,
+                              float duration = 0.0f)
+        {
+            const float half = size * 0.5f;
+            for (const Vec3& offset : { Vec3{ half, 0.0f, 0.0f }, Vec3{ 0.0f, half, 0.0f }, Vec3{ 0.0f, 0.0f, half } })
+            {
+                DrawLine(position - offset, position + offset, color, duration);
+            }
+        }
+
+        /**
+         * @brief Writes text at a point of the world.
+         *
+         * The text always faces the camera, keeps its size on the screen and is drawn over
+         * everything.
+         *
+         * @code
+         * Debug::DrawText(m_Entity->GetWorldPosition() + Vec3{ 0.0f, 2.0f, 0.0f }, "HP " + std::to_string(m_Health));
+         * @endcode
+         *
+         * @param position World-space position of the middle of the text.
+         * @param text Text; may have several lines.
+         * @param color Text color; white by default.
+         * @param fontSize Height of a line in pixels.
+         * @param duration Seconds of unscaled time to keep the text. 0 keeps it until it has
+         *                 been drawn once.
+         */
+        static void DrawText(const Vec3& position, const std::string& text, const Color& color = WHITE,
+                             int fontSize = 18, float duration = 0.0f)
+        {
+            if (g_DebugCallbacks.pfnDrawText)
+            {
+                g_DebugCallbacks.pfnDrawText(position, text.c_str(), color, fontSize, duration);
+            }
+        }
+
+    private:
+        static Vec3 GetSideAxis(const Vec3& direction)
+        {
+            return std::fabs(direction.y) > 0.9f * direction.length() ? Vec3{ 1.0f, 0.0f, 0.0f }
+                                                                      : Vec3{ 0.0f, 1.0f, 0.0f };
+        }
+
+        static void DrawArc(const Vec3& center, const Quaternion& orientation, float radius, float startDegrees,
+                            float endDegrees, const Color& color, float duration)
+        {
+            const int segmentCount = std::max(1, static_cast<int>(std::ceil((endDegrees - startDegrees) / 15.0f)));
+            Vec3 previous;
+            for (int i = 0; i <= segmentCount; ++i)
+            {
+                const float t = static_cast<float>(i) / static_cast<float>(segmentCount);
+                const float angle = Math::Lerp(startDegrees, endDegrees, t) * Math::Deg2Rad;
+                const Vec3 offset = { std::cos(angle) * radius, std::sin(angle) * radius, 0.0f };
+                const Vec3 point = center + Math::Rotate(orientation, offset);
+                if (i > 0)
+                {
+                    DrawLine(previous, point, color, duration);
+                }
+                previous = point;
             }
         }
     };
@@ -8234,6 +8905,73 @@ namespace quark::script
         }
 
         /**
+         * @brief Calls a function whenever an event of a type is sent.
+         *
+         * The type is the event: every struct has its own subscribers and its fields carry the
+         * data, so there are no names to misspell and nothing to parse.
+         *
+         * @code
+         * struct SEnemyDied
+         * {
+         *     int m_Score = 0;
+         *     Vec3 m_Position;
+         * };
+         *
+         * EventBus::Subscribe<SEnemyDied>(
+         *     [this](const SEnemyDied& event)
+         *     {
+         *         m_Score += event.m_Score;
+         *     });
+         * @endcode
+         *
+         * @tparam TEvent Struct or class that describes the event.
+         * @param callback Function receiving the event. An empty function is rejected.
+         * @return Subscription id for Unsubscribe(), or 0 when nothing was subscribed.
+         * @note Removed automatically when the subscribing script is destroyed.
+         */
+        template <typename TEvent> static std::uint64_t Subscribe(std::function<void(const TEvent&)> callback)
+        {
+            static_assert(std::is_class_v<TEvent>, "EventBus events must be structs or classes");
+            if (!g_SceneCallbacks.pfnSubscribeEvent || !callback)
+            {
+                return 0;
+            }
+            auto* pFn = new std::function<void(const TEvent&)>(std::move(callback));
+            return g_SceneCallbacks.pfnSubscribeEvent(
+                GetTypeEventName<TEvent>().c_str(),
+                [](const char* pPayload, void* pData)
+                {
+                    const auto& event = *static_cast<const TEvent*>(static_cast<const void*>(pPayload));
+                    (*static_cast<std::function<void(const TEvent&)>*>(pData))(event);
+                },
+                [](void* pData)
+                {
+                    delete static_cast<std::function<void(const TEvent&)>*>(pData);
+                },
+                pFn);
+        }
+
+        /**
+         * @brief Sends an event object to the subscribers of its type before returning.
+         *
+         * @code
+         * EventBus::Emit(SEnemyDied{ 100, m_Entity->GetWorldPosition() });
+         * @endcode
+         *
+         * @tparam TEvent Struct or class that describes the event.
+         * @param event Event passed to every subscriber.
+         */
+        template <typename TEvent>
+            requires(std::is_class_v<TEvent> && !std::is_convertible_v<const TEvent&, std::string>)
+        static void Emit(const TEvent& event)
+        {
+            if (g_SceneCallbacks.pfnEmitEventData)
+            {
+                g_SceneCallbacks.pfnEmitEventData(GetTypeEventName<TEvent>().c_str(), &event);
+            }
+        }
+
+        /**
          * @brief Removes all subscriptions of all scripts.
          *
          * @note This also removes subscriptions made by other scripts; prefer Unsubscribe().
@@ -8244,6 +8982,13 @@ namespace quark::script
             {
                 g_SceneCallbacks.pfnClearEvents();
             }
+        }
+
+    private:
+        template <typename TEvent> static const std::string& GetTypeEventName()
+        {
+            static const std::string s_Name = std::string("\x01") + typeid(TEvent).name();
+            return s_Name;
         }
     };
 
@@ -8273,7 +9018,7 @@ namespace quark::script
          */
         static void SetText(CScriptEntity* pEntity, const std::string& text)
         {
-            if (g_SceneCallbacks.pfnUiSetText && pEntity)
+            if (g_SceneCallbacks.pfnUiSetText && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetText(pEntity, text.c_str());
             }
@@ -8287,7 +9032,10 @@ namespace quark::script
          */
         static void SetText(const std::string& entityName, const std::string& text)
         {
-            SetText(Scene::FindEntityByName(entityName), text);
+            if (CScriptEntity* pEntity = FindElement(entityName))
+            {
+                SetText(pEntity, text);
+            }
         }
 
         /**
@@ -8298,7 +9046,7 @@ namespace quark::script
          */
         static std::string GetText(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetText && pEntity)
+            if (g_SceneCallbacks.pfnUiGetText && detail::CheckEntity(pEntity))
             {
                 char aBuffer[1024] = {};
                 if (g_SceneCallbacks.pfnUiGetText(pEntity, aBuffer, static_cast<int>(sizeof(aBuffer))))
@@ -8318,7 +9066,7 @@ namespace quark::script
          */
         static void SetProgress(CScriptEntity* pEntity, float value)
         {
-            if (g_SceneCallbacks.pfnUiSetProgress && pEntity)
+            if (g_SceneCallbacks.pfnUiSetProgress && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetProgress(pEntity, value);
             }
@@ -8332,7 +9080,10 @@ namespace quark::script
          */
         static void SetProgress(const std::string& entityName, float value)
         {
-            SetProgress(Scene::FindEntityByName(entityName), value);
+            if (CScriptEntity* pEntity = FindElement(entityName))
+            {
+                SetProgress(pEntity, value);
+            }
         }
 
         /**
@@ -8343,7 +9094,7 @@ namespace quark::script
          */
         static float GetProgress(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetProgress && pEntity)
+            if (g_SceneCallbacks.pfnUiGetProgress && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetProgress(pEntity);
             }
@@ -8359,7 +9110,7 @@ namespace quark::script
          */
         static void SetSliderValue(CScriptEntity* pEntity, float value)
         {
-            if (g_SceneCallbacks.pfnUiSetSliderValue && pEntity)
+            if (g_SceneCallbacks.pfnUiSetSliderValue && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetSliderValue(pEntity, value);
             }
@@ -8373,7 +9124,7 @@ namespace quark::script
          */
         static float GetSliderValue(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetSliderValue && pEntity)
+            if (g_SceneCallbacks.pfnUiGetSliderValue && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetSliderValue(pEntity);
             }
@@ -8389,7 +9140,7 @@ namespace quark::script
          */
         static void SetToggleValue(CScriptEntity* pEntity, bool checked)
         {
-            if (g_SceneCallbacks.pfnUiSetToggleValue && pEntity)
+            if (g_SceneCallbacks.pfnUiSetToggleValue && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetToggleValue(pEntity, checked);
             }
@@ -8403,7 +9154,7 @@ namespace quark::script
          */
         static bool GetToggleValue(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetToggleValue && pEntity)
+            if (g_SceneCallbacks.pfnUiGetToggleValue && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetToggleValue(pEntity);
             }
@@ -8419,7 +9170,7 @@ namespace quark::script
          */
         static void SetVisible(CScriptEntity* pEntity, bool visible)
         {
-            if (g_SceneCallbacks.pfnUiSetVisible && pEntity)
+            if (g_SceneCallbacks.pfnUiSetVisible && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetVisible(pEntity, visible);
             }
@@ -8433,7 +9184,10 @@ namespace quark::script
          */
         static void SetVisible(const std::string& entityName, bool visible)
         {
-            SetVisible(Scene::FindEntityByName(entityName), visible);
+            if (CScriptEntity* pEntity = FindElement(entityName))
+            {
+                SetVisible(pEntity, visible);
+            }
         }
 
         /**
@@ -8444,7 +9198,7 @@ namespace quark::script
          */
         static bool IsVisible(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiIsVisible && pEntity)
+            if (g_SceneCallbacks.pfnUiIsVisible && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiIsVisible(pEntity);
             }
@@ -8460,7 +9214,7 @@ namespace quark::script
          */
         static void SetColor(CScriptEntity* pEntity, const Color& color)
         {
-            if (g_SceneCallbacks.pfnUiSetColor && pEntity)
+            if (g_SceneCallbacks.pfnUiSetColor && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetColor(pEntity, color);
             }
@@ -8474,7 +9228,10 @@ namespace quark::script
          */
         static void SetColor(const std::string& entityName, const Color& color)
         {
-            SetColor(Scene::FindEntityByName(entityName), color);
+            if (CScriptEntity* pEntity = FindElement(entityName))
+            {
+                SetColor(pEntity, color);
+            }
         }
 
         /**
@@ -8494,7 +9251,7 @@ namespace quark::script
          */
         static void SetAlpha(CScriptEntity* pEntity, float alpha)
         {
-            if (g_SceneCallbacks.pfnUiSetAlpha && pEntity)
+            if (g_SceneCallbacks.pfnUiSetAlpha && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetAlpha(pEntity, alpha);
             }
@@ -8508,7 +9265,10 @@ namespace quark::script
          */
         static void SetAlpha(const std::string& entityName, float alpha)
         {
-            SetAlpha(Scene::FindEntityByName(entityName), alpha);
+            if (CScriptEntity* pEntity = FindElement(entityName))
+            {
+                SetAlpha(pEntity, alpha);
+            }
         }
 
         /**
@@ -8520,7 +9280,7 @@ namespace quark::script
          */
         static float GetAlpha(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetAlpha && pEntity)
+            if (g_SceneCallbacks.pfnUiGetAlpha && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetAlpha(pEntity);
             }
@@ -8539,7 +9299,7 @@ namespace quark::script
          */
         static void SetInteractable(CScriptEntity* pEntity, bool interactable)
         {
-            if (g_SceneCallbacks.pfnUiSetInteractable && pEntity)
+            if (g_SceneCallbacks.pfnUiSetInteractable && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetInteractable(pEntity, interactable);
             }
@@ -8554,7 +9314,7 @@ namespace quark::script
          */
         static bool IsInteractable(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiIsInteractable && pEntity)
+            if (g_SceneCallbacks.pfnUiIsInteractable && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiIsInteractable(pEntity);
             }
@@ -8572,7 +9332,7 @@ namespace quark::script
          */
         static void SetBlocksRaycasts(CScriptEntity* pEntity, bool blocks)
         {
-            if (g_SceneCallbacks.pfnUiSetBlocksRaycasts && pEntity)
+            if (g_SceneCallbacks.pfnUiSetBlocksRaycasts && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetBlocksRaycasts(pEntity, blocks);
             }
@@ -8595,7 +9355,7 @@ namespace quark::script
          */
         static void SetAnchoredPosition(CScriptEntity* pEntity, Vec2 position)
         {
-            if (g_SceneCallbacks.pfnUiSetAnchoredPosition && pEntity)
+            if (g_SceneCallbacks.pfnUiSetAnchoredPosition && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetAnchoredPosition(pEntity, position);
             }
@@ -8610,7 +9370,7 @@ namespace quark::script
          */
         static Vec2 GetAnchoredPosition(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetAnchoredPosition && pEntity)
+            if (g_SceneCallbacks.pfnUiGetAnchoredPosition && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetAnchoredPosition(pEntity);
             }
@@ -8628,7 +9388,7 @@ namespace quark::script
          */
         static Vec2 GetPreferredSize(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetPreferredSize && pEntity)
+            if (g_SceneCallbacks.pfnUiGetPreferredSize && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetPreferredSize(pEntity);
             }
@@ -8701,7 +9461,7 @@ namespace quark::script
          */
         static void SetSizeDelta(CScriptEntity* pEntity, Vec2 sizeDelta)
         {
-            if (g_SceneCallbacks.pfnUiSetSizeDelta && pEntity)
+            if (g_SceneCallbacks.pfnUiSetSizeDelta && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetSizeDelta(pEntity, sizeDelta);
             }
@@ -8716,7 +9476,7 @@ namespace quark::script
          */
         static Vec2 GetSizeDelta(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetSizeDelta && pEntity)
+            if (g_SceneCallbacks.pfnUiGetSizeDelta && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetSizeDelta(pEntity);
             }
@@ -8736,7 +9496,7 @@ namespace quark::script
          */
         static void SetImage(CScriptEntity* pEntity, const std::string& sprite)
         {
-            if (g_SceneCallbacks.pfnUiSetImage && pEntity)
+            if (g_SceneCallbacks.pfnUiSetImage && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetImage(pEntity, sprite.c_str());
             }
@@ -8751,7 +9511,7 @@ namespace quark::script
          */
         static std::string GetImage(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetImage && pEntity)
+            if (g_SceneCallbacks.pfnUiGetImage && detail::CheckEntity(pEntity))
             {
                 const char* pSprite = g_SceneCallbacks.pfnUiGetImage(pEntity);
                 return pSprite ? std::string(pSprite) : std::string();
@@ -8767,7 +9527,7 @@ namespace quark::script
          */
         static void SetFontSize(CScriptEntity* pEntity, float fontSize)
         {
-            if (g_SceneCallbacks.pfnUiSetFontSize && pEntity)
+            if (g_SceneCallbacks.pfnUiSetFontSize && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetFontSize(pEntity, fontSize);
             }
@@ -8781,7 +9541,7 @@ namespace quark::script
          */
         static float GetFontSize(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetFontSize && pEntity)
+            if (g_SceneCallbacks.pfnUiGetFontSize && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetFontSize(pEntity);
             }
@@ -8801,7 +9561,7 @@ namespace quark::script
          */
         static void SetScrollPosition(CScriptEntity* pEntity, Vec2 normalizedPosition)
         {
-            if (g_SceneCallbacks.pfnUiSetScrollPosition && pEntity)
+            if (g_SceneCallbacks.pfnUiSetScrollPosition && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetScrollPosition(pEntity, normalizedPosition);
             }
@@ -8816,7 +9576,7 @@ namespace quark::script
          */
         static Vec2 GetScrollPosition(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetScrollPosition && pEntity)
+            if (g_SceneCallbacks.pfnUiGetScrollPosition && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetScrollPosition(pEntity);
             }
@@ -8831,7 +9591,7 @@ namespace quark::script
          */
         static void SetDropdownValue(CScriptEntity* pEntity, int index)
         {
-            if (g_SceneCallbacks.pfnUiSetDropdownValue && pEntity)
+            if (g_SceneCallbacks.pfnUiSetDropdownValue && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnUiSetDropdownValue(pEntity, index);
             }
@@ -8845,11 +9605,23 @@ namespace quark::script
          */
         static int GetDropdownValue(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnUiGetDropdownValue && pEntity)
+            if (g_SceneCallbacks.pfnUiGetDropdownValue && detail::CheckEntity(pEntity))
             {
                 return g_SceneCallbacks.pfnUiGetDropdownValue(pEntity);
             }
             return -1;
+        }
+
+    private:
+        static CScriptEntity* FindElement(const std::string& entityName,
+                                          const std::source_location& location = std::source_location::current())
+        {
+            CScriptEntity* pEntity = Scene::FindEntityByName(entityName);
+            if (!pEntity && g_SceneCallbacks.pfnFindEntityByName)
+            {
+                detail::ReportMisuse("there is no entity named '" + entityName + "'", location);
+            }
+            return pEntity;
         }
     };
 
@@ -8910,7 +9682,7 @@ namespace quark::script
          */
         static float GetFov(CScriptEntity* pCamera)
         {
-            if (g_SceneCallbacks.pfnGetCameraFov && pCamera)
+            if (g_SceneCallbacks.pfnGetCameraFov && detail::CheckEntity(pCamera))
             {
                 return g_SceneCallbacks.pfnGetCameraFov(pCamera);
             }
@@ -8925,7 +9697,7 @@ namespace quark::script
          */
         static void SetFov(CScriptEntity* pCamera, float fov)
         {
-            if (g_SceneCallbacks.pfnSetCameraFov && pCamera)
+            if (g_SceneCallbacks.pfnSetCameraFov && detail::CheckEntity(pCamera))
             {
                 g_SceneCallbacks.pfnSetCameraFov(pCamera, fov);
             }
@@ -8989,7 +9761,7 @@ namespace quark::script
          */
         static void SetOrthographic(CScriptEntity* pCamera, bool orthographic)
         {
-            if (g_SceneCallbacks.pfnSetCameraOrthographic && pCamera)
+            if (g_SceneCallbacks.pfnSetCameraOrthographic && detail::CheckEntity(pCamera))
             {
                 g_SceneCallbacks.pfnSetCameraOrthographic(pCamera, orthographic);
             }
@@ -9003,7 +9775,7 @@ namespace quark::script
          */
         static bool IsOrthographic(CScriptEntity* pCamera)
         {
-            if (g_SceneCallbacks.pfnIsCameraOrthographic && pCamera)
+            if (g_SceneCallbacks.pfnIsCameraOrthographic && detail::CheckEntity(pCamera))
             {
                 return g_SceneCallbacks.pfnIsCameraOrthographic(pCamera);
             }
@@ -9018,7 +9790,7 @@ namespace quark::script
          */
         static void SetOrthographicSize(CScriptEntity* pCamera, float size)
         {
-            if (g_SceneCallbacks.pfnSetCameraOrthographicSize && pCamera)
+            if (g_SceneCallbacks.pfnSetCameraOrthographicSize && detail::CheckEntity(pCamera))
             {
                 g_SceneCallbacks.pfnSetCameraOrthographicSize(pCamera, size);
             }
@@ -9032,7 +9804,7 @@ namespace quark::script
          */
         static float GetOrthographicSize(CScriptEntity* pCamera)
         {
-            if (g_SceneCallbacks.pfnGetCameraOrthographicSize && pCamera)
+            if (g_SceneCallbacks.pfnGetCameraOrthographicSize && detail::CheckEntity(pCamera))
             {
                 return g_SceneCallbacks.pfnGetCameraOrthographicSize(pCamera);
             }
@@ -9050,7 +9822,7 @@ namespace quark::script
          */
         static void SetBackgroundColor(CScriptEntity* pCamera, const Color& color)
         {
-            if (g_SceneCallbacks.pfnSetCameraBackgroundColor && pCamera)
+            if (g_SceneCallbacks.pfnSetCameraBackgroundColor && detail::CheckEntity(pCamera))
             {
                 g_SceneCallbacks.pfnSetCameraBackgroundColor(pCamera, color);
             }
@@ -9064,7 +9836,7 @@ namespace quark::script
          */
         static Color GetBackgroundColor(CScriptEntity* pCamera)
         {
-            if (g_SceneCallbacks.pfnGetCameraBackgroundColor && pCamera)
+            if (g_SceneCallbacks.pfnGetCameraBackgroundColor && detail::CheckEntity(pCamera))
             {
                 return g_SceneCallbacks.pfnGetCameraBackgroundColor(pCamera);
             }
@@ -9079,7 +9851,7 @@ namespace quark::script
          */
         static void SetSolidColorBackground(CScriptEntity* pCamera, bool solidColor)
         {
-            if (g_SceneCallbacks.pfnSetCameraSolidColor && pCamera)
+            if (g_SceneCallbacks.pfnSetCameraSolidColor && detail::CheckEntity(pCamera))
             {
                 g_SceneCallbacks.pfnSetCameraSolidColor(pCamera, solidColor);
             }
@@ -9093,7 +9865,7 @@ namespace quark::script
          */
         static bool IsSolidColorBackground(CScriptEntity* pCamera)
         {
-            if (g_SceneCallbacks.pfnIsCameraSolidColor && pCamera)
+            if (g_SceneCallbacks.pfnIsCameraSolidColor && detail::CheckEntity(pCamera))
             {
                 return g_SceneCallbacks.pfnIsCameraSolidColor(pCamera);
             }
@@ -9292,7 +10064,7 @@ namespace quark::script
          */
         static void SetClip(CScriptEntity* pEntity, const std::string& clip)
         {
-            if (g_SceneCallbacks.pfnAudioSetClip && pEntity)
+            if (g_SceneCallbacks.pfnAudioSetClip && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioSetClip(pEntity, clip.c_str());
             }
@@ -9328,7 +10100,7 @@ namespace quark::script
          */
         static void Play(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnAudioPlay && pEntity)
+            if (g_SceneCallbacks.pfnAudioPlay && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioPlay(pEntity);
             }
@@ -9342,7 +10114,7 @@ namespace quark::script
          */
         static void PlayDelayed(CScriptEntity* pEntity, float delay)
         {
-            if (g_SceneCallbacks.pfnAudioPlayDelayed && pEntity)
+            if (g_SceneCallbacks.pfnAudioPlayDelayed && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioPlayDelayed(pEntity, delay);
             }
@@ -9359,7 +10131,7 @@ namespace quark::script
          */
         static void PlayOneShot(CScriptEntity* pEntity, const std::string& clip, float volumeScale = 1.0f)
         {
-            if (g_SceneCallbacks.pfnAudioPlayOneShot && pEntity)
+            if (g_SceneCallbacks.pfnAudioPlayOneShot && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioPlayOneShot(pEntity, clip.c_str(), volumeScale);
             }
@@ -9387,20 +10159,20 @@ namespace quark::script
          */
         static void Stop(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnAudioStop && pEntity)
+            if (g_SceneCallbacks.pfnAudioStop && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioStop(pEntity);
             }
         }
 
         /**
-         * @brief Pauses the clip; UnPause() continues it from the same position.
+         * @brief Pauses the clip; Resume() continues it from the same position.
          *
          * @param pEntity Entity with an Audio Source. Null is ignored.
          */
         static void Pause(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnAudioPause && pEntity)
+            if (g_SceneCallbacks.pfnAudioPause && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioPause(pEntity);
             }
@@ -9411,12 +10183,18 @@ namespace quark::script
          *
          * @param pEntity Entity with an Audio Source. Null is ignored.
          */
-        static void UnPause(CScriptEntity* pEntity)
+        static void Resume(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnAudioUnPause && pEntity)
+            if (g_SceneCallbacks.pfnAudioUnPause && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioUnPause(pEntity);
             }
+        }
+
+        /** @deprecated Use Resume(). */
+        [[deprecated("Use AudioSource::Resume")]] static void UnPause(CScriptEntity* pEntity)
+        {
+            Resume(pEntity);
         }
 
         /**
@@ -9427,7 +10205,8 @@ namespace quark::script
          */
         static bool IsPlaying(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnAudioIsPlaying && pEntity && g_SceneCallbacks.pfnAudioIsPlaying(pEntity);
+            return g_SceneCallbacks.pfnAudioIsPlaying && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnAudioIsPlaying(pEntity);
         }
 
         /**
@@ -9438,7 +10217,8 @@ namespace quark::script
          */
         static bool IsPaused(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnAudioIsPaused && pEntity && g_SceneCallbacks.pfnAudioIsPaused(pEntity);
+            return g_SceneCallbacks.pfnAudioIsPaused && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnAudioIsPaused(pEntity);
         }
 
         /**
@@ -9449,7 +10229,7 @@ namespace quark::script
          */
         static void SetVolume(CScriptEntity* pEntity, float volume)
         {
-            if (g_SceneCallbacks.pfnAudioSetVolume && pEntity)
+            if (g_SceneCallbacks.pfnAudioSetVolume && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioSetVolume(pEntity, volume);
             }
@@ -9616,9 +10396,15 @@ namespace quark::script
          * @param pEntity Entity to query. Null returns false.
          * @return True when the clip repeats.
          */
-        static bool GetLoop(CScriptEntity* pEntity)
+        static bool IsLooping(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, EAudioSourceProperty::LOOP, 0.0f) != 0.0f;
+        }
+
+        /** @deprecated Use IsLooping(). */
+        [[deprecated("Use AudioSource::IsLooping")]] static bool GetLoop(CScriptEntity* pEntity)
+        {
+            return IsLooping(pEntity);
         }
 
         /**
@@ -9627,9 +10413,15 @@ namespace quark::script
          * @param pEntity Entity with an Audio Source. Null is ignored.
          * @param mute True silences the source.
          */
-        static void SetMute(CScriptEntity* pEntity, bool mute)
+        static void SetMuted(CScriptEntity* pEntity, bool mute)
         {
             SetProperty(pEntity, EAudioSourceProperty::MUTE, mute ? 1.0f : 0.0f);
+        }
+
+        /** @deprecated Use SetMuted(). */
+        [[deprecated("Use AudioSource::SetMuted")]] static void SetMute(CScriptEntity* pEntity, bool mute)
+        {
+            SetMuted(pEntity, mute);
         }
 
         /**
@@ -9638,9 +10430,15 @@ namespace quark::script
          * @param pEntity Entity to query. Null returns false.
          * @return True when muted.
          */
-        static bool GetMute(CScriptEntity* pEntity)
+        static bool IsMuted(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, EAudioSourceProperty::MUTE, 0.0f) != 0.0f;
+        }
+
+        /** @deprecated Use IsMuted(). */
+        [[deprecated("Use AudioSource::IsMuted")]] static bool GetMute(CScriptEntity* pEntity)
+        {
+            return IsMuted(pEntity);
         }
 
         /**
@@ -9660,9 +10458,15 @@ namespace quark::script
          * @param pEntity Entity to query. Null returns false.
          * @return True when the clip starts on activation.
          */
-        static bool GetPlayOnAwake(CScriptEntity* pEntity)
+        static bool IsPlayOnAwake(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, EAudioSourceProperty::PLAY_ON_AWAKE, 0.0f) != 0.0f;
+        }
+
+        /** @deprecated Use IsPlayOnAwake(). */
+        [[deprecated("Use AudioSource::IsPlayOnAwake")]] static bool GetPlayOnAwake(CScriptEntity* pEntity)
+        {
+            return IsPlayOnAwake(pEntity);
         }
 
         /**
@@ -9695,8 +10499,9 @@ namespace quark::script
          */
         static float GetClipLength(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnAudioGetClipLength && pEntity ? g_SceneCallbacks.pfnAudioGetClipLength(pEntity)
-                                                                     : 0.0f;
+            return g_SceneCallbacks.pfnAudioGetClipLength && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnAudioGetClipLength(pEntity)
+                : 0.0f;
         }
 
     private:
@@ -9709,7 +10514,7 @@ namespace quark::script
          */
         static void SetProperty(CScriptEntity* pEntity, EAudioSourceProperty property, float value)
         {
-            if (g_SceneCallbacks.pfnAudioSetProperty && pEntity)
+            if (g_SceneCallbacks.pfnAudioSetProperty && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAudioSetProperty(pEntity, static_cast<int>(property), value);
             }
@@ -9756,7 +10561,7 @@ namespace quark::script
          */
         static void Play(CScriptEntity* pEntity, bool withChildren = true)
         {
-            if (g_SceneCallbacks.pfnParticlePlay && pEntity)
+            if (g_SceneCallbacks.pfnParticlePlay && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticlePlay(pEntity, withChildren);
             }
@@ -9773,7 +10578,7 @@ namespace quark::script
          */
         static void Stop(CScriptEntity* pEntity, bool withChildren = true, bool clear = false)
         {
-            if (g_SceneCallbacks.pfnParticleStop && pEntity)
+            if (g_SceneCallbacks.pfnParticleStop && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticleStop(pEntity, withChildren, clear);
             }
@@ -9787,7 +10592,7 @@ namespace quark::script
          */
         static void Pause(CScriptEntity* pEntity, bool withChildren = true)
         {
-            if (g_SceneCallbacks.pfnParticlePause && pEntity)
+            if (g_SceneCallbacks.pfnParticlePause && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticlePause(pEntity, withChildren);
             }
@@ -9801,7 +10606,7 @@ namespace quark::script
          */
         static void Clear(CScriptEntity* pEntity, bool withChildren = true)
         {
-            if (g_SceneCallbacks.pfnParticleClear && pEntity)
+            if (g_SceneCallbacks.pfnParticleClear && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticleClear(pEntity, withChildren);
             }
@@ -9815,7 +10620,7 @@ namespace quark::script
          */
         static void Emit(CScriptEntity* pEntity, int count)
         {
-            if (g_SceneCallbacks.pfnParticleEmit && pEntity)
+            if (g_SceneCallbacks.pfnParticleEmit && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticleEmit(pEntity, count);
             }
@@ -9875,7 +10680,9 @@ namespace quark::script
          */
         static int GetParticleCount(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnParticleGetCount && pEntity ? g_SceneCallbacks.pfnParticleGetCount(pEntity) : 0;
+            return g_SceneCallbacks.pfnParticleGetCount && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnParticleGetCount(pEntity)
+                : 0;
         }
 
         /**
@@ -9886,7 +10693,9 @@ namespace quark::script
          */
         static float GetTime(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnParticleGetTime && pEntity ? g_SceneCallbacks.pfnParticleGetTime(pEntity) : 0.0f;
+            return g_SceneCallbacks.pfnParticleGetTime && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnParticleGetTime(pEntity)
+                : 0.0f;
         }
 
         /**
@@ -9928,9 +10737,15 @@ namespace quark::script
          * @param pEntity Entity to query. Null returns true.
          * @return True to repeat.
          */
-        static bool GetLoop(CScriptEntity* pEntity)
+        static bool IsLooping(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, EParticleSystemProperty::LOOP, 1.0f) != 0.0f;
+        }
+
+        /** @deprecated Use IsLooping(). */
+        [[deprecated("Use ParticleSystem::IsLooping")]] static bool GetLoop(CScriptEntity* pEntity)
+        {
+            return IsLooping(pEntity);
         }
 
         /**
@@ -10126,9 +10941,15 @@ namespace quark::script
          * @param pEntity Entity to query. Null returns true.
          * @return True to start on its own.
          */
-        static bool GetPlayOnAwake(CScriptEntity* pEntity)
+        static bool IsPlayOnAwake(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, EParticleSystemProperty::PLAY_ON_AWAKE, 1.0f) != 0.0f;
+        }
+
+        /** @deprecated Use IsPlayOnAwake(). */
+        [[deprecated("Use ParticleSystem::IsPlayOnAwake")]] static bool GetPlayOnAwake(CScriptEntity* pEntity)
+        {
+            return IsPlayOnAwake(pEntity);
         }
 
         /**
@@ -10148,9 +10969,15 @@ namespace quark::script
          * @param pEntity Entity to query. Null returns true.
          * @return True to emit by rate and bursts.
          */
-        static bool GetEmissionEnabled(CScriptEntity* pEntity)
+        static bool IsEmissionEnabled(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, EParticleSystemProperty::EMISSION_ENABLED, 1.0f) != 0.0f;
+        }
+
+        /** @deprecated Use IsEmissionEnabled(). */
+        [[deprecated("Use ParticleSystem::IsEmissionEnabled")]] static bool GetEmissionEnabled(CScriptEntity* pEntity)
+        {
+            return IsEmissionEnabled(pEntity);
         }
 
         /**
@@ -10249,7 +11076,7 @@ namespace quark::script
          */
         static void SetStartColor(CScriptEntity* pEntity, const Color& color)
         {
-            if (g_SceneCallbacks.pfnParticleSetStartColor && pEntity)
+            if (g_SceneCallbacks.pfnParticleSetStartColor && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticleSetStartColor(pEntity, color);
             }
@@ -10263,7 +11090,7 @@ namespace quark::script
          */
         static Color GetStartColor(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnParticleGetStartColor && pEntity
+            return g_SceneCallbacks.pfnParticleGetStartColor && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnParticleGetStartColor(pEntity)
                 : WHITE;
         }
@@ -10277,7 +11104,7 @@ namespace quark::script
          */
         static void SetTexture(CScriptEntity* pEntity, const std::string& texture)
         {
-            if (g_SceneCallbacks.pfnParticleSetTexture && pEntity)
+            if (g_SceneCallbacks.pfnParticleSetTexture && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticleSetTexture(pEntity, texture.c_str());
             }
@@ -10293,7 +11120,7 @@ namespace quark::script
          */
         static bool HasState(CScriptEntity* pEntity, EParticleSystemState flag)
         {
-            return g_SceneCallbacks.pfnParticleGetState && pEntity &&
+            return g_SceneCallbacks.pfnParticleGetState && detail::CheckEntity(pEntity) &&
                 (g_SceneCallbacks.pfnParticleGetState(pEntity) & flag) != 0;
         }
 
@@ -10306,7 +11133,7 @@ namespace quark::script
          */
         static void SetProperty(CScriptEntity* pEntity, EParticleSystemProperty property, float value)
         {
-            if (g_SceneCallbacks.pfnParticleSetProperty && pEntity)
+            if (g_SceneCallbacks.pfnParticleSetProperty && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnParticleSetProperty(pEntity, static_cast<int>(property), value);
             }
@@ -10335,7 +11162,7 @@ namespace quark::script
      *
      * @code
      * SpriteRenderer::SetSprite(m_Entity, "sprites/hero.png", m_Frame);
-     * SpriteRenderer::SetFlipX(m_Entity, velocity.x < 0.0f);
+     * SpriteRenderer::SetFlippedX(m_Entity, velocity.x < 0.0f);
      * @endcode
      */
     class SpriteRenderer
@@ -10351,7 +11178,7 @@ namespace quark::script
          */
         static void SetSprite(CScriptEntity* pEntity, const std::string& sprite, int index = 0)
         {
-            if (g_SceneCallbacks.pfnSpriteSetImage && pEntity)
+            if (g_SceneCallbacks.pfnSpriteSetImage && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnSpriteSetImage(pEntity, sprite.c_str(), index);
             }
@@ -10365,7 +11192,9 @@ namespace quark::script
          */
         static std::string GetSprite(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnSpriteGetImage && pEntity ? g_SceneCallbacks.pfnSpriteGetImage(pEntity) : "";
+            return g_SceneCallbacks.pfnSpriteGetImage && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnSpriteGetImage(pEntity)
+                : "";
         }
 
         /**
@@ -10409,7 +11238,7 @@ namespace quark::script
          */
         static void SetColor(CScriptEntity* pEntity, const Color& color)
         {
-            if (g_SceneCallbacks.pfnSpriteSetColor && pEntity)
+            if (g_SceneCallbacks.pfnSpriteSetColor && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnSpriteSetColor(pEntity, color);
             }
@@ -10423,7 +11252,9 @@ namespace quark::script
          */
         static Color GetColor(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnSpriteGetColor && pEntity ? g_SceneCallbacks.pfnSpriteGetColor(pEntity) : WHITE;
+            return g_SceneCallbacks.pfnSpriteGetColor && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnSpriteGetColor(pEntity)
+                : WHITE;
         }
 
         /**
@@ -10432,9 +11263,15 @@ namespace quark::script
          * @param pEntity Entity with a Sprite Renderer. Null is ignored.
          * @param value True to mirror it. Colliders are not affected.
          */
-        static void SetFlipX(CScriptEntity* pEntity, bool value)
+        static void SetFlippedX(CScriptEntity* pEntity, bool value)
         {
             SetProperty(pEntity, ESpriteProperty::FLIP_X, value ? 1 : 0);
+        }
+
+        /** @deprecated Use SetFlippedX(). */
+        [[deprecated("Use SpriteRenderer::SetFlippedX")]] static void SetFlipX(CScriptEntity* pEntity, bool value)
+        {
+            SetFlippedX(pEntity, value);
         }
 
         /**
@@ -10443,9 +11280,15 @@ namespace quark::script
          * @param pEntity Entity to query.
          * @return True when mirrored.
          */
-        static bool GetFlipX(CScriptEntity* pEntity)
+        static bool IsFlippedX(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, ESpriteProperty::FLIP_X) != 0;
+        }
+
+        /** @deprecated Use IsFlippedX(). */
+        [[deprecated("Use SpriteRenderer::IsFlippedX")]] static bool GetFlipX(CScriptEntity* pEntity)
+        {
+            return IsFlippedX(pEntity);
         }
 
         /**
@@ -10454,9 +11297,15 @@ namespace quark::script
          * @param pEntity Entity with a Sprite Renderer. Null is ignored.
          * @param value True to mirror it. Colliders are not affected.
          */
-        static void SetFlipY(CScriptEntity* pEntity, bool value)
+        static void SetFlippedY(CScriptEntity* pEntity, bool value)
         {
             SetProperty(pEntity, ESpriteProperty::FLIP_Y, value ? 1 : 0);
+        }
+
+        /** @deprecated Use SetFlippedY(). */
+        [[deprecated("Use SpriteRenderer::SetFlippedY")]] static void SetFlipY(CScriptEntity* pEntity, bool value)
+        {
+            SetFlippedY(pEntity, value);
         }
 
         /**
@@ -10465,9 +11314,15 @@ namespace quark::script
          * @param pEntity Entity to query.
          * @return True when mirrored.
          */
-        static bool GetFlipY(CScriptEntity* pEntity)
+        static bool IsFlippedY(CScriptEntity* pEntity)
         {
             return GetProperty(pEntity, ESpriteProperty::FLIP_Y) != 0;
+        }
+
+        /** @deprecated Use IsFlippedY(). */
+        [[deprecated("Use SpriteRenderer::IsFlippedY")]] static bool GetFlipY(CScriptEntity* pEntity)
+        {
+            return IsFlippedY(pEntity);
         }
 
         /**
@@ -10501,7 +11356,7 @@ namespace quark::script
          */
         static void SetSortingLayer(CScriptEntity* pEntity, const std::string& layer)
         {
-            if (g_SceneCallbacks.pfnSpriteSetSortingLayer && pEntity)
+            if (g_SceneCallbacks.pfnSpriteSetSortingLayer && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnSpriteSetSortingLayer(pEntity, layer.c_str());
             }
@@ -10515,7 +11370,7 @@ namespace quark::script
          */
         static std::string GetSortingLayer(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnSpriteGetSortingLayer && pEntity
+            return g_SceneCallbacks.pfnSpriteGetSortingLayer && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnSpriteGetSortingLayer(pEntity)
                 : "";
         }
@@ -10530,7 +11385,7 @@ namespace quark::script
          */
         static void SetProperty(CScriptEntity* pEntity, ESpriteProperty property, int value)
         {
-            if (g_SceneCallbacks.pfnSpriteSetProperty && pEntity)
+            if (g_SceneCallbacks.pfnSpriteSetProperty && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnSpriteSetProperty(pEntity, static_cast<int>(property), value);
             }
@@ -10545,7 +11400,7 @@ namespace quark::script
          */
         static int GetProperty(CScriptEntity* pEntity, ESpriteProperty property)
         {
-            return g_SceneCallbacks.pfnSpriteGetProperty && pEntity
+            return g_SceneCallbacks.pfnSpriteGetProperty && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnSpriteGetProperty(pEntity, static_cast<int>(property))
                 : 0;
         }
@@ -10606,7 +11461,7 @@ namespace quark::script
         static bool CrossFade(CScriptEntity* pEntity, const std::string& state, float normalizedDuration,
                               int layer = -1)
         {
-            return g_SceneCallbacks.pfnAnimatorCrossFade && pEntity &&
+            return g_SceneCallbacks.pfnAnimatorCrossFade && detail::CheckEntity(pEntity) &&
                 g_SceneCallbacks.pfnAnimatorCrossFade(pEntity, state.c_str(), normalizedDuration, layer, false);
         }
 
@@ -10622,7 +11477,7 @@ namespace quark::script
         static bool CrossFadeInFixedTime(CScriptEntity* pEntity, const std::string& state, float seconds,
                                          int layer = -1)
         {
-            return g_SceneCallbacks.pfnAnimatorCrossFade && pEntity &&
+            return g_SceneCallbacks.pfnAnimatorCrossFade && detail::CheckEntity(pEntity) &&
                 g_SceneCallbacks.pfnAnimatorCrossFade(pEntity, state.c_str(), seconds, layer, true);
         }
 
@@ -10648,6 +11503,18 @@ namespace quark::script
         static void SetInteger(CScriptEntity* pEntity, const std::string& name, int value)
         {
             SetParameter(pEntity, name, static_cast<float>(value));
+        }
+
+        /**
+         * @brief Short name of SetInteger(), as in PlayerPrefs and SceneManager.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param name Parameter name.
+         * @param value New value.
+         */
+        static void SetInt(CScriptEntity* pEntity, const std::string& name, int value)
+        {
+            SetInteger(pEntity, name, value);
         }
 
         /**
@@ -10706,6 +11573,18 @@ namespace quark::script
         static int GetInteger(CScriptEntity* pEntity, const std::string& name)
         {
             return static_cast<int>(GetParameter(pEntity, name));
+        }
+
+        /**
+         * @brief Short name of GetInteger(), as in PlayerPrefs and SceneManager.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param name Parameter name.
+         * @return Value of the parameter.
+         */
+        static int GetInt(CScriptEntity* pEntity, const std::string& name)
+        {
+            return GetInteger(pEntity, name);
         }
 
         /**
@@ -10777,8 +11656,9 @@ namespace quark::script
          */
         static std::string GetCurrentClip(CScriptEntity* pEntity)
         {
-            const char* pClip =
-                g_SceneCallbacks.pfnAnimatorGetClip && pEntity ? g_SceneCallbacks.pfnAnimatorGetClip(pEntity) : nullptr;
+            const char* pClip = g_SceneCallbacks.pfnAnimatorGetClip && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnAnimatorGetClip(pEntity)
+                : nullptr;
             return pClip ? pClip : "";
         }
 
@@ -10863,7 +11743,7 @@ namespace quark::script
          */
         static void SetLayerWeight(CScriptEntity* pEntity, int layer, float weight)
         {
-            if (g_SceneCallbacks.pfnAnimatorSetLayerWeight && pEntity)
+            if (g_SceneCallbacks.pfnAnimatorSetLayerWeight && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAnimatorSetLayerWeight(pEntity, layer, weight);
             }
@@ -10878,7 +11758,7 @@ namespace quark::script
          */
         static int GetLayerIndex(CScriptEntity* pEntity, const std::string& layer)
         {
-            return g_SceneCallbacks.pfnAnimatorGetLayerIndex && pEntity
+            return g_SceneCallbacks.pfnAnimatorGetLayerIndex && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnAnimatorGetLayerIndex(pEntity, layer.c_str())
                 : -1;
         }
@@ -10892,7 +11772,7 @@ namespace quark::script
          */
         static bool SetController(CScriptEntity* pEntity, const std::string& path)
         {
-            return g_SceneCallbacks.pfnAnimatorSetController && pEntity &&
+            return g_SceneCallbacks.pfnAnimatorSetController && detail::CheckEntity(pEntity) &&
                 g_SceneCallbacks.pfnAnimatorSetController(pEntity, path.c_str());
         }
 
@@ -10904,7 +11784,7 @@ namespace quark::script
          */
         static void SetSpeed(CScriptEntity* pEntity, float speed)
         {
-            if (g_SceneCallbacks.pfnAnimatorSetSpeed && pEntity)
+            if (g_SceneCallbacks.pfnAnimatorSetSpeed && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAnimatorSetSpeed(pEntity, speed);
             }
@@ -10918,7 +11798,7 @@ namespace quark::script
          */
         static float GetSpeed(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnAnimatorGetProperty && pEntity
+            return g_SceneCallbacks.pfnAnimatorGetProperty && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnAnimatorGetProperty(pEntity, static_cast<int>(EAnimatorProperty::SPEED))
                 : 0.0f;
         }
@@ -10933,7 +11813,7 @@ namespace quark::script
          */
         static void SetParameter(CScriptEntity* pEntity, const std::string& name, float value)
         {
-            if (g_SceneCallbacks.pfnAnimatorSetParameter && pEntity)
+            if (g_SceneCallbacks.pfnAnimatorSetParameter && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnAnimatorSetParameter(pEntity, name.c_str(), value);
             }
@@ -10948,7 +11828,7 @@ namespace quark::script
          */
         static float GetParameter(CScriptEntity* pEntity, const std::string& name)
         {
-            return g_SceneCallbacks.pfnAnimatorGetParameter && pEntity
+            return g_SceneCallbacks.pfnAnimatorGetParameter && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnAnimatorGetParameter(pEntity, name.c_str())
                 : 0.0f;
         }
@@ -10963,7 +11843,7 @@ namespace quark::script
          */
         static std::string GetState(CScriptEntity* pEntity, int layer, int which)
         {
-            const char* pText = g_SceneCallbacks.pfnAnimatorGetState && pEntity
+            const char* pText = g_SceneCallbacks.pfnAnimatorGetState && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnAnimatorGetState(pEntity, layer, which)
                 : nullptr;
             return pText ? pText : "";
@@ -10979,7 +11859,7 @@ namespace quark::script
          */
         static float GetLayerProperty(CScriptEntity* pEntity, int layer, EAnimatorLayerProperty property)
         {
-            return g_SceneCallbacks.pfnAnimatorGetLayerProperty && pEntity
+            return g_SceneCallbacks.pfnAnimatorGetLayerProperty && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnAnimatorGetLayerProperty(pEntity, layer, static_cast<int>(property))
                 : 0.0f;
         }
@@ -11018,7 +11898,7 @@ namespace quark::script
          */
         static bool SetTile(CScriptEntity* pEntity, Vec2i cell, int sprite, int tileset = 0)
         {
-            return g_SceneCallbacks.pfnTilemapSetTile && pEntity && tileset >= 0 &&
+            return g_SceneCallbacks.pfnTilemapSetTile && detail::CheckEntity(pEntity) && tileset >= 0 &&
                 g_SceneCallbacks.pfnTilemapSetTile(pEntity, cell, tileset, sprite);
         }
 
@@ -11037,7 +11917,7 @@ namespace quark::script
         static bool SetTile(CScriptEntity* pEntity, Vec2i cell, int sprite, int tileset, int quarterTurns,
                             bool flipX = false, bool flipY = false)
         {
-            return g_SceneCallbacks.pfnTilemapSetTransformedTile && pEntity && tileset >= 0 &&
+            return g_SceneCallbacks.pfnTilemapSetTransformedTile && detail::CheckEntity(pEntity) && tileset >= 0 &&
                 g_SceneCallbacks.pfnTilemapSetTransformedTile(pEntity, cell, tileset, sprite,
                                                               MakeTransform(quarterTurns, flipX, flipY));
         }
@@ -11071,7 +11951,7 @@ namespace quark::script
          */
         static bool SetRuleTile(CScriptEntity* pEntity, Vec2i cell, int ruleTile)
         {
-            return g_SceneCallbacks.pfnTilemapSetTile && pEntity && ruleTile >= 0 &&
+            return g_SceneCallbacks.pfnTilemapSetTile && detail::CheckEntity(pEntity) && ruleTile >= 0 &&
                 g_SceneCallbacks.pfnTilemapSetTile(pEntity, cell, -1, ruleTile);
         }
 
@@ -11097,7 +11977,7 @@ namespace quark::script
          */
         static bool ClearTile(CScriptEntity* pEntity, Vec2i cell)
         {
-            return g_SceneCallbacks.pfnTilemapClearTile && pEntity &&
+            return g_SceneCallbacks.pfnTilemapClearTile && detail::CheckEntity(pEntity) &&
                 g_SceneCallbacks.pfnTilemapClearTile(pEntity, cell);
         }
 
@@ -11108,7 +11988,7 @@ namespace quark::script
          */
         static void ClearAllTiles(CScriptEntity* pEntity)
         {
-            if (g_SceneCallbacks.pfnTilemapClearAll && pEntity)
+            if (g_SceneCallbacks.pfnTilemapClearAll && detail::CheckEntity(pEntity))
             {
                 g_SceneCallbacks.pfnTilemapClearAll(pEntity);
             }
@@ -11217,7 +12097,7 @@ namespace quark::script
         static bool SetAnimatedTile(CScriptEntity* pEntity, int sprite, int frameCount, float framesPerSecond,
                                     int tileset = 0)
         {
-            return g_SceneCallbacks.pfnTilemapSetAnimation && pEntity && frameCount > 0 &&
+            return g_SceneCallbacks.pfnTilemapSetAnimation && detail::CheckEntity(pEntity) && frameCount > 0 &&
                 g_SceneCallbacks.pfnTilemapSetAnimation(pEntity, tileset, sprite, nullptr, frameCount, framesPerSecond);
         }
 
@@ -11235,7 +12115,7 @@ namespace quark::script
         static bool SetAnimatedTile(CScriptEntity* pEntity, int sprite, const std::vector<int>& frames,
                                     float framesPerSecond, int tileset = 0)
         {
-            return g_SceneCallbacks.pfnTilemapSetAnimation && pEntity && !frames.empty() &&
+            return g_SceneCallbacks.pfnTilemapSetAnimation && detail::CheckEntity(pEntity) && !frames.empty() &&
                 g_SceneCallbacks.pfnTilemapSetAnimation(pEntity, tileset, sprite, frames.data(),
                                                         static_cast<int>(frames.size()), framesPerSecond);
         }
@@ -11250,7 +12130,7 @@ namespace quark::script
          */
         static bool ClearAnimatedTile(CScriptEntity* pEntity, int sprite, int tileset = 0)
         {
-            return g_SceneCallbacks.pfnTilemapClearAnimation && pEntity &&
+            return g_SceneCallbacks.pfnTilemapClearAnimation && detail::CheckEntity(pEntity) &&
                 g_SceneCallbacks.pfnTilemapClearAnimation(pEntity, tileset, sprite);
         }
 
@@ -11262,7 +12142,7 @@ namespace quark::script
          */
         static int GetAnimatedTileCount(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnTilemapGetAnimationCount && pEntity
+            return g_SceneCallbacks.pfnTilemapGetAnimationCount && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnTilemapGetAnimationCount(pEntity)
                 : 0;
         }
@@ -11276,7 +12156,7 @@ namespace quark::script
          */
         static int FindRuleTile(CScriptEntity* pEntity, const std::string& name)
         {
-            return g_SceneCallbacks.pfnTilemapFindRuleTile && pEntity
+            return g_SceneCallbacks.pfnTilemapFindRuleTile && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnTilemapFindRuleTile(pEntity, name.c_str())
                 : -1;
         }
@@ -11289,8 +12169,9 @@ namespace quark::script
          */
         static int GetTileCount(CScriptEntity* pEntity)
         {
-            return g_SceneCallbacks.pfnTilemapGetTileCount && pEntity ? g_SceneCallbacks.pfnTilemapGetTileCount(pEntity)
-                                                                      : 0;
+            return g_SceneCallbacks.pfnTilemapGetTileCount && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnTilemapGetTileCount(pEntity)
+                : 0;
         }
 
         /**
@@ -11302,7 +12183,7 @@ namespace quark::script
          */
         static Vec2i WorldToCell(CScriptEntity* pEntity, const Vec3& position)
         {
-            return g_SceneCallbacks.pfnTilemapWorldToCell && pEntity
+            return g_SceneCallbacks.pfnTilemapWorldToCell && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnTilemapWorldToCell(pEntity, position)
                 : Vec2i{ 0, 0 };
         }
@@ -11316,7 +12197,7 @@ namespace quark::script
          */
         static Vec3 GetCellCenterWorld(CScriptEntity* pEntity, Vec2i cell)
         {
-            return g_SceneCallbacks.pfnTilemapCellToWorld && pEntity
+            return g_SceneCallbacks.pfnTilemapCellToWorld && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnTilemapCellToWorld(pEntity, cell)
                 : Vec3{ 0.0f, 0.0f, 0.0f };
         }
@@ -11351,7 +12232,7 @@ namespace quark::script
          */
         static int GetTileValue(CScriptEntity* pEntity, Vec2i cell, ETilemapTileProperty property)
         {
-            return g_SceneCallbacks.pfnTilemapGetTile && pEntity
+            return g_SceneCallbacks.pfnTilemapGetTile && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnTilemapGetTile(pEntity, cell, static_cast<int>(property))
                 : -1;
         }
@@ -11394,7 +12275,7 @@ namespace quark::script
          *
          * @param paused True pauses every sound.
          */
-        static void SetPause(bool paused)
+        static void SetPaused(bool paused)
         {
             if (g_SceneCallbacks.pfnAudioListenerSetPause)
             {
@@ -11402,14 +12283,26 @@ namespace quark::script
             }
         }
 
+        /** @deprecated Use SetPaused(). */
+        [[deprecated("Use AudioListener::SetPaused")]] static void SetPause(bool paused)
+        {
+            SetPaused(paused);
+        }
+
         /**
          * @brief Checks whether every sound is paused by SetPause().
          *
          * @return True while paused.
          */
-        static bool GetPause()
+        static bool IsPaused()
         {
             return g_SceneCallbacks.pfnAudioListenerGetPause && g_SceneCallbacks.pfnAudioListenerGetPause();
+        }
+
+        /** @deprecated Use IsPaused(). */
+        [[deprecated("Use AudioListener::IsPaused")]] static bool GetPause()
+        {
+            return IsPaused();
         }
     };
 
@@ -11623,6 +12516,109 @@ namespace quark::script
         static bool IsFullscreen()
         {
             return g_SceneCallbacks.pfnScreenIsFullscreen ? g_SceneCallbacks.pfnScreenIsFullscreen() : false;
+        }
+
+        /**
+         * @brief Returns the width of the game screen divided by its height.
+         *
+         * @return Aspect ratio, such as 1.777 for 16:9.
+         */
+        static float GetAspectRatio()
+        {
+            const int height = GetHeight();
+            return height > 0 ? static_cast<float>(GetWidth()) / static_cast<float>(height) : 1.0f;
+        }
+
+        /**
+         * @brief Changes the size of the game window.
+         *
+         * Works in a built game; the Game view of the editor does not change. In fullscreen the
+         * size is used when the game returns to a window.
+         *
+         * @param width Width of the game area in pixels.
+         * @param height Height of the game area in pixels.
+         */
+        static void SetResolution(int width, int height)
+        {
+            if (g_SceneCallbacks.pfnScreenSetResolution)
+            {
+                g_SceneCallbacks.pfnScreenSetResolution(width, height);
+            }
+        }
+
+        /**
+         * @brief Changes the size and the mode of the game window.
+         *
+         * @code
+         * Screen::SetResolution(1920, 1080, EWindowMode::FULLSCREEN);
+         * @endcode
+         *
+         * @param width Width of the game area in pixels.
+         * @param height Height of the game area in pixels.
+         * @param mode Window mode.
+         */
+        static void SetResolution(int width, int height, EWindowMode mode)
+        {
+            SetResolution(width, height);
+            SetWindowMode(mode);
+        }
+
+        /**
+         * @brief Changes the mode of the game window.
+         *
+         * In the editor the value is kept for GetWindowMode() and no window changes.
+         *
+         * @param mode Window mode.
+         */
+        static void SetWindowMode(EWindowMode mode)
+        {
+            if (g_SceneCallbacks.pfnScreenSetWindowMode)
+            {
+                g_SceneCallbacks.pfnScreenSetWindowMode(mode);
+            }
+        }
+
+        /**
+         * @brief Returns the mode of the game window.
+         *
+         * @return Window mode; WINDOWED without the engine.
+         */
+        static EWindowMode GetWindowMode()
+        {
+            return g_SceneCallbacks.pfnScreenGetWindowMode ? g_SceneCallbacks.pfnScreenGetWindowMode()
+                                                           : EWindowMode::WINDOWED;
+        }
+
+        /**
+         * @brief Returns the width of the display that shows the game.
+         *
+         * @return Width in pixels; 0 without the engine.
+         */
+        static int GetDisplayWidth()
+        {
+            return g_SceneCallbacks.pfnScreenGetDisplay ? static_cast<int>(g_SceneCallbacks.pfnScreenGetDisplay().x)
+                                                        : 0;
+        }
+
+        /**
+         * @brief Returns the height of the display that shows the game.
+         *
+         * @return Height in pixels; 0 without the engine.
+         */
+        static int GetDisplayHeight()
+        {
+            return g_SceneCallbacks.pfnScreenGetDisplay ? static_cast<int>(g_SceneCallbacks.pfnScreenGetDisplay().y)
+                                                        : 0;
+        }
+
+        /**
+         * @brief Returns the refresh rate of the display that shows the game.
+         *
+         * @return Refresh rate in hertz; 0 when it is unknown.
+         */
+        static float GetRefreshRate()
+        {
+            return g_SceneCallbacks.pfnScreenGetDisplay ? g_SceneCallbacks.pfnScreenGetDisplay().z : 0.0f;
         }
     };
 
@@ -11900,10 +12896,26 @@ namespace quark::script
 
     inline void CCoroutine::promise_type::unhandled_exception() const noexcept
     {
-        if (g_DebugCallbacks.pfnLog)
+        if (!g_DebugCallbacks.pfnReportException)
         {
-            g_DebugCallbacks.pfnLog(2, "Unhandled exception in a coroutine; the coroutine was stopped", nullptr, 0);
+            return;
         }
+        g_DebugCallbacks.pfnReportException(
+            [](std::string& outMessage)
+            {
+                try
+                {
+                    throw;
+                }
+                catch (const std::exception& exception)
+                {
+                    outMessage = std::string("Unhandled exception: ") + exception.what();
+                }
+                catch (...)
+                {
+                    outMessage = "Unhandled exception of an unknown type";
+                }
+            });
     }
 
     inline bool CCoroutine::await_suspend(std::coroutine_handle<promise_type> handle)
@@ -12058,227 +13070,6 @@ namespace quark::script
     } // detail
     /** @endcond */
 
-    /** @brief Small math helpers. */
-    class Math
-    {
-    public:
-        /** @brief The constant pi. */
-        static constexpr float Pi = 3.14159265358979323846f;
-        /** @brief Multiply an angle in degrees by this to get radians. */
-        static constexpr float Deg2Rad = Pi / 180.0f;
-        /** @brief Multiply an angle in radians by this to get degrees. */
-        static constexpr float Rad2Deg = 180.0f / Pi;
-
-        /**
-         * @brief Limits a value to a range.
-         *
-         * @param value Value to limit.
-         * @param min Lower bound.
-         * @param max Upper bound; must not be less than min.
-         * @return value limited to [min, max].
-         */
-        static float Clamp(float value, float min, float max)
-        {
-            return value < min ? min : (value > max ? max : value);
-        }
-
-        /**
-         * @brief Interpolates linearly between two numbers.
-         *
-         * @param a Value at t = 0.
-         * @param b Value at t = 1.
-         * @param t Interpolation factor; not clamped, so values outside [0, 1] extrapolate.
-         * @return a + (b - a) * t.
-         */
-        static float Lerp(float a, float b, float t)
-        {
-            return a + (b - a) * t;
-        }
-
-        /**
-         * @brief Interpolates linearly between two vectors.
-         *
-         * @param a Value at t = 0.
-         * @param b Value at t = 1.
-         * @param t Interpolation factor; not clamped.
-         * @return a + (b - a) * t.
-         */
-        static Vec3 Lerp(const Vec3& a, const Vec3& b, float t)
-        {
-            return a + (b - a) * t;
-        }
-
-        /**
-         * @brief Returns the distance between two points.
-         *
-         * @param a First point.
-         * @param b Second point.
-         * @return Distance.
-         */
-        static float Distance(const Vec3& a, const Vec3& b)
-        {
-            return (b - a).length();
-        }
-
-        /**
-         * @brief Returns the squared distance between two points.
-         *
-         * Cheaper than Distance(); compare it with a squared radius.
-         *
-         * @param a First point.
-         * @param b Second point.
-         * @return Squared distance.
-         */
-        static float DistanceSquared(const Vec3& a, const Vec3& b)
-        {
-            return (b - a).lengthSquared();
-        }
-
-        /**
-         * @brief Returns the dot product of two vectors.
-         *
-         * @param a First vector.
-         * @param b Second vector.
-         * @return Dot product.
-         */
-        static float Dot(const Vec3& a, const Vec3& b)
-        {
-            return a.dot(b);
-        }
-
-        /**
-         * @brief Returns the cross product of two vectors.
-         *
-         * @param a First vector.
-         * @param b Second vector.
-         * @return Vector perpendicular to both.
-         */
-        static Vec3 Cross(const Vec3& a, const Vec3& b)
-        {
-            return a.cross(b);
-        }
-
-        /**
-         * @brief Returns a vector scaled to unit length.
-         *
-         * @param v Vector to normalize.
-         * @return Unit vector with the direction of v.
-         */
-        static Vec3 Normalize(const Vec3& v)
-        {
-            return v.normalized();
-        }
-    };
-
-    /**
-     * @brief Random numbers, like Random in Unity.
-     *
-     * Every script DLL has one generator, seeded from the system at the first call. Call
-     * InitState() with a fixed seed to get the same sequence on every run.
-     *
-     * @code
-     * const Vec3 spawn = m_Center + Random::InsideUnitSphere() * m_Radius;
-     * const int lootIndex = Random::Range(0, lootCount);
-     * @endcode
-     */
-    class Random
-    {
-    public:
-        /**
-         * @brief Restarts the generator with a seed.
-         *
-         * @param seed Seed; the same seed gives the same sequence.
-         */
-        static void InitState(std::uint32_t seed)
-        {
-            Generator().seed(seed);
-        }
-
-        /**
-         * @brief Returns a random number between 0 and 1.
-         *
-         * @return Value in [0, 1], both ends included.
-         */
-        static float Value()
-        {
-            return std::uniform_real_distribution<float>(0.0f, std::nextafter(1.0f, 2.0f))(Generator());
-        }
-
-        /**
-         * @brief Returns a random float in a range.
-         *
-         * @param min Lower bound, included.
-         * @param max Upper bound, included. When max is less than min the bounds are swapped.
-         * @return Value in [min, max].
-         */
-        static float Range(float min, float max)
-        {
-            if (max < min)
-            {
-                std::swap(min, max);
-            }
-            return min + (max - min) * Value();
-        }
-
-        /**
-         * @brief Returns a random integer in a range, like Random.Range(int, int) in Unity.
-         *
-         * @param min Lower bound, included.
-         * @param max Upper bound, excluded.
-         * @return Value in [min, max), or min when max is not greater than min.
-         */
-        static int Range(int min, int max)
-        {
-            if (max <= min)
-            {
-                return min;
-            }
-            return std::uniform_int_distribution<int>(min, max - 1)(Generator());
-        }
-
-        /**
-         * @brief Returns a random point inside a circle of radius 1.
-         *
-         * @return Point with length at most 1; the points are spread evenly over the area.
-         */
-        static Vec2 InsideUnitCircle()
-        {
-            const float angle = Range(0.0f, 2.0f * Math::Pi);
-            const float radius = std::sqrt(Value());
-            return Vec2{ std::cos(angle) * radius, std::sin(angle) * radius };
-        }
-
-        /**
-         * @brief Returns a random point on the surface of a sphere of radius 1.
-         *
-         * @return Unit vector; every direction is equally likely.
-         */
-        static Vec3 OnUnitSphere()
-        {
-            const float z = Range(-1.0f, 1.0f);
-            const float angle = Range(0.0f, 2.0f * Math::Pi);
-            const float ring = std::sqrt(std::max(0.0f, 1.0f - z * z));
-            return Vec3{ std::cos(angle) * ring, std::sin(angle) * ring, z };
-        }
-
-        /**
-         * @brief Returns a random point inside a sphere of radius 1.
-         *
-         * @return Point with length at most 1; the points are spread evenly over the volume.
-         */
-        static Vec3 InsideUnitSphere()
-        {
-            return OnUnitSphere() * std::cbrt(Value());
-        }
-
-    private:
-        static std::mt19937& Generator()
-        {
-            static std::mt19937 s_Generator(std::random_device{}());
-            return s_Generator;
-        }
-    };
-
     /** @brief Factory that creates a script instance. */
     using FScriptCreator = IScript* (*)();
     /** @brief Deleter that destroys a script created by the matching FScriptCreator. */
@@ -12376,26 +13167,38 @@ namespace quark::script
     };
 } // quark::script
 
-using IScript = ::quark::script::IScript;                   ///< Global alias of quark::script::IScript.
-using Input = ::quark::script::Input;                       ///< Global alias of quark::script::Input.
-using Key = ::quark::script::Key;                           ///< Global alias of quark::script::Key.
-using Mouse = ::quark::script::Mouse;                       ///< Global alias of quark::script::Mouse.
-using MouseBtn = ::quark::script::Mouse;                    ///< Global alias of quark::script::Mouse.
-using GamepadBtn = ::quark::script::EGamepadButton;         ///< Global alias of quark::script::EGamepadButton.
-using GamepadAxisId = ::quark::script::EGamepadAxis;        ///< Global alias of quark::script::EGamepadAxis.
-using Time = ::quark::script::Time;                         ///< Global alias of quark::script::Time.
-using Math = ::quark::script::Math;                         ///< Global alias of quark::script::Math.
-using Scene = ::quark::script::Scene;                       ///< Global alias of quark::script::Scene.
-using SceneManager = ::quark::script::SceneManager;         ///< Global alias of quark::script::SceneManager.
-using Physics = ::quark::script::Physics;                   ///< Global alias of quark::script::Physics.
-using Debug = ::quark::script::Debug;                       ///< Global alias of quark::script::Debug.
-using Console = ::quark::script::Console;                   ///< Global alias of quark::script::Console.
-using EventBus = ::quark::script::EventBus;                 ///< Global alias of quark::script::EventBus.
-using UI = ::quark::script::UI;                             ///< Global alias of quark::script::UI.
-using CameraAPI = ::quark::script::CameraAPI;               ///< Global alias of quark::script::CameraAPI.
-using Application = ::quark::script::Application;           ///< Global alias of quark::script::Application.
-using Screen = ::quark::script::Screen;                     ///< Global alias of quark::script::Screen.
-using Random = ::quark::script::Random;                     ///< Global alias of quark::script::Random.
+using IScript = ::quark::script::IScript;            ///< Global alias of quark::script::IScript.
+using Input = ::quark::script::Input;                ///< Global alias of quark::script::Input.
+using Key = ::quark::script::Key;                    ///< Global alias of quark::script::Key.
+using Mouse = ::quark::script::Mouse;                ///< Global alias of quark::script::Mouse.
+using MouseBtn = ::quark::script::Mouse;             ///< Global alias of quark::script::Mouse.
+using GamepadBtn = ::quark::script::EGamepadButton;  ///< Global alias of quark::script::EGamepadButton.
+using GamepadAxisId = ::quark::script::EGamepadAxis; ///< Global alias of quark::script::EGamepadAxis.
+using Time = ::quark::script::Time;                  ///< Global alias of quark::script::Time.
+using Math = ::quark::script::Math;                  ///< Global alias of quark::script::Math.
+using Scene = ::quark::script::Scene;                ///< Global alias of quark::script::Scene.
+using SceneManager = ::quark::script::SceneManager;  ///< Global alias of quark::script::SceneManager.
+using Physics = ::quark::script::Physics;            ///< Global alias of quark::script::Physics.
+using Debug = ::quark::script::Debug;                ///< Global alias of quark::script::Debug.
+using Console = ::quark::script::Console;            ///< Global alias of quark::script::Console.
+using EventBus = ::quark::script::EventBus;          ///< Global alias of quark::script::EventBus.
+using UI = ::quark::script::UI;                      ///< Global alias of quark::script::UI.
+using CameraAPI = ::quark::script::CameraAPI;        ///< Global alias of quark::script::CameraAPI.
+using Application = ::quark::script::Application;    ///< Global alias of quark::script::Application.
+using Screen = ::quark::script::Screen;              ///< Global alias of quark::script::Screen.
+using Random = ::quark::script::Random;              ///< Global alias of quark::script::Random.
+using SAnimationEventInfo =
+    ::quark::script::SAnimationEventInfo;                    ///< Global alias of quark::script::SAnimationEventInfo.
+using AudioRolloffMode = ::quark::script::EAudioRolloffMode; ///< Global alias of quark::script::EAudioRolloffMode.
+using CRandomStream = ::quark::script::CRandomStream;        ///< Global alias of quark::script::CRandomStream.
+using EEase = ::quark::script::EEase;                        ///< Global alias of quark::script::EEase.
+using ETweenLoop = ::quark::script::ETweenLoop;              ///< Global alias of quark::script::ETweenLoop.
+using ECursorShape = ::quark::script::ECursorShape;          ///< Global alias of quark::script::ECursorShape.
+using EWindowMode = ::quark::script::EWindowMode;            ///< Global alias of quark::script::EWindowMode.
+using ESceneLoadMode = ::quark::script::ESceneLoadMode;      ///< Global alias of quark::script::ESceneLoadMode.
+using ESceneLoadState = ::quark::script::ESceneLoadState;    ///< Global alias of quark::script::ESceneLoadState.
+using SSceneLoadOperation =
+    ::quark::script::SSceneLoadOperation;                   ///< Global alias of quark::script::SSceneLoadOperation.
 using LayerMask = ::quark::script::LayerMask;               ///< Global alias of quark::script::LayerMask.
 using SLayerMask = ::quark::script::SLayerMask;             ///< Global alias of quark::script::SLayerMask.
 using PlayerPrefs = ::quark::script::PlayerPrefs;           ///< Global alias of quark::script::PlayerPrefs.
@@ -12413,6 +13216,7 @@ using SRaycastHit2D = ::quark::script::SRaycastHit2D;       ///< Global alias of
 using CCoroutine = ::quark::script::CCoroutine;             ///< Global alias of quark::script::CCoroutine.
 using SCoroutineHandle = ::quark::script::SCoroutineHandle; ///< Global alias of quark::script::SCoroutineHandle.
 using ::quark::script::WaitForNextFrame;                    ///< Global alias of quark::script::WaitForNextFrame().
+using ::quark::script::WaitForSceneLoad;                    ///< Global alias of quark::script::WaitForSceneLoad().
 using ::quark::script::WaitForSeconds;                      ///< Global alias of quark::script::WaitForSeconds().
 using ::quark::script::WaitForSecondsRealtime;          ///< Global alias of quark::script::WaitForSecondsRealtime().
 using ::quark::script::WaitUntil;                       ///< Global alias of quark::script::WaitUntil().
@@ -12633,6 +13437,9 @@ using EGamepadAxis = ::quark::script::EGamepadAxis;          ///< Global alias o
             });                                                                                              \
         return found;                                                                                        \
     }
+
+#include "QuarkEngine/ScriptSignal.h"
+#include "QuarkEngine/ScriptTween.h"
 
 /**
  * @brief Registers a script class with the engine.

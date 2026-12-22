@@ -316,8 +316,11 @@ namespace
         {
             return;
         }
-        quark::script::CScriptCallScope scope(pScript->m_pInstance);
-        pScript->m_pInstance->OnUIEvent("animation", trigger);
+        quark::script::CScriptCallGuard::Run(pScript->m_pInstance, "OnUIEvent",
+                                             [&]()
+                                             {
+                                                 pScript->m_pInstance->OnUIEvent("animation", trigger);
+                                             });
     }
 
     void ApplySelectableTransition(CScene& scene, SUiSelectable& selectable, EUiSelectionState state, double now)
@@ -2043,8 +2046,11 @@ namespace quark::ui
                                     call.m_Action.c_str(), target.m_Name.c_str(), pEventName));
                 continue;
             }
-            quark::script::CScriptCallScope scope(pScript->m_pInstance);
-            pScript->m_pInstance->OnUIEvent(pEventName, call.m_Action);
+            quark::script::CScriptCallGuard::Run(pScript->m_pInstance, "OnUIEvent",
+                                                 [&]()
+                                                 {
+                                                     pScript->m_pInstance->OnUIEvent(pEventName, call.m_Action);
+                                                 });
         }
     }
 

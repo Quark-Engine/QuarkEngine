@@ -364,7 +364,7 @@ TEST(Particles, SdkControlsTheSystem)
     ParticleSystem::SetMaxParticles(pOther, 50);
     CHECK(ParticleSystem::GetMaxParticles(pOther) == 50);
     ParticleSystem::SetLoop(pOther, false);
-    CHECK(!ParticleSystem::GetLoop(pOther));
+    CHECK(!ParticleSystem::IsLooping(pOther));
     ParticleSystem::SetStartColor(pOther, { 10, 20, 30, 40 });
     CHECK(ParticleSystem::GetStartColor(pOther).b == 30);
     CHECK(ParticleSystem::GetMaxParticles(nullptr) == 1000);

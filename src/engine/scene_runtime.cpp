@@ -217,23 +217,10 @@ namespace quark
 
     void CSceneRuntime::ResetEntityLightRuntime(CEntity& entity)
     {
-        CLightComponent* pLight = entity.GetLightComponent();
-        if (!pLight)
+        if (CLightComponent* pLight = entity.GetLightComponent())
         {
-            return;
+            pLight->ResetRuntimeState();
         }
-
-        pLight->m_Created = false;
-        pLight->m_Light.m_Id = -1;
-        pLight->m_Light.m_Light.enabledLoc = -1;
-        pLight->m_Light.m_Light.typeLoc = -1;
-        pLight->m_Light.m_Light.positionLoc = -1;
-        pLight->m_Light.m_Light.targetLoc = -1;
-        pLight->m_Light.m_Light.colorLoc = -1;
-        pLight->m_Light.m_Light.attenuationLoc = -1;
-        pLight->m_Light.m_SpotAngleLoc = -1;
-        pLight->m_Light.m_IntensityLoc = -1;
-        pLight->m_Light.m_RangeLoc = -1;
     }
 
     void CSceneRuntime::ResetSceneLightRuntime(CScene& scene, CLightRegistry& lights)

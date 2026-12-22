@@ -32,6 +32,7 @@ namespace quark::script
         void Unbind();
         void BeginFrame(const SScriptImGuiFrame& frame, float deltaTime);
         void EndFrame();
+        void SetDefaultCursor(MouseCursor cursor);
         void Render();
 
         bool IsBound() const
@@ -74,6 +75,7 @@ namespace quark::script
         bool m_Standalone = false;
         bool m_TextInputStarted = false;
         int m_AppliedCursor = -1;
+        MouseCursor m_DefaultCursor = MOUSE_CURSOR_DEFAULT;
         Vec2 m_DisplaySize = { 0.0f, 0.0f };
         SImGuiFrameOutput m_Output;
         std::vector<SImGuiKeyEvent> m_vKeyEvents;

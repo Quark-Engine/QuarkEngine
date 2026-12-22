@@ -1,4 +1,5 @@
 #include "scripting/script_engine.h"
+#include "scripting/script_build_diagnostics.h"
 #include "QuarkEngine/SDK.h"
 #include "editor/editor_hierarchy_utils.h"
 #include "engine/animation_assets.h"
@@ -33,7 +34,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <sstream>
+#include <string_view>
 
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
@@ -131,6 +134,14 @@ namespace quark::script
             std::string compilerAbi;
             std::getline(abiFile, compilerAbi);
             return compilerAbi == GetScriptCompilerAbi();
+        }
+
+        bool IsReleaseScriptBuild(const fs::path& projectPath)
+        {
+            std::ifstream profileFile(projectPath / ".script_build" / "script-build-profile.txt");
+            std::string profile;
+            std::getline(profileFile, profile);
+            return profile.ends_with("-release");
         }
 
         bool IsIgnoredScriptDirectory(const fs::path& path)
@@ -376,22 +387,54 @@ namespace quark::script
             return false;
         }
 
-        CAudioSourceComponent* FindAudioSource(CScriptEntity* pEntity)
+        template <typename TComponent> TComponent* FindOptionalComponent(CScriptEntity* pEntity)
         {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
-            return pRaw ? pRaw->Get<CAudioSourceComponent>() : nullptr;
-        }
-
-        CParticleSystemComponent* FindParticleSystem(CScriptEntity* pEntity)
-        {
-            CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
-            return pRaw ? pRaw->Get<CParticleSystemComponent>() : nullptr;
+            return pRaw ? pRaw->Get<TComponent>() : nullptr;
         }
 
         template <typename TComponent> TComponent* FindScriptComponent(CScriptEntity* pEntity)
         {
             CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
-            return pRaw ? pRaw->Get<TComponent>() : nullptr;
+            if (!pRaw)
+            {
+                return nullptr;
+            }
+            TComponent* pComponent = pRaw->Get<TComponent>();
+            if (!pComponent)
+            {
+                static const std::string s_TypeName = TComponent().GetTypeName();
+                CScriptEngine::Get().WarnOnce("'" + pRaw->m_Name + "' has no " + s_TypeName +
+                                              " component; the call was ignored");
+            }
+            return pComponent;
+        }
+
+        CAudioSourceComponent* FindAudioSource(CScriptEntity* pEntity)
+        {
+            return FindScriptComponent<CAudioSourceComponent>(pEntity);
+        }
+
+        CParticleSystemComponent* FindParticleSystem(CScriptEntity* pEntity)
+        {
+            return FindScriptComponent<CParticleSystemComponent>(pEntity);
+        }
+
+        std::string ShortFunctionName(const char* pSignature)
+        {
+            const std::string signature = pSignature ? pSignature : "";
+            std::string name = signature.substr(0, signature.find('('));
+            const size_t space = name.find_last_of(" *&");
+            if (space != std::string::npos)
+            {
+                name.erase(0, space + 1);
+            }
+            constexpr std::string_view NAMESPACE = "quark::script::";
+            if (name.compare(0, NAMESPACE.size(), NAMESPACE) == 0)
+            {
+                name.erase(0, NAMESPACE.size());
+            }
+            return name.empty() ? "SDK" : name;
         }
 
         quark::CParticleEmitter* FindParticleEmitter(CScriptEntity* pEntity)
@@ -1929,8 +1972,11 @@ namespace quark::script
                 info.m_Clip = pending.m_Event.m_Clip;
                 info.m_Time = pending.m_Event.m_Event.m_Time;
                 info.m_Layer = pending.m_Event.m_Layer;
-                CScriptCallScope scope(pScriptComp->m_pInstance, "OnAnimationEvent");
-                pScriptComp->m_pInstance->OnAnimationEvent(info);
+                CScriptCallGuard::Run(pScriptComp->m_pInstance, "OnAnimationEvent",
+                                      [&]()
+                                      {
+                                          pScriptComp->m_pInstance->OnAnimationEvent(info);
+                                      });
             }
         }
     } // anonymous
@@ -2384,31 +2430,9 @@ namespace quark::script
 
             CEntity& spawned = pScene->m_vEntities.back();
             EnsureRuntimeEntityModel(spawned);
-            if (CScriptComponent* pScriptComp = spawned.GetScriptComponent())
+            if (CScriptEngine::Get().CreateEntityScript(spawned))
             {
-                if (!pScriptComp->m_ScriptName.empty())
-                {
-                    IScript* pInstance = CScriptEngine::Get().CreateScript(pScriptComp->m_ScriptName);
-                    if (pInstance)
-                    {
-                        pScriptComp->m_pInstance = pInstance;
-                        CTransformComponent* pTransform = spawned.GetTransformComponent();
-                        Vec3* pPos = pTransform ? &pTransform->m_Position : nullptr;
-                        Vec3* pRot = pTransform ? &pTransform->m_Rotation : nullptr;
-                        Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
-                        bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
-                        pScriptComp->m_pScriptEntity =
-                            std::make_unique<CScriptEntity>(&spawned, pPos, pRot, pScale, pHasOverride);
-                        pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
-                        CScriptEngine::Get().ApplyScriptFields(*pScriptComp);
-                        CScriptCallScope scope(pInstance, "OnCreate");
-                        pInstance->OnCreate();
-                        if (pScriptComp->m_Enabled)
-                        {
-                            pInstance->OnStart();
-                        }
-                    }
-                }
+                CScriptEngine::Get().StartEntityScript(spawned);
             }
             return GetOrCreateScriptEntityWrapper(spawned);
         };
@@ -2425,6 +2449,8 @@ namespace quark::script
             std::ifstream prefabFile(resolvedPath);
             if (!prefabFile.is_open())
             {
+                CScriptEngine::Get().LogMessage(
+                    EScriptLogLevel::ERR, "Scene::Instantiate: prefab not found '" + std::string(pPrefabPath) + "'");
                 return nullptr;
             }
             std::stringstream buffer;
@@ -2449,31 +2475,9 @@ namespace quark::script
                 }
                 CEntity& spawned = pScene->m_vEntities[createdIdx];
                 EnsureRuntimeEntityModel(spawned);
-                if (CScriptComponent* pScriptComp = spawned.GetScriptComponent())
+                if (CScriptEngine::Get().CreateEntityScript(spawned))
                 {
-                    if (!pScriptComp->m_ScriptName.empty())
-                    {
-                        IScript* pInstance = CScriptEngine::Get().CreateScript(pScriptComp->m_ScriptName);
-                        if (pInstance)
-                        {
-                            pScriptComp->m_pInstance = pInstance;
-                            CTransformComponent* pTransform = spawned.GetTransformComponent();
-                            Vec3* pPos = pTransform ? &pTransform->m_Position : nullptr;
-                            Vec3* pRot = pTransform ? &pTransform->m_Rotation : nullptr;
-                            Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
-                            bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
-                            pScriptComp->m_pScriptEntity =
-                                std::make_unique<CScriptEntity>(&spawned, pPos, pRot, pScale, pHasOverride);
-                            pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
-                            CScriptEngine::Get().ApplyScriptFields(*pScriptComp);
-                            CScriptCallScope scope(pInstance, "OnCreate");
-                            pInstance->OnCreate();
-                            if (pScriptComp->m_Enabled)
-                            {
-                                pInstance->OnStart();
-                            }
-                        }
-                    }
+                    CScriptEngine::Get().StartEntityScript(spawned);
                 }
             }
 
@@ -3020,8 +3024,8 @@ namespace quark::script
             if (static_cast<ERigidbody2DProperty>(property) == ERigidbody2DProperty::IS_TRIGGER)
             {
                 for (CCollider2DComponent* pCollider :
-                     { static_cast<CCollider2DComponent*>(FindScriptComponent<CBoxCollider2DComponent>(pEntity)),
-                       static_cast<CCollider2DComponent*>(FindScriptComponent<CCircleCollider2DComponent>(pEntity)) })
+                     { static_cast<CCollider2DComponent*>(FindOptionalComponent<CBoxCollider2DComponent>(pEntity)),
+                       static_cast<CCollider2DComponent*>(FindOptionalComponent<CCircleCollider2DComponent>(pEntity)) })
                 {
                     if (pCollider)
                     {
@@ -3040,8 +3044,8 @@ namespace quark::script
         {
             if (static_cast<ERigidbody2DProperty>(property) == ERigidbody2DProperty::IS_TRIGGER)
             {
-                const CCollider2DComponent* pCollider = FindScriptComponent<CBoxCollider2DComponent>(pEntity);
-                pCollider = pCollider ? pCollider : FindScriptComponent<CCircleCollider2DComponent>(pEntity);
+                const CCollider2DComponent* pCollider = FindOptionalComponent<CBoxCollider2DComponent>(pEntity);
+                pCollider = pCollider ? pCollider : FindOptionalComponent<CCircleCollider2DComponent>(pEntity);
                 return pCollider && pCollider->m_IsTrigger ? 1.0f : 0.0f;
             }
             const CRigidbody2DComponent* pBody = FindScriptComponent<CRigidbody2DComponent>(pEntity);
@@ -3357,6 +3361,30 @@ namespace quark::script
             CScriptEngine::Get().AddDebugDrawShape(shape);
         };
 
+        g_DebugCallbacks.pfnDrawText = [](Vec3 position, const char* pText, Color color, int fontSize, float duration)
+        {
+            quark::SSceneDebugText text;
+            text.m_Position = position;
+            text.m_Text = pText ? pText : "";
+            text.m_Color = color;
+            text.m_FontSize = fontSize;
+            text.m_RemainingSeconds = duration;
+            CScriptEngine::Get().AddDebugDrawText(text);
+        };
+        g_DebugCallbacks.pfnReportMisuse = [](const char* pFunction, const char* pProblem)
+        {
+            CScriptEngine::Get().WarnOnce(ShortFunctionName(pFunction) + ": " + (pProblem ? pProblem : "") +
+                                          "; the call was ignored");
+        };
+        g_DebugCallbacks.pfnReportException = [](void (*pfnDescribe)(std::string&))
+        {
+            CScriptEngine& engine = CScriptEngine::Get();
+            SScriptFailure failure;
+            failure.m_vAddresses = CScriptCallGuard::GetThrowStack();
+            pfnDescribe(failure.m_Message);
+            engine.HandleScriptFailure(engine.GetCurrentScript(), failure);
+        };
+
         g_SceneCallbacks.pfnGetEntityScript = [](CScriptEntity* pEntity) -> IScript*
         {
             if (!pEntity || !pEntity->GetRawEntity())
@@ -3533,6 +3561,70 @@ namespace quark::script
         g_SceneCallbacks.pfnEmitEvent = [](const char* pEventName, const char* pPayload)
         {
             CScriptEngine::Get().EmitEvent(pEventName, pPayload);
+        };
+        g_SceneCallbacks.pfnLoadSceneAsync = [](const char* pScenePath, ESceneLoadMode mode) -> std::uint64_t
+        {
+            return pScenePath ? CScriptEngine::Get().RequestLoadSceneAsync(pScenePath, mode) : 0;
+        };
+        g_SceneCallbacks.pfnGetSceneLoadState = [](std::uint64_t operationId, float* pOutProgress) -> ESceneLoadState
+        {
+            float progress = 0.0f;
+            const ESceneLoadState state = CScriptEngine::Get().GetSceneLoader().GetState(operationId, progress);
+            if (pOutProgress)
+            {
+                *pOutProgress = progress;
+            }
+            return state;
+        };
+        g_SceneCallbacks.pfnSetSceneActivationAllowed = [](std::uint64_t operationId, bool allowed)
+        {
+            CScriptEngine::Get().GetSceneLoader().SetActivationAllowed(operationId, allowed);
+        };
+        g_SceneCallbacks.pfnLoadSceneAdditive = [](const char* pScenePath) -> bool
+        {
+            return pScenePath && CScriptEngine::Get().RequestLoadSceneAdditive(pScenePath);
+        };
+        g_SceneCallbacks.pfnUnloadScene = [](const char* pScenePath) -> bool
+        {
+            return pScenePath && CScriptEngine::Get().RequestUnloadScene(pScenePath);
+        };
+        g_SceneCallbacks.pfnGetLoadedScenePath = [](int index) -> const char*
+        {
+            return CScriptEngine::Get().GetLoadedScenePath(index);
+        };
+        g_SceneCallbacks.pfnEmitEventData = [](const char* pEventName, const void* pData)
+        {
+            CScriptEngine::Get().EmitEventData(pEventName, pData);
+        };
+        g_SceneCallbacks.pfnUnsubscribeEventName = [](const char* pEventName)
+        {
+            CScriptEngine::Get().UnsubscribeEventName(pEventName);
+        };
+        g_SceneCallbacks.pfnGetEventSubscriberCount = [](const char* pEventName) -> int
+        {
+            return CScriptEngine::Get().GetEventSubscriberCount(pEventName);
+        };
+        g_SceneCallbacks.pfnStartTween = [](const STweenDescription* pDescription) -> std::uint64_t
+        {
+            CScriptEngine& engine = CScriptEngine::Get();
+            if (!pDescription)
+            {
+                return 0;
+            }
+            const std::uint64_t tweenId = engine.GetTweens().Start(engine.GetCurrentScript(), *pDescription);
+            if (tweenId == 0)
+            {
+                engine.WarnOnce("A tween was not started: its entity is null or destroyed, or it has no steps");
+            }
+            return tweenId;
+        };
+        g_SceneCallbacks.pfnControlTween = [](std::uint64_t tweenId, ETweenAction action) -> bool
+        {
+            return CScriptEngine::Get().GetTweens().Control(tweenId, action);
+        };
+        g_SceneCallbacks.pfnKillEntityTweens = [](CScriptEntity* pEntity) -> int
+        {
+            return pEntity ? CScriptEngine::Get().GetTweens().KillEntity(pEntity->GetRawEntity()) : 0;
         };
         g_SceneCallbacks.pfnClearEvents = []()
         {
@@ -3967,8 +4059,11 @@ namespace quark::script
                 {
                     vRawArgs.push_back(arg.c_str());
                 }
-                CScriptCallScope scope(pOwner, "Console command");
-                pfnInvoke(vRawArgs.data(), static_cast<int>(vRawArgs.size()), pData.get());
+                CScriptCallGuard::Run(pOwner, "Console command",
+                                      [&]()
+                                      {
+                                          pfnInvoke(vRawArgs.data(), static_cast<int>(vRawArgs.size()), pData.get());
+                                      });
             };
             return quark::CConsoleCommands::Get().RegisterCommand(pName, pHelp ? pHelp : "", std::move(handler), pOwner,
                                                                   true);
@@ -4134,6 +4229,26 @@ namespace quark::script
         g_SceneCallbacks.pfnScreenIsFullscreen = []() -> bool
         {
             return CScriptEngine::Get().IsFullscreen();
+        };
+        g_SceneCallbacks.pfnScreenSetResolution = [](int width, int height)
+        {
+            CScriptEngine::Get().SetResolution(width, height);
+        };
+        g_SceneCallbacks.pfnScreenSetWindowMode = [](EWindowMode mode)
+        {
+            CScriptEngine::Get().SetWindowMode(mode);
+        };
+        g_SceneCallbacks.pfnScreenGetWindowMode = []() -> EWindowMode
+        {
+            return CScriptEngine::Get().GetWindowMode();
+        };
+        g_SceneCallbacks.pfnScreenGetDisplay = []() -> Vec3
+        {
+            return CScriptEngine::Get().GetDisplayInfo();
+        };
+        g_InputCallbacks.pfnSetCursorShape = [](ECursorShape shape)
+        {
+            CScriptEngine::Get().SetCursorShape(shape);
         };
 
         g_SceneCallbacks.pfnApplicationIsEditor = []() -> bool
@@ -5116,8 +5231,9 @@ namespace quark::script
         std::getline(abiFile, builtCompilerAbi);
         std::getline(profileFile, builtProfile);
         std::error_code freshnessError;
-        if (builtCompilerAbi == GetScriptCompilerAbi() && (!releaseBuild || builtProfile == buildProfile) &&
-            hasScriptInputTime && fs::is_regular_file(primaryDllPath, freshnessError) && !freshnessError &&
+        if (builtCompilerAbi == GetScriptCompilerAbi() &&
+            (releaseBuild ? builtProfile == buildProfile : !IsReleaseScriptBuild(projectRoot)) && hasScriptInputTime &&
+            fs::is_regular_file(primaryDllPath, freshnessError) && !freshnessError &&
             fs::is_regular_file(namedDllPath, freshnessError) && !freshnessError)
         {
             const fs::file_time_type primaryDllWriteTime = fs::last_write_time(primaryDllPath, freshnessError);
@@ -5382,6 +5498,12 @@ namespace quark::script
             cmakeOut << "    endif()\n";
             cmakeOut << "endif()\n";
         }
+        else
+        {
+            cmakeOut << "if(NOT MSVC)\n";
+            cmakeOut << "    target_compile_options(" << targetName << " PRIVATE -g1)\n";
+            cmakeOut << "endif()\n";
+        }
         cmakeOut << "\n";
 
         cmakeOut << "target_include_directories(" << targetName << " PRIVATE\n";
@@ -5525,7 +5647,12 @@ namespace quark::script
 
         const std::string ext = GetScriptLibraryExtension();
         const std::string buildCmd = cmakeCommand + " --build " + QuotePath(cmakeBuild) + " --config " + buildConfig +
-            " --target " + targetName + " --parallel 2";
+            " --target " + targetName +
+            " --parallel 2"
+#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
+            " -- -k 0"
+#endif
+            ;
         if (progressCallback)
         {
             progressCallback("Compiling " + targetName + ext + " (" + buildConfig + ")...");
@@ -5652,6 +5779,12 @@ namespace quark::script
         }
 
         m_LoadedDllPath = dllPath;
+        if (!m_StandaloneRuntime)
+        {
+            m_pScriptDebugInfo =
+                std::make_shared<CScriptDebugInfo>(loadTargetPath, dllPath, srcDll.parent_path().string());
+            m_ScriptImageBase = CScriptCallGuard::GetImageBase(m_Dll.GetSymbol("SetScriptInputCallbacks"));
+        }
 
         using FSetScriptInputCallbacks = void (*)(const SInputCallbacks*);
         auto pfnSetInput = reinterpret_cast<FSetScriptInputCallbacks>(m_Dll.GetSymbol("SetScriptInputCallbacks"));
@@ -5719,6 +5852,8 @@ namespace quark::script
         {
             m_Dll.Close();
             m_LoadedDllPath.clear();
+            m_pScriptDebugInfo.reset();
+            m_ScriptImageBase = 0;
         }
         if (!m_ShadowDllPath.empty())
         {
@@ -5749,6 +5884,70 @@ namespace quark::script
         return CScriptRegistry::Get().Create(scriptName);
     }
 
+    bool CScriptEngine::CreateEntityScript(CEntity& entity)
+    {
+        CScriptComponent* pScriptComp = entity.GetScriptComponent();
+        if (!pScriptComp || pScriptComp->m_ScriptName.empty())
+        {
+            return false;
+        }
+        IScript* pInstance = CreateScript(pScriptComp->m_ScriptName);
+        if (!pInstance)
+        {
+            LogMessage(EScriptLogLevel::WARNING,
+                       "Script '" + pScriptComp->m_ScriptName + "' on '" + entity.m_Name + "' could not be created");
+            return false;
+        }
+        pScriptComp->m_pInstance = pInstance;
+        CTransformComponent* pTransform = entity.GetTransformComponent();
+        Vec3* pPosition = pTransform ? &pTransform->m_Position : nullptr;
+        Vec3* pRotation = pTransform ? &pTransform->m_Rotation : nullptr;
+        Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
+        bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
+        pScriptComp->m_pScriptEntity =
+            std::make_unique<CScriptEntity>(&entity, pPosition, pRotation, pScale, pHasOverride);
+        pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
+        ApplyScriptFields(*pScriptComp);
+        CScriptCallGuard::Run(pInstance, "OnCreate",
+                              [&]()
+                              {
+                                  pInstance->OnCreate();
+                              });
+        return true;
+    }
+
+    void CScriptEngine::StartEntityScript(const CEntity& entity)
+    {
+        const CScriptComponent* pScriptComp = entity.GetScriptComponent();
+        if (!pScriptComp || !pScriptComp->m_pInstance || !pScriptComp->m_Enabled)
+        {
+            return;
+        }
+        IScript* pInstance = pScriptComp->m_pInstance;
+        CScriptCallGuard::Run(pInstance, "OnStart",
+                              [&]()
+                              {
+                                  pInstance->OnStart();
+                              });
+    }
+
+    void CScriptEngine::StartEntityScripts(CScene& scene, size_t firstIndex, size_t lastIndex)
+    {
+        for (size_t i = firstIndex; i < lastIndex && i < scene.m_vEntities.size(); ++i)
+        {
+            CTransformComponent* pTransform = scene.m_vEntities[i].GetTransformComponent();
+            if (pTransform && scene.m_vEntities[i].GetScriptComponent())
+            {
+                pTransform->ClearLocalMatrixOverride();
+            }
+            CreateEntityScript(scene.m_vEntities[i]);
+        }
+        for (size_t i = firstIndex; i < lastIndex && i < scene.m_vEntities.size(); ++i)
+        {
+            StartEntityScript(scene.m_vEntities[i]);
+        }
+    }
+
     void CScriptEngine::DestroyScript(const std::string& scriptName, IScript* pScript)
     {
         if (!pScript)
@@ -5758,6 +5957,7 @@ namespace quark::script
         CancelOwnerTimers(pScript);
         m_CoroutineEpochs.erase(pScript);
         UnsubscribeOwnerEvents(pScript);
+        m_Tweens.KillOwner(pScript);
         RemoveOwnerUiClickListeners(pScript);
         quark::CConsoleCommands::Get().RemoveOwner(pScript);
         m_PendingDestroyScripts.erase(pScript);
@@ -5773,7 +5973,11 @@ namespace quark::script
             auto pfnDestroy = reinterpret_cast<FScriptDestroyer>(pDll->GetSymbol(symbol.c_str()));
             if (pfnDestroy)
             {
-                pfnDestroy(pScript);
+                CScriptCallGuard::Run(pScript, "destructor",
+                                      [&]()
+                                      {
+                                          pfnDestroy(pScript);
+                                      });
                 return;
             }
         }
@@ -5860,7 +6064,8 @@ namespace quark::script
     }
 
     void CScriptEngine::StartPlay(CScene& scene, const std::string& projectPath, CDynamicLibrary* pExternalDll,
-                                  const std::string& activeScenePath, FSceneLoadedCallback onSceneLoaded)
+                                  const std::string& activeScenePath, FSceneLoadedCallback onSceneLoaded,
+                                  CScriptSceneLoader::FRestoreEntity restoreEntity)
     {
         if (m_IsPlaying)
         {
@@ -5903,13 +6108,18 @@ namespace quark::script
         ClearEvents();
         ClearUiClickListeners();
         quark::CConsoleCommands::Get().RemoveScriptEntries();
+        m_Tweens.Clear();
+        m_ShownWarnings.clear();
         ClearDebugDraw();
         m_QuitRequested = false;
-        m_FullscreenRequested = false;
-        m_PendingLoadScenePath.clear();
+        m_RequestedWindowMode = EWindowMode::WINDOWED;
+        m_vPendingSceneRequests.clear();
+        m_SceneLoader.Clear();
+        m_vAdditiveScenes.clear();
         m_DontDestroyEntityIds.clear();
         ClearPersistentData();
         m_OnSceneLoaded = std::move(onSceneLoaded);
+        m_RestoreEntity = std::move(restoreEntity);
         m_PhysicsWorld.Reset();
         m_PhysicsWorld.SetLayerSettings(m_PhysicsLayers);
         m_PhysicsWorld2D.Reset();
@@ -5948,6 +6158,10 @@ namespace quark::script
         }
         m_FixedAccumulator = 0.0f;
         m_InUpdatePlay = false;
+        if (!m_StandaloneRuntime)
+        {
+            CScriptCallGuard::InstallFaultHandlers();
+        }
 
         if (pExternalDll && pExternalDll->IsOpen())
         {
@@ -6031,7 +6245,8 @@ namespace quark::script
                 (fs::path(projectPath).filename().string().rfind("QuarkRuntime-", 0) == 0);
 
             bool needsBuild = false;
-            if (!isStandaloneRuntime && !HasMatchingScriptCompilerAbi(projectPath))
+            if (!isStandaloneRuntime &&
+                (!HasMatchingScriptCompilerAbi(projectPath) || IsReleaseScriptBuild(projectPath)))
             {
                 needsBuild = true;
             }
@@ -6141,9 +6356,7 @@ namespace quark::script
                 }
                 else
                 {
-                    TraceLog(
-                        LogLevel::Error, "SCRIPT",
-                        TextFormat("Failed to build script DLL for '%s':\n%s", gameName.c_str(), buildError.c_str()));
+                    LogBuildErrors("Failed to build the scripts of '" + gameName + "'", buildError);
                 }
             }
         }
@@ -6154,51 +6367,7 @@ namespace quark::script
         }
 
         const size_t sceneEntityCount = scene.m_vEntities.size();
-        for (size_t i = 0; i < sceneEntityCount && i < scene.m_vEntities.size(); ++i)
-        {
-            CEntity& entity = scene.m_vEntities[i];
-            CScriptComponent* pScriptComp = entity.GetScriptComponent();
-            if (!pScriptComp || pScriptComp->m_ScriptName.empty())
-            {
-                continue;
-            }
-
-            IScript* pInstance = CreateScript(pScriptComp->m_ScriptName);
-            if (!pInstance)
-            {
-                TraceLog(LogLevel::Warn, "SCRIPT",
-                         TextFormat("Could not instantiate script '%s' on entity '%s'",
-                                    pScriptComp->m_ScriptName.c_str(), entity.m_Name.c_str()));
-                continue;
-            }
-
-            pScriptComp->m_pInstance = pInstance;
-            CTransformComponent* pTransform = entity.GetTransformComponent();
-            if (pTransform)
-            {
-                pTransform->ClearLocalMatrixOverride();
-            }
-            Vec3* pPos = pTransform ? &pTransform->m_Position : nullptr;
-            Vec3* pRot = pTransform ? &pTransform->m_Rotation : nullptr;
-            Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
-            bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
-            pScriptComp->m_pScriptEntity = std::make_unique<CScriptEntity>(&entity, pPos, pRot, pScale, pHasOverride);
-            pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
-            ApplyScriptFields(*pScriptComp);
-
-            CScriptCallScope scope(pInstance, "OnCreate");
-            pInstance->OnCreate();
-        }
-
-        for (size_t i = 0; i < sceneEntityCount && i < scene.m_vEntities.size(); ++i)
-        {
-            CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
-            if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
-            {
-                CScriptCallScope scope(pScriptComp->m_pInstance, "OnStart");
-                pScriptComp->m_pInstance->OnStart();
-            }
-        }
+        StartEntityScripts(scene, 0, sceneEntityCount);
 
         FlushPendingDestroys(scene);
         m_IsPlaying = true;
@@ -6234,8 +6403,11 @@ namespace quark::script
                 CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
                 if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
                 {
-                    CScriptCallScope scope(pScriptComp->m_pInstance, "OnImGui");
-                    pScriptComp->m_pInstance->OnImGui();
+                    CScriptCallGuard::Run(pScriptComp->m_pInstance, "OnImGui",
+                                          [&]()
+                                          {
+                                              pScriptComp->m_pInstance->OnImGui();
+                                          });
                 }
             }
         }
@@ -6273,8 +6445,11 @@ namespace quark::script
                 CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
                 if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
                 {
-                    CScriptCallScope scope(pScriptComp->m_pInstance, "OnFixedUpdate");
-                    pScriptComp->m_pInstance->OnFixedUpdate(fixedStep);
+                    CScriptCallGuard::Run(pScriptComp->m_pInstance, "OnFixedUpdate",
+                                          [&]()
+                                          {
+                                              pScriptComp->m_pInstance->OnFixedUpdate(fixedStep);
+                                          });
                 }
             }
             UpdateAnimators(scene, fixedStep, EAnimatorUpdateMode::ANIMATE_PHYSICS);
@@ -6306,30 +6481,33 @@ namespace quark::script
                 }
 
                 using quark::physics::EPhysicsEventType;
-                CScriptCallScope scope(pScriptComp->m_pInstance, PhysicsCallbackName(ev.m_Type, false));
-                switch (ev.m_Type)
-                {
-                    case EPhysicsEventType::COLLISION_ENTER:
-                        pScriptComp->m_pInstance->OnCollisionEnter(
-                            { pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
-                        break;
-                    case EPhysicsEventType::COLLISION_STAY:
-                        pScriptComp->m_pInstance->OnCollisionStay(
-                            { pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
-                        break;
-                    case EPhysicsEventType::COLLISION_EXIT:
-                        pScriptComp->m_pInstance->OnCollisionExit(pOtherWrapper);
-                        break;
-                    case EPhysicsEventType::TRIGGER_ENTER:
-                        pScriptComp->m_pInstance->OnTriggerEnter(pOtherWrapper);
-                        break;
-                    case EPhysicsEventType::TRIGGER_STAY:
-                        pScriptComp->m_pInstance->OnTriggerStay(pOtherWrapper);
-                        break;
-                    case EPhysicsEventType::TRIGGER_EXIT:
-                        pScriptComp->m_pInstance->OnTriggerExit(pOtherWrapper);
-                        break;
-                }
+                CScriptCallGuard::Run(pScriptComp->m_pInstance, PhysicsCallbackName(ev.m_Type, false),
+                                      [&]()
+                                      {
+                                          switch (ev.m_Type)
+                                          {
+                                              case EPhysicsEventType::COLLISION_ENTER:
+                                                  pScriptComp->m_pInstance->OnCollisionEnter(
+                                                      { pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
+                                                  break;
+                                              case EPhysicsEventType::COLLISION_STAY:
+                                                  pScriptComp->m_pInstance->OnCollisionStay(
+                                                      { pOtherWrapper, ev.m_Point, normalForTarget, ev.m_Penetration });
+                                                  break;
+                                              case EPhysicsEventType::COLLISION_EXIT:
+                                                  pScriptComp->m_pInstance->OnCollisionExit(pOtherWrapper);
+                                                  break;
+                                              case EPhysicsEventType::TRIGGER_ENTER:
+                                                  pScriptComp->m_pInstance->OnTriggerEnter(pOtherWrapper);
+                                                  break;
+                                              case EPhysicsEventType::TRIGGER_STAY:
+                                                  pScriptComp->m_pInstance->OnTriggerStay(pOtherWrapper);
+                                                  break;
+                                              case EPhysicsEventType::TRIGGER_EXIT:
+                                                  pScriptComp->m_pInstance->OnTriggerExit(pOtherWrapper);
+                                                  break;
+                                          }
+                                      });
             };
 
             for (const quark::physics::SPhysicsEvent& ev : vPhysicsEvents)
@@ -6352,8 +6530,11 @@ namespace quark::script
             CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance, "OnUpdate");
-                pScriptComp->m_pInstance->OnUpdate(scaledDelta);
+                CScriptCallGuard::Run(pScriptComp->m_pInstance, "OnUpdate",
+                                      [&]()
+                                      {
+                                          pScriptComp->m_pInstance->OnUpdate(scaledDelta);
+                                      });
             }
         }
 
@@ -6361,6 +6542,11 @@ namespace quark::script
         UpdateAnimators(scene, deltaTime, EAnimatorUpdateMode::UNSCALED_TIME);
 
         UpdateTimers(scaledDelta, deltaTime);
+        m_Tweens.Update(scaledDelta, deltaTime,
+                        [this](IScript* pOwner)
+                        {
+                            return m_PendingDestroyScripts.count(pOwner) == 0;
+                        });
         UpdateDebugDraw(deltaTime);
 
         for (size_t i = 0; i < scene.m_vEntities.size(); ++i)
@@ -6368,8 +6554,11 @@ namespace quark::script
             CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance, "OnLateUpdate");
-                pScriptComp->m_pInstance->OnLateUpdate(scaledDelta);
+                CScriptCallGuard::Run(pScriptComp->m_pInstance, "OnLateUpdate",
+                                      [&]()
+                                      {
+                                          pScriptComp->m_pInstance->OnLateUpdate(scaledDelta);
+                                      });
             }
         }
 
@@ -6410,29 +6599,32 @@ namespace quark::script
             IScript& script = *pScript->m_pInstance;
             const SCollisionInfo2D collision = { pOther, event.m_Point, event.m_Normal * side,
                                                  event.m_RelativeVelocity * -side, event.m_Impulse };
-            CScriptCallScope scope(&script, PhysicsCallbackName(event.m_Type, true));
-            using quark::physics::EPhysicsEventType;
-            switch (event.m_Type)
-            {
-                case EPhysicsEventType::COLLISION_ENTER:
-                    script.OnCollisionEnter2D(collision);
-                    break;
-                case EPhysicsEventType::COLLISION_STAY:
-                    script.OnCollisionStay2D(collision);
-                    break;
-                case EPhysicsEventType::COLLISION_EXIT:
-                    script.OnCollisionExit2D(pOther);
-                    break;
-                case EPhysicsEventType::TRIGGER_ENTER:
-                    script.OnTriggerEnter2D(pOther);
-                    break;
-                case EPhysicsEventType::TRIGGER_STAY:
-                    script.OnTriggerStay2D(pOther);
-                    break;
-                case EPhysicsEventType::TRIGGER_EXIT:
-                    script.OnTriggerExit2D(pOther);
-                    break;
-            }
+            CScriptCallGuard::Run(&script, PhysicsCallbackName(event.m_Type, true),
+                                  [&]()
+                                  {
+                                      using quark::physics::EPhysicsEventType;
+                                      switch (event.m_Type)
+                                      {
+                                          case EPhysicsEventType::COLLISION_ENTER:
+                                              script.OnCollisionEnter2D(collision);
+                                              break;
+                                          case EPhysicsEventType::COLLISION_STAY:
+                                              script.OnCollisionStay2D(collision);
+                                              break;
+                                          case EPhysicsEventType::COLLISION_EXIT:
+                                              script.OnCollisionExit2D(pOther);
+                                              break;
+                                          case EPhysicsEventType::TRIGGER_ENTER:
+                                              script.OnTriggerEnter2D(pOther);
+                                              break;
+                                          case EPhysicsEventType::TRIGGER_STAY:
+                                              script.OnTriggerStay2D(pOther);
+                                              break;
+                                          case EPhysicsEventType::TRIGGER_EXIT:
+                                              script.OnTriggerExit2D(pOther);
+                                              break;
+                                      }
+                                  });
         };
         for (const quark::physics2d::SPhysicsEvent& event : vEvents)
         {
@@ -6461,14 +6653,18 @@ namespace quark::script
             CScriptComponent* pScriptComp = entity.GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance)
             {
-                CScriptCallScope scope(pScriptComp->m_pInstance, "OnDestroy");
-                pScriptComp->m_pInstance->OnDestroy();
+                CScriptCallGuard::Run(pScriptComp->m_pInstance, "OnDestroy",
+                                      [&]()
+                                      {
+                                          pScriptComp->m_pInstance->OnDestroy();
+                                      });
                 DestroyScript(pScriptComp->m_ScriptName, pScriptComp->m_pInstance);
                 pScriptComp->m_pInstance = nullptr;
                 pScriptComp->m_pScriptEntity.reset();
             }
         }
 
+        CScriptCallGuard::RemoveFaultHandlers();
         m_ImGuiLayer.Unbind();
         SetCursorLocked(false);
         quark::CAudioSystem::Get().StopAll(scene);
@@ -6496,14 +6692,19 @@ namespace quark::script
         ClearEvents();
         ClearUiClickListeners();
         quark::CConsoleCommands::Get().RemoveScriptEntries();
+        m_Tweens.Clear();
+        m_ShownWarnings.clear();
         ClearDebugDraw();
         m_QuitRequested = false;
-        m_FullscreenRequested = false;
+        m_RequestedWindowMode = EWindowMode::WINDOWED;
         m_PlayerPrefs.Save();
-        m_PendingLoadScenePath.clear();
+        m_vPendingSceneRequests.clear();
+        m_SceneLoader.Clear();
+        m_vAdditiveScenes.clear();
         m_DontDestroyEntityIds.clear();
         ClearPersistentData();
         m_OnSceneLoaded = nullptr;
+        m_RestoreEntity = nullptr;
         m_InUpdatePlay = false;
         m_pActiveScene = nullptr;
         m_FixedAccumulator = 0.0f;
@@ -6584,6 +6785,109 @@ namespace quark::script
         AddLogEntry(std::move(entry), emitToTraceLog);
     }
 
+    std::shared_ptr<CScriptStackTrace>
+    CScriptEngine::MakeStackTrace(const std::vector<std::uintptr_t>& vAddresses) const
+    {
+        if (!m_pScriptDebugInfo || m_ScriptImageBase == 0)
+        {
+            return nullptr;
+        }
+        std::vector<std::uint64_t> vOffsets;
+        for (const std::uintptr_t address : vAddresses)
+        {
+            if (CScriptCallGuard::GetImageBase(reinterpret_cast<const void*>(address)) == m_ScriptImageBase)
+            {
+                vOffsets.push_back(address - m_ScriptImageBase);
+            }
+        }
+        return vOffsets.empty() ? nullptr
+                                : std::make_shared<CScriptStackTrace>(m_pScriptDebugInfo, std::move(vOffsets));
+    }
+
+    void CScriptEngine::DisableFailedScript(IScript* pScript)
+    {
+        if (!pScript)
+        {
+            return;
+        }
+        if (m_pActiveScene)
+        {
+            for (CEntity& entity : m_pActiveScene->m_vEntities)
+            {
+                CScriptComponent* pScriptComp = entity.GetScriptComponent();
+                if (pScriptComp && pScriptComp->m_pInstance == pScript)
+                {
+                    pScriptComp->m_Enabled = false;
+                }
+            }
+        }
+        CancelOwnerTimers(pScript);
+        StopOwnerCoroutines(pScript);
+        UnsubscribeOwnerEvents(pScript);
+        m_Tweens.KillOwner(pScript);
+        RemoveOwnerUiClickListeners(pScript);
+    }
+
+    void CScriptEngine::HandleScriptFailure(IScript* pScript, const SScriptFailure& failure)
+    {
+        SScriptLogEntry entry;
+        entry.m_Level = EScriptLogLevel::ERR;
+        entry.m_Message = failure.m_Message;
+        if (m_pCurrentCallback)
+        {
+            entry.m_Message += std::string(" in ") + m_pCurrentCallback;
+        }
+        if (const std::shared_ptr<CScriptStackTrace> pTrace = MakeStackTrace(failure.m_vAddresses))
+        {
+            for (const SScriptStackFrame& frame : pTrace->GetFrames())
+            {
+                if (frame.m_Line > 0)
+                {
+                    entry.m_SourceFile = frame.m_File;
+                    entry.m_SourceLine = frame.m_Line;
+                    break;
+                }
+            }
+            const std::string stackText = pTrace->Format();
+            if (!stackText.empty())
+            {
+                entry.m_Message += '\n' + stackText;
+            }
+        }
+        FillLogContext(entry);
+        if (failure.m_Kind == EScriptFailureKind::FAULT)
+        {
+            entry.m_Message += "\nThe script is disabled until Play mode restarts.";
+            DisableFailedScript(pScript);
+        }
+        AddLogEntry(std::move(entry), true);
+    }
+
+    void CScriptEngine::LogBuildErrors(const std::string& summary, const std::string& buildOutput)
+    {
+        const std::vector<SScriptBuildDiagnostic> vDiagnostics = CScriptBuildDiagnostics::Parse(buildOutput);
+        if (!CScriptBuildDiagnostics::HasErrors(vDiagnostics))
+        {
+            LogMessage(EScriptLogLevel::ERR, summary + ": " + buildOutput);
+            return;
+        }
+        LogMessage(EScriptLogLevel::ERR, summary);
+        for (const SScriptBuildDiagnostic& diagnostic : vDiagnostics)
+        {
+            SScriptLogEntry entry;
+            entry.m_Level = diagnostic.m_IsError ? EScriptLogLevel::ERR : EScriptLogLevel::WARNING;
+            entry.m_SourceFile = diagnostic.m_File;
+            entry.m_SourceLine = diagnostic.m_Line;
+            if (!diagnostic.m_File.empty() && diagnostic.m_Line > 0)
+            {
+                entry.m_Message =
+                    fs::path(diagnostic.m_File).filename().string() + ":" + std::to_string(diagnostic.m_Line) + ": ";
+            }
+            entry.m_Message += diagnostic.m_Message;
+            AddLogEntry(std::move(entry), true);
+        }
+    }
+
     void CScriptEngine::LogMessageAt(EScriptLogLevel level, const std::string& message, const char* pSourceFile,
                                      int sourceLine)
     {
@@ -6594,6 +6898,14 @@ namespace quark::script
         {
             entry.m_SourceFile = pSourceFile;
             entry.m_SourceLine = sourceLine;
+        }
+        if (level == EScriptLogLevel::ERR && m_pScriptDebugInfo)
+        {
+            entry.m_pStackTrace = MakeStackTrace(CScriptCallGuard::CaptureStack());
+            if (entry.m_pStackTrace && pSourceFile)
+            {
+                entry.m_pStackTrace->SetCallSite(entry.m_SourceFile, sourceLine);
+            }
         }
         FillLogContext(entry);
         AddLogEntry(std::move(entry), true);
@@ -6722,42 +7034,97 @@ namespace quark::script
             return;
         }
 
-        const fs::path sceneFsPath(resolvedScenePath);
-        m_ActiveSceneName = sceneFsPath.stem().string();
+        m_ActiveSceneName = fs::path(resolvedScenePath).stem().string();
+        m_ActiveScenePath = MakeSceneDisplayPath(resolvedScenePath);
+    }
+
+    std::string CScriptEngine::MakeSceneDisplayPath(const std::string& resolvedScenePath) const
+    {
+        const fs::path scenePath(resolvedScenePath);
         if (!m_ActiveProjectPath.empty())
         {
             std::error_code ec;
-            const fs::path rel = fs::relative(sceneFsPath, fs::path(m_ActiveProjectPath), ec);
-            if (!ec && !rel.empty() && rel.string().rfind("..", 0) != 0)
+            const fs::path relative = fs::relative(scenePath, fs::path(m_ActiveProjectPath), ec);
+            if (!ec && !relative.empty() && relative.string().rfind("..", 0) != 0)
             {
-                m_ActiveScenePath = rel.generic_string();
-                return;
+                return relative.generic_string();
             }
         }
-        m_ActiveScenePath = sceneFsPath.generic_string();
+        return scenePath.generic_string();
     }
 
     bool CScriptEngine::RequestLoadScene(const std::string& scenePath)
     {
-        if (!m_pActiveScene || scenePath.empty())
+        return SubmitSceneRequest({ ESceneRequestType::LOAD_SINGLE, scenePath });
+    }
+
+    bool CScriptEngine::RequestLoadSceneAdditive(const std::string& scenePath)
+    {
+        return SubmitSceneRequest({ ESceneRequestType::LOAD_ADDITIVE, scenePath });
+    }
+
+    bool CScriptEngine::RequestUnloadScene(const std::string& scenePath)
+    {
+        const std::string displayPath = MakeSceneDisplayPath(ResolveSceneFilePath(scenePath));
+        const bool isLoaded = std::any_of(m_vAdditiveScenes.begin(), m_vAdditiveScenes.end(),
+                                          [&displayPath](const SAdditiveScene& loaded)
+                                          {
+                                              return loaded.m_Path == displayPath;
+                                          });
+        if (!isLoaded)
         {
+            LogMessage(EScriptLogLevel::WARNING,
+                       "SceneManager::UnloadScene: '" + scenePath + "' is not an additively loaded scene");
             return false;
         }
+        return SubmitSceneRequest({ ESceneRequestType::UNLOAD, scenePath });
+    }
 
-        const std::string resolved = ResolveSceneFilePath(scenePath);
+    std::uint64_t CScriptEngine::RequestLoadSceneAsync(const std::string& scenePath, ESceneLoadMode mode)
+    {
+        const std::string resolved = m_pActiveScene ? ResolveSceneFilePath(scenePath) : "";
         if (resolved.empty())
         {
-            LogMessage(EScriptLogLevel::ERR, "SceneManager::LoadScene failed: scene not found '" + scenePath + "'");
+            LogMessage(EScriptLogLevel::ERR, "SceneManager: scene not found '" + scenePath + "'");
+            return 0;
+        }
+        return m_SceneLoader.Start(resolved, mode, m_pActiveScene->m_pComponentRegistry);
+    }
+
+    const char* CScriptEngine::GetLoadedScenePath(int index) const
+    {
+        if (index == 0 && !m_ActiveScenePath.empty())
+        {
+            return m_ActiveScenePath.c_str();
+        }
+        const size_t additiveIndex = static_cast<size_t>(index) - 1;
+        return index > 0 && additiveIndex < m_vAdditiveScenes.size() ? m_vAdditiveScenes[additiveIndex].m_Path.c_str()
+                                                                     : nullptr;
+    }
+
+    bool CScriptEngine::SubmitSceneRequest(SSceneRequest request)
+    {
+        if (!m_pActiveScene || request.m_Path.empty())
+        {
             return false;
         }
-
-        if (m_InUpdatePlay)
+        const std::string resolved = ResolveSceneFilePath(request.m_Path);
+        if (resolved.empty())
         {
-            m_PendingLoadScenePath = resolved;
-            return true;
+            LogMessage(EScriptLogLevel::ERR, "SceneManager: scene not found '" + request.m_Path + "'");
+            return false;
         }
-
-        return ExecuteLoadScene(*m_pActiveScene, resolved);
+        request.m_Path = resolved;
+        if (!m_InUpdatePlay && !m_pCurrentScript)
+        {
+            return ExecuteSceneRequest(*m_pActiveScene, request);
+        }
+        if (request.m_Type == ESceneRequestType::LOAD_SINGLE)
+        {
+            m_vPendingSceneRequests.clear();
+        }
+        m_vPendingSceneRequests.push_back(std::move(request));
+        return true;
     }
 
     bool CScriptEngine::ReloadActiveScene()
@@ -6848,8 +7215,11 @@ namespace quark::script
             }
             IScript* pInstance = pScriptComp->m_pInstance;
             {
-                CScriptCallScope scope(pInstance, "OnDestroy");
-                pInstance->OnDestroy();
+                CScriptCallGuard::Run(pInstance, "OnDestroy",
+                                      [&]()
+                                      {
+                                          pInstance->OnDestroy();
+                                      });
             }
             pScriptComp = scene.m_vEntities[static_cast<size_t>(index)].GetScriptComponent();
             if (pScriptComp && pScriptComp->m_pInstance == pInstance)
@@ -6892,6 +7262,8 @@ namespace quark::script
             }
         }
 
+        RemapEntityIds(scene.m_vEntities, oldIdToNewId);
+
         std::unordered_set<int> remappedDontDestroy;
         for (int entityId : m_DontDestroyEntityIds)
         {
@@ -6924,40 +7296,154 @@ namespace quark::script
         scene.BumpTransformRevision();
     }
 
-    bool CScriptEngine::FlushPendingSceneLoad(CScene& scene)
+    void CScriptEngine::FlushPendingSceneLoad(CScene& scene)
     {
-        if (m_PendingLoadScenePath.empty())
+        constexpr float PREPARE_SECONDS_PER_FRAME = 0.004f;
+        const std::vector<SSceneRequest> vRequests = std::move(m_vPendingSceneRequests);
+        m_vPendingSceneRequests.clear();
+        for (const SSceneRequest& request : vRequests)
         {
-            return false;
+            ExecuteSceneRequest(scene, request);
         }
-        const std::string pendingPath = std::move(m_PendingLoadScenePath);
-        m_PendingLoadScenePath.clear();
-        return ExecuteLoadScene(scene, pendingPath);
+        for (const std::string& error : m_SceneLoader.Update(m_RestoreEntity, PREPARE_SECONDS_PER_FRAME))
+        {
+            LogMessage(EScriptLogLevel::ERR, error);
+        }
+        while (std::optional<CScriptSceneLoader::SLoadedScene> loaded = m_SceneLoader.TakeReady())
+        {
+            if (loaded->m_Mode == ESceneLoadMode::SINGLE)
+            {
+                ReplaceScene(scene, loaded->m_Scene, loaded->m_Path);
+            }
+            else
+            {
+                AppendScene(scene, loaded->m_Scene, loaded->m_Path);
+            }
+        }
     }
 
-    bool CScriptEngine::ExecuteLoadScene(CScene& scene, const std::string& resolvedScenePath)
+    bool CScriptEngine::ExecuteSceneRequest(CScene& scene, const SSceneRequest& request)
     {
-        std::ifstream sceneFile(resolvedScenePath);
-        if (!sceneFile.is_open())
+        if (request.m_Type == ESceneRequestType::UNLOAD)
         {
-            LogMessage(EScriptLogLevel::ERR, "SceneManager::LoadScene failed to open: " + resolvedScenePath);
-            return false;
+            return UnloadAdditiveScene(scene, MakeSceneDisplayPath(request.m_Path));
         }
-        std::stringstream buffer;
-        buffer << sceneFile.rdbuf();
-
-        CComponentFactoryRegistry defaultFactories;
-        const CComponentFactoryRegistry* pFactories =
-            scene.m_pComponentRegistry ? scene.m_pComponentRegistry : &defaultFactories;
-
         CScene loadedScene;
         loadedScene.m_pComponentRegistry = scene.m_pComponentRegistry;
-        if (!quark::CSceneDocument::Deserialize(buffer.str(), loadedScene, *pFactories))
+        std::string error;
+        if (!CScriptSceneLoader::Load(request.m_Path, m_RestoreEntity, loadedScene, error))
         {
-            LogMessage(EScriptLogLevel::ERR, "SceneManager::LoadScene failed to parse: " + resolvedScenePath);
+            LogMessage(EScriptLogLevel::ERR, "Cannot load the scene '" + request.m_Path + "': " + error);
             return false;
         }
+        if (request.m_Type == ESceneRequestType::LOAD_ADDITIVE)
+        {
+            AppendScene(scene, loadedScene, request.m_Path);
+        }
+        else
+        {
+            ReplaceScene(scene, loadedScene, request.m_Path);
+        }
+        return true;
+    }
 
+    void CScriptEngine::RemapEntityIds(std::vector<CEntity>& vEntities,
+                                       const std::unordered_map<int, int>& oldIdToNewId)
+    {
+        for (CEntity& entity : vEntities)
+        {
+            entity.m_pComponents->ForEachEntityReference(
+                [&oldIdToNewId](int& entityId)
+                {
+                    const auto iterator = oldIdToNewId.find(entityId);
+                    entityId = iterator != oldIdToNewId.end() ? iterator->second : -1;
+                });
+        }
+    }
+
+    void CScriptEngine::AppendScene(CScene& scene, CScene& loadedScene, const std::string& resolvedScenePath)
+    {
+        FlushPendingDestroys(scene);
+        const int sceneId = m_NextAdditiveSceneId++;
+        const int baseIndex = static_cast<int>(scene.m_vEntities.size());
+        const int entityCount = static_cast<int>(loadedScene.m_vEntities.size());
+        const auto remap = [baseIndex, entityCount](int& entityId)
+        {
+            entityId = entityId >= 0 && entityId < entityCount ? baseIndex + entityId : -1;
+        };
+        scene.m_vEntities.reserve(scene.m_vEntities.size() + loadedScene.m_vEntities.size());
+        for (CEntity& entity : loadedScene.m_vEntities)
+        {
+            remap(entity.m_Id);
+            remap(entity.m_ParentId);
+            entity.m_pComponents->ForEachEntityReference(remap);
+            entity.m_LoadedSceneId = sceneId;
+            scene.m_vEntities.push_back(std::move(entity));
+        }
+        loadedScene.m_vEntities.clear();
+        m_vAdditiveScenes.push_back({ sceneId, MakeSceneDisplayPath(resolvedScenePath) });
+        scene.MarkHierarchyDirty();
+        RefreshSceneScriptEntityPointers(scene);
+        StartEntityScripts(scene, static_cast<size_t>(baseIndex), static_cast<size_t>(baseIndex + entityCount));
+        FlushPendingDestroys(scene);
+        scene.BumpTransformRevision();
+        LogMessage(EScriptLogLevel::INFO, "Added scene: " + MakeSceneDisplayPath(resolvedScenePath));
+    }
+
+    bool CScriptEngine::UnloadAdditiveScene(CScene& scene, const std::string& displayPath)
+    {
+        const auto iterator = std::find_if(m_vAdditiveScenes.begin(), m_vAdditiveScenes.end(),
+                                           [&displayPath](const SAdditiveScene& loaded)
+                                           {
+                                               return loaded.m_Path == displayPath;
+                                           });
+        if (iterator == m_vAdditiveScenes.end())
+        {
+            return false;
+        }
+        const int sceneId = iterator->m_Id;
+        m_vAdditiveScenes.erase(iterator);
+        FlushPendingDestroys(scene);
+
+        std::vector<int> vPersistentRoots;
+        for (int entityId : m_DontDestroyEntityIds)
+        {
+            vPersistentRoots.push_back(scene.FindEntityIndexById(entityId));
+        }
+        for (int index : CollectEntitySubtree(scene, vPersistentRoots))
+        {
+            scene.m_vEntities[static_cast<size_t>(index)].m_LoadedSceneId = 0;
+        }
+        for (int index : vPersistentRoots)
+        {
+            if (index < 0)
+            {
+                continue;
+            }
+            CEntity& entity = scene.m_vEntities[static_cast<size_t>(index)];
+            const int parentIndex = scene.FindEntityIndexById(entity.m_ParentId);
+            if (parentIndex >= 0 && scene.m_vEntities[static_cast<size_t>(parentIndex)].m_LoadedSceneId == sceneId)
+            {
+                entity.m_ParentId = -1;
+            }
+        }
+        std::vector<int> vDestroyedIds;
+        for (const CEntity& entity : scene.m_vEntities)
+        {
+            if (entity.m_LoadedSceneId == sceneId)
+            {
+                vDestroyedIds.push_back(entity.m_Id);
+            }
+        }
+        scene.MarkHierarchyDirty();
+        DestroyEntitiesNow(scene, vDestroyedIds);
+        FlushPendingDestroys(scene);
+        LogMessage(EScriptLogLevel::INFO, "Unloaded scene: " + displayPath);
+        return true;
+    }
+
+    void CScriptEngine::ReplaceScene(CScene& scene, CScene& loadedScene, const std::string& resolvedScenePath)
+    {
         FlushPendingDestroys(scene);
 
         std::unordered_set<int> survivingIndices;
@@ -7000,8 +7486,11 @@ namespace quark::script
             {
                 if (pScriptComp->m_pInstance)
                 {
-                    CScriptCallScope scope(pScriptComp->m_pInstance, "OnDestroy");
-                    pScriptComp->m_pInstance->OnDestroy();
+                    CScriptCallGuard::Run(pScriptComp->m_pInstance, "OnDestroy",
+                                          [&]()
+                                          {
+                                              pScriptComp->m_pInstance->OnDestroy();
+                                          });
                     DestroyScript(pScriptComp->m_ScriptName, pScriptComp->m_pInstance);
                     pScriptComp->m_pInstance = nullptr;
                     RetireWrapper(pScriptComp->m_pScriptEntity);
@@ -7028,6 +7517,7 @@ namespace quark::script
             quark::ReleaseEntityResources(scene.m_vEntities[i]);
         }
 
+        m_vAdditiveScenes.clear();
         const size_t newSceneEntityCount = loadedScene.m_vEntities.size();
         scene.m_vEntities = std::move(loadedScene.m_vEntities);
         scene.m_Selected = -1;
@@ -7057,13 +7547,18 @@ namespace quark::script
         std::unordered_set<int> newDontDestroyIds;
         for (size_t k = 0; k < vSurvivingEntities.size(); ++k)
         {
-            const int newIdx = static_cast<int>(scene.m_vEntities.size());
+            const int newIdx = static_cast<int>(newSceneEntityCount + k);
             oldIndexToNewIndex[vSurvivingOldIndices[k]] = newIdx;
             if (m_DontDestroyEntityIds.count(vSurvivingOldIds[k]) > 0)
             {
                 newDontDestroyIds.insert(newIdx);
             }
             vSurvivingEntities[k].m_Id = newIdx;
+            vSurvivingEntities[k].m_LoadedSceneId = 0;
+            if (CLightComponent* pLight = vSurvivingEntities[k].GetLightComponent())
+            {
+                pLight->ResetRuntimeState();
+            }
             if (CRigidbodyComponent* pBody = vSurvivingEntities[k].GetRigidbodyComponent())
             {
                 pBody->ResetRuntimeState();
@@ -7072,70 +7567,29 @@ namespace quark::script
             {
                 pBody->ResetRuntimeState();
             }
-            scene.m_vEntities.push_back(std::move(vSurvivingEntities[k]));
         }
-
-        for (size_t k = 0; k < vSurvivingOldIndices.size(); ++k)
-        {
-            const int newIdx = oldIndexToNewIndex[vSurvivingOldIndices[k]];
-            const int oldParent = vSurvivingOldParents[k];
-            auto it = oldIndexToNewIndex.find(oldParent);
-            scene.m_vEntities[static_cast<size_t>(newIdx)].m_ParentId =
-                (it != oldIndexToNewIndex.end()) ? it->second : -1;
-        }
-        m_DontDestroyEntityIds = std::move(newDontDestroyIds);
 
         std::unordered_map<int, int> oldIdToNewId;
-        for (size_t k = 0; k < vSurvivingOldIds.size(); ++k)
+        for (size_t k = 0; k < vSurvivingEntities.size(); ++k)
         {
-            oldIdToNewId[vSurvivingOldIds[k]] = oldIndexToNewIndex[vSurvivingOldIndices[k]];
+            const auto parent = oldIndexToNewIndex.find(vSurvivingOldParents[k]);
+            vSurvivingEntities[k].m_ParentId = parent != oldIndexToNewIndex.end() ? parent->second : -1;
+            oldIdToNewId[vSurvivingOldIds[k]] = vSurvivingEntities[k].m_Id;
         }
+        m_DontDestroyEntityIds = std::move(newDontDestroyIds);
+        RemapEntityIds(vSurvivingEntities, oldIdToNewId);
+        std::move(vSurvivingEntities.begin(), vSurvivingEntities.end(), std::back_inserter(scene.m_vEntities));
         RemapEntityWrappers(oldIdToNewId);
         RemapUiClickListeners(oldIdToNewId);
         RefreshSceneScriptEntityPointers(scene);
 
-        for (size_t i = 0; i < newSceneEntityCount; ++i)
-        {
-            CEntity& entity = scene.m_vEntities[i];
-            CScriptComponent* pScriptComp = entity.GetScriptComponent();
-            if (!pScriptComp || pScriptComp->m_ScriptName.empty())
-            {
-                continue;
-            }
-            IScript* pInstance = CreateScript(pScriptComp->m_ScriptName);
-            if (!pInstance)
-            {
-                continue;
-            }
-            pScriptComp->m_pInstance = pInstance;
-            CTransformComponent* pTransform = entity.GetTransformComponent();
-            Vec3* pPos = pTransform ? &pTransform->m_Position : nullptr;
-            Vec3* pRot = pTransform ? &pTransform->m_Rotation : nullptr;
-            Vec3* pScale = pTransform ? &pTransform->m_Scale : nullptr;
-            bool* pHasOverride = pTransform ? &pTransform->m_HasLocalMatrixOverride : nullptr;
-            pScriptComp->m_pScriptEntity = std::make_unique<CScriptEntity>(&entity, pPos, pRot, pScale, pHasOverride);
-            pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
-            ApplyScriptFields(*pScriptComp);
-            CScriptCallScope scope(pInstance, "OnCreate");
-            pInstance->OnCreate();
-        }
-
-        for (size_t i = 0; i < newSceneEntityCount; ++i)
-        {
-            CScriptComponent* pScriptComp = scene.m_vEntities[i].GetScriptComponent();
-            if (pScriptComp && pScriptComp->m_pInstance && pScriptComp->m_Enabled)
-            {
-                CScriptCallScope scope(pScriptComp->m_pInstance, "OnStart");
-                pScriptComp->m_pInstance->OnStart();
-            }
-        }
+        StartEntityScripts(scene, 0, newSceneEntityCount);
 
         UpdateActiveSceneIdentity(resolvedScenePath);
         m_FixedAccumulator = 0.0f;
         FlushPendingDestroys(scene);
         scene.BumpTransformRevision();
         LogMessage(EScriptLogLevel::INFO, "Loaded scene: " + m_ActiveScenePath);
-        return true;
     }
 
     void CScriptEngine::SetPhysicsSettings(const Vec3& gravity, float fixedTimestep)
@@ -7234,7 +7688,29 @@ namespace quark::script
 
     void CScriptEngine::AddDebugDrawShape(const quark::SSceneDebugShape& shape)
     {
-        m_DebugDraw.Add(shape);
+        if (!m_DebugDraw.Add(shape))
+        {
+            WarnOnce("Too many debug shapes; some of them are not drawn");
+        }
+    }
+
+    void CScriptEngine::AddDebugDrawText(const quark::SSceneDebugText& text)
+    {
+        m_DebugDraw.AddText(text);
+    }
+
+    void CScriptEngine::RenderDebugTexts(const Camera3D& camera, int targetWidth, int targetHeight)
+    {
+        m_DebugDraw.RenderTexts(camera, targetWidth, targetHeight);
+    }
+
+    void CScriptEngine::WarnOnce(const std::string& message)
+    {
+        constexpr size_t MAX_WARNINGS = 200;
+        if (m_ShownWarnings.size() < MAX_WARNINGS && m_ShownWarnings.insert(message).second)
+        {
+            LogMessage(EScriptLogLevel::WARNING, message);
+        }
     }
 
     void CScriptEngine::ClearDebugDraw()
@@ -7373,8 +7849,16 @@ namespace quark::script
                 }
                 if (pfnInvoke && m_PendingDestroyScripts.count(pOwner) == 0)
                 {
-                    CScriptCallScope scope(pOwner, "Invoke");
-                    pfnInvoke(pUserData);
+                    const char* pCallback = m_vTimers[i].m_Coroutine ? "coroutine" : "Invoke";
+                    const bool succeeded = CScriptCallGuard::Run(pOwner, pCallback,
+                                                                 [&]()
+                                                                 {
+                                                                     pfnInvoke(pUserData);
+                                                                 });
+                    if (!succeeded && i < m_vTimers.size() && m_vTimers[i].m_Cancelled)
+                    {
+                        m_vTimers[i].m_pUserData = nullptr;
+                    }
                 }
             }
         }
@@ -7474,7 +7958,34 @@ namespace quark::script
         }
     }
 
+    void CScriptEngine::UnsubscribeEventName(const char* pEventName)
+    {
+        for (SScriptEventSubscription& sub : m_vEventSubscriptions)
+        {
+            if (pEventName && sub.m_EventName == pEventName)
+            {
+                sub.m_Removed = true;
+            }
+        }
+        PurgeRemovedEventSubscriptions();
+    }
+
+    int CScriptEngine::GetEventSubscriberCount(const char* pEventName) const
+    {
+        return static_cast<int>(std::count_if(m_vEventSubscriptions.begin(), m_vEventSubscriptions.end(),
+                                              [pEventName](const SScriptEventSubscription& sub)
+                                              {
+                                                  return pEventName && !sub.m_Removed && sub.m_EventName == pEventName;
+                                              }));
+    }
+
     void CScriptEngine::EmitEvent(const char* pEventName, const char* pPayload)
+    {
+        const std::string payload = pPayload ? pPayload : "";
+        EmitEventData(pEventName, payload.c_str());
+    }
+
+    void CScriptEngine::EmitEventData(const char* pEventName, const void* pData)
     {
         if (!pEventName || pEventName[0] == '\0')
         {
@@ -7488,7 +7999,6 @@ namespace quark::script
                 vMatchIds.push_back(sub.m_Id);
             }
         }
-        const std::string payload = pPayload ? pPayload : "";
         ++m_EventDispatchDepth;
         for (std::uint64_t subscriptionId : vMatchIds)
         {
@@ -7507,8 +8017,11 @@ namespace quark::script
             }
             if (pfnInvoke && m_PendingDestroyScripts.count(pOwner) == 0)
             {
-                CScriptCallScope scope(pOwner, "EventBus::Subscribe");
-                pfnInvoke(payload.c_str(), pUserData);
+                CScriptCallGuard::Run(pOwner, "event listener",
+                                      [&]()
+                                      {
+                                          pfnInvoke(static_cast<const char*>(pData), pUserData);
+                                      });
             }
         }
         --m_EventDispatchDepth;
@@ -7624,8 +8137,11 @@ namespace quark::script
             }
             void (*pfnInvoke)(void*) = pListener->m_pfnInvoke;
             void* pUserData = pListener->m_pUserData;
-            CScriptCallScope scope(pListener->m_pOwner, "UI::AddClickListener");
-            pfnInvoke(pUserData);
+            CScriptCallGuard::Run(pListener->m_pOwner, "UI::AddClickListener",
+                                  [&]()
+                                  {
+                                      pfnInvoke(pUserData);
+                                  });
         }
         --m_UiClickDispatchDepth;
         PurgeRemovedUiClickListeners();
@@ -7732,17 +8248,77 @@ namespace quark::script
 
     void CScriptEngine::SetFullscreen(bool fullscreen)
     {
-        if (m_StandaloneRuntime)
-        {
-            ::SetWindowFullscreen(fullscreen);
-            return;
-        }
-        m_FullscreenRequested = fullscreen;
+        SetWindowMode(fullscreen ? EWindowMode::FULLSCREEN : EWindowMode::WINDOWED);
     }
 
     bool CScriptEngine::IsFullscreen() const
     {
-        return m_StandaloneRuntime ? ::IsWindowFullscreen() : m_FullscreenRequested;
+        return GetWindowMode() == EWindowMode::FULLSCREEN;
+    }
+
+    void CScriptEngine::SetWindowMode(EWindowMode mode)
+    {
+        if (!m_StandaloneRuntime)
+        {
+            m_RequestedWindowMode = mode;
+            return;
+        }
+        ::SetWindowFullscreen(mode == EWindowMode::FULLSCREEN);
+        if (mode == EWindowMode::MAXIMIZED)
+        {
+            ::MaximizeWindow();
+        }
+        else if (mode == EWindowMode::WINDOWED && ::IsWindowMaximized())
+        {
+            ::RestoreWindow();
+        }
+    }
+
+    EWindowMode CScriptEngine::GetWindowMode() const
+    {
+        if (!m_StandaloneRuntime)
+        {
+            return m_RequestedWindowMode;
+        }
+        if (::IsWindowFullscreen())
+        {
+            return EWindowMode::FULLSCREEN;
+        }
+        return ::IsWindowMaximized() ? EWindowMode::MAXIMIZED : EWindowMode::WINDOWED;
+    }
+
+    void CScriptEngine::SetResolution(int width, int height)
+    {
+        constexpr int MIN_WINDOW_SIZE = 64;
+        if (width < MIN_WINDOW_SIZE || height < MIN_WINDOW_SIZE)
+        {
+            WarnOnce("Screen::SetResolution ignored the size " + std::to_string(width) + "x" + std::to_string(height));
+            return;
+        }
+        if (m_StandaloneRuntime)
+        {
+            ::SetWindowSize(width, height);
+        }
+    }
+
+    Vec3 CScriptEngine::GetDisplayInfo() const
+    {
+        const int monitor = ::GetCurrentMonitor();
+        return Vec3{ static_cast<float>(::GetMonitorWidth(monitor)), static_cast<float>(::GetMonitorHeight(monitor)),
+                     ::GetCurrentMonitorRefreshRate() };
+    }
+
+    void CScriptEngine::SetCursorShape(ECursorShape shape)
+    {
+        static constexpr MouseCursor CURSORS[] = {
+            MOUSE_CURSOR_DEFAULT,    MOUSE_CURSOR_IBEAM,     MOUSE_CURSOR_CROSSHAIR, MOUSE_CURSOR_POINTING_HAND,
+            MOUSE_CURSOR_RESIZE_ALL, MOUSE_CURSOR_RESIZE_EW, MOUSE_CURSOR_RESIZE_NS, MOUSE_CURSOR_NOT_ALLOWED,
+        };
+        const size_t index = static_cast<size_t>(shape);
+        if (m_StandaloneRuntime && index < std::size(CURSORS))
+        {
+            m_ImGuiLayer.SetDefaultCursor(CURSORS[index]);
+        }
     }
 
     std::string CScriptEngine::GetPersistentDataPath() const

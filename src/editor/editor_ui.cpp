@@ -3695,6 +3695,7 @@ void CEditor::DrawProjectSettingsModal()
         const char* apProjectBackendNames[] = { lang.Word("auto"), "OpenGL", "Vulkan", "Direct3D 11", "Direct3D 12" };
         m_BuildSettings.m_RendererBackend = std::clamp(m_BuildSettings.m_RendererBackend, 0, 4);
         ImGui::Combo(lang.Word("renderer_backend"), &m_BuildSettings.m_RendererBackend, apProjectBackendNames, 5);
+        ImGui::Checkbox(lang.Word("runtime_imgui"), &m_BuildSettings.m_ImGuiEnabled);
         ImGui::Checkbox(lang.Word("runtime_console"), &m_BuildSettings.m_ConsoleEnabled);
         {
             static constexpr int aConsoleKeys[] = { KEY_GRAVE, KEY_F1,  KEY_F2,  KEY_F3,
@@ -4120,6 +4121,7 @@ void CEditor::PollBuild()
     {
         m_LastBuildOutputPath.clear();
         m_StatusMessage = TextFormat(lang.Word("build_failed_n"), result.m_ErrorMessage.c_str());
+        quark::script::CScriptEngine::Get().LogBuildErrors("Game build failed", result.m_ErrorMessage);
     }
     {
         std::lock_guard<std::mutex> lock(m_BuildConsoleMutex);
