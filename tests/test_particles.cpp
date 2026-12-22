@@ -229,10 +229,75 @@ TEST(Particles, GradientAndCurveInterpolate)
     CHECK(quark::particles::EvaluateGradient(vColors, 0.0f).r == 0);
     CHECK(quark::particles::EvaluateGradient(vColors, 0.5f).r == 100);
     CHECK(quark::particles::EvaluateGradient(vColors, 1.0f).a == 255);
-    const std::vector<quark::SParticleCurveKey> vCurve = { { 0.0f, 0.0f }, { 0.5f, 1.0f }, { 1.0f, 0.5f } };
-    CHECK_NEAR(quark::particles::EvaluateCurve(vCurve, 0.25f), 0.5f, 1e-5f);
-    CHECK_NEAR(quark::particles::EvaluateCurve(vCurve, 0.75f), 0.75f, 1e-5f);
-    CHECK_NEAR(quark::particles::EvaluateCurve({}, 0.3f), 1.0f, 1e-5f);
+    quark::SParticleCurve curve{ { { 0.0f, 0.0f }, { 0.5f, 1.0f }, { 1.0f, 0.5f } } };
+    CHECK_NEAR(curve.Evaluate(0.25f), 0.5f, 1e-5f);
+    CHECK_NEAR(curve.Evaluate(0.75f), 0.75f, 1e-5f);
+    curve.m_Multiplier = 3.0f;
+    CHECK_NEAR(curve.Evaluate(0.25f), 1.5f, 1e-5f);
+    CHECK_NEAR(quark::SParticleCurve{}.Evaluate(0.3f), 1.0f, 1e-5f);
+}
+
+TEST(Particles, SmoothCurvesPassThroughKeysWithoutOvershoot)
+{
+    const quark::SParticleCurve curve{ { { 0.0f, 0.0f }, { 0.3f, 0.2f }, { 0.6f, 1.0f }, { 1.0f, 0.0f } }, 1.0f, true };
+    for (const quark::SParticleCurveKey& key : curve.m_vKeys)
+    {
+        CHECK_NEAR(curve.Evaluate(key.m_Time), key.m_Value, 1e-5f);
+    }
+    float previous = 0.0f;
+    for (int i = 1; i <= 60; ++i)
+    {
+        const float value = curve.Evaluate(static_cast<float>(i) * 0.01f);
+        CHECK(value >= previous - 1e-5f && value <= 1.0f + 1e-5f);
+        previous = value;
+    }
+    const quark::SParticleCurve ease{ { { 0.0f, 0.0f }, { 1.0f, 1.0f } }, 1.0f, true };
+    CHECK_NEAR(ease.Evaluate(0.5f), 0.5f, 1e-5f);
+    CHECK(ease.Evaluate(0.1f) < 0.05f);
+}
+
+TEST(Particles, SpeedModifierScalesTheMovement)
+{
+    quark::SParticleSettings settings = MakeSettings();
+    settings.m_Main.m_StartSpeed.SetConstant(2.0f);
+    settings.m_Main.m_StartLifetime.SetConstant(4.0f);
+    settings.m_Velocity.m_Enabled = true;
+    settings.m_Velocity.m_SpeedModifier = { { { 0.0f, 1.0f }, { 0.5f, 0.0f }, { 1.0f, 0.0f } } };
+    quark::CParticleEmitter emitter;
+    emitter.Emit(settings, Mat4::identity(), 1);
+    Advance(emitter, settings, 2.0f);
+    CHECK_NEAR(emitter.GetParticles()[0].m_Position.z, 2.0f, 0.05f);
+    Advance(emitter, settings, 1.0f);
+    CHECK_NEAR(emitter.GetParticles()[0].m_Position.z, 2.0f, 0.05f);
+    CHECK_NEAR(emitter.GetParticles()[0].m_Velocity.z, 2.0f, 1e-4f);
+
+    settings.m_Velocity.m_Enabled = false;
+    CHECK_NEAR(quark::particles::ResolveSpeedModifier(settings, 1.0f), 1.0f, 1e-6f);
+}
+
+TEST(Particles, RestartSeeksToTheSameStateForTheSameSeed)
+{
+    quark::SParticleSettings settings = MakeSettings();
+    settings.m_Main.m_AutoRandomSeed = true;
+    settings.m_Main.m_Loop = true;
+    settings.m_Main.m_StartSpeed = { 1.0f, 5.0f };
+    settings.m_Emission.m_RateOverTime = 20.0f;
+    quark::CParticleEmitter first;
+    quark::CParticleEmitter second;
+    first.Restart(settings, Mat4::identity(), GRAVITY, 3.0f, 42);
+    second.Restart(settings, Mat4::identity(), GRAVITY, 9.0f, 42);
+    second.Restart(settings, Mat4::identity(), GRAVITY, 3.0f, 42);
+    CHECK_NEAR(first.GetParticles().size(), 60, 1.0);
+    CHECK(first.GetParticles().size() == second.GetParticles().size());
+    CHECK_NEAR(first.GetParticles()[10].m_Position.z, second.GetParticles()[10].m_Position.z, 1e-6f);
+    first.Restart(settings, Mat4::identity(), GRAVITY, 3600.0f, 42);
+    CHECK_NEAR(first.GetParticles().size(), 100, 2.0);
+    first.Restart(settings, Mat4::identity(), GRAVITY, 0.0f, 42);
+    CHECK(first.GetParticles().empty() && first.IsPlaying());
+
+    settings.m_Main.m_Loop = false;
+    first.Restart(settings, Mat4::identity(), GRAVITY, 3600.0f, 42);
+    CHECK(!first.IsAlive());
 }
 
 TEST(Particles, QuadsFaceTheCameraAndSortBackToFront)
@@ -268,6 +333,21 @@ TEST(Particles, TextureSheetPicksTheFrameByAge)
     CHECK_NEAR(vVertices[2].texCoord.x, 1.0f, 1e-5f);
 }
 
+TEST(Particles, LargeSizeMultiplierKeepsParticlesBehindTheCameraPlane)
+{
+    quark::SParticleSettings settings = MakeSettings();
+    std::vector<quark::SParticle> vParticles(1);
+    vParticles[0].m_Position = { 0.0f, 0.0f, 13.0f };
+    std::vector<ColoredVertex3D> vVertices;
+    quark::particles::BuildQuads(settings, vParticles, Mat4::identity(), MakeCamera(), vVertices);
+    CHECK(vVertices.empty());
+    settings.m_SizeOverLifetime.m_Enabled = true;
+    settings.m_SizeOverLifetime.m_Curve = { { { 0.0f, 1.0f } }, 10.0f };
+    quark::particles::BuildQuads(settings, vParticles, Mat4::identity(), MakeCamera(), vVertices);
+    CHECK(vVertices.size() == 6);
+    CHECK_NEAR(std::abs(vVertices[0].position.x), 5.0f, 1e-4f);
+}
+
 TEST(Particles, SettingsSurviveSerialization)
 {
     CParticleSystemComponent source;
@@ -280,7 +360,8 @@ TEST(Particles, SettingsSurviveSerialization)
     settings.m_Shape.m_Scale = { 1.0f, 2.0f, 3.0f };
     settings.m_Velocity.m_Enabled = true;
     settings.m_ColorOverLifetime.m_vKeys = { { 0.0f, { 9, 8, 7, 6 } } };
-    settings.m_SizeOverLifetime.m_vKeys = { { 0.0f, 0.2f }, { 0.6f, 0.9f }, { 1.0f, 0.1f } };
+    settings.m_SizeOverLifetime.m_Curve = { { { 0.0f, 0.2f }, { 0.6f, 0.9f }, { 1.0f, 0.1f } }, 2.5f, true };
+    settings.m_Velocity.m_SpeedModifier = { { { 0.0f, 1.0f }, { 1.0f, 0.0f } }, 4.0f, true };
     settings.m_TextureSheet.m_TilesX = 4;
     settings.m_Renderer.m_Texture = "fx/smoke.png";
     settings.m_Renderer.m_BlendMode = quark::EParticleBlendMode::ADDITIVE;
@@ -292,6 +373,16 @@ TEST(Particles, SettingsSurviveSerialization)
     nlohmann::json restored;
     loaded.Serialize(restored);
     CHECK(json == restored);
+    CHECK(loaded.m_Settings.m_SizeOverLifetime.m_Curve.m_Smooth);
+    CHECK_NEAR(loaded.m_Settings.m_Velocity.m_SpeedModifier.Evaluate(0.0f), 4.0f, 1e-5f);
+
+    CParticleSystemComponent legacy;
+    legacy.Deserialize(
+        nlohmann::json::parse(R"({"velocity_over_lifetime":{"enabled":true},"size_over_lifetime":{"enabled":true,)"
+                              R"("keys":[{"time":0,"value":1},{"time":1,"value":0}]}})"));
+    CHECK(legacy.m_Settings.m_SizeOverLifetime.m_Enabled);
+    CHECK_NEAR(legacy.m_Settings.m_SizeOverLifetime.m_Curve.Evaluate(0.25f), 0.75f, 1e-5f);
+    CHECK_NEAR(legacy.m_Settings.m_Velocity.m_SpeedModifier.Evaluate(0.5f), 1.0f, 1e-5f);
 
     CParticleSystemComponent broken;
     broken.Deserialize(nlohmann::json::parse(
@@ -300,7 +391,7 @@ TEST(Particles, SettingsSurviveSerialization)
     CHECK_NEAR(broken.m_Settings.m_Main.m_Duration, quark::particles::MIN_DURATION, 1e-6f);
     CHECK(broken.m_Settings.m_Main.m_MaxParticles == quark::particles::MAX_PARTICLE_LIMIT);
     CHECK(broken.m_Settings.m_Main.m_SimulationSpace == quark::EParticleSimulationSpace::LOCAL);
-    CHECK(broken.m_Settings.m_SizeOverLifetime.m_vKeys.size() == 1);
+    CHECK(broken.m_Settings.m_SizeOverLifetime.m_Curve.m_vKeys.size() == 1);
     CHECK_NEAR(broken.m_Settings.m_Shape.m_Position.x, 0.0f, 1e-6f);
 }
 
@@ -367,6 +458,20 @@ TEST(Particles, SdkControlsTheSystem)
     CHECK(!ParticleSystem::IsLooping(pOther));
     ParticleSystem::SetStartColor(pOther, { 10, 20, 30, 40 });
     CHECK(ParticleSystem::GetStartColor(pOther).b == 30);
+    const quark::SParticleSettings& settings = scene.m_vEntities[2].Get<CParticleSystemComponent>()->m_Settings;
+    ParticleSystem::SetSizeOverLifetime(pOther, { { 0.0f, 0.0f }, { 0.5f, 4.0f }, { 1.0f, 0.0f } }, true);
+    CHECK(settings.m_SizeOverLifetime.m_Enabled && settings.m_SizeOverLifetime.m_Curve.m_Smooth);
+    CHECK_NEAR(settings.m_SizeOverLifetime.m_Curve.Evaluate(0.5f), 4.0f, 1e-5f);
+    ParticleSystem::SetSizeOverLifetime(pOther, {});
+    CHECK(!settings.m_SizeOverLifetime.m_Enabled);
+    ParticleSystem::SetSpeedOverLifetime(pOther, { { 0.0f, 2.0f }, { 1.0f, 0.0f } });
+    CHECK_NEAR(quark::particles::ResolveSpeedModifier(settings, 0.25f), 1.5f, 1e-5f);
+    ParticleSystem::SetSpeedOverLifetime(pOther, {});
+    CHECK_NEAR(quark::particles::ResolveSpeedModifier(settings, 0.25f), 1.0f, 1e-5f);
+    ParticleSystem::SetColorOverLifetime(pOther, { { 0.0f, { 200, 0, 0, 255 } }, { 1.0f, { 0, 0, 0, 255 } } });
+    CHECK(settings.m_ColorOverLifetime.m_Enabled);
+    CHECK(quark::particles::EvaluateGradient(settings.m_ColorOverLifetime.m_vKeys, 0.5f).r == 100);
+    ParticleSystem::SetColorOverLifetime(nullptr, {});
     CHECK(ParticleSystem::GetMaxParticles(nullptr) == 1000);
     CHECK(!ParticleSystem::IsAlive(nullptr));
     engine.StopPlay(scene);

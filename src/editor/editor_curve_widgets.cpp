@@ -13,6 +13,7 @@ namespace
     constexpr float HANDLE_RADIUS = 5.0f;
     constexpr float PICK_RADIUS = 9.0f;
     constexpr float CURVE_HEIGHT = 90.0f;
+    constexpr int SMOOTH_SAMPLE_COUNT = 16;
     constexpr ImU32 FRAME_COLOR = IM_COL32(90, 96, 110, 255);
     constexpr ImU32 HANDLE_COLOR = IM_COL32(200, 206, 216, 255);
     constexpr ImU32 SELECTED_COLOR = IM_COL32(255, 190, 70, 255);
@@ -236,10 +237,10 @@ SCurveWidgetResult CCurveWidgets::EditGradient(const char* pId, const std::vecto
     return result;
 }
 
-SCurveWidgetResult CCurveWidgets::EditCurve(const char* pId, const std::vector<quark::SParticleCurveKey>& vKeys)
+SCurveWidgetResult CCurveWidgets::EditCurve(const char* pId, const quark::SParticleCurve& curve)
 {
     SCurveWidgetResult result;
-    result.m_vCurveKeys = vKeys;
+    result.m_vCurveKeys = curve.m_vKeys;
     if (result.m_vCurveKeys.empty())
     {
         result.m_vCurveKeys.emplace_back();
@@ -320,8 +321,18 @@ SCurveWidgetResult CCurveWidgets::EditCurve(const char* pId, const std::vector<q
     pDrawList->AddLine(ImVec2(plotMin.x, middleY), ImVec2(plotMin.x + plotSize.x, middleY), IM_COL32(90, 96, 110, 90));
     std::vector<ImVec2> vPoints;
     vPoints.push_back(toScreen({ 0.0f, result.m_vCurveKeys.front().m_Value }));
-    for (const quark::SParticleCurveKey& key : result.m_vCurveKeys)
+    const quark::SParticleCurve shape{ result.m_vCurveKeys, 1.0f, curve.m_Smooth };
+    const int sampleCount = curve.m_Smooth ? SMOOTH_SAMPLE_COUNT : 1;
+    for (size_t i = 0; i < shape.m_vKeys.size(); ++i)
     {
+        const quark::SParticleCurveKey& key = shape.m_vKeys[i];
+        const float previousTime = i > 0 ? shape.m_vKeys[i - 1].m_Time : key.m_Time;
+        for (int sample = 1; i > 0 && sample < sampleCount; ++sample)
+        {
+            const float time = previousTime +
+                (key.m_Time - previousTime) * static_cast<float>(sample) / static_cast<float>(sampleCount);
+            vPoints.push_back(toScreen({ time, shape.Evaluate(time) }));
+        }
         vPoints.push_back(toScreen(key));
     }
     vPoints.push_back(toScreen({ 1.0f, result.m_vCurveKeys.back().m_Value }));

@@ -12,12 +12,17 @@
 #include "scene.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cstddef>
+#include <random>
 #include <vector>
 
 namespace
 {
     constexpr int MAX_HIERARCHY_DEPTH = 64;
+    constexpr float MAX_STEP = 1.0f;
+    constexpr float MAX_SPEED = 10.0f;
+    constexpr float MAX_TIME = 3600.0f;
     constexpr Color SHAPE_COLOR = { 120, 200, 255, 255 };
 
     bool IsInSelectedHierarchy(const CScene& scene, int entityIndex)
@@ -53,16 +58,18 @@ void CParticlePreview::Update(CEditor& editor, float deltaTime)
     {
         m_vEntities.clear();
         m_Selected = -1;
-        m_Stopped = false;
+        Reset();
         return;
     }
     CScene& scene = editor.m_Scene;
     if (scene.m_Selected != m_Selected)
     {
         m_Selected = scene.m_Selected;
-        m_Stopped = false;
+        Reset();
     }
     m_vEntities.clear();
+    const float elapsed = m_Paused || m_Stopped ? 0.0f : std::min(deltaTime * m_Speed, MAX_STEP);
+    bool alive = false;
     for (int i = 0; i < static_cast<int>(scene.m_vEntities.size()); ++i)
     {
         CParticleSystemComponent* pComponent = FindParticleSystem(editor, i);
@@ -81,18 +88,47 @@ void CParticlePreview::Update(CEditor& editor, float deltaTime)
             pComponent->ResetEmitter();
             continue;
         }
-        if (!pComponent->GetEmitter())
+        const Mat4 world = quark::ComposeWorld(scene, i);
+        const Vec3& gravity = editor.m_BuildSettings.m_Gravity;
+        const bool created = !pComponent->GetEmitter();
+        quark::CParticleEmitter& emitter = pComponent->EnsureEmitter();
+        if (created)
         {
-            pComponent->EnsureEmitter().Play(pComponent->m_Settings);
+            emitter.Restart(pComponent->m_Settings, world, gravity, m_Time, m_Seed);
         }
-        pComponent->EnsureEmitter().Update(pComponent->m_Settings, quark::ComposeWorld(scene, i),
-                                           editor.m_BuildSettings.m_Gravity, deltaTime);
+        emitter.Update(pComponent->m_Settings, world, gravity, elapsed);
+        alive = alive || emitter.IsAlive();
     }
+    if (alive)
+    {
+        m_Time += elapsed;
+    }
+}
+
+void CParticlePreview::Reset()
+{
+    m_Seed = static_cast<std::uint32_t>(std::random_device{}());
+    m_Time = 0.0f;
+    m_Paused = false;
+    m_Stopped = false;
 }
 
 void CParticlePreview::Restart(CEditor& editor)
 {
-    m_Stopped = false;
+    Reset();
+    ResetEmitters(editor);
+}
+
+void CParticlePreview::Resimulate(CEditor& editor)
+{
+    if (m_Paused)
+    {
+        ResetEmitters(editor);
+    }
+}
+
+void CParticlePreview::ResetEmitters(CEditor& editor)
+{
     for (const int entityIndex : m_vEntities)
     {
         if (CParticleSystemComponent* pComponent = FindParticleSystem(editor, entityIndex))
@@ -100,18 +136,6 @@ void CParticlePreview::Restart(CEditor& editor)
             pComponent->ResetEmitter();
         }
     }
-}
-
-bool CParticlePreview::IsPaused(const CEditor& editor) const
-{
-    return std::any_of(
-        m_vEntities.begin(), m_vEntities.end(),
-        [&editor](int entityIndex)
-        {
-            const CParticleSystemComponent* pComponent =
-                editor.m_Scene.m_vEntities[static_cast<size_t>(entityIndex)].Get<CParticleSystemComponent>();
-            return pComponent && pComponent->GetEmitter() && pComponent->GetEmitter()->IsPaused();
-        });
 }
 
 void CParticlePreview::DrawGizmos(const CEditor& editor) const
@@ -144,10 +168,9 @@ void CParticlePreview::DrawOverlay(CEditor& editor, const CViewportState& viewpo
     {
         return;
     }
-    const ImGuiStyle& style = ImGui::GetStyle();
     const float fontSize = ImGui::GetFontSize();
-    const ImVec2 size(fontSize * 15.0f,
-                      ImGui::GetTextLineHeightWithSpacing() * 3.0f + ImGui::GetFrameHeightWithSpacing() + 18.0f);
+    const ImVec2 size(fontSize * 17.0f,
+                      ImGui::GetTextLineHeightWithSpacing() * 2.0f + ImGui::GetFrameHeightWithSpacing() * 3.0f + 18.0f);
     if (viewport.m_WindowSize.x < size.x + 40.0f || viewport.m_WindowSize.y < size.y + 40.0f)
     {
         return;
@@ -164,57 +187,55 @@ void CParticlePreview::DrawOverlay(CEditor& editor, const CViewportState& viewpo
     if (ImGui::BeginChild("##ParticlePreview", size, ImGuiChildFlags_Borders,
                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
     {
-        int particleCount = 0;
-        float time = 0.0f;
-        for (const int entityIndex : m_vEntities)
-        {
-            if (const quark::CParticleEmitter* pEmitter = FindParticleSystem(editor, entityIndex)->GetEmitter())
-            {
-                particleCount += static_cast<int>(pEmitter->GetParticles().size());
-                time = std::max(time, pEmitter->GetTime());
-            }
-        }
-        ImGui::TextUnformatted(CLanguageManager::Get().Word("particle_effect"));
-        const float buttonWidth = (ImGui::GetContentRegionAvail().x - style.ItemSpacing.x * 2.0f) / 3.0f;
-        const bool paused = IsPaused(editor);
-        ImGui::PushID("particles");
-        if (ImGui::Button(paused || m_Stopped ? CLanguageManager::Get().Word("play")
-                                              : CLanguageManager::Get().Word("pause"),
-                          ImVec2(buttonWidth, 0.0f)))
-        {
-            m_Stopped = false;
-            for (const int entityIndex : m_vEntities)
-            {
-                CParticleSystemComponent* pComponent = FindParticleSystem(editor, entityIndex);
-                if (quark::CParticleEmitter* pEmitter = pComponent->GetEmitter())
-                {
-                    if (paused)
-                    {
-                        pEmitter->Play(pComponent->m_Settings);
-                    }
-                    else
-                    {
-                        pEmitter->Pause();
-                    }
-                }
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(CLanguageManager::Get().Word("restart"), ImVec2(buttonWidth, 0.0f)))
-        {
-            Restart(editor);
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(CLanguageManager::Get().Word("stop"), ImVec2(buttonWidth, 0.0f)))
-        {
-            Restart(editor);
-            m_Stopped = true;
-        }
-        ImGui::PopID();
-        ImGui::Text(CLanguageManager::Get().Word("playback_time_n"), time);
-        ImGui::Text(CLanguageManager::Get().Word("particles_n"), particleCount);
+        DrawPlayback(editor);
     }
     ImGui::EndChild();
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor();
+}
+
+void CParticlePreview::DrawPlayback(CEditor& editor)
+{
+    const CLanguageManager& language = CLanguageManager::Get();
+    int particleCount = 0;
+    for (const int entityIndex : m_vEntities)
+    {
+        if (const quark::CParticleEmitter* pEmitter = FindParticleSystem(editor, entityIndex)->GetEmitter())
+        {
+            particleCount += static_cast<int>(pEmitter->GetParticles().size());
+        }
+    }
+    ImGui::PushID("particles");
+    ImGui::TextUnformatted(language.Word("particle_effect"));
+    const float buttonWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 2.0f) / 3.0f;
+    const bool running = !m_Paused && !m_Stopped;
+    if (ImGui::Button(running ? language.Word("pause") : language.Word("play"), ImVec2(buttonWidth, 0.0f)))
+    {
+        m_Paused = running;
+        m_Stopped = false;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(language.Word("restart"), ImVec2(buttonWidth, 0.0f)))
+    {
+        Restart(editor);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(language.Word("stop"), ImVec2(buttonWidth, 0.0f)))
+    {
+        Restart(editor);
+        m_Stopped = true;
+    }
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::DragFloat("##speed", &m_Speed, 0.01f, 0.0f, MAX_SPEED, language.Word("playback_speed_n"),
+                     ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::DragFloat("##time", &m_Time, 0.01f, 0.0f, MAX_TIME, language.Word("playback_time_n"),
+                         ImGuiSliderFlags_AlwaysClamp))
+    {
+        m_Paused = true;
+        m_Stopped = false;
+        ResetEmitters(editor);
+    }
+    ImGui::Text(language.Word("particles_n"), particleCount);
+    ImGui::PopID();
 }

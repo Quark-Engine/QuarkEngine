@@ -94,6 +94,15 @@ namespace quark
         float m_Value = 1.0f;
     };
 
+    struct SParticleCurve
+    {
+        std::vector<SParticleCurveKey> m_vKeys;
+        float m_Multiplier = 1.0f;
+        bool m_Smooth = false;
+
+        float Evaluate(float time) const;
+    };
+
     struct SParticleBurst
     {
         float m_Time = 0.0f;
@@ -151,6 +160,7 @@ namespace quark
         Vec3 m_Linear = { 0.0f, 0.0f, 0.0f };
         EParticleSimulationSpace m_Space = EParticleSimulationSpace::LOCAL;
         float m_Drag = 0.0f;
+        SParticleCurve m_SpeedModifier{ { { 0.0f, 1.0f }, { 1.0f, 1.0f } } };
     };
 
     struct SParticleColorModule
@@ -162,7 +172,7 @@ namespace quark
     struct SParticleSizeModule
     {
         bool m_Enabled = false;
-        std::vector<SParticleCurveKey> m_vKeys = { { 0.0f, 0.0f }, { 1.0f, 1.0f } };
+        SParticleCurve m_Curve{ { { 0.0f, 0.0f }, { 1.0f, 1.0f } } };
     };
 
     struct SParticleRotationModule
@@ -224,7 +234,6 @@ namespace quark
         Color LerpColor(const Color& from, const Color& to, float factor);
         Color MultiplyColor(const Color& first, const Color& second);
         Color EvaluateGradient(const std::vector<SParticleColorKey>& vKeys, float time);
-        float EvaluateCurve(const std::vector<SParticleCurveKey>& vKeys, float time);
         void Sanitize(SParticleSettings& settings);
     } // particles
 } // quark

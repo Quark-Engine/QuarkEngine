@@ -3189,6 +3189,31 @@ namespace quark::script
         SHAPE_ANGLE = 15         ///< Opening angle of the cone in degrees.
     };
 
+    /** @brief Curves changed through SSceneCallbacks::pfnParticleSetCurve(). */
+    enum class EParticleSystemCurve
+    {
+        SIZE_OVER_LIFETIME = 0, ///< Multiplier for the start size.
+        SPEED_OVER_LIFETIME = 1 ///< Multiplier for the speed of a particle.
+    };
+
+    /** @brief Point of a curve passed to ParticleSystem. */
+    struct SParticleCurveKey
+    {
+        /** Position in the life of a particle, 0 at birth and 1 at death. */
+        float m_Time = 0.0f;
+        /** Value at that moment, 0 or more. */
+        float m_Value = 1.0f;
+    };
+
+    /** @brief Point of a gradient passed to ParticleSystem::SetColorOverLifetime(). */
+    struct SParticleColorKey
+    {
+        /** Position in the life of a particle, 0 at birth and 1 at death. */
+        float m_Time = 0.0f;
+        /** Color at that moment, multiplied with the start color. */
+        Color m_Color = { 255, 255, 255, 255 };
+    };
+
     /** @brief Flags returned by SSceneCallbacks::pfnParticleGetState(). */
     enum EParticleSystemState
     {
@@ -4547,6 +4572,25 @@ namespace quark::script
          * @param pTexture Image path; empty selects the default particle.
          */
         void (*pfnParticleSetTexture)(CScriptEntity* pEntity, const char* pTexture) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::SetSizeOverLifetime() and SetSpeedOverLifetime().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param curve EParticleSystemCurve as a number.
+         * @param pKeys Points of the curve.
+         * @param count Number of points; 0 turns the curve off.
+         * @param smooth True for a smooth curve, false for straight lines.
+         */
+        void (*pfnParticleSetCurve)(CScriptEntity* pEntity, int curve, const SParticleCurveKey* pKeys, int count,
+                                    bool smooth) = nullptr;
+        /**
+         * @brief Implements ParticleSystem::SetColorOverLifetime().
+         *
+         * @param pEntity Entity with a Particle System.
+         * @param pKeys Points of the gradient.
+         * @param count Number of points; 0 turns the gradient off.
+         */
+        void (*pfnParticleSetGradient)(CScriptEntity* pEntity, const SParticleColorKey* pKeys, int count) = nullptr;
         /**
          * @brief Implements SpriteRenderer::SetSprite().
          *
@@ -11302,7 +11346,76 @@ namespace quark::script
             }
         }
 
+        /**
+         * @brief Changes the size of particles while they live.
+         *
+         * The curve is multiplied with the start size and applies to living particles too.
+         *
+         * @code
+         * ParticleSystem::SetSizeOverLifetime(m_Entity, { { 0.0f, 0.0f }, { 0.2f, 2.0f }, { 1.0f, 0.0f } }, true);
+         * @endcode
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param vKeys Up to 8 points. Empty turns the curve off.
+         * @param smooth True for a smooth curve, false for straight lines between the points.
+         */
+        static void SetSizeOverLifetime(CScriptEntity* pEntity, const std::vector<SParticleCurveKey>& vKeys,
+                                        bool smooth = false)
+        {
+            SetCurve(pEntity, EParticleSystemCurve::SIZE_OVER_LIFETIME, vKeys, smooth);
+        }
+
+        /**
+         * @brief Changes the speed of particles while they live.
+         *
+         * The curve multiplies the whole movement: start speed, gravity and linear velocity. It turns
+         * on the Velocity over Lifetime module.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param vKeys Up to 8 points. Empty returns the speed to normal.
+         * @param smooth True for a smooth curve, false for straight lines between the points.
+         */
+        static void SetSpeedOverLifetime(CScriptEntity* pEntity, const std::vector<SParticleCurveKey>& vKeys,
+                                         bool smooth = false)
+        {
+            SetCurve(pEntity, EParticleSystemCurve::SPEED_OVER_LIFETIME, vKeys, smooth);
+        }
+
+        /**
+         * @brief Changes the color of particles while they live.
+         *
+         * The gradient is multiplied with the start color and applies to living particles too.
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param vKeys Up to 8 points. Empty turns the gradient off.
+         */
+        static void SetColorOverLifetime(CScriptEntity* pEntity, const std::vector<SParticleColorKey>& vKeys)
+        {
+            if (g_SceneCallbacks.pfnParticleSetGradient && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnParticleSetGradient(pEntity, vKeys.data(), static_cast<int>(vKeys.size()));
+            }
+        }
+
     private:
+        /**
+         * @brief Forwards a curve to SSceneCallbacks::pfnParticleSetCurve().
+         *
+         * @param pEntity Entity with a Particle System. Null is ignored.
+         * @param curve Curve to change.
+         * @param vKeys Points of the curve.
+         * @param smooth True for a smooth curve.
+         */
+        static void SetCurve(CScriptEntity* pEntity, EParticleSystemCurve curve,
+                             const std::vector<SParticleCurveKey>& vKeys, bool smooth)
+        {
+            if (g_SceneCallbacks.pfnParticleSetCurve && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnParticleSetCurve(pEntity, static_cast<int>(curve), vKeys.data(),
+                                                     static_cast<int>(vKeys.size()), smooth);
+            }
+        }
+
         /**
          * @brief Tests one flag of SSceneCallbacks::pfnParticleGetState().
          *
@@ -13395,26 +13508,28 @@ using RenderSettings = ::quark::script::RenderSettings;         ///< Global alia
 using ESceneLoadMode = ::quark::script::ESceneLoadMode;         ///< Global alias of quark::script::ESceneLoadMode.
 using ESceneLoadState = ::quark::script::ESceneLoadState;       ///< Global alias of quark::script::ESceneLoadState.
 using SSceneLoadOperation =
-    ::quark::script::SSceneLoadOperation;                   ///< Global alias of quark::script::SSceneLoadOperation.
-using LayerMask = ::quark::script::LayerMask;               ///< Global alias of quark::script::LayerMask.
-using SLayerMask = ::quark::script::SLayerMask;             ///< Global alias of quark::script::SLayerMask.
-using PlayerPrefs = ::quark::script::PlayerPrefs;           ///< Global alias of quark::script::PlayerPrefs.
-using AudioSource = ::quark::script::AudioSource;           ///< Global alias of quark::script::AudioSource.
-using AudioListener = ::quark::script::AudioListener;       ///< Global alias of quark::script::AudioListener.
-using ParticleSystem = ::quark::script::ParticleSystem;     ///< Global alias of quark::script::ParticleSystem.
-using SpriteRenderer = ::quark::script::SpriteRenderer;     ///< Global alias of quark::script::SpriteRenderer.
-using Tilemap = ::quark::script::Tilemap;                   ///< Global alias of quark::script::Tilemap.
-using Animator = ::quark::script::Animator;                 ///< Global alias of quark::script::Animator.
-using Rigidbody2D = ::quark::script::Rigidbody2D;           ///< Global alias of quark::script::Rigidbody2D.
-using Physics2D = ::quark::script::Physics2D;               ///< Global alias of quark::script::Physics2D.
-using EBodyType2D = ::quark::script::EBodyType2D;           ///< Global alias of quark::script::EBodyType2D.
-using SCollisionInfo2D = ::quark::script::SCollisionInfo2D; ///< Global alias of quark::script::SCollisionInfo2D.
-using SRaycastHit2D = ::quark::script::SRaycastHit2D;       ///< Global alias of quark::script::SRaycastHit2D.
-using CCoroutine = ::quark::script::CCoroutine;             ///< Global alias of quark::script::CCoroutine.
-using SCoroutineHandle = ::quark::script::SCoroutineHandle; ///< Global alias of quark::script::SCoroutineHandle.
-using ::quark::script::WaitForNextFrame;                    ///< Global alias of quark::script::WaitForNextFrame().
-using ::quark::script::WaitForSceneLoad;                    ///< Global alias of quark::script::WaitForSceneLoad().
-using ::quark::script::WaitForSeconds;                      ///< Global alias of quark::script::WaitForSeconds().
+    ::quark::script::SSceneLoadOperation;                     ///< Global alias of quark::script::SSceneLoadOperation.
+using LayerMask = ::quark::script::LayerMask;                 ///< Global alias of quark::script::LayerMask.
+using SLayerMask = ::quark::script::SLayerMask;               ///< Global alias of quark::script::SLayerMask.
+using PlayerPrefs = ::quark::script::PlayerPrefs;             ///< Global alias of quark::script::PlayerPrefs.
+using AudioSource = ::quark::script::AudioSource;             ///< Global alias of quark::script::AudioSource.
+using AudioListener = ::quark::script::AudioListener;         ///< Global alias of quark::script::AudioListener.
+using ParticleSystem = ::quark::script::ParticleSystem;       ///< Global alias of quark::script::ParticleSystem.
+using SParticleCurveKey = ::quark::script::SParticleCurveKey; ///< Global alias of quark::script::SParticleCurveKey.
+using SParticleColorKey = ::quark::script::SParticleColorKey; ///< Global alias of quark::script::SParticleColorKey.
+using SpriteRenderer = ::quark::script::SpriteRenderer;       ///< Global alias of quark::script::SpriteRenderer.
+using Tilemap = ::quark::script::Tilemap;                     ///< Global alias of quark::script::Tilemap.
+using Animator = ::quark::script::Animator;                   ///< Global alias of quark::script::Animator.
+using Rigidbody2D = ::quark::script::Rigidbody2D;             ///< Global alias of quark::script::Rigidbody2D.
+using Physics2D = ::quark::script::Physics2D;                 ///< Global alias of quark::script::Physics2D.
+using EBodyType2D = ::quark::script::EBodyType2D;             ///< Global alias of quark::script::EBodyType2D.
+using SCollisionInfo2D = ::quark::script::SCollisionInfo2D;   ///< Global alias of quark::script::SCollisionInfo2D.
+using SRaycastHit2D = ::quark::script::SRaycastHit2D;         ///< Global alias of quark::script::SRaycastHit2D.
+using CCoroutine = ::quark::script::CCoroutine;               ///< Global alias of quark::script::CCoroutine.
+using SCoroutineHandle = ::quark::script::SCoroutineHandle;   ///< Global alias of quark::script::SCoroutineHandle.
+using ::quark::script::WaitForNextFrame;                      ///< Global alias of quark::script::WaitForNextFrame().
+using ::quark::script::WaitForSceneLoad;                      ///< Global alias of quark::script::WaitForSceneLoad().
+using ::quark::script::WaitForSeconds;                        ///< Global alias of quark::script::WaitForSeconds().
 using ::quark::script::WaitForSecondsRealtime;          ///< Global alias of quark::script::WaitForSecondsRealtime().
 using ::quark::script::WaitUntil;                       ///< Global alias of quark::script::WaitUntil().
 using ::quark::script::WaitWhile;                       ///< Global alias of quark::script::WaitWhile().

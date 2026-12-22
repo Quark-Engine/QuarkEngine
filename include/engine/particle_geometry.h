@@ -18,6 +18,7 @@ namespace quark::particles
     Mat4 ShapeRotation(const SParticleShapeModule& shape);
     Mat4 ShapeMatrix(const SParticleShapeModule& shape);
     Vec3 ResolveDrift(const SParticleSettings& settings, const Mat4& world);
+    float ResolveSpeedModifier(const SParticleSettings& settings, float lifeFraction);
 
     void BuildQuads(const SParticleSettings& settings, const std::vector<SParticle>& vParticles, const Mat4& world,
                     const Camera3D& camera, std::vector<ColoredVertex3D>& vOutVertices);

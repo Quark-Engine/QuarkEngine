@@ -17,7 +17,7 @@ class CCurveWidgets
 {
 public:
     static SCurveWidgetResult EditGradient(const char* pId, const std::vector<quark::SParticleColorKey>& vKeys);
-    static SCurveWidgetResult EditCurve(const char* pId, const std::vector<quark::SParticleCurveKey>& vKeys);
+    static SCurveWidgetResult EditCurve(const char* pId, const quark::SParticleCurve& curve);
 };
 
 #endif // __EDITOR_EDITOR_CURVE_WIDGETS_H__

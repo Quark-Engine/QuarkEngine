@@ -258,6 +258,23 @@ namespace
         EndParticleModule();
     }
 
+    void PropertyParticleCurve(SPropertyGrid& grid, const char* pLabel, quark::SParticleCurve& curve)
+    {
+        PropertyLabel(pLabel, 0);
+        const SCurveWidgetResult result = CCurveWidgets::EditCurve(pLabel, curve);
+        if (result.m_Started)
+        {
+            grid.m_pEditor->SaveState();
+        }
+        if (result.m_Changed)
+        {
+            curve.m_vKeys = result.m_vCurveKeys;
+            grid.m_Changed = true;
+        }
+        PropertyFloat(grid, lang.Word("multiplier"), curve.m_Multiplier, 0.01f, 0.0f, quark::particles::VALUE_LIMIT, 1);
+        PropertyCheckbox(grid, lang.Word("smooth"), curve.m_Smooth, 1);
+    }
+
     void DrawParticleLifetimeModules(SPropertyGrid& grid, quark::SParticleSettings& settings)
     {
         using namespace quark::particles;
@@ -267,34 +284,28 @@ namespace
             PropertyEnum(grid, lang.Word("space"), settings.m_Velocity.m_Space,
                          TranslatedNames(A_SIMULATION_SPACE_KEYS).data(), IM_ARRAYSIZE(A_SIMULATION_SPACE_KEYS));
             PropertyFloat(grid, lang.Word("drag"), settings.m_Velocity.m_Drag, 0.01f, 0.0f, VALUE_LIMIT);
+            PropertyParticleCurve(grid, lang.Word("speed_modifier"), settings.m_Velocity.m_SpeedModifier);
             EndParticleModule();
         }
-        const auto apply = [&grid](const SCurveWidgetResult& result, const auto& vNewKeys, auto& vKeys)
+        if (BeginParticleModule(grid, lang.Word("color_over_lifetime"), &settings.m_ColorOverLifetime.m_Enabled))
         {
+            PropertyLabel(lang.Word("color"), 0);
+            std::vector<quark::SParticleColorKey>& vKeys = settings.m_ColorOverLifetime.m_vKeys;
+            const SCurveWidgetResult result = CCurveWidgets::EditGradient("Gradient", vKeys);
             if (result.m_Started)
             {
                 grid.m_pEditor->SaveState();
             }
             if (result.m_Changed)
             {
-                vKeys = vNewKeys;
+                vKeys = result.m_vColorKeys;
                 grid.m_Changed = true;
             }
-        };
-        if (BeginParticleModule(grid, lang.Word("color_over_lifetime"), &settings.m_ColorOverLifetime.m_Enabled))
-        {
-            PropertyLabel(lang.Word("color"), 0);
-            std::vector<quark::SParticleColorKey>& vKeys = settings.m_ColorOverLifetime.m_vKeys;
-            const SCurveWidgetResult result = CCurveWidgets::EditGradient("Gradient", vKeys);
-            apply(result, result.m_vColorKeys, vKeys);
             EndParticleModule();
         }
         if (BeginParticleModule(grid, lang.Word("size_over_lifetime"), &settings.m_SizeOverLifetime.m_Enabled))
         {
-            PropertyLabel(lang.Word("size"), 0);
-            std::vector<quark::SParticleCurveKey>& vKeys = settings.m_SizeOverLifetime.m_vKeys;
-            const SCurveWidgetResult result = CCurveWidgets::EditCurve("Curve", vKeys);
-            apply(result, result.m_vCurveKeys, vKeys);
+            PropertyParticleCurve(grid, lang.Word("size"), settings.m_SizeOverLifetime.m_Curve);
             EndParticleModule();
         }
         if (BeginParticleModule(grid, lang.Word("rotation_over_lifetime"), &settings.m_RotationOverLifetime.m_Enabled))
@@ -364,6 +375,7 @@ void CComponentUIHelper::DrawParticleSystemComponent(CEditor& editor, CEntity& e
     if (grid.m_Changed)
     {
         quark::particles::Sanitize(settings);
+        editor.m_Ui.m_ParticlePreview.Resimulate(editor);
         editor.m_SceneDirty = true;
     }
 }

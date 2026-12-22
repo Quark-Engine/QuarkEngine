@@ -13,6 +13,7 @@ namespace quark
         constexpr float MAX_STEP = 1.0f / 30.0f;
         constexpr float MAX_FRAME_TIME = 1.0f;
         constexpr float MAX_STEP_COUNT = 600.0f;
+        constexpr float MAX_SEEK_TIME = 120.0f;
         constexpr float TIME_EPSILON = 0.00001f;
         constexpr std::uint32_t SEED_MULTIPLIER = 2654435761u;
     } // anonymous
@@ -35,8 +36,13 @@ namespace quark
 
     void CParticleEmitter::SeedRandom(const SParticleSettings& settings)
     {
+        SeedRandom(settings, static_cast<std::uint32_t>(std::random_device{}()));
+    }
+
+    void CParticleEmitter::SeedRandom(const SParticleSettings& settings, std::uint32_t automaticSeed)
+    {
         m_RandomState = settings.m_Main.m_AutoRandomSeed
-            ? static_cast<std::uint32_t>(std::random_device{}())
+            ? automaticSeed
             : static_cast<std::uint32_t>(settings.m_Main.m_RandomSeed) * SEED_MULTIPLIER;
         if (m_RandomState == 0)
         {
@@ -56,6 +62,39 @@ namespace quark
             return;
         }
         SeedRandom(settings);
+        Begin(settings);
+    }
+
+    void CParticleEmitter::Restart(const SParticleSettings& settings, const Mat4& world, const Vec3& gravity,
+                                   float time, std::uint32_t automaticSeed)
+    {
+        Clear();
+        SeedRandom(settings, automaticSeed);
+        Begin(settings);
+        m_LastOrigin = particles::MatrixOrigin(world);
+        m_HasLastOrigin = true;
+        if (m_PrewarmPending)
+        {
+            m_PrewarmPending = false;
+            Simulate(settings, world, gravity, settings.m_Main.m_Duration);
+        }
+        float remaining = time * settings.m_Main.m_SimulationSpeed;
+        if (settings.m_Main.m_Loop && remaining > MAX_SEEK_TIME)
+        {
+            const float duration = std::max(particles::MIN_DURATION, settings.m_Main.m_Duration);
+            remaining -= std::floor((remaining - MAX_SEEK_TIME) / duration) * duration;
+        }
+        const float chunk = std::max(MAX_FRAME_TIME, remaining / MAX_SEEK_TIME);
+        while (remaining > TIME_EPSILON && m_Playing)
+        {
+            const float duration = std::min(remaining, chunk);
+            Simulate(settings, world, gravity, duration);
+            remaining -= duration;
+        }
+    }
+
+    void CParticleEmitter::Begin(const SParticleSettings& settings)
+    {
         m_PrewarmPending = settings.m_Main.m_Loop && settings.m_Main.m_Prewarm && m_vParticles.empty();
         m_Delay = m_PrewarmPending ? 0.0f : settings.m_Main.m_StartDelay.Evaluate(Random());
         m_Time = 0.0f;
@@ -182,7 +221,9 @@ namespace quark
             particle.m_Age += step;
             particle.m_Velocity += acceleration * step;
             particle.m_Velocity *= damping;
-            particle.m_Position += (particle.m_Velocity + drift) * step;
+            const float lifeFraction = std::min(particle.m_Age / particle.m_Lifetime, 1.0f);
+            particle.m_Position +=
+                (particle.m_Velocity + drift) * (particles::ResolveSpeedModifier(settings, lifeFraction) * step);
             if (settings.m_RotationOverLifetime.m_Enabled)
             {
                 particle.m_Rotation += particle.m_AngularVelocity * step;

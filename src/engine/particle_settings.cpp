@@ -7,6 +7,8 @@ namespace quark
 {
     namespace
     {
+        constexpr float MIN_KEY_SPAN = 0.00001f;
+
         unsigned char LerpChannel(unsigned char from, unsigned char to, float factor)
         {
             const float value = static_cast<float>(from) + (static_cast<float>(to) - static_cast<float>(from)) * factor;
@@ -69,13 +71,77 @@ namespace quark
                 if (time <= vKeys[i].m_Time)
                 {
                     const float span = vKeys[i].m_Time - vKeys[i - 1].m_Time;
-                    const float factor = span > 0.00001f ? (time - vKeys[i - 1].m_Time) / span : 1.0f;
+                    const float factor = span > MIN_KEY_SPAN ? (time - vKeys[i - 1].m_Time) / span : 1.0f;
                     return pfnLerp(vKeys[i - 1], vKeys[i], factor);
                 }
             }
             return pfnLerp(vKeys.back(), vKeys.back(), 0.0f);
         }
+
+        float SegmentSlope(const std::vector<SParticleCurveKey>& vKeys, size_t index)
+        {
+            const float span = vKeys[index + 1].m_Time - vKeys[index].m_Time;
+            return span > MIN_KEY_SPAN ? (vKeys[index + 1].m_Value - vKeys[index].m_Value) / span : 0.0f;
+        }
+
+        float KeySlope(const std::vector<SParticleCurveKey>& vKeys, size_t index)
+        {
+            if (index == 0 || index + 1 >= vKeys.size())
+            {
+                return 0.0f;
+            }
+            const float before = SegmentSlope(vKeys, index - 1);
+            const float after = SegmentSlope(vKeys, index);
+            return before * after > 0.0f ? 2.0f * before * after / (before + after) : 0.0f;
+        }
+
+        void SanitizeCurve(SParticleCurve& curve)
+        {
+            SanitizeKeys(curve.m_vKeys);
+            for (SParticleCurveKey& key : curve.m_vKeys)
+            {
+                ClampFinite(key.m_Value, 0.0f, 1.0f, 1.0f);
+            }
+            ClampFinite(curve.m_Multiplier, 0.0f, particles::VALUE_LIMIT, 1.0f);
+        }
     } // anonymous
+
+    float SParticleCurve::Evaluate(float time) const
+    {
+        if (m_vKeys.empty())
+        {
+            return m_Multiplier;
+        }
+        const auto next = std::find_if(m_vKeys.begin(), m_vKeys.end(),
+                                       [time](const SParticleCurveKey& key)
+                                       {
+                                           return time <= key.m_Time;
+                                       });
+        if (next == m_vKeys.begin() || next == m_vKeys.end())
+        {
+            return (next == m_vKeys.end() ? m_vKeys.back() : m_vKeys.front()).m_Value * m_Multiplier;
+        }
+        const size_t index = static_cast<size_t>(next - m_vKeys.begin());
+        const SParticleCurveKey& from = m_vKeys[index - 1];
+        const SParticleCurveKey& to = m_vKeys[index];
+        const float span = to.m_Time - from.m_Time;
+        if (span <= MIN_KEY_SPAN)
+        {
+            return to.m_Value * m_Multiplier;
+        }
+        const float factor = (time - from.m_Time) / span;
+        if (!m_Smooth)
+        {
+            return (from.m_Value + (to.m_Value - from.m_Value) * factor) * m_Multiplier;
+        }
+        const float squared = factor * factor;
+        const float cubed = squared * factor;
+        const float value = from.m_Value * (2.0f * cubed - 3.0f * squared + 1.0f) +
+            to.m_Value * (3.0f * squared - 2.0f * cubed) +
+            KeySlope(m_vKeys, index - 1) * span * (cubed - 2.0f * squared + factor) +
+            KeySlope(m_vKeys, index) * span * (cubed - squared);
+        return value * m_Multiplier;
+    }
 
     Color SParticleColorRange::Evaluate(float factor) const
     {
@@ -106,19 +172,6 @@ namespace quark
                                 [](const SParticleColorKey& from, const SParticleColorKey& to, float factor)
                                 {
                                     return LerpColor(from.m_Color, to.m_Color, factor);
-                                });
-        }
-
-        float EvaluateCurve(const std::vector<SParticleCurveKey>& vKeys, float time)
-        {
-            if (vKeys.empty())
-            {
-                return 1.0f;
-            }
-            return EvaluateKeys(vKeys, time,
-                                [](const SParticleCurveKey& from, const SParticleCurveKey& to, float factor)
-                                {
-                                    return from.m_Value + (to.m_Value - from.m_Value) * factor;
                                 });
         }
 
@@ -164,11 +217,8 @@ namespace quark
             ClampVector(settings.m_Velocity.m_Linear, 0.0f);
             ClampFinite(settings.m_Velocity.m_Drag, 0.0f, VALUE_LIMIT, 0.0f);
             SanitizeKeys(settings.m_ColorOverLifetime.m_vKeys);
-            SanitizeKeys(settings.m_SizeOverLifetime.m_vKeys);
-            for (SParticleCurveKey& key : settings.m_SizeOverLifetime.m_vKeys)
-            {
-                ClampFinite(key.m_Value, 0.0f, 1.0f, 1.0f);
-            }
+            SanitizeCurve(settings.m_SizeOverLifetime.m_Curve);
+            SanitizeCurve(settings.m_Velocity.m_SpeedModifier);
             ClampRange(settings.m_RotationOverLifetime.m_AngularVelocity, -VALUE_LIMIT, VALUE_LIMIT);
 
             SParticleSheetModule& sheet = settings.m_TextureSheet;

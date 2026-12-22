@@ -237,6 +237,11 @@ namespace quark::particles
                                                                    : WorldToLocalVector(world, velocity.m_Linear);
     }
 
+    float ResolveSpeedModifier(const SParticleSettings& settings, float lifeFraction)
+    {
+        return settings.m_Velocity.m_Enabled ? settings.m_Velocity.m_SpeedModifier.Evaluate(lifeFraction) : 1.0f;
+    }
+
     void BuildQuads(const SParticleSettings& settings, const std::vector<SParticle>& vParticles, const Mat4& world,
                     const Camera3D& camera, std::vector<ColoredVertex3D>& vOutVertices)
     {
@@ -244,6 +249,10 @@ namespace quark::particles
         const bool localSpace = settings.m_Main.m_SimulationSpace == EParticleSimulationSpace::LOCAL;
         const float scale = localSpace ? AverageScale(world) : 1.0f;
         const Vec3 drift = ResolveDrift(settings, world);
+        const float maxSize =
+            scale * (settings.m_SizeOverLifetime.m_Enabled ? settings.m_SizeOverLifetime.m_Curve.m_Multiplier : 1.0f);
+        const float maxSpeedModifier =
+            settings.m_Velocity.m_Enabled ? settings.m_Velocity.m_SpeedModifier.m_Multiplier : 1.0f;
         const EParticleSortMode sortMode = settings.m_Renderer.m_SortMode;
 
         std::vector<SDrawEntry> vOrder;
@@ -253,10 +262,11 @@ namespace quark::particles
             const SParticle& particle = vParticles[i];
             const Vec3 position = localSpace ? TransformPoint(world, particle.m_Position) : particle.m_Position;
             const float depth = (position - axes.m_Position).dot(axes.m_Forward);
-            const float reach = particle.m_Size * scale +
+            const float reach = particle.m_Size * maxSize +
                 (settings.m_Renderer.m_RenderMode == EParticleRenderMode::STRETCHED_BILLBOARD
-                     ? particle.m_Size * scale * settings.m_Renderer.m_LengthScale +
-                         (particle.m_Velocity + drift).length() * scale * settings.m_Renderer.m_SpeedScale
+                     ? particle.m_Size * maxSize * settings.m_Renderer.m_LengthScale +
+                         (particle.m_Velocity + drift).length() * maxSpeedModifier * scale *
+                             settings.m_Renderer.m_SpeedScale
                      : 0.0f);
             if (depth < -reach)
             {
@@ -285,7 +295,7 @@ namespace quark::particles
             float size = particle.m_Size * scale;
             if (settings.m_SizeOverLifetime.m_Enabled)
             {
-                size *= EvaluateCurve(settings.m_SizeOverLifetime.m_vKeys, lifeFraction);
+                size *= settings.m_SizeOverLifetime.m_Curve.Evaluate(lifeFraction);
             }
             Color color = particle.m_Color;
             if (settings.m_ColorOverLifetime.m_Enabled)
@@ -296,7 +306,7 @@ namespace quark::particles
             {
                 continue;
             }
-            const Vec3 velocity = particle.m_Velocity + drift;
+            const Vec3 velocity = (particle.m_Velocity + drift) * ResolveSpeedModifier(settings, lifeFraction);
             const SQuad quad =
                 MakeQuad(settings.m_Renderer, axes,
                          localSpace ? TransformPoint(world, particle.m_Position) : particle.m_Position,

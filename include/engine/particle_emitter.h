@@ -26,6 +26,8 @@ namespace quark
     {
     public:
         void Play(const SParticleSettings& settings);
+        void Restart(const SParticleSettings& settings, const Mat4& world, const Vec3& gravity, float time,
+                     std::uint32_t automaticSeed);
         void Stop(bool clear);
         void Pause();
         void Clear();
@@ -61,6 +63,8 @@ namespace quark
         float Random();
         Vec3 RandomDirection();
         void SeedRandom(const SParticleSettings& settings);
+        void SeedRandom(const SParticleSettings& settings, std::uint32_t automaticSeed);
+        void Begin(const SParticleSettings& settings);
         void Simulate(const SParticleSettings& settings, const Mat4& world, const Vec3& gravity, float duration);
         void AgeParticles(const SParticleSettings& settings, const Mat4& world, const Vec3& gravity, float step);
         void EmitOverStep(const SParticleSettings& settings, const Mat4& world, float step, float travelled);

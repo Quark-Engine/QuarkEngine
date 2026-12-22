@@ -205,14 +205,26 @@ namespace
         return { { "enabled", color.m_Enabled }, { "keys", std::move(keys) } };
     }
 
-    nlohmann::json ToJson(const quark::SParticleSizeModule& size)
+    nlohmann::json ToJson(const quark::SParticleCurve& curve)
     {
         nlohmann::json keys = nlohmann::json::array();
-        for (const quark::SParticleCurveKey& key : size.m_vKeys)
+        for (const quark::SParticleCurveKey& key : curve.m_vKeys)
         {
             keys.push_back({ { "time", key.m_Time }, { "value", key.m_Value } });
         }
-        return { { "enabled", size.m_Enabled }, { "keys", std::move(keys) } };
+        return { { "keys", std::move(keys) }, { "multiplier", curve.m_Multiplier }, { "smooth", curve.m_Smooth } };
+    }
+
+    void ReadCurve(const nlohmann::json& json, quark::SParticleCurve& curve)
+    {
+        ReadArray(json, "keys", curve.m_vKeys,
+                  [](const nlohmann::json& element, quark::SParticleCurveKey& key)
+                  {
+                      Read(element, "time", key.m_Time);
+                      Read(element, "value", key.m_Value);
+                  });
+        Read(json, "multiplier", curve.m_Multiplier);
+        Read(json, "smooth", curve.m_Smooth);
     }
 
     nlohmann::json ToJson(const quark::SParticleRendererModule& renderer)
@@ -338,9 +350,11 @@ void CParticleSystemComponent::Serialize(nlohmann::json& json) const
     json["velocity_over_lifetime"] = { { "enabled", m_Settings.m_Velocity.m_Enabled },
                                        { "linear", ToJson(m_Settings.m_Velocity.m_Linear) },
                                        { "space", ToJsonEnum(m_Settings.m_Velocity.m_Space) },
-                                       { "drag", m_Settings.m_Velocity.m_Drag } };
+                                       { "drag", m_Settings.m_Velocity.m_Drag },
+                                       { "speed_modifier", ToJson(m_Settings.m_Velocity.m_SpeedModifier) } };
     json["color_over_lifetime"] = ToJson(m_Settings.m_ColorOverLifetime);
-    json["size_over_lifetime"] = ToJson(m_Settings.m_SizeOverLifetime);
+    json["size_over_lifetime"] = ToJson(m_Settings.m_SizeOverLifetime.m_Curve);
+    json["size_over_lifetime"]["enabled"] = m_Settings.m_SizeOverLifetime.m_Enabled;
     json["rotation_over_lifetime"] = { { "enabled", m_Settings.m_RotationOverLifetime.m_Enabled },
                                        { "angular_velocity",
                                          ToJson(m_Settings.m_RotationOverLifetime.m_AngularVelocity) } };
@@ -363,6 +377,7 @@ void CParticleSystemComponent::Deserialize(const nlohmann::json& json)
     Read(velocity, "linear", m_Settings.m_Velocity.m_Linear);
     ReadEnum(velocity, "space", quark::EParticleSimulationSpace::WORLD, m_Settings.m_Velocity.m_Space);
     Read(velocity, "drag", m_Settings.m_Velocity.m_Drag);
+    ReadCurve(FindObject(velocity, "speed_modifier"), m_Settings.m_Velocity.m_SpeedModifier);
 
     const nlohmann::json& color = FindObject(json, "color_over_lifetime");
     Read(color, "enabled", m_Settings.m_ColorOverLifetime.m_Enabled);
@@ -375,12 +390,7 @@ void CParticleSystemComponent::Deserialize(const nlohmann::json& json)
 
     const nlohmann::json& size = FindObject(json, "size_over_lifetime");
     Read(size, "enabled", m_Settings.m_SizeOverLifetime.m_Enabled);
-    ReadArray(size, "keys", m_Settings.m_SizeOverLifetime.m_vKeys,
-              [](const nlohmann::json& element, quark::SParticleCurveKey& key)
-              {
-                  Read(element, "time", key.m_Time);
-                  Read(element, "value", key.m_Value);
-              });
+    ReadCurve(size, m_Settings.m_SizeOverLifetime.m_Curve);
 
     const nlohmann::json& rotation = FindObject(json, "rotation_over_lifetime");
     Read(rotation, "enabled", m_Settings.m_RotationOverLifetime.m_Enabled);

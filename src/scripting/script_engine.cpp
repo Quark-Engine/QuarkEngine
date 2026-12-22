@@ -1479,6 +1479,23 @@ namespace quark::script
             return result;
         }
 
+        quark::SParticleCurve ToEngineCurve(const SParticleCurveKey* pKeys, int count, bool smooth)
+        {
+            quark::SParticleCurve curve;
+            curve.m_Smooth = smooth;
+            float maxValue = 1.0f;
+            for (int i = 0; i < count; ++i)
+            {
+                maxValue = std::isfinite(pKeys[i].m_Value) ? std::max(maxValue, pKeys[i].m_Value) : maxValue;
+            }
+            for (int i = 0; i < count; ++i)
+            {
+                curve.m_vKeys.push_back({ pKeys[i].m_Time, pKeys[i].m_Value / maxValue });
+            }
+            curve.m_Multiplier = maxValue;
+            return curve;
+        }
+
         quark::SFogSettings ToEngineFog(const SFog& fog)
         {
             quark::SFogSettings result;
@@ -4533,6 +4550,47 @@ namespace quark::script
             {
                 pParticles->m_Settings.m_Renderer.m_Texture = pTexture;
             }
+        };
+
+        g_SceneCallbacks.pfnParticleSetCurve =
+            [](CScriptEntity* pEntity, int curve, const SParticleCurveKey* pKeys, int count, bool smooth)
+        {
+            CParticleSystemComponent* pParticles = FindParticleSystem(pEntity);
+            if (!pParticles || count < 0 || (count > 0 && !pKeys))
+            {
+                return;
+            }
+            quark::SParticleSettings& settings = pParticles->m_Settings;
+            const quark::SParticleCurve engineCurve = ToEngineCurve(pKeys, count, smooth);
+            switch (static_cast<EParticleSystemCurve>(curve))
+            {
+                case EParticleSystemCurve::SIZE_OVER_LIFETIME:
+                    settings.m_SizeOverLifetime.m_Enabled = count > 0;
+                    settings.m_SizeOverLifetime.m_Curve = engineCurve;
+                    break;
+                case EParticleSystemCurve::SPEED_OVER_LIFETIME:
+                    settings.m_Velocity.m_Enabled = settings.m_Velocity.m_Enabled || count > 0;
+                    settings.m_Velocity.m_SpeedModifier = engineCurve;
+                    break;
+            }
+            quark::particles::Sanitize(settings);
+        };
+
+        g_SceneCallbacks.pfnParticleSetGradient = [](CScriptEntity* pEntity, const SParticleColorKey* pKeys, int count)
+        {
+            CParticleSystemComponent* pParticles = FindParticleSystem(pEntity);
+            if (!pParticles || count < 0 || (count > 0 && !pKeys))
+            {
+                return;
+            }
+            quark::SParticleColorModule& color = pParticles->m_Settings.m_ColorOverLifetime;
+            color.m_Enabled = count > 0;
+            color.m_vKeys.clear();
+            for (int i = 0; i < count; ++i)
+            {
+                color.m_vKeys.push_back({ pKeys[i].m_Time, pKeys[i].m_Color });
+            }
+            quark::particles::Sanitize(pParticles->m_Settings);
         };
 
         g_SceneCallbacks.pfnSpriteSetImage = [](CScriptEntity* pEntity, const char* pSprite, int spriteIndex)
