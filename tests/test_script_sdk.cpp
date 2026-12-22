@@ -174,7 +174,7 @@ namespace
     int CountLogs(const std::string& text)
     {
         int count = 0;
-        for (const quark::script::SScriptLogEntry& entry : quark::script::CScriptEngine::Get().GetLogs())
+        for (const quark::script::SScriptLogEntry& entry : quark::script::CScriptEngine::Get().GetLog().GetEntries())
         {
             count += entry.m_Message.find(text) != std::string::npos ? 1 : 0;
         }

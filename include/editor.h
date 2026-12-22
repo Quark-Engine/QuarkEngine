@@ -17,7 +17,6 @@
 #include "scene.h"
 #include "text_mesh.h"
 
-#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <future>
@@ -43,32 +42,6 @@ struct SEditorUiTimings
     float m_ScenePanelMs = 0.0f;
     float m_AssetsMs = 0.0f;
     float m_ModelViewerMs = 0.0f;
-};
-
-struct SProfilerFrameStats
-{
-    float m_Fps = 0.0f;
-    float m_FrameTimeMs = 0.0f;
-    float m_UpdateFrameMs = 0.0f;
-    float m_SceneRendererUpdateMs = 0.0f;
-    float m_ShadowPassMs = 0.0f;
-    float m_Main3dPassMs = 0.0f;
-    float m_ImguiEditorMs = 0.0f;
-    float m_EndDrawingMs = 0.0f;
-    float m_RamUsedMb = 0.0f;
-    float m_RamPeakMb = 0.0f;
-    float m_RamPrivateMb = 0.0f;
-    float m_VramUsedMb = 0.0f;
-    float m_VramBudgetMb = 0.0f;
-    int m_DrawCalls = 0;
-    int m_TriangleCount = 0;
-    int m_CulledTriangleCount = 0;
-    int m_EntityCount = 0;
-    int m_VisibleMeshCount = 0;
-    int m_CulledMeshCount = 0;
-    int m_ActiveLightCount = 0;
-    std::string m_BackendName;
-    std::string m_GpuName;
 };
 
 struct SBuildTaskResult
@@ -98,7 +71,6 @@ public:
     {
         return m_UiTimings;
     }
-    void RecordProfilerSample(const SProfilerFrameStats& stats);
     void DrawAssetsUi();
     void HandleInput();
     void SaveState();
@@ -215,15 +187,7 @@ public:
     std::future<SScriptHotReloadResult> m_ScriptHotReloadFuture;
 
     bool m_ShowConsole = true;
-    bool m_ShowProfiler = false;
     std::string m_LastBuildOutputPath;
-    SProfilerFrameStats m_LastProfilerStats{};
-    std::array<float, 120> m_aProfilerFpsHistory{};
-    std::array<float, 120> m_aProfilerFrameTimeHistory{};
-    std::array<float, 120> m_aProfilerDrawCallHistory{};
-    std::array<float, 120> m_aProfilerRamHistory{};
-    std::array<float, 120> m_aProfilerVramHistory{};
-    int m_ProfilerHistoryCursor = 0;
 
     void SetScene2DMode(CFlyCamera& camera, bool enabled);
 
@@ -251,7 +215,6 @@ private:
     void AddCreatedCamera(int parentIndex);
     void DrawBuildConsole();
     void DrawConsoleWindow();
-    void DrawProfilerWindow();
     void StartBuild(bool runAfterBuild);
     void PollBuild();
 

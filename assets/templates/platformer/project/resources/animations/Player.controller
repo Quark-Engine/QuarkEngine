@@ -1,0 +1,261 @@
+{
+    "layers": [
+        {
+            "any_state": [
+                50.0,
+                40.0
+            ],
+            "blending": "override",
+            "default_state": 1,
+            "entry": [
+                50.0,
+                120.0
+            ],
+            "exit": [
+                800.0,
+                120.0
+            ],
+            "name": "Base Layer",
+            "next_state_id": 5,
+            "states": [
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 1,
+                    "motion": "resources/animations/PlayerIdle.anim",
+                    "name": "Idle",
+                    "position": [
+                        300.0,
+                        120.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 2,
+                    "motion": "resources/animations/PlayerRun.anim",
+                    "name": "Run",
+                    "position": [
+                        560.0,
+                        120.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 3,
+                    "motion": "resources/animations/PlayerJump.anim",
+                    "name": "Jump",
+                    "position": [
+                        300.0,
+                        260.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 4,
+                    "motion": "resources/animations/PlayerFall.anim",
+                    "name": "Fall",
+                    "position": [
+                        560.0,
+                        260.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                }
+            ],
+            "transitions": [
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "greater",
+                            "parameter": "Speed",
+                            "threshold": 0.30000001192092896
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": 1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 2
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "less",
+                            "parameter": "Speed",
+                            "threshold": 0.30000001192092896
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": 2,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 1
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "if_not",
+                            "parameter": "Grounded",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": 1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 3
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "if_not",
+                            "parameter": "Grounded",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": 2,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 3
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "less",
+                            "parameter": "VerticalSpeed",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": 3,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 4
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "if",
+                            "parameter": "Grounded",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": 3,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 1
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "if",
+                            "parameter": "Grounded",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": 4,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 1
+                }
+            ],
+            "weight": 1.0
+        }
+    ],
+    "parameters": [
+        {
+            "default": 0.0,
+            "name": "Speed",
+            "type": "float"
+        },
+        {
+            "default": 0.0,
+            "name": "VerticalSpeed",
+            "type": "float"
+        },
+        {
+            "default": 1.0,
+            "name": "Grounded",
+            "type": "bool"
+        }
+    ],
+    "type": "AnimatorController",
+    "version": 1
+}

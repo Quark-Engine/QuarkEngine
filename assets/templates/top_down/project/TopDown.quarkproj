@@ -1,0 +1,10 @@
+{
+    "format": "quark-project",
+    "scene": "scene.json",
+    "resources": "resources",
+    "project_mode": "2D",
+    "physics_gravity": [0.0, 0.0, 0.0],
+    "graphics_skybox_enabled": false,
+    "graphics_tone_mapping_enabled": false,
+    "graphics_bloom_strength": 0.0
+}

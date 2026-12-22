@@ -45,6 +45,7 @@
 #include "update_notice.h"
 #include "editor/editor_viewers.h"
 #include "engine/canvas_system.h"
+#include "engine/profiler.h"
 #include "engine/sorting_layers.h"
 #include "engine/sprite_system.h"
 #include "language_manager.h"
@@ -412,24 +413,28 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
 
     if (m_Preferences.m_ShowHierarchy)
     {
+        const quark::SProfilerScope panelScope("Hierarchy", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
         DrawHierarchyPanel(pPluginCtx);
         m_UiTimings.m_HierarchyMs = ElapsedMilliseconds(panelStart);
     }
     if (m_Preferences.m_ShowInspector)
     {
+        const quark::SProfilerScope panelScope("Inspector", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
         DrawInspectorPanel(shader, pPluginCtx);
         m_UiTimings.m_InspectorMs = ElapsedMilliseconds(panelStart);
     }
     if (m_Preferences.m_ShowScene)
     {
+        const quark::SProfilerScope panelScope("Scene Panel", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
         DrawScenePanel(camera, pPluginCtx);
         m_UiTimings.m_ScenePanelMs = ElapsedMilliseconds(panelStart);
     }
     if (m_ShowGameView)
     {
+        const quark::SProfilerScope panelScope("Game Panel", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
         DrawGamePanel(camera);
         m_UiTimings.m_ScenePanelMs += ElapsedMilliseconds(panelStart);
@@ -441,6 +446,7 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
 
     if (m_Preferences.m_ShowAssets)
     {
+        const quark::SProfilerScope panelScope("Assets", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
         DrawAssetsUi();
         m_UiTimings.m_AssetsMs = ElapsedMilliseconds(panelStart);
@@ -461,7 +467,7 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     DrawProjectSettingsModal();
     DrawBuildConsole();
     DrawConsoleWindow();
-    DrawProfilerWindow();
+    m_Ui.m_ProfilerWindow.Draw(*this);
     m_Ui.m_AnimatorWindow.Draw(*this);
     m_Ui.m_AnimationWindow.Draw(*this);
     m_Ui.m_LightingWindow.Draw(*this);
@@ -674,7 +680,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
             ImGui::MenuItem(lang.Word("scene"), nullptr, &m_Preferences.m_ShowScene);
             ImGui::MenuItem(lang.Word("game"), nullptr, &m_ShowGameView);
             ImGui::MenuItem(lang.Word("console"), nullptr, &m_ShowConsole);
-            ImGui::MenuItem(lang.Word("profiler"), nullptr, &m_ShowProfiler);
+            ImGui::MenuItem(lang.Word("profiler"), nullptr, &m_Ui.m_ProfilerWindow.m_Visible);
             ImGui::MenuItem(lang.Word("animator"), nullptr, &m_Ui.m_AnimatorWindow.m_Visible);
             ImGui::MenuItem(lang.Word("animation"), nullptr, &m_Ui.m_AnimationWindow.m_Visible);
             ImGui::MenuItem(lang.Word("lighting"), nullptr, &m_Ui.m_LightingWindow.m_Visible);
@@ -4159,17 +4165,6 @@ void CEditor::DrawBuildConsole()
     ImGui::End();
 }
 
-void CEditor::RecordProfilerSample(const SProfilerFrameStats& stats)
-{
-    m_LastProfilerStats = stats;
-    m_aProfilerFpsHistory[static_cast<size_t>(m_ProfilerHistoryCursor)] = stats.m_Fps;
-    m_aProfilerFrameTimeHistory[static_cast<size_t>(m_ProfilerHistoryCursor)] = stats.m_FrameTimeMs;
-    m_aProfilerDrawCallHistory[static_cast<size_t>(m_ProfilerHistoryCursor)] = static_cast<float>(stats.m_DrawCalls);
-    m_aProfilerRamHistory[static_cast<size_t>(m_ProfilerHistoryCursor)] = stats.m_RamUsedMb;
-    m_aProfilerVramHistory[static_cast<size_t>(m_ProfilerHistoryCursor)] = stats.m_VramUsedMb;
-    m_ProfilerHistoryCursor = (m_ProfilerHistoryCursor + 1) % static_cast<int>(m_aProfilerFpsHistory.size());
-}
-
 void CEditor::DrawConsoleWindow()
 {
     m_Ui.m_Console.Update(*this);
@@ -4177,123 +4172,4 @@ void CEditor::DrawConsoleWindow()
     {
         m_Ui.m_Console.Draw(*this, m_ShowConsole);
     }
-}
-
-void CEditor::DrawProfilerWindow()
-{
-    if (!m_ShowProfiler)
-    {
-        return;
-    }
-
-    if (ImGui::Begin(lang.Word("profiler"), &m_ShowProfiler))
-    {
-        ImGui::Text("FPS: %.1f   |   %s: %.2f ms", m_LastProfilerStats.m_Fps, lang.Word("frame_time_ms"),
-                    m_LastProfilerStats.m_FrameTimeMs);
-        ImGui::Text("%s: %d   |   %s: %d   |   %s: %d (%s: %d, %s: %d)", lang.Word("draw_calls"),
-                    m_LastProfilerStats.m_DrawCalls, lang.Word("triangles"), m_LastProfilerStats.m_TriangleCount,
-                    lang.Word("entities"), m_LastProfilerStats.m_EntityCount, lang.Word("meshes"),
-                    m_LastProfilerStats.m_VisibleMeshCount, lang.Word("lights"),
-                    m_LastProfilerStats.m_ActiveLightCount);
-
-        const int totalCandidateMeshes = m_LastProfilerStats.m_VisibleMeshCount + m_LastProfilerStats.m_CulledMeshCount;
-        const float culledPct = totalCandidateMeshes > 0
-            ? (100.0f * static_cast<float>(m_LastProfilerStats.m_CulledMeshCount) /
-               static_cast<float>(totalCandidateMeshes))
-            : 0.0f;
-        if (ImGui::Checkbox(lang.Word("frustum_culling"), &m_Preferences.m_FrustumCullingEnabled))
-        {
-            RequestSceneRedraw();
-        }
-        ImGui::SameLine();
-        ImGui::TextDisabled("|  %s: %d / %d (%.0f%%)  |  %s: %d", lang.Word("culled_meshes"),
-                            m_LastProfilerStats.m_CulledMeshCount, totalCandidateMeshes, culledPct,
-                            lang.Word("culled_triangles"), m_LastProfilerStats.m_CulledTriangleCount);
-
-        ImGui::Spacing();
-        ImGui::PlotLines(lang.Word("fps_history"), m_aProfilerFpsHistory.data(),
-                         static_cast<int>(m_aProfilerFpsHistory.size()), m_ProfilerHistoryCursor,
-                         TextFormat("%.1f FPS", m_LastProfilerStats.m_Fps), 0.0f, 240.0f, ImVec2(0.0f, 60.0f));
-        ImGui::PlotLines(lang.Word("frame_time_ms"), m_aProfilerFrameTimeHistory.data(),
-                         static_cast<int>(m_aProfilerFrameTimeHistory.size()), m_ProfilerHistoryCursor,
-                         TextFormat("%.2f ms", m_LastProfilerStats.m_FrameTimeMs), 0.0f, 50.0f, ImVec2(0.0f, 60.0f));
-        ImGui::PlotLines(lang.Word("draw_calls"), m_aProfilerDrawCallHistory.data(),
-                         static_cast<int>(m_aProfilerDrawCallHistory.size()), m_ProfilerHistoryCursor,
-                         TextFormat("%d", m_LastProfilerStats.m_DrawCalls), 0.0f, 500.0f, ImVec2(0.0f, 50.0f));
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::TextUnformatted(lang.Word("memory_and_gpu"));
-        ImGui::Text("%s: %s   |   %s: %s", lang.Word("renderer_backend"),
-                    m_LastProfilerStats.m_BackendName.empty() ? "-" : m_LastProfilerStats.m_BackendName.c_str(),
-                    lang.Word("gpu_adapter"),
-                    m_LastProfilerStats.m_GpuName.empty() ? "-" : m_LastProfilerStats.m_GpuName.c_str());
-        ImGui::Text("%s: %.1f MB   |   %s: %.1f MB   |   %s: %.1f MB", lang.Word("process_ram"),
-                    m_LastProfilerStats.m_RamUsedMb, lang.Word("peak_ram"), m_LastProfilerStats.m_RamPeakMb,
-                    lang.Word("private_memory"), m_LastProfilerStats.m_RamPrivateMb);
-        if (m_LastProfilerStats.m_VramBudgetMb > 0.0f)
-        {
-            ImGui::Text("%s: %.1f / %.0f MB (%.1f%%)", lang.Word("gpu_vram"), m_LastProfilerStats.m_VramUsedMb,
-                        m_LastProfilerStats.m_VramBudgetMb,
-                        (m_LastProfilerStats.m_VramUsedMb / m_LastProfilerStats.m_VramBudgetMb) * 100.0f);
-        }
-
-        const float ramScaleMax = std::max(256.0f, m_LastProfilerStats.m_RamPeakMb * 1.25f);
-        ImGui::PlotLines(lang.Word("ram_history_mb"), m_aProfilerRamHistory.data(),
-                         static_cast<int>(m_aProfilerRamHistory.size()), m_ProfilerHistoryCursor,
-                         TextFormat("%.1f MB", m_LastProfilerStats.m_RamUsedMb), 0.0f, ramScaleMax,
-                         ImVec2(0.0f, 50.0f));
-        if (m_LastProfilerStats.m_VramBudgetMb > 0.0f)
-        {
-            const float vramScaleMax = std::max(256.0f, m_LastProfilerStats.m_VramUsedMb * 1.5f);
-            ImGui::PlotLines(lang.Word("vram_history_mb"), m_aProfilerVramHistory.data(),
-                             static_cast<int>(m_aProfilerVramHistory.size()), m_ProfilerHistoryCursor,
-                             TextFormat("%.1f MB", m_LastProfilerStats.m_VramUsedMb), 0.0f, vramScaleMax,
-                             ImVec2(0.0f, 50.0f));
-        }
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::TextUnformatted(lang.Word("cpu_stage_timings"));
-        if (ImGui::BeginTable("ProfilerTimingsTable", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
-        {
-            ImGui::TableSetupColumn(lang.Word("stage"));
-            ImGui::TableSetupColumn(lang.Word("time_ms"));
-            ImGui::TableHeadersRow();
-
-            auto addTimingRow = [](const char* pName, float ms)
-            {
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0);
-                ImGui::TextUnformatted(pName);
-                ImGui::TableSetColumnIndex(1);
-                ImGui::Text("%.3f ms", ms);
-            };
-
-            addTimingRow(lang.Word("stage_update_frame"), m_LastProfilerStats.m_UpdateFrameMs);
-            addTimingRow(lang.Word("stage_scene_renderer_update"), m_LastProfilerStats.m_SceneRendererUpdateMs);
-            addTimingRow(lang.Word("stage_shadow_pass"), m_LastProfilerStats.m_ShadowPassMs);
-            addTimingRow(lang.Word("stage_main_3d_pass"), m_LastProfilerStats.m_Main3dPassMs);
-            addTimingRow(lang.Word("stage_imgui_editor_pass"), m_LastProfilerStats.m_ImguiEditorMs);
-            addTimingRow(lang.Word("stage_gpu_present"), m_LastProfilerStats.m_EndDrawingMs);
-            addTimingRow(lang.Word("stage_hierarchy_panel"), m_UiTimings.m_HierarchyMs);
-            addTimingRow(lang.Word("stage_inspector_panel"), m_UiTimings.m_InspectorMs);
-            addTimingRow(lang.Word("stage_scene_game_viewport"), m_UiTimings.m_ScenePanelMs);
-            addTimingRow(lang.Word("stage_asset_browser"), m_UiTimings.m_AssetsMs);
-            ImGui::EndTable();
-        }
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        const std::vector<SThreadUsageSnapshot> vThreadUsage = m_CpuTaskPool.GetThreadUsageSnapshot();
-        ImGui::Text(lang.Word("ctaskpool_threads_n_tracked_threads"), vThreadUsage.size());
-        for (const SThreadUsageSnapshot& info : vThreadUsage)
-        {
-            const float fraction = std::clamp(info.m_UtilizationPercent / 100.0f, 0.0f, 1.0f);
-            const std::string overlay = TextFormat("%s: %.1f%% (%s)", info.m_Name.c_str(), info.m_UtilizationPercent,
-                                                   info.m_CurrentTask.c_str());
-            ImGui::ProgressBar(fraction, ImVec2(-1.0f, 18.0f), overlay.c_str());
-        }
-    }
-    ImGui::End();
 }

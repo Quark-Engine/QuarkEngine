@@ -1,5 +1,6 @@
 #include "scripting/script_call_guard.h"
 
+#include "engine/profiler.h"
 #include "scripting/script_engine.h"
 
 #include <algorithm>
@@ -509,6 +510,10 @@ namespace quark::script
     bool CScriptCallGuard::Invoke(IScript* pScript, const char* pCallback, FBody pfnBody, void* pBody)
     {
         CScriptEngine& engine = CScriptEngine::Get();
+        quark::CProfiler& profiler = quark::CProfiler::Get();
+        const int profilerSample = profiler.IsCapturing()
+            ? profiler.BeginSample(engine.GetScriptName(pScript) + ": " + pCallback, quark::EProfilerCategory::SCRIPTS)
+            : -1;
         IScript* pPreviousScript = engine.SetCurrentScript(pScript);
         const char* pPreviousCallback = engine.SetCurrentCallback(pCallback);
         SScriptFailure failure;
@@ -520,6 +525,7 @@ namespace quark::script
             engine.SetCurrentCallback(pCallback);
             engine.HandleScriptFailure(pScript, failure);
         }
+        profiler.EndSample(profilerSample);
         engine.SetCurrentCallback(pPreviousCallback);
         engine.SetCurrentScript(pPreviousScript);
         return succeeded;

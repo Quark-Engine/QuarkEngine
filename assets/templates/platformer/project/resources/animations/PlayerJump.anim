@@ -1,0 +1,18 @@
+{
+    "curves": [],
+    "cycle_offset": 0.0,
+    "events": [],
+    "loop_time": true,
+    "name": "PlayerJump",
+    "sample_rate": 10.0,
+    "sprite_keys": [
+        {
+            "index": 6,
+            "sprite": "sprites/player.png",
+            "time": 0.0
+        }
+    ],
+    "sprite_path": "",
+    "type": "AnimationClip",
+    "version": 1
+}

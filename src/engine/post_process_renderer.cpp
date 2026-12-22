@@ -1,5 +1,7 @@
 #include "engine/post_process_renderer.h"
 
+#include "engine/profiler.h"
+
 #include <string>
 #include <utility>
 
@@ -68,6 +70,7 @@ namespace quark
         {
             return;
         }
+        const SProfilerScope profilerScope("Post-processing", EProfilerCategory::RENDERING);
         const int width = target.texture.width;
         const int height = target.texture.height;
         if (!EnsureTarget(scratch, width, height))

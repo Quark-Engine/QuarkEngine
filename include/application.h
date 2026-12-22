@@ -41,6 +41,7 @@ private:
     void UpdateFrame();
     bool BuildGame();
     void RenderFrame();
+    void RecordProfilerCounters();
 
     SCommandLineOptions m_Options;
 

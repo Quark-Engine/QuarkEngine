@@ -61,6 +61,14 @@ namespace quark::json_fields
         }
     }
 
+    inline void Read(const nlohmann::json& json, const char* pKey, Vec3& outValue)
+    {
+        if (const auto it = json.find(pKey); it != json.end() && IsNumberArray(*it, 3))
+        {
+            outValue = { (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+        }
+    }
+
     inline void Read(const nlohmann::json& json, const char* pKey, Color& outValue)
     {
         if (const auto it = json.find(pKey); it != json.end() && IsNumberArray(*it, 4))

@@ -9,6 +9,7 @@
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 void CMeshComponent::Serialize(nlohmann::json& json) const
 {
@@ -481,22 +482,53 @@ SPixelPerfectFrame CPixelPerfectCameraComponent::ComputeFrame(int screenWidth, i
     else
     {
         const int zoom = std::max(1, std::min(screenWidth / referenceWidth, screenHeight / referenceHeight));
-        const int uncroppedWidth = (screenWidth + zoom - 1) / zoom;
-        const int uncroppedHeight = (screenHeight + zoom - 1) / zoom;
+        const auto fnFill = [zoom](int length)
+        {
+            const int pixels = (length + zoom - 1) / zoom;
+            return pixels + pixels % 2;
+        };
         const bool cropX =
             m_CropFrame == EPixelPerfectCropFrame::PILLARBOX || m_CropFrame == EPixelPerfectCropFrame::WINDOWBOX;
         const bool cropY =
             m_CropFrame == EPixelPerfectCropFrame::LETTERBOX || m_CropFrame == EPixelPerfectCropFrame::WINDOWBOX;
         frame.m_Zoom = static_cast<float>(zoom);
-        frame.m_TargetWidth = cropX ? referenceWidth : uncroppedWidth;
-        frame.m_TargetHeight = cropY ? referenceHeight : uncroppedHeight;
+        frame.m_TargetWidth = cropX ? referenceWidth : fnFill(screenWidth);
+        frame.m_TargetHeight = cropY ? referenceHeight : fnFill(screenHeight);
     }
 
     frame.m_Destination.width = frame.m_TargetWidth * frame.m_Zoom;
     frame.m_Destination.height = frame.m_TargetHeight * frame.m_Zoom;
-    frame.m_Destination.x = (screenWidth - frame.m_Destination.width) / 2.0f;
-    frame.m_Destination.y = (screenHeight - frame.m_Destination.height) / 2.0f;
+    frame.m_Destination.x = std::floor((screenWidth - frame.m_Destination.width) / 2.0f);
+    frame.m_Destination.y = std::floor((screenHeight - frame.m_Destination.height) / 2.0f);
     return frame;
+}
+
+float CPixelPerfectCameraComponent::GetSizeScale(const SPixelPerfectFrame& frame) const
+{
+    return static_cast<float>(frame.m_TargetHeight) / static_cast<float>(std::max(1, m_ReferenceResolutionY));
+}
+
+Camera3D CPixelPerfectCameraComponent::FitCamera(const Camera3D& camera, const SPixelPerfectFrame& frame) const
+{
+    if (camera.projection != CAMERA_ORTHOGRAPHIC || frame.m_TargetHeight <= 0)
+    {
+        return camera;
+    }
+    Camera3D fitted = camera;
+    fitted.fovy *= GetSizeScale(frame);
+
+    const float unitsPerPixel = fitted.fovy / static_cast<float>(frame.m_TargetHeight);
+    const Vec3 forward = (camera.target - camera.position).normalized();
+    const Vec3 right = forward.cross(camera.up).normalized();
+    Vec3 offset = { 0.0f, 0.0f, 0.0f };
+    for (const Vec3& axis : { right, right.cross(forward) })
+    {
+        const float distance = camera.position.dot(axis);
+        offset = offset + axis * (std::round(distance / unitsPerPixel) * unitsPerPixel - distance);
+    }
+    fitted.position = camera.position + offset;
+    fitted.target = camera.target + offset;
+    return fitted;
 }
 
 void CPixelPerfectCameraComponent::Serialize(nlohmann::json& json) const

@@ -61,6 +61,7 @@ public:
     static std::string ResolveRoot(const std::string& path);
     static std::string GetVersion(const std::string& path);
     static bool IsValid(const std::string& path);
+    static bool IsValidName(const std::string& name);
     static std::string GetActiveScenePath(const std::string& projectPath);
     static std::vector<std::string> GetSceneFiles(const std::string& projectPath);
     static bool LoadBuildSettings(const std::string& projectPath, SProjectBuildSettings& settings);
@@ -69,7 +70,9 @@ public:
     static EProjectMode ParseMode(const std::string& name);
     static void ApplyAssetSettings(EProjectMode mode, const quark::SSortingLayerSettings& sortingLayers);
     static void ApplyModeDefaults(EProjectMode mode, SProjectBuildSettings& settings);
-    static void CreateNew(const std::string& folderPath, CScene& scene, EProjectMode mode = EProjectMode::MODE_3D);
+    static bool CreateNew(const std::string& folderPath, CScene& scene, EProjectMode mode = EProjectMode::MODE_3D,
+                          bool overwrite = false);
+    static bool CreateFromTemplate(const std::string& folderPath, const std::string& contentPath, EProjectMode mode);
     static bool CreateEmptySceneFile(const std::string& sceneFilePath, EProjectMode mode = EProjectMode::MODE_3D);
     static void Save(const std::string& folderPath, const CScene& scene);
     static bool SaveSceneDocument(const std::string& sceneFilePath, const CScene& scene);

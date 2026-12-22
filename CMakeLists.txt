@@ -149,10 +149,21 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/physics_world.cpp
     src/engine/physics_layers.cpp
     src/engine/transform.cpp
+    src/engine/canvas_builtin_sprites.cpp
+    src/engine/canvas_controls.cpp
+    src/engine/canvas_draw.cpp
+    src/engine/canvas_geometry.cpp
+    src/engine/canvas_hierarchy.cpp
+    src/engine/canvas_selectable.cpp
     src/engine/canvas_system.cpp
+    src/engine/canvas_system_controls.cpp
+    src/engine/canvas_system_interaction.cpp
+    src/engine/canvas_system_render.cpp
+    src/engine/canvas_text.cpp
     src/engine/ui_layout.cpp
     src/engine/ui_navigation.cpp
     src/engine/localization.cpp
+    src/engine/profiler.cpp
     src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
     src/engine/post_process_renderer.cpp
@@ -206,6 +217,30 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_call_guard.cpp
     src/scripting/script_debug_info.cpp
     src/scripting/script_engine.cpp
+    src/scripting/script_animation.cpp
+    src/scripting/script_builder.cpp
+    src/scripting/script_callbacks_animator.cpp
+    src/scripting/script_callbacks_application.cpp
+    src/scripting/script_callbacks_audio.cpp
+    src/scripting/script_callbacks_camera.cpp
+    src/scripting/script_callbacks_debug.cpp
+    src/scripting/script_callbacks_event.cpp
+    src/scripting/script_callbacks_input.cpp
+    src/scripting/script_callbacks_particle.cpp
+    src/scripting/script_callbacks_physics.cpp
+    src/scripting/script_callbacks_render.cpp
+    src/scripting/script_callbacks_scene.cpp
+    src/scripting/script_callbacks_sprite.cpp
+    src/scripting/script_callbacks_ui.cpp
+    src/scripting/script_camera_view.cpp
+    src/scripting/script_engine_scenes.cpp
+    src/scripting/script_entity_wrappers.cpp
+    src/scripting/script_events.cpp
+    src/scripting/script_header_parser.cpp
+    src/scripting/script_log.cpp
+    src/scripting/script_persistent_data.cpp
+    src/scripting/script_timers.cpp
+    src/scripting/script_ui_clicks.cpp
     src/scripting/script_imgui_layer.cpp
     src/scripting/script_ide_project.cpp
     src/scripting/script_project_layout.cpp
@@ -436,10 +471,21 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/physics_world.cpp
         src/engine/physics_layers.cpp
         src/engine/transform.cpp
+        src/engine/canvas_builtin_sprites.cpp
+        src/engine/canvas_controls.cpp
+        src/engine/canvas_draw.cpp
+        src/engine/canvas_geometry.cpp
+        src/engine/canvas_hierarchy.cpp
+        src/engine/canvas_selectable.cpp
         src/engine/canvas_system.cpp
+        src/engine/canvas_system_controls.cpp
+        src/engine/canvas_system_interaction.cpp
+        src/engine/canvas_system_render.cpp
+        src/engine/canvas_text.cpp
         src/engine/ui_layout.cpp
         src/engine/ui_navigation.cpp
         src/engine/localization.cpp
+        src/engine/profiler.cpp
         src/engine/asset_paths.cpp
     src/engine/pixel_perfect_renderer.cpp
         src/engine/post_process_renderer.cpp
@@ -484,6 +530,30 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_call_guard.cpp
         src/scripting/script_debug_info.cpp
         src/scripting/script_engine.cpp
+        src/scripting/script_animation.cpp
+        src/scripting/script_builder.cpp
+        src/scripting/script_callbacks_animator.cpp
+        src/scripting/script_callbacks_application.cpp
+        src/scripting/script_callbacks_audio.cpp
+        src/scripting/script_callbacks_camera.cpp
+        src/scripting/script_callbacks_debug.cpp
+        src/scripting/script_callbacks_event.cpp
+        src/scripting/script_callbacks_input.cpp
+        src/scripting/script_callbacks_particle.cpp
+        src/scripting/script_callbacks_physics.cpp
+        src/scripting/script_callbacks_render.cpp
+        src/scripting/script_callbacks_scene.cpp
+        src/scripting/script_callbacks_sprite.cpp
+        src/scripting/script_callbacks_ui.cpp
+        src/scripting/script_camera_view.cpp
+        src/scripting/script_engine_scenes.cpp
+        src/scripting/script_entity_wrappers.cpp
+        src/scripting/script_events.cpp
+        src/scripting/script_header_parser.cpp
+        src/scripting/script_log.cpp
+        src/scripting/script_persistent_data.cpp
+        src/scripting/script_timers.cpp
+        src/scripting/script_ui_clicks.cpp
         src/scripting/script_imgui_layer.cpp
         src/scripting/script_ide_project.cpp
         src/scripting/script_project_layout.cpp
@@ -571,6 +641,7 @@ if(BUILD_ENGINE)
         src/editor/editor_localization_window.cpp
         src/editor/editor_multi_edit.cpp
         src/editor/editor_particle_preview.cpp
+        src/editor/editor_profiler_window.cpp
         src/editor/editor_animation_assets.cpp
         src/editor/editor_animation_undo.cpp
         src/editor/editor_animation_window.cpp
@@ -614,11 +685,14 @@ if(BUILD_ENGINE)
         src/engine/scene_runtime.cpp
         src/engine/material_loader.cpp
         src/hub.cpp
+        src/hub_plugin_manager.cpp
+        src/hub_widgets.cpp
         src/language_manager.cpp
         src/update_notice.cpp
         src/main.cpp
         src/project_loading_screen.cpp
         src/models.cpp
+        src/engine/project_templates.cpp
         src/project.cpp
         src/qcImGui.cpp
         src/plugins/plugin_manager.cpp
@@ -687,7 +761,6 @@ if(BUILD_ENGINE)
         QUARK_ENGINE_BUILD_DATE="${QUARK_ENGINE_BUILD_DATE}"
     )
     set_source_files_properties(
-        src/hub.cpp
         src/editor/editor_desktop.cpp
         src/editor/editor_ui.cpp
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON
@@ -1018,10 +1091,22 @@ if(QUARK_BUILD_TESTS)
         tests/test_post_process.cpp
         tests/test_fog.cpp
         tests/test_localization.cpp
+        tests/test_profiler.cpp
+        tests/test_project_templates.cpp
         tests/test_ui_controls.cpp
         tests/test_ui_navigation.cpp
         tests/test_scene_files.cpp
         src/engine/scene_package.cpp
+        src/engine/project_templates.cpp
+        src/engine/scene_runtime.cpp
+        src/assets/asset_library.cpp
+        src/project.cpp
+        src/scene.cpp
+        src/engine/material_loader.cpp
+        src/models.cpp
+        src/tex.cpp
+        src/text_mesh.cpp
+        src/editor/editor_utils.cpp
         tests/test_physics2d.cpp
         tests/test_sprites.cpp
         tests/test_tilemap.cpp

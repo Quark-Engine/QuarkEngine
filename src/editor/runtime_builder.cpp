@@ -1,5 +1,5 @@
 #include "editor/runtime_builder.h"
-#include "scripting/script_engine.h"
+#include "scripting/script_builder.h"
 
 #include "engine/bundled_devkit.h"
 #include "engine/process_runner.h"
@@ -701,13 +701,12 @@ namespace
             return false;
         }
 
-        quark::script::CScriptEngine& scriptEngine = quark::script::CScriptEngine::Get();
-        if (scriptEngine.HasScriptSources(projectRoot.string()))
+        if (quark::script::CScriptBuilder::HasSources(projectRoot.string()))
         {
             const bool isReleaseProfile = (buildSettings.m_Profile == EProjectBuildProfile::RELEASE);
             std::string scriptBuildError;
-            if (!scriptEngine.BuildScriptDll(projectRoot.string(), gameName, scriptBuildError, progressCallback,
-                                             isReleaseProfile))
+            if (!quark::script::CScriptBuilder::Build(projectRoot.string(), gameName, scriptBuildError,
+                                                      progressCallback, isReleaseProfile))
             {
                 errorMessage = "Failed to build game scripts: " + scriptBuildError;
                 return false;

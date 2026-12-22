@@ -7,6 +7,7 @@
 #include <windows.h>
 #include <commdlg.h>
 #include <shellapi.h>
+#include <shlobj.h>
 #undef CloseWindow
 #undef ShowCursor
 #undef Rectangle
@@ -18,10 +19,13 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <filesystem>
+#include <string>
+#include <system_error>
 
 namespace
 {
@@ -41,6 +45,53 @@ namespace
         }
         return {};
     }
+
+#ifdef _WIN32
+    using PathBuffer = std::array<wchar_t, 4096>;
+
+    std::wstring ToWide(const std::string& text)
+    {
+        return std::filesystem::path(text).wstring();
+    }
+
+    std::wstring ToWideFilter(const char* pFilter)
+    {
+        const char* pEnd = pFilter;
+        while (*pEnd != '\0')
+        {
+            pEnd += std::string(pEnd).size() + 1;
+        }
+        return ToWide(std::string(pFilter, pEnd)) + L'\0';
+    }
+
+    OPENFILENAMEW MakeFileDialog(const std::wstring& filter, PathBuffer& aPath)
+    {
+        OPENFILENAMEW dialog = {};
+        dialog.lStructSize = sizeof(dialog);
+        dialog.lpstrFilter = filter.c_str();
+        dialog.lpstrFile = aPath.data();
+        dialog.nMaxFile = static_cast<DWORD>(aPath.size());
+        dialog.Flags = OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_ENABLESIZING;
+        return dialog;
+    }
+#else
+    std::string RunDialog(const std::string& command)
+    {
+        FILE* pPipe = popen((command + " 2>/dev/null").c_str(), "r");
+        if (!pPipe)
+        {
+            return {};
+        }
+        std::string result;
+        std::array<char, 1024> aBuffer = {};
+        while (fgets(aBuffer.data(), static_cast<int>(aBuffer.size()), pPipe))
+        {
+            result += aBuffer.data();
+        }
+        pclose(pPipe);
+        return result.substr(0, result.find('\n'));
+    }
+#endif
 } // anonymous
 
 void CDesktopIntegration::OpenUrl(const char* pUrl)
@@ -83,26 +134,29 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     const std::string folderArgument = projectFolder.empty() ? "" : "\"" + projectFolder + "\" ";
 
 #ifdef _WIN32
-    char aCodePath[MAX_PATH] = {};
-    const bool hasVsCode = SearchPathA(nullptr, "code.cmd", nullptr, MAX_PATH, aCodePath, nullptr) != 0 ||
-        SearchPathA(nullptr, "code.exe", nullptr, MAX_PATH, aCodePath, nullptr) != 0;
+    PathBuffer aCodePath = {};
+    const DWORD codePathSize = static_cast<DWORD>(aCodePath.size());
+    const bool hasVsCode = SearchPathW(nullptr, L"code.cmd", nullptr, codePathSize, aCodePath.data(), nullptr) != 0 ||
+        SearchPathW(nullptr, L"code.exe", nullptr, codePathSize, aCodePath.data(), nullptr) != 0;
     if (hasVsCode)
     {
-        std::string args = folderArgument + "--goto \"" + targetPath;
+        std::string arguments = folderArgument + "--goto \"" + targetPath;
         if (line > 0)
         {
-            args += ":" + std::to_string(line);
+            arguments += ":" + std::to_string(line);
         }
-        args += "\"";
-        const HINSTANCE res = ShellExecuteA(nullptr, "open", aCodePath, args.c_str(), nullptr, SW_HIDE);
-        if (reinterpret_cast<intptr_t>(res) > 32)
+        arguments += "\"";
+        const HINSTANCE result =
+            ShellExecuteW(nullptr, L"open", aCodePath.data(), ToWide(arguments).c_str(), nullptr, SW_HIDE);
+        if (reinterpret_cast<intptr_t>(result) > 32)
         {
             return true;
         }
     }
 
-    const HINSTANCE fallbackRes = ShellExecuteA(nullptr, "open", targetPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-    return reinterpret_cast<intptr_t>(fallbackRes) > 32;
+    const HINSTANCE fallbackResult =
+        ShellExecuteW(nullptr, L"open", resolvedPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    return reinterpret_cast<intptr_t>(fallbackResult) > 32;
 #elif defined(__APPLE__)
     std::string targetArg = targetPath;
     if (line > 0)
@@ -126,165 +180,76 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
 #endif
 }
 
-std::string CDesktopIntegration::OpenFileDialog(const char* pFilterLabel, const char* pFilter)
+std::string CDesktopIntegration::OpenFileDialog([[maybe_unused]] const char* pFilterLabel,
+                                                [[maybe_unused]] const char* pFilter)
 {
 #ifdef _WIN32
-    static_cast<void>(pFilterLabel);
-    char aPath[MAX_PATH] = {};
-    OPENFILENAMEA ofn = {};
-    ofn.lStructSize = sizeof(ofn);
-    ofn.lpstrFilter = pFilter;
-    ofn.lpstrFile = aPath;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_ENABLESIZING;
-    if (GetOpenFileNameA(&ofn))
-    {
-        return aPath;
-    }
-    return {};
-
+    PathBuffer aPath = {};
+    const std::wstring filter = ToWideFilter(pFilter);
+    OPENFILENAMEW dialog = MakeFileDialog(filter, aPath);
+    dialog.Flags |= OFN_FILEMUSTEXIST;
+    return GetOpenFileNameW(&dialog) ? std::filesystem::path(aPath.data()).string() : std::string();
 #elif defined(__linux__)
-    std::string cmd = "zenity --file-selection ";
-    if (pFilterLabel && pFilterLabel[0] != '\0')
-    {
-        cmd += "--file-filter='";
-        cmd += pFilterLabel;
-        cmd += "'";
-    }
-    cmd += " 2>/dev/null";
-
-    FILE* pPipe = popen(cmd.c_str(), "r");
-    if (!pPipe)
-    {
-        return {};
-    }
-    char aResult[1024] = {};
-    if (fgets(aResult, sizeof(aResult), pPipe))
-    {
-        const size_t len = strlen(aResult);
-        if (len > 0 && aResult[len - 1] == '\n')
-        {
-            aResult[len - 1] = '\0';
-        }
-    }
-    pclose(pPipe);
-    return aResult;
-
+    const std::string label = pFilterLabel ? pFilterLabel : "";
+    return RunDialog("zenity --file-selection" + (label.empty() ? "" : " --file-filter='" + label + "'"));
 #elif defined(__APPLE__)
-    static_cast<void>(pFilterLabel);
-    static_cast<void>(pFilter);
-    std::string script = "POSIX path of (choose file with prompt \"Select File\")";
-    std::string cmd = "osascript -e \"" + script + "\" 2>/dev/null";
-    FILE* pPipe = popen(cmd.c_str(), "r");
-    if (!pPipe)
-    {
-        return {};
-    }
-    char aResult[1024] = {};
-    if (fgets(aResult, sizeof(aResult), pPipe))
-    {
-        const size_t len = strlen(aResult);
-        if (len > 0 && aResult[len - 1] == '\n')
-        {
-            aResult[len - 1] = '\0';
-        }
-    }
-    pclose(pPipe);
-    return aResult;
-
+    return RunDialog("osascript -e \"POSIX path of (choose file with prompt \\\"Select File\\\")\"");
 #else
-    static_cast<void>(pFilterLabel);
-    static_cast<void>(pFilter);
     return {};
 #endif
 }
 
-std::string CDesktopIntegration::SaveFileDialog(const char* pFilterLabel, const char* pFilter, const char* pDefExt,
-                                                const std::string& defaultName)
+std::string CDesktopIntegration::SaveFileDialog([[maybe_unused]] const char* pFilterLabel,
+                                                [[maybe_unused]] const char* pFilter,
+                                                [[maybe_unused]] const char* pDefExt,
+                                                [[maybe_unused]] const std::string& defaultName)
 {
 #ifdef _WIN32
-    char aPath[MAX_PATH] = {};
-    OPENFILENAMEA ofn = {};
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = nullptr;
-    ofn.lpstrFilter = pFilter;
-    ofn.lpstrFile = aPath;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.lpstrDefExt = pDefExt;
-    ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR | OFN_ENABLESIZING;
-    if (!defaultName.empty() && defaultName.size() < MAX_PATH)
+    PathBuffer aPath = {};
+    const std::wstring filter = ToWideFilter(pFilter);
+    const std::wstring extension = ToWide(pDefExt);
+    const std::wstring name = ToWide(defaultName);
+    if (name.size() < aPath.size())
     {
-        memcpy(aPath, defaultName.c_str(), defaultName.size() + 1);
+        std::copy(name.begin(), name.end(), aPath.begin());
     }
-    if (GetSaveFileNameA(&ofn))
-    {
-        return aPath;
-    }
-    return {};
-
+    OPENFILENAMEW dialog = MakeFileDialog(filter, aPath);
+    dialog.lpstrDefExt = extension.c_str();
+    dialog.Flags |= OFN_OVERWRITEPROMPT;
+    return GetSaveFileNameW(&dialog) ? std::filesystem::path(aPath.data()).string() : std::string();
 #elif defined(__linux__)
-    std::string cmd = "zenity --file-selection --save ";
-    cmd += "--file-filter='";
-    cmd += pFilterLabel;
-    cmd += " (*.";
-    cmd += pDefExt;
-    cmd += ")' --file-filter='All Files (*)' --confirm-overwrite 2>/dev/null";
-    if (!defaultName.empty())
-    {
-        cmd += " --filename='" + defaultName + "'";
-    }
-    FILE* pPipe = popen(cmd.c_str(), "r");
-    if (!pPipe)
-    {
-        return {};
-    }
-    char aResult[1024] = {};
-    if (fgets(aResult, sizeof(aResult), pPipe))
-    {
-        const size_t len = strlen(aResult);
-        if (len > 0 && aResult[len - 1] == '\n')
-        {
-            aResult[len - 1] = '\0';
-        }
-    }
-    pclose(pPipe);
-    return aResult;
-
+    const std::string filter = std::string(pFilterLabel) + " (*." + pDefExt + ")";
+    return RunDialog("zenity --file-selection --save --confirm-overwrite --file-filter='" + filter +
+                     "' --file-filter='All Files (*)'" +
+                     (defaultName.empty() ? "" : " --filename='" + defaultName + "'"));
 #elif defined(__APPLE__)
-    std::string script = "POSIX path of (choose file name with prompt \"Save\"";
-    if (!defaultName.empty())
-    {
-        std::string escaped = defaultName;
-        std::string::size_type pos;
-        while ((pos = escaped.find('\\')) != std::string::npos)
-        {
-            escaped.replace(pos, 1, "\\\\");
-        }
-        while ((pos = escaped.find('"')) != std::string::npos)
-        {
-            escaped.replace(pos, 1, "\\\"");
-        }
-        script += " default name \"" + escaped + "\"";
-    }
-    script += ")";
-    std::string cmd = "osascript -e \"" + script + "\" 2>/dev/null";
-    FILE* pPipe = popen(cmd.c_str(), "r");
-    if (!pPipe)
+    const std::string name = defaultName.empty() ? "" : " default name \\\"" + defaultName + "\\\"";
+    return RunDialog("osascript -e \"POSIX path of (choose file name with prompt \\\"Save\\\"" + name + ")\"");
+#else
+    return {};
+#endif
+}
+
+std::string CDesktopIntegration::SelectFolderDialog([[maybe_unused]] const char* pTitle)
+{
+#ifdef _WIN32
+    const std::wstring title = ToWide(pTitle);
+    BROWSEINFOW info = {};
+    info.lpszTitle = title.c_str();
+    info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+    LPITEMIDLIST pFolder = SHBrowseForFolderW(&info);
+    if (!pFolder)
     {
         return {};
     }
-    char aResult[1024] = {};
-    if (fgets(aResult, sizeof(aResult), pPipe))
-    {
-        const size_t len = strlen(aResult);
-        if (len > 0 && aResult[len - 1] == '\n')
-        {
-            aResult[len - 1] = '\0';
-        }
-    }
-    pclose(pPipe);
-    return aResult;
-
+    PathBuffer aPath = {};
+    const bool hasPath = SHGetPathFromIDListW(pFolder, aPath.data()) != FALSE;
+    CoTaskMemFree(pFolder);
+    return hasPath ? std::filesystem::path(aPath.data()).string() : std::string();
+#elif defined(__linux__)
+    return RunDialog("zenity --file-selection --directory");
+#elif defined(__APPLE__)
+    return RunDialog("osascript -e \"POSIX path of (choose folder)\"");
 #else
     return {};
 #endif

@@ -594,7 +594,7 @@ extern "C"
             }
 
             SCameraRenderState cameraState;
-            FindSceneCamera(scene, camera, &cameraState);
+            const bool hasCamera = FindSceneCamera(scene, camera, &cameraState);
             const SCameraBackground& cameraBackground = cameraState.m_Background;
             renderer.PrepareFrameCache(scene);
             BeginDrawing();
@@ -607,6 +607,10 @@ extern "C"
             const CPixelPerfectCameraComponent* pPixelPerfect = quark::CPixelPerfectRenderer::FindActiveCamera(scene);
             const SPixelPerfectFrame pixelFrame =
                 pPixelPerfect ? pPixelPerfect->ComputeFrame(windowWidth, windowHeight) : SPixelPerfectFrame{};
+            if (hasCamera && pPixelPerfect)
+            {
+                camera = pPixelPerfect->FitCamera(camera, pixelFrame);
+            }
             const bool pixelPerfectActive = pPixelPerfect != nullptr;
             const int screenWidth = pixelPerfectActive ? pixelFrame.m_TargetWidth : windowWidth;
             const int screenHeight = pixelPerfectActive ? pixelFrame.m_TargetHeight : windowHeight;

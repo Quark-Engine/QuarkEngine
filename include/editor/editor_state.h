@@ -11,6 +11,7 @@
 #include "editor_localization_window.h"
 #include "editor_console.h"
 #include "editor_particle_preview.h"
+#include "editor_profiler_window.h"
 #include "engine/tilemap_geometry.h"
 
 #include "imgui.h"
@@ -463,6 +464,7 @@ public:
     CAnimationWindow m_AnimationWindow;
     CLightingWindow m_LightingWindow;
     CLocalizationWindow m_LocalizationWindow;
+    CProfilerWindow m_ProfilerWindow;
     CAnimationUndo m_AnimationUndo;
     CEditorConsole m_Console;
     CModelViewerState m_ModelViewer;

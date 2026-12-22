@@ -9,6 +9,7 @@
 #include "scene.h"
 #include "tex.h"
 #include "engine/cpu_task_pool.h"
+#include "engine/profiler.h"
 #include "engine/sorted_renderer.h"
 #include "engine/transform.h"
 
@@ -764,6 +765,7 @@ bool CSceneRenderer::IsMeshVisible(CMeshComponent* pMesh, const Mat4& worldTrans
 
 void CSceneRenderer::PrepareFrameCache(CScene& scene)
 {
+    const quark::SProfilerScope profilerScope("Transforms", quark::EProfilerCategory::RENDERING);
     const int entityCount = static_cast<int>(scene.m_vEntities.size());
     std::atomic<bool> anyChanged{ false };
     if (static_cast<int>(m_vFrameData.size()) != entityCount)
@@ -903,6 +905,7 @@ const Mat4& CSceneRenderer::GetCachedMeshWorldTransform(int entityIndex) const
 void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsEnabled, float shadowBias,
                             int shadowFilterQuality)
 {
+    const quark::SProfilerScope profilerScope("Lights", quark::EProfilerCategory::RENDERING);
     const auto updateStart = std::chrono::steady_clock::now();
     m_Timings = {};
     if (m_GeometryRevision != m_LastGeometryRevision)
@@ -936,6 +939,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsE
     }
     if (shadowsEnabled)
     {
+        const quark::SProfilerScope shadowScope("Shadow Maps", quark::EProfilerCategory::RENDERING);
         const auto shadowStart = std::chrono::steady_clock::now();
         std::array<bool, QC_MAX_LIGHTS> aRenderSlots = {};
         std::array<std::uint64_t, QC_MAX_LIGHTS> aNextSignatures = {};
@@ -1524,6 +1528,7 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
                                        const CPreferences* pPreferences, bool drawEditorOverlays,
                                        std::uint32_t visibleLayers)
 {
+    const quark::SProfilerScope profilerScope("Render Scene", quark::EProfilerCategory::RENDERING);
     m_LastBatchStats = {};
 
     Vec3 sunDir = { 0.4f, 0.75f, 0.5f };
@@ -1741,6 +1746,7 @@ void CSceneRenderer::ApplyBloom(RenderTexture2D& target, const CPreferences* pPr
         return;
     }
 
+    const quark::SProfilerScope profilerScope("Bloom", quark::EProfilerCategory::RENDERING);
     const int width = target.texture.width;
     const int height = target.texture.height;
     if (width <= 0 || height <= 0)

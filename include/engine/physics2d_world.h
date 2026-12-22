@@ -93,6 +93,13 @@ namespace quark::physics2d
             bool m_ShouldWake = false;
         };
 
+        struct SSweepHit
+        {
+            bool m_Hit = false;
+            float m_Fraction = 1.0f;
+            Vec2 m_Normal = { 0.0f, 0.0f };
+        };
+
         struct SCollider
         {
             const CCollider2DComponent* m_pComponent = nullptr;
@@ -157,6 +164,7 @@ namespace quark::physics2d
         void WarmStart();
         void SolveContacts(float substep, bool useBias);
         void ApplyRestitution();
+        SSweepHit SweepBody(int bodyIndex, const Vec2& offset, const Vec2& movement);
         void SweepContinuousBodies();
         void StoreImpulses();
         void WriteBack(CScene& scene, float deltaTime);

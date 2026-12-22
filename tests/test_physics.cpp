@@ -710,7 +710,7 @@ TEST(Physics, DestroyedEntityDoesNotLeakContactsToRenumberedEntity)
 TEST(Physics, ScriptApiTriggerLoggingRaycastOverlapAndSpawn)
 {
     auto& engine = quark::script::CScriptEngine::Get();
-    engine.ClearLogs();
+    engine.GetLog().Clear();
 
     CScene scene;
     AddBoxEntity(scene, "Floor", { 0.0f, -0.5f, 0.0f }, { 20.0f, 1.0f, 20.0f }, false);
@@ -744,7 +744,7 @@ TEST(Physics, ScriptApiTriggerLoggingRaycastOverlapAndSpawn)
 
     bool sawPlayerTriggerLog = false;
     bool sawFloorTriggerLog = false;
-    for (const auto& entry : engine.GetLogs())
+    for (const auto& entry : engine.GetLog().GetEntries())
     {
         if (entry.m_Message == "TRIGGER_ENTER:Custom trigger log:Player")
         {

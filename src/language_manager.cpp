@@ -1,11 +1,17 @@
 #include "language_manager.h"
+
+#include "engine/json_fields.h"
+
+#include <filesystem>
 #include <fstream>
-#include <unordered_map>
 
 using Json = nlohmann::json;
 
 namespace
 {
+    constexpr const char* CONFIG_FILE = "config.json";
+    constexpr const char* DEFAULT_LANGUAGE = "english";
+
     std::string NormalizeLanguageCode(const std::string& code)
     {
         if (code == "ru_ru")
@@ -27,6 +33,40 @@ namespace
         }
         return "assets/font/" + fontValue;
     }
+
+    const Json* FindNode(const Json& root, const std::string& key)
+    {
+        const Json* pNode = &root;
+        size_t start = 0;
+        while (true)
+        {
+            const size_t dot = key.find('.', start);
+            const auto it = pNode->find(key.substr(start, dot == std::string::npos ? dot : dot - start));
+            if (it == pNode->end())
+            {
+                return nullptr;
+            }
+            pNode = &*it;
+            if (dot == std::string::npos)
+            {
+                return pNode;
+            }
+            start = dot + 1;
+        }
+    }
+
+    Json ReadConfig()
+    {
+        std::ifstream file(CONFIG_FILE);
+        Json config = file.is_open() ? Json::parse(file, nullptr, false) : Json::object();
+        return config.is_object() ? config : Json::object();
+    }
+
+    void WriteConfig(const Json& config)
+    {
+        std::ofstream file(CONFIG_FILE);
+        file << config.dump(4);
+    }
 } // anonymous
 
 bool CLanguageManager::Load(const std::string& path)
@@ -37,22 +77,11 @@ bool CLanguageManager::Load(const std::string& path)
         return false;
     }
     m_Cache.clear();
-    file >> m_Data;
+    m_Data = Json::parse(file, nullptr, false);
 
-    m_FallbackData = Json::object();
     std::ifstream fallbackFile("assets/lang/english.json");
-    if (fallbackFile.is_open())
-    {
-        try
-        {
-            fallbackFile >> m_FallbackData;
-        }
-        catch (...)
-        {
-            m_FallbackData = Json::object();
-        }
-    }
-    return true;
+    m_FallbackData = fallbackFile.is_open() ? Json::parse(fallbackFile, nullptr, false) : Json::object();
+    return !m_Data.is_discarded();
 }
 
 void CLanguageManager::SetLang(const std::string& code)
@@ -60,142 +89,58 @@ void CLanguageManager::SetLang(const std::string& code)
     m_Current = NormalizeLanguageCode(code);
     Load("assets/lang/" + m_Current + ".json");
 
-    const std::string path = "config.json";
-    Json j;
-    if (std::filesystem::exists(path))
-    {
-        std::ifstream input(path);
-        try
-        {
-            input >> j;
-        }
-        catch (...)
-        {
-        }
-    }
-    j["language"] = m_Current;
-    std::ofstream output(path);
-    output << j.dump(4);
+    Json config = ReadConfig();
+    config["language"] = m_Current;
+    WriteConfig(config);
 }
 
 const char* CLanguageManager::Word(const std::string& key) const
 {
-    auto it = m_Cache.find(key);
+    const auto it = m_Cache.find(key);
     if (it != m_Cache.end())
     {
         return it->second.c_str();
     }
-
-    const nlohmann::json* pNode = &m_Data;
-    size_t start = 0;
-
-    while (true)
+    const Json* pWord = FindNode(m_Data, key);
+    if (!pWord)
     {
-        size_t dot = key.find('.', start);
-        std::string part = key.substr(start, dot == std::string::npos ? std::string::npos : dot - start);
-
-        if (!pNode->contains(part))
-        {
-            const nlohmann::json* pFallback = &m_FallbackData;
-            size_t fallbackStart = 0;
-            bool fallbackFound = true;
-            while (true)
-            {
-                size_t fallbackDot = key.find('.', fallbackStart);
-                std::string fallbackPart = key.substr(
-                    fallbackStart, fallbackDot == std::string::npos ? std::string::npos : fallbackDot - fallbackStart);
-                if (!pFallback->contains(fallbackPart))
-                {
-                    fallbackFound = false;
-                    break;
-                }
-                pFallback = &(*pFallback)[fallbackPart];
-                if (fallbackDot == std::string::npos)
-                {
-                    break;
-                }
-                fallbackStart = fallbackDot + 1;
-            }
-            m_Cache[key] = fallbackFound && pFallback->is_string() ? pFallback->get<std::string>() : key;
-            return m_Cache[key].c_str();
-        }
-
-        pNode = &(*pNode)[part];
-
-        if (dot == std::string::npos)
-        {
-            m_Cache[key] = pNode->is_string() ? pNode->get<std::string>() : key;
-            return m_Cache[key].c_str();
-        }
-
-        start = dot + 1;
+        pWord = FindNode(m_FallbackData, key);
     }
+    std::string& word = m_Cache[key];
+    word = pWord && pWord->is_string() ? pWord->get<std::string>() : key;
+    return word.c_str();
+}
+
+std::string CLanguageManager::ReadMeta(const char* pKey) const
+{
+    std::string value;
+    if (const Json* pMeta = FindNode(m_Data, "_meta"))
+    {
+        quark::json_fields::Read(*pMeta, pKey, value);
+    }
+    return value;
 }
 
 std::string CLanguageManager::EditorFontPath() const
 {
-    if (m_Data.contains("_meta") && m_Data["_meta"].is_object())
-    {
-        const auto& meta = m_Data["_meta"];
-        if (meta.contains("editor_font") && meta["editor_font"].is_string())
-        {
-            return ResolveFontPath(meta["editor_font"].get<std::string>());
-        }
-    }
-
-    return "assets/font/Rubik-Regular.ttf";
+    return ResolveFontPath(ReadMeta("editor_font"));
 }
 
 std::string CLanguageManager::EditorFontMergePath() const
 {
-    if (m_Data.contains("_meta") && m_Data["_meta"].is_object())
-    {
-        const auto& meta = m_Data["_meta"];
-        if (meta.contains("editor_font_merge") && meta["editor_font_merge"].is_string())
-        {
-            return ResolveFontPath(meta["editor_font_merge"].get<std::string>());
-        }
-    }
-
-    return "";
+    const std::string font = ReadMeta("editor_font_merge");
+    return font.empty() ? "" : ResolveFontPath(font);
 }
 
 std::string LoadOrCreateConfig()
 {
-    const std::string path = "config.json";
-
-    if (!std::filesystem::exists(path))
+    if (!std::filesystem::exists(CONFIG_FILE))
     {
-        Json def;
-        def["language"] = "english";
-        def["projects"] = Json::array();
-
-        std::ofstream output(path);
-        output << def.dump(4);
-
-        return "english";
+        WriteConfig({ { "language", DEFAULT_LANGUAGE }, { "projects", Json::array() } });
+        return DEFAULT_LANGUAGE;
     }
 
-    std::ifstream input(path);
-    if (!input.is_open())
-    {
-        return "english";
-    }
-
-    Json j;
-    try
-    {
-        input >> j;
-    }
-    catch (...)
-    {
-        return "english";
-    }
-
-    if (j.contains("language"))
-    {
-        return NormalizeLanguageCode(j["language"].get<std::string>());
-    }
-
-    return "english";
+    std::string language = DEFAULT_LANGUAGE;
+    quark::json_fields::Read(ReadConfig(), "language", language);
+    return NormalizeLanguageCode(language);
 }

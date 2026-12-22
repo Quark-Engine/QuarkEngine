@@ -1,0 +1,46 @@
+{
+    "layers": [
+        {
+            "any_state": [
+                50.0,
+                40.0
+            ],
+            "blending": "override",
+            "default_state": 1,
+            "entry": [
+                50.0,
+                120.0
+            ],
+            "exit": [
+                800.0,
+                120.0
+            ],
+            "name": "Base Layer",
+            "next_state_id": 2,
+            "states": [
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 1,
+                    "motion": "resources/animations/CoinSpin.anim",
+                    "name": "Spin",
+                    "position": [
+                        300.0,
+                        120.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                }
+            ],
+            "transitions": [],
+            "weight": 1.0
+        }
+    ],
+    "parameters": [],
+    "type": "AnimatorController",
+    "version": 1
+}

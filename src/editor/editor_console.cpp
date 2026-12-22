@@ -102,7 +102,7 @@ void CEditorConsole::Update(CEditor& editor)
         static_cast<size_t>(std::clamp(editor.m_Preferences.m_ConsoleMaxLines, MIN_LOG_LINES, MAX_LOG_LINES));
     if (limit != m_AppliedLimit)
     {
-        quark::script::CScriptEngine::Get().SetLogLimit(limit);
+        quark::script::CScriptEngine::Get().GetLog().SetLimit(limit);
         m_AppliedLimit = limit;
         m_RowsDirty = true;
     }
@@ -112,7 +112,7 @@ void CEditorConsole::Update(CEditor& editor)
 void CEditorConsole::Sync(CEditor& editor)
 {
     std::vector<quark::script::SScriptLogEntry> vNew;
-    const std::uint64_t epoch = quark::script::CScriptEngine::Get().CopyLogsAfter(m_LastId, vNew);
+    const std::uint64_t epoch = quark::script::CScriptEngine::Get().GetLog().CopyAfter(m_LastId, vNew);
     if (epoch != m_Epoch)
     {
         m_Epoch = epoch;
@@ -532,7 +532,7 @@ void CEditorConsole::DrawToolbar(CEditor& editor)
 
     if (ImGui::SmallButton(lang.Word("clear")))
     {
-        quark::script::CScriptEngine::Get().ClearLogs();
+        quark::script::CScriptEngine::Get().GetLog().Clear();
         Sync(editor);
     }
     ImGui::SameLine(0.0f, 12.0f);
@@ -625,7 +625,7 @@ void CEditorConsole::DrawContextMenu(CEditor& editor)
     }
     if (ImGui::MenuItem(lang.Word("clear")))
     {
-        quark::script::CScriptEngine::Get().ClearLogs();
+        quark::script::CScriptEngine::Get().GetLog().Clear();
     }
     ImGui::EndPopup();
 }

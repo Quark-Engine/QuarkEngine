@@ -1,0 +1,29 @@
+quark_texture_meta: 1
+asset_id: 0193abfca213771a8adf3b1db74fa795
+image:
+  color_space: srgb
+  alpha_mode: transparency
+  readable: false
+sampling:
+  mipmaps: false
+  filter: nearest
+  wrap_u: clamp
+  wrap_v: clamp
+limits:
+  max_size: 2048
+  compression: 50
+sprite:
+  mode: 2
+  type: 2
+  pixels_per_unit: 16
+  pivot_x: 0.5
+  pivot_y: 0.5
+  slice_type: 0
+  cell_width: 16
+  cell_height: 16
+  slice_columns: 1
+  slice_rows: 1
+  slice_offset_x: 0
+  slice_offset_y: 0
+  slice_padding_x: 0
+  slice_padding_y: 0

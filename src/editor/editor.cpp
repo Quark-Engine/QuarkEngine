@@ -1,4 +1,5 @@
 #include "editor/editor.h"
+#include "scripting/script_builder.h"
 #include "scripting/script_engine.h"
 
 #include "editor/editor_assets.h"
@@ -259,7 +260,7 @@ bool CEditor::BeginPlayMode()
     m_PlayModeSnapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
     if (m_Preferences.m_ConsoleClearOnPlay)
     {
-        quark::script::CScriptEngine::Get().ClearLogs();
+        quark::script::CScriptEngine::Get().GetLog().Clear();
     }
     m_IsPlaying = true;
     m_StepFrameRequested = false;
@@ -996,7 +997,7 @@ void CEditor::PollScriptHotReload()
                                              [projectPath, gameName]() -> SScriptHotReloadResult
                                              {
                                                  SScriptHotReloadResult res;
-                                                 res.m_Succeeded = quark::script::CScriptEngine::Get().BuildScriptDll(
+                                                 res.m_Succeeded = quark::script::CScriptBuilder::Build(
                                                      projectPath, gameName, res.m_ErrorMessage, nullptr, false);
                                                  return res;
                                              });

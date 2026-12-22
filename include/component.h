@@ -1158,6 +1158,8 @@ public:
     }
 
     SPixelPerfectFrame ComputeFrame(int screenWidth, int screenHeight) const;
+    float GetSizeScale(const SPixelPerfectFrame& frame) const;
+    Camera3D FitCamera(const Camera3D& camera, const SPixelPerfectFrame& frame) const;
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
 };

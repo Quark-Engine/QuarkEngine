@@ -1,5 +1,5 @@
 PROJECT_NAME           = "Quark Engine"
-PROJECT_NUMBER         = v1.0.3-beta
+PROJECT_NUMBER         = v1.0.6-beta
 PROJECT_BRIEF          = "Plugin API and scripting SDK"
 OUTPUT_DIRECTORY       = build-docs
 CREATE_SUBDIRS         = NO

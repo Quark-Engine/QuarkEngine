@@ -1,0 +1,43 @@
+{
+    "curves": [],
+    "cycle_offset": 0.0,
+    "events": [],
+    "loop_time": true,
+    "name": "PlayerIdle",
+    "sample_rate": 4.0,
+    "sprite_keys": [
+        {
+            "index": 0,
+            "sprite": "sprites/player.png",
+            "time": 0.0
+        },
+        {
+            "index": 0,
+            "sprite": "sprites/player.png",
+            "time": 0.25
+        },
+        {
+            "index": 0,
+            "sprite": "sprites/player.png",
+            "time": 0.5
+        },
+        {
+            "index": 0,
+            "sprite": "sprites/player.png",
+            "time": 0.75
+        },
+        {
+            "index": 1,
+            "sprite": "sprites/player.png",
+            "time": 1.0
+        },
+        {
+            "index": 0,
+            "sprite": "sprites/player.png",
+            "time": 1.25
+        }
+    ],
+    "sprite_path": "",
+    "type": "AnimationClip",
+    "version": 1
+}

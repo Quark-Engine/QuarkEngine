@@ -23,6 +23,8 @@ public:
     std::string EditorFontMergePath() const;
 
 private:
+    std::string ReadMeta(const char* pKey) const;
+
     nlohmann::json m_Data;
     nlohmann::json m_FallbackData;
     mutable std::unordered_map<std::string, std::string> m_Cache;

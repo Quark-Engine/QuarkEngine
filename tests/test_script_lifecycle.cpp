@@ -244,7 +244,7 @@ namespace
     size_t CountLogsContaining(const std::string& text)
     {
         size_t count = 0;
-        for (const quark::script::SScriptLogEntry& entry : quark::script::CScriptEngine::Get().GetLogs())
+        for (const quark::script::SScriptLogEntry& entry : quark::script::CScriptEngine::Get().GetLog().GetEntries())
         {
             if (entry.m_Message.find(text) != std::string::npos)
             {
@@ -270,7 +270,7 @@ TEST(ScriptLifecycle, EventSubscriptionsAreRemovedWithTheirScript)
                                                          [](const std::string&)
                                                          {
                                                          });
-    CHECK(engine.GetEventSubscriptionCount() == 2);
+    CHECK(engine.GetEvents().GetSubscriptionCount() == 2);
 
     EventBus::Emit("Ping");
     CHECK(g_Probe.m_EventHits == 1);
@@ -278,13 +278,13 @@ TEST(ScriptLifecycle, EventSubscriptionsAreRemovedWithTheirScript)
     Scene::Destroy(Scene::FindEntityByName("Listener"));
     CHECK(g_Probe.m_DestroyCalls == 1);
     CHECK(scene.m_vEntities.size() == 1);
-    CHECK(engine.GetEventSubscriptionCount() == 1);
+    CHECK(engine.GetEvents().GetSubscriptionCount() == 1);
 
     EventBus::Emit("Ping");
     CHECK(g_Probe.m_EventHits == 1);
 
     EventBus::Unsubscribe(externalId);
-    CHECK(engine.GetEventSubscriptionCount() == 0);
+    CHECK(engine.GetEvents().GetSubscriptionCount() == 0);
     engine.StopPlay(scene);
 }
 
@@ -314,10 +314,10 @@ TEST(ScriptLifecycle, EmitToleratesUnsubscribeInsideCallback)
     EventBus::Emit("Tick");
     CHECK(firstHits == 1);
     CHECK(secondHits == 0);
-    CHECK(engine.GetEventSubscriptionCount() == 1);
+    CHECK(engine.GetEvents().GetSubscriptionCount() == 1);
 
     EventBus::Unsubscribe(firstId);
-    CHECK(engine.GetEventSubscriptionCount() == 0);
+    CHECK(engine.GetEvents().GetSubscriptionCount() == 0);
     engine.StopPlay(scene);
 }
 
@@ -396,7 +396,7 @@ TEST(ScriptLifecycle, WarnsAboutFieldsMissingFromQuarkProperties)
     AddFloatField(AddNamedEntity(scene, "C", "CListedFieldScript"), "m_Speed", 5.0f);
 
     auto& engine = quark::script::CScriptEngine::Get();
-    engine.ClearLogs();
+    engine.GetLog().Clear();
     engine.StartPlay(scene, "");
 
     CHECK(CountLogsContaining("Field 'm_Speed' of 'CUnlistedFieldScript' is not listed in QUARK_PROPERTIES") == 1);
@@ -446,7 +446,7 @@ TEST(ScriptLifecycle, PendingScriptsGetNoTimersOrEvents)
     CHECK(g_Probe.m_TimerHits == 0);
     CHECK(g_Probe.m_EventHits == 0);
     CHECK(scene.m_vEntities.size() == 1);
-    CHECK(engine.GetEventSubscriptionCount() == 0);
+    CHECK(engine.GetEvents().GetSubscriptionCount() == 0);
     engine.StopPlay(scene);
 }
 
@@ -518,12 +518,12 @@ TEST(ScriptLifecycle, LogEntriesCarrySourceAndScriptContext)
 
     auto& engine = quark::script::CScriptEngine::Get();
     engine.StartPlay(scene, "");
-    engine.ClearLogs();
+    engine.GetLog().Clear();
     engine.UpdatePlay(scene, 0.016f);
     engine.StopPlay(scene);
 
     std::vector<quark::script::SScriptLogEntry> vLogs;
-    engine.CopyLogsAfter(0, vLogs);
+    engine.GetLog().CopyAfter(0, vLogs);
     const quark::script::SScriptLogEntry* pEntry = nullptr;
     for (const quark::script::SScriptLogEntry& entry : vLogs)
     {
@@ -548,28 +548,28 @@ TEST(ScriptLifecycle, LogEntriesCarrySourceAndScriptContext)
 TEST(ScriptLifecycle, LogLimitKeepsNewestEntriesAndIds)
 {
     auto& engine = quark::script::CScriptEngine::Get();
-    const size_t previousLimit = engine.GetLogLimit();
-    engine.ClearLogs();
-    engine.SetLogLimit(3);
+    const size_t previousLimit = engine.GetLog().GetLimit();
+    engine.GetLog().Clear();
+    engine.GetLog().SetLimit(3);
     for (int i = 0; i < 5; ++i)
     {
         engine.LogMessage(quark::script::EScriptLogLevel::INFO, "entry " + std::to_string(i), false);
     }
 
-    const std::vector<quark::script::SScriptLogEntry> vLogs = engine.GetLogs();
+    const std::vector<quark::script::SScriptLogEntry> vLogs = engine.GetLog().GetEntries();
     CHECK(vLogs.size() == 3);
     CHECK(!vLogs.empty() && vLogs.front().m_Message == "entry 2");
     CHECK(vLogs.size() == 3 && vLogs[1].m_Id == vLogs[0].m_Id + 1 && vLogs[2].m_Id == vLogs[1].m_Id + 1);
 
     std::vector<quark::script::SScriptLogEntry> vNewer;
-    const std::uint64_t epoch = engine.CopyLogsAfter(vLogs.empty() ? 0 : vLogs[1].m_Id, vNewer);
+    const std::uint64_t epoch = engine.GetLog().CopyAfter(vLogs.empty() ? 0 : vLogs[1].m_Id, vNewer);
     CHECK(vNewer.size() == 1 && vNewer[0].m_Message == "entry 4");
 
-    engine.ClearLogs();
+    engine.GetLog().Clear();
     vNewer.clear();
-    CHECK(engine.CopyLogsAfter(0, vNewer) != epoch);
+    CHECK(engine.GetLog().CopyAfter(0, vNewer) != epoch);
     CHECK(vNewer.empty());
-    engine.SetLogLimit(previousLimit);
+    engine.GetLog().SetLimit(previousLimit);
 }
 
 TEST(ScriptLifecycle, ConsoleTokenizesAndHandlesVariables)

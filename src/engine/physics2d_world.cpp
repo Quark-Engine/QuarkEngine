@@ -16,6 +16,7 @@ namespace quark::physics2d
         constexpr int SUBSTEP_COUNT = 4;
         constexpr float SLOP = 0.005f;
         constexpr float CONTACT_MARGIN = 4.0f * SLOP;
+        constexpr int MAX_SWEEPS = 4;
         constexpr float CONTACT_HERTZ = 30.0f;
         constexpr float CONTACT_DAMPING = 10.0f;
         constexpr float MAX_PUSH_SPEED = 3.0f;
@@ -851,42 +852,63 @@ namespace quark::physics2d
         }
     }
 
+    CPhysicsWorld2D::SSweepHit CPhysicsWorld2D::SweepBody(int bodyIndex, const Vec2& offset, const Vec2& movement)
+    {
+        SSweepHit result;
+        const SBody& body = Body(bodyIndex);
+        for (const SCollider& collider : m_vColliders)
+        {
+            if (collider.m_Body != bodyIndex || collider.m_pComponent->m_IsTrigger)
+            {
+                continue;
+            }
+            const SShape shape = MoveShape(collider.m_Shape, body.m_Center, offset, body.m_DeltaAngle);
+            for (const SCollider& target : m_vColliders)
+            {
+                if (target.m_pComponent->m_IsTrigger || !ShouldCollide(collider, target))
+                {
+                    continue;
+                }
+                const SBody& targetBody = Body(target.m_Body);
+                const SShapeCast cast = CastShape(shape, movement,
+                                                  MoveShape(target.m_Shape, targetBody.m_Center,
+                                                            targetBody.m_DeltaPosition, targetBody.m_DeltaAngle));
+                const float depth = -Dot(movement, cast.m_Normal) * (1.0f - cast.m_Fraction);
+                if (cast.m_Hit && !cast.m_StartsInside && depth > SLOP && cast.m_Fraction < result.m_Fraction)
+                {
+                    result = { true, cast.m_Fraction, cast.m_Normal };
+                }
+            }
+        }
+        return result;
+    }
+
     void CPhysicsWorld2D::SweepContinuousBodies()
     {
         for (int bodyIndex = 1; bodyIndex < static_cast<int>(m_vBodies.size()); ++bodyIndex)
         {
             SBody& body = Body(bodyIndex);
-            const float distance = Length(body.m_DeltaPosition);
-            if (!body.m_IsAwake || distance <= SLOP ||
-                body.m_pComponent->m_CollisionDetection != ECollisionDetectionMode2D::CONTINUOUS)
+            if (!body.m_IsAwake || body.m_pComponent->m_CollisionDetection != ECollisionDetectionMode2D::CONTINUOUS)
             {
                 continue;
             }
-            float fraction = 1.0f;
-            for (const SCollider& collider : m_vColliders)
+            Vec2 moved = { 0.0f, 0.0f };
+            Vec2 remaining = body.m_DeltaPosition;
+            for (int sweep = 0; sweep < MAX_SWEEPS; ++sweep)
             {
-                if (collider.m_Body != bodyIndex || collider.m_pComponent->m_IsTrigger)
+                const float distance = Length(remaining);
+                const SSweepHit hit = distance > SLOP ? SweepBody(bodyIndex, moved, remaining) : SSweepHit{};
+                if (!hit.m_Hit)
                 {
-                    continue;
+                    moved = moved + remaining;
+                    break;
                 }
-                const SShape shape = MoveShape(collider.m_Shape, body.m_Center, { 0.0f, 0.0f }, body.m_DeltaAngle);
-                for (const SCollider& target : m_vColliders)
-                {
-                    if (target.m_pComponent->m_IsTrigger || !ShouldCollide(collider, target))
-                    {
-                        continue;
-                    }
-                    const SBody& targetBody = Body(target.m_Body);
-                    const SShapeCast cast = CastShape(shape, body.m_DeltaPosition,
-                                                      MoveShape(target.m_Shape, targetBody.m_Center,
-                                                                targetBody.m_DeltaPosition, targetBody.m_DeltaAngle));
-                    if (cast.m_Hit && !cast.m_StartsInside)
-                    {
-                        fraction = std::min(fraction, std::max(0.0f, cast.m_Fraction - SLOP / distance));
-                    }
-                }
+                const float fraction = std::max(0.0f, hit.m_Fraction - SLOP / distance);
+                moved = moved + remaining * fraction;
+                remaining = remaining * (1.0f - fraction);
+                remaining = remaining - hit.m_Normal * std::min(0.0f, Dot(remaining, hit.m_Normal));
             }
-            body.m_DeltaPosition = body.m_DeltaPosition * fraction;
+            body.m_DeltaPosition = moved;
         }
     }
 

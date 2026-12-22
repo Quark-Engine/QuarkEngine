@@ -1,0 +1,33 @@
+{
+    "curves": [],
+    "cycle_offset": 0.0,
+    "events": [],
+    "loop_time": true,
+    "name": "PlayerRun",
+    "sample_rate": 10.0,
+    "sprite_keys": [
+        {
+            "index": 2,
+            "sprite": "sprites/player.png",
+            "time": 0.0
+        },
+        {
+            "index": 3,
+            "sprite": "sprites/player.png",
+            "time": 0.10000000149011612
+        },
+        {
+            "index": 4,
+            "sprite": "sprites/player.png",
+            "time": 0.20000000298023224
+        },
+        {
+            "index": 5,
+            "sprite": "sprites/player.png",
+            "time": 0.30000001192092896
+        }
+    ],
+    "sprite_path": "",
+    "type": "AnimationClip",
+    "version": 1
+}

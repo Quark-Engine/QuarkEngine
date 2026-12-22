@@ -133,7 +133,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 5;
+    constexpr int SDK_VERSION = 6;
 
     /**
      * @brief Ray in world space.
@@ -8495,6 +8495,14 @@ namespace quark::script
          * @param pfnDescribe Writes the text of the exception to its argument.
          */
         void (*pfnReportException)(void (*pfnDescribe)(std::string& outMessage)) = nullptr;
+        /**
+         * @brief Implements Profiler::BeginSample().
+         *
+         * @param pName Null-terminated name of the sample.
+         */
+        void (*pfnBeginSample)(const char* pName) = nullptr;
+        /** @brief Implements Profiler::EndSample(). */
+        void (*pfnEndSample)() = nullptr;
     };
 
     /** @brief Debug callbacks installed by the engine. */
@@ -8521,6 +8529,89 @@ namespace quark::script
         }
     } // detail
     /** @endcond */
+
+    /**
+     * @brief Measures parts of a script for the Profiler window.
+     *
+     * The editor measures every script callback on its own. Add samples to see which part of a
+     * callback is slow. They appear inside the callback in the Profiler window.
+     *
+     * The calls do nothing when the Profiler does not record, in a built game and on threads
+     * other than the main one.
+     *
+     * @code
+     * void OnUpdate(float deltaTime) override
+     * {
+     *     Profiler::BeginSample("Find path");
+     *     FindPath();
+     *     Profiler::EndSample();
+     * }
+     * @endcode
+     *
+     * @see SProfilerSample
+     */
+    class Profiler
+    {
+    public:
+        /**
+         * @brief Starts a sample. Samples can be nested.
+         *
+         * A sample that is still open when the callback returns ends together with it.
+         *
+         * @param pName Name shown in the Profiler window. Use a fixed name: every new name is
+         *              kept until the editor closes. Null is ignored.
+         */
+        static void BeginSample(const char* pName)
+        {
+            if (g_DebugCallbacks.pfnBeginSample)
+            {
+                g_DebugCallbacks.pfnBeginSample(pName);
+            }
+        }
+
+        /** @brief Ends the last sample started by the script. Ignored when there is none. */
+        static void EndSample()
+        {
+            if (g_DebugCallbacks.pfnEndSample)
+            {
+                g_DebugCallbacks.pfnEndSample();
+            }
+        }
+    };
+
+    /**
+     * @brief Profiler sample that ends at the end of the block.
+     *
+     * @code
+     * for (CScriptEntity* pEnemy : m_vEnemies)
+     * {
+     *     const SProfilerSample sample("Update enemy");
+     *     UpdateEnemy(pEnemy);
+     * }
+     * @endcode
+     *
+     * @see Profiler
+     */
+    struct SProfilerSample
+    {
+        /**
+         * @brief Starts the sample.
+         *
+         * @param pName Name shown in the Profiler window.
+         */
+        explicit SProfilerSample(const char* pName)
+        {
+            Profiler::BeginSample(pName);
+        }
+        /** @brief Ends the sample. */
+        ~SProfilerSample()
+        {
+            Profiler::EndSample();
+        }
+
+        SProfilerSample(const SProfilerSample&) = delete;
+        SProfilerSample& operator=(const SProfilerSample&) = delete;
+    };
 
     /**
      * @brief Console logging and debug shapes in the scene.
@@ -13920,6 +14011,8 @@ using SFog = ::quark::script::SFog;                             ///< Global alia
 using RenderSettings = ::quark::script::RenderSettings;         ///< Global alias of quark::script::RenderSettings.
 using SLanguage = ::quark::script::SLanguage;                   ///< Global alias of quark::script::SLanguage.
 using Localization = ::quark::script::Localization;             ///< Global alias of quark::script::Localization.
+using Profiler = ::quark::script::Profiler;                     ///< Global alias of quark::script::Profiler.
+using SProfilerSample = ::quark::script::SProfilerSample;       ///< Global alias of quark::script::SProfilerSample.
 using ESceneLoadMode = ::quark::script::ESceneLoadMode;         ///< Global alias of quark::script::ESceneLoadMode.
 using ESceneLoadState = ::quark::script::ESceneLoadState;       ///< Global alias of quark::script::ESceneLoadState.
 using SSceneLoadOperation =

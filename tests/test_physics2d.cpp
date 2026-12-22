@@ -217,6 +217,46 @@ TEST(physics2d, continuous_body_does_not_tunnel)
     }
 }
 
+TEST(physics2d, continuous_body_slides_after_landing)
+{
+    for (const float height : { 0.5f, 0.52f, 0.75f, 1.3f, 2.0f })
+    {
+        CScene scene;
+        CPhysicsWorld2D world;
+        AddGround(scene);
+        const int box = AddEntity(scene, { -4.0f, height, 0.0f });
+        AddBox(scene, box, { 0.7f, 1.0f }).m_Friction = 0.0f;
+        CRigidbody2DComponent& body = AddBody(scene, box);
+        body.m_CollisionDetection = ECollisionDetectionMode2D::CONTINUOUS;
+        body.m_FreezeRotation = true;
+        body.m_GravityScale = 3.5f;
+        body.SetVelocity({ 6.0f, 0.0f });
+        Simulate(world, scene, 1.0f);
+        const Vec3 position = Entity(scene, box).GetTransformComponent()->m_Position;
+        CHECK_NEAR(position.x, 2.0f, 0.1f);
+        CHECK_NEAR(position.y, 0.5f, 0.02f);
+    }
+}
+
+TEST(physics2d, continuous_body_slides_into_wall)
+{
+    CScene scene;
+    CPhysicsWorld2D world;
+    world.SetGravity({ 0.0f, 0.0f });
+    AddGround(scene);
+    const int wall = AddEntity(scene, { 3.0f, 5.0f, 0.0f });
+    AddBox(scene, wall, { 0.1f, 10.0f }).m_Friction = 0.0f;
+    const int bullet = AddEntity(scene, { 0.0f, 1.0f, 0.0f });
+    AddCircle(scene, bullet, 0.1f).m_Friction = 0.0f;
+    CRigidbody2DComponent& body = AddBody(scene, bullet);
+    body.m_CollisionDetection = ECollisionDetectionMode2D::CONTINUOUS;
+    body.SetVelocity({ 200.0f, -200.0f });
+    Simulate(world, scene, 0.1f);
+    const Vec3 position = Entity(scene, bullet).GetTransformComponent()->m_Position;
+    CHECK(position.x < 3.0f);
+    CHECK(position.y > 0.0f);
+}
+
 TEST(physics2d, bounciness_and_friction)
 {
     CScene scene;

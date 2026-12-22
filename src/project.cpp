@@ -11,10 +11,15 @@
 #include "QuarkCore/QuarkCore.hpp"
 #include "nlohmann/json.hpp"
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <sstream>
+#include <string_view>
+#include <system_error>
+#include <utility>
+
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
@@ -32,91 +37,47 @@ namespace
 
     fs::path FindProjectManifest(const fs::path& rootPath)
     {
-        std::error_code ec;
-
-        if (!fs::exists(rootPath, ec) || !fs::is_directory(rootPath, ec))
-        {
-            return {};
-        }
-
+        std::error_code error;
         const fs::path preferredManifest = ProjectManifestPathForRoot(rootPath);
-        if (fs::exists(preferredManifest))
+        if (fs::is_regular_file(preferredManifest, error))
         {
             return preferredManifest;
         }
 
-        for (const auto& entry : fs::directory_iterator(rootPath, ec))
+        const fs::directory_iterator end;
+        for (fs::directory_iterator it(rootPath, error); !error && it != end; it.increment(error))
         {
-            if (ec)
+            std::error_code entryError;
+            if (it->path().extension() == QUARK_PROJECT_EXTENSION && it->is_regular_file(entryError))
             {
-                break;
-            }
-            if (!entry.is_regular_file())
-            {
-                continue;
-            }
-            if (entry.path().extension() == QUARK_PROJECT_EXTENSION)
-            {
-                return entry.path();
+                return it->path();
             }
         }
-
         return {};
+    }
+
+    Json ReadManifestFile(const fs::path& manifestPath)
+    {
+        std::ifstream file(manifestPath);
+        if (!file.is_open())
+        {
+            return Json::object();
+        }
+        Json manifest = Json::parse(file, nullptr, false);
+        return manifest.is_object() ? manifest : Json::object();
     }
 
     Json ReadProjectManifest(const fs::path& rootPath)
     {
         const fs::path manifestPath = FindProjectManifest(rootPath);
-        if (manifestPath.empty())
-        {
-            return Json::object();
-        }
-
-        std::ifstream manifestFile(manifestPath);
-        if (!manifestFile.is_open())
-        {
-            return Json::object();
-        }
-
-        try
-        {
-            Json manifest;
-            manifestFile >> manifest;
-            return manifest.is_object() ? manifest : Json::object();
-        }
-        catch (...)
-        {
-            return Json::object();
-        }
+        return manifestPath.empty() ? Json::object() : ReadManifestFile(manifestPath);
     }
 
     fs::path ResolveProjectRootPath(const fs::path& inputPath)
     {
-        if (inputPath.empty())
-        {
-            return {};
-        }
-
-        fs::path p = fs::absolute(inputPath);
-
-        std::error_code ec;
-
-        if (fs::is_directory(p, ec))
-        {
-            return p;
-        }
-
-        if (fs::is_regular_file(p, ec))
-        {
-            if (p.extension() == QUARK_PROJECT_EXTENSION)
-            {
-                return p.parent_path();
-            }
-
-            return p.parent_path();
-        }
-
-        return p;
+        std::error_code error;
+        const fs::path path = inputPath.empty() ? fs::path() : fs::absolute(inputPath, error);
+        return fs::is_regular_file(path, error) ? path.parent_path() : path;
     }
 
     CEntity MakeLight(int entityId)
@@ -154,7 +115,8 @@ namespace
 
     bool WriteProjectManifest(const fs::path& rootPath, const std::string& sceneFile = "scene.json")
     {
-        fs::create_directories(rootPath);
+        std::error_code error;
+        fs::create_directories(rootPath, error);
 
         Json manifest = ReadProjectManifest(rootPath);
         manifest["format"] = "quark-project";
@@ -163,14 +125,9 @@ namespace
         manifest["scene"] = sceneFile;
         manifest["resources"] = "resources";
 
-        const fs::path manifestPath = ProjectManifestPathForRoot(rootPath);
-        std::ofstream manifestFile(manifestPath);
-        if (!manifestFile.is_open())
-        {
-            return false;
-        }
+        std::ofstream manifestFile(ProjectManifestPathForRoot(rootPath));
         manifestFile << manifest.dump(4);
-        return true;
+        return static_cast<bool>(manifestFile);
     }
 
     fs::path ResolveSceneJsonPath(const fs::path& inputPath)
@@ -181,75 +138,194 @@ namespace
             return {};
         }
 
-        if (fs::is_regular_file(inputPath) && inputPath.extension() == ".json")
+        std::error_code error;
+        const bool isFile = fs::is_regular_file(inputPath, error);
+        if (isFile && inputPath.extension() == ".json")
         {
-            return fs::absolute(inputPath);
+            return fs::absolute(inputPath, error);
         }
 
-        if (fs::is_regular_file(inputPath) && inputPath.extension() == QUARK_PROJECT_EXTENSION)
+        std::string sceneFile;
+        if (isFile && inputPath.extension() == QUARK_PROJECT_EXTENSION)
         {
-            std::ifstream manifestFile(inputPath);
-            if (manifestFile.is_open())
+            quark::json_fields::Read(ReadManifestFile(inputPath), "scene", sceneFile);
+        }
+        if (sceneFile.empty())
+        {
+            quark::json_fields::Read(ReadProjectManifest(rootPath), "scene", sceneFile);
+        }
+        return rootPath / (sceneFile.empty() ? "scene.json" : sceneFile);
+    }
+
+    void ClampBuildSettings(SProjectBuildSettings& settings)
+    {
+        settings.m_WindowWidth = std::clamp(settings.m_WindowWidth, 320, 7680);
+        settings.m_WindowHeight = std::clamp(settings.m_WindowHeight, 240, 4320);
+        settings.m_FixedTimestep = std::clamp(settings.m_FixedTimestep, 0.002f, 0.1f);
+        settings.m_Exposure = std::clamp(settings.m_Exposure, 0.2f, 3.0f);
+        settings.m_BloomStrength = std::clamp(settings.m_BloomStrength, 0.0f, 1.5f);
+        settings.m_ShadowBias = std::clamp(settings.m_ShadowBias, 0.0001f, 0.05f);
+        settings.m_ShadowFilterQuality = std::clamp(settings.m_ShadowFilterQuality, 0, 2);
+        settings.m_RendererBackend = std::clamp(settings.m_RendererBackend, 0, 4);
+    }
+
+    const char* GetBindingTypeName(EInputBindingType type)
+    {
+        switch (type)
+        {
+            case EInputBindingType::MOUSE_BUTTON:
+                return "mouse";
+            case EInputBindingType::GAMEPAD_BUTTON:
+                return "gamepad";
+            default:
+                return "key";
+        }
+    }
+
+    EInputBindingType ParseBindingType(const std::string& name)
+    {
+        if (name == "mouse")
+        {
+            return EInputBindingType::MOUSE_BUTTON;
+        }
+        return name == "gamepad" ? EInputBindingType::GAMEPAD_BUTTON : EInputBindingType::KEY;
+    }
+
+    std::vector<SInputAction> ReadInputActions(const Json& actions)
+    {
+        using namespace quark::json_fields;
+        std::vector<SInputAction> vActions;
+        for (const Json& actionJson : actions)
+        {
+            if (!actionJson.is_object() || !actionJson.contains("name") || !actionJson["name"].is_string())
             {
-                Json manifest;
-                try
+                continue;
+            }
+            SInputAction action;
+            Read(actionJson, "name", action.m_Name);
+            for (const Json& bindingJson : actionJson.value("bindings", Json::array()))
+            {
+                if (!bindingJson.is_object() || !bindingJson.contains("code") ||
+                    !bindingJson["code"].is_number_integer())
                 {
-                    manifestFile >> manifest;
-                    if (manifest.contains("scene") && manifest["scene"].is_string())
-                    {
-                        return rootPath / manifest["scene"].get<std::string>();
-                    }
+                    continue;
                 }
-                catch (...)
-                {
-                }
+                SInputBinding binding;
+                std::string typeName;
+                Read(bindingJson, "type", typeName);
+                binding.m_Type = ParseBindingType(typeName);
+                Read(bindingJson, "code", binding.m_Code);
+                Read(bindingJson, "gamepad", binding.m_GamepadIndex);
+                action.m_vBindings.push_back(binding);
+            }
+            vActions.push_back(std::move(action));
+        }
+        return vActions;
+    }
+
+    Json WriteInputActions(const std::vector<SInputAction>& vActions)
+    {
+        Json actions = Json::array();
+        for (const SInputAction& action : vActions)
+        {
+            Json bindings = Json::array();
+            for (const SInputBinding& binding : action.m_vBindings)
+            {
+                bindings.push_back({ { "type", GetBindingTypeName(binding.m_Type) },
+                                     { "code", binding.m_Code },
+                                     { "gamepad", binding.m_GamepadIndex } });
+            }
+            actions.push_back({ { "name", action.m_Name }, { "bindings", std::move(bindings) } });
+        }
+        return actions;
+    }
+
+    bool IsProjectFile(const fs::path& rootPath, const std::string& file)
+    {
+        const fs::path path(file);
+        const bool isInside = !path.is_absolute() && !path.has_root_name() &&
+            std::none_of(path.begin(), path.end(),
+                         [](const fs::path& component)
+                         {
+                             return component == ".." || component == ".";
+                         });
+        std::error_code error;
+        return isInside && fs::is_regular_file(rootPath / path, error);
+    }
+
+    std::string FindStartScene(const std::vector<std::string>& vSceneFiles, const std::string& preferred)
+    {
+        for (const std::string& scene : { preferred, std::string("scene.json") })
+        {
+            if (std::find(vSceneFiles.begin(), vSceneFiles.end(), scene) != vSceneFiles.end())
+            {
+                return scene;
             }
         }
+        return vSceneFiles.empty() ? "scene.json" : vSceneFiles.front();
+    }
 
-        const fs::path manifestPath = FindProjectManifest(rootPath);
-        if (!manifestPath.empty())
+    void CompleteEntities(CScene& scene)
+    {
+        for (CEntity& entity : scene.m_vEntities)
         {
-            std::ifstream manifestFile(manifestPath);
-            if (manifestFile.is_open())
+            if (entity.HasUiComponent())
             {
-                Json manifest;
-                try
-                {
-                    manifestFile >> manifest;
-                    if (manifest.contains("scene") && manifest["scene"].is_string())
-                    {
-                        return rootPath / manifest["scene"].get<std::string>();
-                    }
-                }
-                catch (...)
-                {
-                }
+                const bool isCanvas = entity.GetCanvasComponent() != nullptr;
+                entity.GetComponents()->RemoveMeshAndMaterialForUi(isCanvas);
+                continue;
+            }
+            if (!entity.GetTransformComponent())
+            {
+                entity.GetComponents()->AddComponent(std::make_shared<CTransformComponent>());
+            }
+            if (entity.GetMeshComponent() && !entity.GetMaterialComponent())
+            {
+                entity.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
             }
         }
-
-        return rootPath / "scene.json";
     }
 } // anonymous
 
 std::string CProjectService::ResolveRoot(const std::string& path)
 {
-    const fs::path rootPath = ResolveProjectRootPath(fs::path(path));
-    if (rootPath.empty())
-    {
-        return {};
-    }
-    return fs::absolute(rootPath).string();
+    return ResolveProjectRootPath(fs::path(path)).string();
 }
 
 bool CProjectService::IsValid(const std::string& path)
 {
-    const fs::path inputPath(path);
-    const fs::path rootPath = ResolveProjectRootPath(inputPath);
-    if (rootPath.empty() || !fs::exists(rootPath))
+    std::error_code error;
+    const fs::path scenePath = ResolveSceneJsonPath(fs::path(path));
+    return !scenePath.empty() && fs::exists(scenePath, error);
+}
+
+bool CProjectService::IsValidName(const std::string& name)
+{
+    constexpr std::string_view FORBIDDEN = "<>:\"/\\|?*";
+    if (name.empty() || name.front() == ' ' || name.back() == ' ' || name.back() == '.')
     {
         return false;
     }
-    return fs::exists(ResolveSceneJsonPath(inputPath));
+    const bool hasForbidden =
+        std::any_of(name.begin(), name.end(),
+                    [FORBIDDEN](char c)
+                    {
+                        return static_cast<unsigned char>(c) < ' ' || FORBIDDEN.find(c) != std::string_view::npos;
+                    });
+    if (hasForbidden)
+    {
+        return false;
+    }
+
+    std::string device = name.substr(0, name.find('.'));
+    std::transform(device.begin(), device.end(), device.begin(),
+                   [](unsigned char c)
+                   {
+                       return static_cast<char>(std::toupper(c));
+                   });
+    const bool isPort =
+        device.size() == 4 && (device.starts_with("COM") || device.starts_with("LPT")) && std::isdigit(device[3]);
+    return !isPort && device != "CON" && device != "PRN" && device != "AUX" && device != "NUL";
 }
 
 std::string CProjectService::GetActiveScenePath(const std::string& projectPath)
@@ -275,6 +351,7 @@ std::vector<std::string> CProjectService::GetSceneFiles(const std::string& proje
 
 bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProjectBuildSettings& settings)
 {
+    using namespace quark::json_fields;
     const fs::path rootPath = ResolveProjectRootPath(fs::path(projectPath));
     if (rootPath.empty())
     {
@@ -282,207 +359,53 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     }
 
     const Json manifest = ReadProjectManifest(rootPath);
-    settings.m_StartScene = fs::relative(ResolveSceneJsonPath(rootPath), rootPath).generic_string();
-    settings.m_IconPath.clear();
-    settings.m_ProductName = rootPath.filename().string();
-    settings.m_CompanyName = "DefaultCompany";
-    settings.m_Version = "1.0.0";
-    settings.m_WindowWidth = 1280;
-    settings.m_WindowHeight = 720;
-    settings.m_Fullscreen = false;
-    settings.m_ResizableWindow = true;
-    settings.m_Gravity = { 0.0f, -9.81f, 0.0f };
-    settings.m_FixedTimestep = 0.02f;
-    settings.m_SkyboxEnabled = true;
-    settings.m_ToneMappingEnabled = true;
-    settings.m_Exposure = 1.05f;
-    settings.m_BloomStrength = 0.25f;
-    settings.m_ShadowsEnabled = true;
-    settings.m_ShadowBias = 0.005f;
-    settings.m_ShadowFilterQuality = 2;
-    settings.m_VsyncEnabled = false;
-    settings.m_RendererBackend = 0;
-    settings.m_ConsoleEnabled = true;
-    settings.m_ConsoleKey = KEY_GRAVE;
-    settings.m_ImGuiEnabled = true;
-    std::string profile = "Release";
-    if (manifest.contains("build_start_scene") && manifest["build_start_scene"].is_string())
+    settings = {};
+    settings.m_StartScene = ResolveSceneJsonPath(rootPath).lexically_relative(rootPath).generic_string();
+    Read(manifest, "build_start_scene", settings.m_StartScene);
+    settings.m_StartScene = FindStartScene(GetSceneFiles(rootPath.string()), settings.m_StartScene);
+    Read(manifest, "build_icon", settings.m_IconPath);
+    std::string profile;
+    Read(manifest, "build_profile", profile);
+    settings.m_Profile = profile == "Debug" ? EProjectBuildProfile::DEBUG : EProjectBuildProfile::RELEASE;
+    Read(manifest, "product_name", settings.m_ProductName);
+    if (settings.m_ProductName.empty())
     {
-        settings.m_StartScene = manifest["build_start_scene"].get<std::string>();
+        settings.m_ProductName = rootPath.filename().string();
     }
-    if (manifest.contains("build_icon") && manifest["build_icon"].is_string())
+    Read(manifest, "company_name", settings.m_CompanyName);
+    Read(manifest, "product_version", settings.m_Version);
+    Read(manifest, "window_width", settings.m_WindowWidth);
+    Read(manifest, "window_height", settings.m_WindowHeight);
+    Read(manifest, "fullscreen", settings.m_Fullscreen);
+    Read(manifest, "resizable_window", settings.m_ResizableWindow);
+    Read(manifest, "physics_gravity", settings.m_Gravity);
+    Read(manifest, "physics_fixed_timestep", settings.m_FixedTimestep);
+    if (const auto it = manifest.find("physics_layers"); it != manifest.end() && it->is_object())
     {
-        settings.m_IconPath = manifest["build_icon"].get<std::string>();
-    }
-    if (manifest.contains("build_profile") && manifest["build_profile"].is_string())
-    {
-        profile = manifest["build_profile"].get<std::string>();
-    }
-    if (manifest.contains("product_name") && manifest["product_name"].is_string())
-    {
-        const std::string product = manifest["product_name"].get<std::string>();
-        if (!product.empty())
-        {
-            settings.m_ProductName = product;
-        }
-    }
-    if (manifest.contains("company_name") && manifest["company_name"].is_string())
-    {
-        settings.m_CompanyName = manifest["company_name"].get<std::string>();
-    }
-    if (manifest.contains("product_version") && manifest["product_version"].is_string())
-    {
-        settings.m_Version = manifest["product_version"].get<std::string>();
-    }
-    if (manifest.contains("window_width") && manifest["window_width"].is_number_integer())
-    {
-        settings.m_WindowWidth = std::clamp(manifest["window_width"].get<int>(), 320, 7680);
-    }
-    if (manifest.contains("window_height") && manifest["window_height"].is_number_integer())
-    {
-        settings.m_WindowHeight = std::clamp(manifest["window_height"].get<int>(), 240, 4320);
-    }
-    if (manifest.contains("fullscreen") && manifest["fullscreen"].is_boolean())
-    {
-        settings.m_Fullscreen = manifest["fullscreen"].get<bool>();
-    }
-    if (manifest.contains("resizable_window") && manifest["resizable_window"].is_boolean())
-    {
-        settings.m_ResizableWindow = manifest["resizable_window"].get<bool>();
-    }
-    if (manifest.contains("physics_gravity") && manifest["physics_gravity"].is_array() &&
-        manifest["physics_gravity"].size() == 3)
-    {
-        settings.m_Gravity.x = manifest["physics_gravity"][0].get<float>();
-        settings.m_Gravity.y = manifest["physics_gravity"][1].get<float>();
-        settings.m_Gravity.z = manifest["physics_gravity"][2].get<float>();
-    }
-    if (manifest.contains("physics_fixed_timestep") && manifest["physics_fixed_timestep"].is_number())
-    {
-        settings.m_FixedTimestep = std::clamp(manifest["physics_fixed_timestep"].get<float>(), 0.002f, 0.1f);
+        settings.m_PhysicsLayers.FromJson(*it);
     }
     std::string modeName;
-    quark::json_fields::Read(manifest, "project_mode", modeName);
+    Read(manifest, "project_mode", modeName);
     settings.m_Mode = ParseMode(modeName);
     settings.m_SortingLayers.FromJson(manifest.value("sorting_layers", Json::array()));
-    settings.m_PhysicsLayers = {};
-    if (manifest.contains("physics_layers") && manifest["physics_layers"].is_object())
+    Read(manifest, "graphics_skybox_enabled", settings.m_SkyboxEnabled);
+    Read(manifest, "graphics_tone_mapping_enabled", settings.m_ToneMappingEnabled);
+    Read(manifest, "graphics_exposure", settings.m_Exposure);
+    Read(manifest, "graphics_bloom_strength", settings.m_BloomStrength);
+    Read(manifest, "graphics_shadows_enabled", settings.m_ShadowsEnabled);
+    Read(manifest, "graphics_shadow_bias", settings.m_ShadowBias);
+    Read(manifest, "graphics_shadow_filter_quality", settings.m_ShadowFilterQuality);
+    Read(manifest, "graphics_vsync_enabled", settings.m_VsyncEnabled);
+    Read(manifest, "graphics_backend", settings.m_RendererBackend);
+    Read(manifest, "runtime_console_enabled", settings.m_ConsoleEnabled);
+    Read(manifest, "runtime_console_key", settings.m_ConsoleKey);
+    Read(manifest, "runtime_imgui_enabled", settings.m_ImGuiEnabled);
+    std::vector<SInputAction> vActions = ReadInputActions(manifest.value("input_actions", Json::array()));
+    if (!vActions.empty())
     {
-        settings.m_PhysicsLayers.FromJson(manifest["physics_layers"]);
+        settings.m_vInputActions = std::move(vActions);
     }
-    if (manifest.contains("graphics_skybox_enabled") && manifest["graphics_skybox_enabled"].is_boolean())
-    {
-        settings.m_SkyboxEnabled = manifest["graphics_skybox_enabled"].get<bool>();
-    }
-    if (manifest.contains("graphics_tone_mapping_enabled") && manifest["graphics_tone_mapping_enabled"].is_boolean())
-    {
-        settings.m_ToneMappingEnabled = manifest["graphics_tone_mapping_enabled"].get<bool>();
-    }
-    if (manifest.contains("graphics_exposure") && manifest["graphics_exposure"].is_number())
-    {
-        settings.m_Exposure = std::clamp(manifest["graphics_exposure"].get<float>(), 0.2f, 3.0f);
-    }
-    if (manifest.contains("graphics_bloom_strength") && manifest["graphics_bloom_strength"].is_number())
-    {
-        settings.m_BloomStrength = std::clamp(manifest["graphics_bloom_strength"].get<float>(), 0.0f, 1.5f);
-    }
-    if (manifest.contains("graphics_shadows_enabled") && manifest["graphics_shadows_enabled"].is_boolean())
-    {
-        settings.m_ShadowsEnabled = manifest["graphics_shadows_enabled"].get<bool>();
-    }
-    if (manifest.contains("graphics_shadow_bias") && manifest["graphics_shadow_bias"].is_number())
-    {
-        settings.m_ShadowBias = std::clamp(manifest["graphics_shadow_bias"].get<float>(), 0.0001f, 0.05f);
-    }
-    if (manifest.contains("graphics_shadow_filter_quality") &&
-        manifest["graphics_shadow_filter_quality"].is_number_integer())
-    {
-        settings.m_ShadowFilterQuality = std::clamp(manifest["graphics_shadow_filter_quality"].get<int>(), 0, 2);
-    }
-    if (manifest.contains("graphics_vsync_enabled") && manifest["graphics_vsync_enabled"].is_boolean())
-    {
-        settings.m_VsyncEnabled = manifest["graphics_vsync_enabled"].get<bool>();
-    }
-    if (manifest.contains("graphics_backend") && manifest["graphics_backend"].is_number_integer())
-    {
-        settings.m_RendererBackend = std::clamp(manifest["graphics_backend"].get<int>(), 0, 4);
-    }
-    if (manifest.contains("runtime_console_enabled") && manifest["runtime_console_enabled"].is_boolean())
-    {
-        settings.m_ConsoleEnabled = manifest["runtime_console_enabled"].get<bool>();
-    }
-    if (manifest.contains("runtime_console_key") && manifest["runtime_console_key"].is_number_integer())
-    {
-        settings.m_ConsoleKey = manifest["runtime_console_key"].get<int>();
-    }
-    if (manifest.contains("runtime_imgui_enabled") && manifest["runtime_imgui_enabled"].is_boolean())
-    {
-        settings.m_ImGuiEnabled = manifest["runtime_imgui_enabled"].get<bool>();
-    }
-    settings.m_vInputActions = CInputMap::CreateDefaultActions();
-    if (manifest.contains("input_actions") && manifest["input_actions"].is_array())
-    {
-        std::vector<SInputAction> vLoadedActions;
-        for (const auto& actionObj : manifest["input_actions"])
-        {
-            if (!actionObj.is_object() || !actionObj.contains("name") || !actionObj["name"].is_string())
-            {
-                continue;
-            }
-            SInputAction action;
-            action.m_Name = actionObj["name"].get<std::string>();
-            if (actionObj.contains("bindings") && actionObj["bindings"].is_array())
-            {
-                for (const auto& bObj : actionObj["bindings"])
-                {
-                    if (!bObj.is_object() || !bObj.contains("code") || !bObj["code"].is_number_integer())
-                    {
-                        continue;
-                    }
-                    SInputBinding binding;
-                    if (bObj.contains("type") && bObj["type"].is_string())
-                    {
-                        const std::string t = bObj["type"].get<std::string>();
-                        if (t == "mouse")
-                        {
-                            binding.m_Type = EInputBindingType::MOUSE_BUTTON;
-                        }
-                        else if (t == "gamepad")
-                        {
-                            binding.m_Type = EInputBindingType::GAMEPAD_BUTTON;
-                        }
-                        else
-                        {
-                            binding.m_Type = EInputBindingType::KEY;
-                        }
-                    }
-                    binding.m_Code = bObj["code"].get<int>();
-                    if (bObj.contains("gamepad") && bObj["gamepad"].is_number_integer())
-                    {
-                        binding.m_GamepadIndex = bObj["gamepad"].get<int>();
-                    }
-                    action.m_vBindings.push_back(binding);
-                }
-            }
-            vLoadedActions.push_back(std::move(action));
-        }
-        if (!vLoadedActions.empty())
-        {
-            settings.m_vInputActions = std::move(vLoadedActions);
-        }
-    }
-    settings.m_Profile = profile == "Debug" ? EProjectBuildProfile::DEBUG : EProjectBuildProfile::RELEASE;
-
-    const std::vector<std::string> vSceneFiles = GetSceneFiles(rootPath.string());
-    if (std::find(vSceneFiles.begin(), vSceneFiles.end(), settings.m_StartScene) == vSceneFiles.end())
-    {
-        settings.m_StartScene = "scene.json";
-        if (std::find(vSceneFiles.begin(), vSceneFiles.end(), settings.m_StartScene) == vSceneFiles.end() &&
-            !vSceneFiles.empty())
-        {
-            settings.m_StartScene = vSceneFiles.front();
-        }
-    }
+    ClampBuildSettings(settings);
     return true;
 }
 
@@ -495,99 +418,51 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     }
 
     const std::vector<std::string> vSceneFiles = GetSceneFiles(rootPath.string());
-    if (std::find(vSceneFiles.begin(), vSceneFiles.end(), settings.m_StartScene) == vSceneFiles.end())
+    if (std::find(vSceneFiles.begin(), vSceneFiles.end(), settings.m_StartScene) == vSceneFiles.end() ||
+        (!settings.m_IconPath.empty() && !IsProjectFile(rootPath, settings.m_IconPath)))
     {
         return false;
     }
-    if (!settings.m_IconPath.empty())
-    {
-        const fs::path iconPath(settings.m_IconPath);
-        if (iconPath.is_absolute() || iconPath.has_root_name())
-        {
-            return false;
-        }
-        for (const fs::path& component : iconPath)
-        {
-            if (component == ".." || component == ".")
-            {
-                return false;
-            }
-        }
-        if (!fs::is_regular_file(rootPath / iconPath))
-        {
-            return false;
-        }
-    }
 
+    SProjectBuildSettings saved = settings;
+    ClampBuildSettings(saved);
+    const std::string projectName = rootPath.filename().string();
     Json manifest = ReadProjectManifest(rootPath);
     manifest["format"] = "quark-project";
     manifest["version"] = QUARK_ENGINE_VERSION;
-    manifest["name"] = rootPath.filename().string();
-    manifest["scene"] = fs::relative(ResolveSceneJsonPath(rootPath), rootPath).generic_string();
+    manifest["name"] = projectName;
+    manifest["scene"] = ResolveSceneJsonPath(rootPath).lexically_relative(rootPath).generic_string();
     manifest["resources"] = "resources";
-    manifest["build_start_scene"] = settings.m_StartScene;
-    manifest["build_icon"] = settings.m_IconPath;
-    manifest["build_profile"] = settings.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release";
-    manifest["product_name"] = settings.m_ProductName.empty() ? rootPath.filename().string() : settings.m_ProductName;
-    manifest["company_name"] = settings.m_CompanyName;
-    manifest["product_version"] = settings.m_Version;
-    manifest["window_width"] = std::clamp(settings.m_WindowWidth, 320, 7680);
-    manifest["window_height"] = std::clamp(settings.m_WindowHeight, 240, 4320);
-    manifest["fullscreen"] = settings.m_Fullscreen;
-    manifest["resizable_window"] = settings.m_ResizableWindow;
-    manifest["physics_gravity"] = { settings.m_Gravity.x, settings.m_Gravity.y, settings.m_Gravity.z };
-    manifest["physics_fixed_timestep"] = std::clamp(settings.m_FixedTimestep, 0.002f, 0.1f);
-    manifest["physics_layers"] = settings.m_PhysicsLayers.ToJson();
-    manifest["project_mode"] = GetModeName(settings.m_Mode);
-    manifest["sorting_layers"] = settings.m_SortingLayers.ToJson();
-    manifest["graphics_skybox_enabled"] = settings.m_SkyboxEnabled;
-    manifest["graphics_tone_mapping_enabled"] = settings.m_ToneMappingEnabled;
-    manifest["graphics_exposure"] = std::clamp(settings.m_Exposure, 0.2f, 3.0f);
-    manifest["graphics_bloom_strength"] = std::clamp(settings.m_BloomStrength, 0.0f, 1.5f);
-    manifest["graphics_shadows_enabled"] = settings.m_ShadowsEnabled;
-    manifest["graphics_shadow_bias"] = std::clamp(settings.m_ShadowBias, 0.0001f, 0.05f);
-    manifest["graphics_shadow_filter_quality"] = std::clamp(settings.m_ShadowFilterQuality, 0, 2);
-    manifest["graphics_vsync_enabled"] = settings.m_VsyncEnabled;
-    manifest["graphics_backend"] = std::clamp(settings.m_RendererBackend, 0, 4);
-    manifest["runtime_console_enabled"] = settings.m_ConsoleEnabled;
-    manifest["runtime_console_key"] = settings.m_ConsoleKey;
-    manifest["runtime_imgui_enabled"] = settings.m_ImGuiEnabled;
-
-    Json inputActionsArr = Json::array();
-    for (const auto& action : settings.m_vInputActions)
-    {
-        Json actionObj = Json::object();
-        actionObj["name"] = action.m_Name;
-        Json bindingsArr = Json::array();
-        for (const auto& binding : action.m_vBindings)
-        {
-            Json bObj = Json::object();
-            if (binding.m_Type == EInputBindingType::MOUSE_BUTTON)
-            {
-                bObj["type"] = "mouse";
-            }
-            else if (binding.m_Type == EInputBindingType::GAMEPAD_BUTTON)
-            {
-                bObj["type"] = "gamepad";
-            }
-            else
-            {
-                bObj["type"] = "key";
-            }
-            bObj["code"] = binding.m_Code;
-            bObj["gamepad"] = binding.m_GamepadIndex;
-            bindingsArr.push_back(std::move(bObj));
-        }
-        actionObj["bindings"] = std::move(bindingsArr);
-        inputActionsArr.push_back(std::move(actionObj));
-    }
-    manifest["input_actions"] = std::move(inputActionsArr);
+    manifest["build_start_scene"] = saved.m_StartScene;
+    manifest["build_icon"] = saved.m_IconPath;
+    manifest["build_profile"] = saved.m_Profile == EProjectBuildProfile::DEBUG ? "Debug" : "Release";
+    manifest["product_name"] = saved.m_ProductName.empty() ? projectName : saved.m_ProductName;
+    manifest["company_name"] = saved.m_CompanyName;
+    manifest["product_version"] = saved.m_Version;
+    manifest["window_width"] = saved.m_WindowWidth;
+    manifest["window_height"] = saved.m_WindowHeight;
+    manifest["fullscreen"] = saved.m_Fullscreen;
+    manifest["resizable_window"] = saved.m_ResizableWindow;
+    manifest["physics_gravity"] = { saved.m_Gravity.x, saved.m_Gravity.y, saved.m_Gravity.z };
+    manifest["physics_fixed_timestep"] = saved.m_FixedTimestep;
+    manifest["physics_layers"] = saved.m_PhysicsLayers.ToJson();
+    manifest["project_mode"] = GetModeName(saved.m_Mode);
+    manifest["sorting_layers"] = saved.m_SortingLayers.ToJson();
+    manifest["graphics_skybox_enabled"] = saved.m_SkyboxEnabled;
+    manifest["graphics_tone_mapping_enabled"] = saved.m_ToneMappingEnabled;
+    manifest["graphics_exposure"] = saved.m_Exposure;
+    manifest["graphics_bloom_strength"] = saved.m_BloomStrength;
+    manifest["graphics_shadows_enabled"] = saved.m_ShadowsEnabled;
+    manifest["graphics_shadow_bias"] = saved.m_ShadowBias;
+    manifest["graphics_shadow_filter_quality"] = saved.m_ShadowFilterQuality;
+    manifest["graphics_vsync_enabled"] = saved.m_VsyncEnabled;
+    manifest["graphics_backend"] = saved.m_RendererBackend;
+    manifest["runtime_console_enabled"] = saved.m_ConsoleEnabled;
+    manifest["runtime_console_key"] = saved.m_ConsoleKey;
+    manifest["runtime_imgui_enabled"] = saved.m_ImGuiEnabled;
+    manifest["input_actions"] = WriteInputActions(saved.m_vInputActions);
 
     std::ofstream manifestFile(ProjectManifestPathForRoot(rootPath), std::ios::trunc);
-    if (!manifestFile.is_open())
-    {
-        return false;
-    }
     manifestFile << manifest.dump(4);
     return static_cast<bool>(manifestFile);
 }
@@ -620,11 +495,18 @@ void CProjectService::ApplyModeDefaults(EProjectMode mode, SProjectBuildSettings
     settings.m_BloomStrength = is2D ? 0.0f : defaults.m_BloomStrength;
 }
 
-void CProjectService::CreateNew(const std::string& folderPath, CScene& scene, EProjectMode mode)
+bool CProjectService::CreateNew(const std::string& folderPath, CScene& scene, EProjectMode mode, bool overwrite)
 {
+    std::error_code error;
     const fs::path rootPath = ResolveProjectRootPath(fs::path(folderPath));
-    fs::create_directories(rootPath);
-    fs::create_directories(rootPath / "resources");
+    const fs::path scenePath = rootPath / "scene.json";
+    if (rootPath.empty() || (!overwrite && fs::exists(scenePath, error)))
+    {
+        TraceLog(LogLevel::Error, "PROJECT",
+                 TextFormat("Cannot create a project over an existing one: %s", folderPath.c_str()));
+        return false;
+    }
+    fs::create_directories(rootPath / "resources", error);
 
     scene.ReleaseResources();
     scene.m_vEntities.clear();
@@ -644,17 +526,64 @@ void CProjectService::CreateNew(const std::string& folderPath, CScene& scene, EP
     scene.m_Selected = 0;
     scene.m_vSelectedEntities = { 0 };
 
-    std::ofstream f(rootPath / "scene.json");
-    f << quark::CSceneDocument::Serialize(scene);
-    f.close();
-    WriteProjectManifest(rootPath);
+    if (!SaveSceneDocument(scenePath.string(), scene) || !WriteProjectManifest(rootPath))
+    {
+        return false;
+    }
+    if (mode == EProjectMode::MODE_3D)
+    {
+        return true;
+    }
+    SProjectBuildSettings settings;
+    if (!LoadBuildSettings(rootPath.string(), settings))
+    {
+        return false;
+    }
+    ApplyModeDefaults(mode, settings);
+    return SaveBuildSettings(rootPath.string(), settings);
+}
+
+bool CProjectService::CreateFromTemplate(const std::string& folderPath, const std::string& contentPath,
+                                         EProjectMode mode)
+{
+    const fs::path rootPath = ResolveProjectRootPath(fs::path(folderPath));
+    std::error_code ec;
+    fs::create_directories(rootPath / "resources", ec);
+    fs::copy(contentPath, rootPath, fs::copy_options::recursive, ec);
+    if (ec)
+    {
+        TraceLog(LogLevel::Error, "PROJECT", TextFormat("Failed to copy the template: %s", ec.message().c_str()));
+        return false;
+    }
+
+    const fs::path templateManifest = FindProjectManifest(rootPath);
+    const fs::path projectManifest = ProjectManifestPathForRoot(rootPath);
+    if (!templateManifest.empty() && templateManifest != projectManifest)
+    {
+        fs::rename(templateManifest, projectManifest, ec);
+        if (ec)
+        {
+            return false;
+        }
+    }
+    const fs::path scenePath = ResolveSceneJsonPath(rootPath);
+    if (!fs::is_regular_file(scenePath, ec) ||
+        !WriteProjectManifest(rootPath, scenePath.lexically_relative(rootPath).generic_string()))
+    {
+        return false;
+    }
 
     SProjectBuildSettings settings;
-    if (mode == EProjectMode::MODE_2D && LoadBuildSettings(rootPath.string(), settings))
+    if (!LoadBuildSettings(rootPath.string(), settings))
+    {
+        return false;
+    }
+    if (templateManifest.empty())
     {
         ApplyModeDefaults(mode, settings);
-        SaveBuildSettings(rootPath.string(), settings);
     }
+    settings.m_ProductName = rootPath.filename().string();
+    return SaveBuildSettings(rootPath.string(), settings);
 }
 
 bool CProjectService::CreateEmptySceneFile(const std::string& sceneFilePath, EProjectMode mode)
@@ -701,7 +630,8 @@ void CProjectService::SaveScene(const std::string& sceneFilePath, const CScene& 
         TraceLog(LogLevel::Error, "PROJECT", "Failed to save scene: empty parent directory");
         return;
     }
-    fs::create_directories(rootPath / "resources");
+    std::error_code error;
+    fs::create_directories(rootPath / "resources", error);
 
     if (!SaveSceneDocument(scenePath.string(), scene))
     {
@@ -743,37 +673,16 @@ bool CProjectService::Load(const std::string& folderPath, CScene& scene, CAssetL
     TraceLog(LogLevel::Info, "PROJECT", TextFormat("Loading project: %s", folderPath.c_str()));
     const fs::path rootPath = ResolveProjectRootPath(fs::path(folderPath));
     const fs::path jsonPath = ResolveSceneJsonPath(fs::path(folderPath));
-    if (!fs::exists(jsonPath))
+    std::error_code error;
+    if (!fs::exists(jsonPath, error))
     {
         return false;
     }
-    const fs::path manifestPath = FindProjectManifest(rootPath);
+    const Json manifest = ReadProjectManifest(rootPath);
     std::string projectName = rootPath.filename().string();
     std::string projectVersion = "unknown";
-
-    if (!manifestPath.empty())
-    {
-        std::ifstream mf(manifestPath);
-        if (mf.is_open())
-        {
-            Json manifest;
-            try
-            {
-                mf >> manifest;
-                if (manifest.contains("name") && manifest["name"].is_string())
-                {
-                    projectName = manifest["name"].get<std::string>();
-                }
-                if (manifest.contains("version") && manifest["version"].is_string())
-                {
-                    projectVersion = manifest["version"].get<std::string>();
-                }
-            }
-            catch (...)
-            {
-            }
-        }
-    }
+    quark::json_fields::Read(manifest, "name", projectName);
+    quark::json_fields::Read(manifest, "version", projectVersion);
 
     TraceLog(LogLevel::Info, "PROJECT", "=== Loading project ===");
     TraceLog(LogLevel::Info, "PROJECT", TextFormat("  Name:    %s", projectName.c_str()));
@@ -796,24 +705,7 @@ bool CProjectService::Load(const std::string& folderPath, CScene& scene, CAssetL
         return false;
     }
 
-    for (auto& e : scene.m_vEntities)
-    {
-        if (e.HasUiComponent())
-        {
-            const bool isCanvas = e.GetCanvasComponent() != nullptr;
-            e.GetComponents()->RemoveMeshAndMaterialForUi(isCanvas);
-            continue;
-        }
-        if (!e.GetTransformComponent())
-        {
-            e.GetComponents()->AddComponent(std::make_shared<CTransformComponent>());
-        }
-        if (e.GetMeshComponent() && !e.GetMaterialComponent())
-        {
-            e.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
-        }
-    }
-
+    CompleteEntities(scene);
     quark::CSceneRuntime::RestoreSceneEntityModels(scene, assets);
     quark::CSceneRuntime::ResetSceneLightRuntime(scene, lights);
 
@@ -826,7 +718,8 @@ bool CProjectService::LoadSceneFile(const std::string& projectPath, const std::s
 {
     const fs::path rootPath = ResolveProjectRootPath(fs::path(projectPath));
     const fs::path jsonPath = fs::path(sceneFilePath);
-    if (!fs::is_regular_file(jsonPath))
+    std::error_code error;
+    if (!fs::is_regular_file(jsonPath, error))
     {
         TraceLog(LogLevel::Error, "PROJECT", TextFormat("Scene file not found: %s", sceneFilePath.c_str()));
         return false;
@@ -861,24 +754,7 @@ bool CProjectService::LoadSceneFile(const std::string& projectPath, const std::s
         assets.Refresh(rootPath.string(), &scene);
     }
 
-    for (auto& entity : scene.m_vEntities)
-    {
-        if (entity.HasUiComponent())
-        {
-            const bool isCanvas = entity.GetCanvasComponent() != nullptr;
-            entity.GetComponents()->RemoveMeshAndMaterialForUi(isCanvas);
-            continue;
-        }
-        if (!entity.GetTransformComponent())
-        {
-            entity.GetComponents()->AddComponent(std::make_shared<CTransformComponent>());
-        }
-        if (entity.GetMeshComponent() && !entity.GetMaterialComponent())
-        {
-            entity.GetComponents()->AddComponent(std::make_shared<CMaterialComponent>());
-        }
-    }
-
+    CompleteEntities(scene);
     quark::CSceneRuntime::RestoreSceneEntityModels(scene, assets);
     quark::CSceneRuntime::ResetSceneLightRuntime(scene, lights);
     scene.BumpTransformRevision();
@@ -889,34 +765,11 @@ bool CProjectService::LoadSceneFile(const std::string& projectPath, const std::s
 
 std::string CProjectService::GetVersion(const std::string& path)
 {
-    const fs::path rootPath = ResolveProjectRootPath(fs::path(path));
-    const fs::path manifestPath = FindProjectManifest(rootPath);
-    if (manifestPath.empty())
+    const Json manifest = ReadProjectManifest(ResolveProjectRootPath(fs::path(path)));
+    const auto it = manifest.find("version");
+    if (it == manifest.end())
     {
         return "";
     }
-
-    std::ifstream f(manifestPath);
-    if (!f.is_open())
-    {
-        return "";
-    }
-
-    Json manifest;
-    try
-    {
-        f >> manifest;
-        if (manifest.contains("version"))
-        {
-            if (manifest["version"].is_string())
-            {
-                return manifest["version"].get<std::string>();
-            }
-            return manifest["version"].dump();
-        }
-    }
-    catch (...)
-    {
-    }
-    return "";
+    return it->is_string() ? it->get<std::string>() : it->dump();
 }

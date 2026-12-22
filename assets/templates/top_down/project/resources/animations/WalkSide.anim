@@ -1,0 +1,33 @@
+{
+    "curves": [],
+    "cycle_offset": 0.0,
+    "events": [],
+    "loop_time": true,
+    "name": "WalkSide",
+    "sample_rate": 8.0,
+    "sprite_keys": [
+        {
+            "index": 5,
+            "sprite": "sprites/player.png",
+            "time": 0.0
+        },
+        {
+            "index": 6,
+            "sprite": "sprites/player.png",
+            "time": 0.125
+        },
+        {
+            "index": 7,
+            "sprite": "sprites/player.png",
+            "time": 0.25
+        },
+        {
+            "index": 4,
+            "sprite": "sprites/player.png",
+            "time": 0.375
+        }
+    ],
+    "sprite_path": "",
+    "type": "AnimationClip",
+    "version": 1
+}

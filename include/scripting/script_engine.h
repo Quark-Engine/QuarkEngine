@@ -9,16 +9,22 @@
 #include "scene.h"
 #include "scripting/player_prefs.h"
 #include "scripting/script_call_guard.h"
+#include "scripting/script_clock.h"
 #include "scripting/script_component.h"
 #include "scripting/script_debug_info.h"
+#include "scripting/script_entity_wrappers.h"
+#include "scripting/script_events.h"
+#include "scripting/script_header_parser.h"
 #include "scripting/script_imgui_layer.h"
+#include "scripting/script_log.h"
+#include "scripting/script_persistent_data.h"
 #include "scripting/script_scene_loader.h"
+#include "scripting/script_timers.h"
 #include "scripting/script_tween.h"
+#include "scripting/script_ui_clicks.h"
 #include <cstdint>
-#include <deque>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -26,91 +32,12 @@
 
 namespace quark::script
 {
-    enum class EScriptLogLevel
-    {
-        INFO = 0,
-        WARNING = 1,
-        ERR = 2
-    };
-
-    struct SScriptLogEntry
-    {
-        EScriptLogLevel m_Level = EScriptLogLevel::INFO;
-        std::string m_Message;
-        double m_Timestamp = 0.0;
-        std::uint64_t m_Id = 0;
-        std::string m_SourceFile;
-        int m_SourceLine = 0;
-        int m_EntityId = -1;
-        std::string m_EntityName;
-        std::string m_ScriptName;
-        std::string m_Callback;
-        std::shared_ptr<CScriptStackTrace> m_pStackTrace;
-    };
-
-    struct SScriptTimerEntry
-    {
-        std::uint64_t m_Id = 0;
-        IScript* m_pOwner = nullptr;
-        float m_Remaining = 0.0f;
-        float m_RepeatInterval = 0.0f;
-        void (*m_pfnInvoke)(void*) = nullptr;
-        void (*m_pfnDestroy)(void*) = nullptr;
-        void* m_pUserData = nullptr;
-        bool m_Cancelled = false;
-        bool m_Unscaled = false;
-        bool m_Coroutine = false;
-        std::uint64_t m_Frame = 0;
-    };
-
-    struct SScriptEventSubscription
-    {
-        std::uint64_t m_Id = 0;
-        std::string m_EventName;
-        void (*m_pfnInvoke)(const char*, void*) = nullptr;
-        void (*m_pfnDestroy)(void*) = nullptr;
-        void* m_pUserData = nullptr;
-        IScript* m_pOwner = nullptr;
-        bool m_Removed = false;
-    };
-
-    struct SScriptUiClickListener
-    {
-        std::uint64_t m_Id = 0;
-        int m_EntityId = -1;
-        void (*m_pfnInvoke)(void*) = nullptr;
-        void (*m_pfnDestroy)(void*) = nullptr;
-        void* m_pUserData = nullptr;
-        IScript* m_pOwner = nullptr;
-        bool m_Removed = false;
-    };
-
-    struct SParsedScriptInfo
-    {
-        std::string m_ClassName;
-        std::string m_HeaderPath;
-        std::vector<SScriptField> m_vFields;
-    };
-
-    class CScriptHeaderParser
-    {
-    public:
-        static bool ParseHeader(const std::string& filePath, SParsedScriptInfo& outInfo);
-        static std::vector<SParsedScriptInfo> ScanProjectScripts(const std::string& projectPath);
-    };
-
     class CScriptEngine
     {
     public:
-        using FProgressCallback = std::function<void(const std::string&)>;
         using FSceneLoadedCallback = std::function<void(CScene&)>;
 
         static CScriptEngine& Get();
-
-        bool HasScriptSources(const std::string& projectPath) const;
-        static void UpdateIdeProject(const std::string& projectPath);
-        bool BuildScriptDll(const std::string& projectPath, const std::string& gameName, std::string& errorMessage,
-                            const FProgressCallback& progressCallback = nullptr, bool releaseBuild = false);
 
         bool LoadScriptDll(const std::string& dllPath);
         void UnloadScriptDll();
@@ -133,6 +60,7 @@ namespace quark::script
             m_pCurrentScript = pScript;
             return pPrevious;
         }
+        const std::string& GetScriptName(const IScript* pScript) const;
         const char* GetCurrentCallback() const
         {
             return m_pCurrentCallback;
@@ -180,17 +108,10 @@ namespace quark::script
             return m_ActiveProjectPath;
         }
         void MarkDontDestroyOnLoad(int entityId);
-        void ClearPersistentData();
-        void SetPersistentString(const std::string& key, const std::string& value);
-        bool GetPersistentString(const std::string& key, std::string& outValue) const;
-        void SetPersistentInt(const std::string& key, int value);
-        int GetPersistentInt(const std::string& key, int defaultValue) const;
-        void SetPersistentFloat(const std::string& key, float value);
-        float GetPersistentFloat(const std::string& key, float defaultValue) const;
-        void SetPersistentBool(const std::string& key, bool value);
-        bool GetPersistentBool(const std::string& key, bool defaultValue) const;
-        bool HasPersistentKey(const std::string& key) const;
-        void RemovePersistentKey(const std::string& key);
+        CScriptPersistentData& GetPersistentData()
+        {
+            return m_PersistentData;
+        }
 
         bool IsPlaying() const
         {
@@ -255,11 +176,11 @@ namespace quark::script
         void LogMessageAt(EScriptLogLevel level, const std::string& message, const char* pSourceFile, int sourceLine);
         void LogBuildErrors(const std::string& summary, const std::string& buildOutput);
         void HandleScriptFailure(IScript* pScript, const SScriptFailure& failure);
-        std::vector<SScriptLogEntry> GetLogs() const;
-        std::uint64_t CopyLogsAfter(std::uint64_t lastId, std::vector<SScriptLogEntry>& vOut) const;
-        void ClearLogs();
-        void SetLogLimit(size_t limit);
-        size_t GetLogLimit() const;
+
+        CScriptLog& GetLog()
+        {
+            return m_Log;
+        }
 
         CScene* GetActiveScene() const
         {
@@ -348,27 +269,15 @@ namespace quark::script
             return m_DebugDraw.GetCount();
         }
 
-        std::uint64_t AddTimer(IScript* pOwner, float delay, float repeatInterval, void (*pfnInvoke)(void*),
-                               void (*pfnDestroy)(void*), void* pUserData);
-        std::uint64_t AddCoroutineTimer(IScript* pOwner, float delay, bool unscaled, void (*pfnInvoke)(void*),
-                                        void (*pfnDestroy)(void*), void* pUserData);
-        void CancelTimer(std::uint64_t timerId);
-        void CancelOwnerTimers(IScript* pOwner, bool includeCoroutines = true);
-        void StopOwnerCoroutines(IScript* pOwner);
-        std::uint64_t GetCoroutineEpoch(IScript* pOwner) const;
-        void ClearAllTimers();
-
-        std::uint64_t SubscribeEvent(const char* pEventName, void (*pfnInvoke)(const char*, void*),
-                                     void (*pfnDestroy)(void*), void* pUserData);
-        void UnsubscribeEvent(std::uint64_t subscriptionId);
-        void UnsubscribeOwnerEvents(IScript* pOwner);
-        void UnsubscribeEventName(const char* pEventName);
-        void EmitEvent(const char* pEventName, const char* pPayload);
-        void EmitEventData(const char* pEventName, const void* pData);
-        void ClearEvents();
-        size_t GetEventSubscriptionCount() const;
-        int GetEventSubscriberCount(const char* pEventName) const;
-
+        CScriptTimers& GetTimers()
+        {
+            return m_Timers;
+        }
+        CScriptEvents& GetEvents()
+        {
+            return m_Events;
+        }
+        void EmitEvent(const char* pEventName, const void* pData);
         CScriptTweenSystem& GetTweens()
         {
             return m_Tweens;
@@ -376,13 +285,26 @@ namespace quark::script
 
         void WarnOnce(const std::string& message);
 
-        std::uint64_t AddUiClickListener(int entityId, void (*pfnInvoke)(void*), void (*pfnDestroy)(void*),
-                                         void* pUserData);
-        void RemoveUiClickListener(std::uint64_t listenerId);
-        void RemoveOwnerUiClickListeners(IScript* pOwner);
-        void ClearUiClickListeners();
+        CScriptUiClicks& GetUiClicks()
+        {
+            return m_UiClicks;
+        }
         void DispatchUiClick(int entityId);
-        size_t GetUiClickListenerCount() const;
+
+        CScriptEntityWrappers& GetEntityWrappers()
+        {
+            return m_EntityWrappers;
+        }
+        static void SetEntityComponentsEnabled(CEntity& entity, bool active);
+
+        SScriptClock& GetClock()
+        {
+            return m_Clock;
+        }
+        bool IsMouseDeltaDiscarded() const
+        {
+            return m_DiscardMouseDeltaFrames > 0;
+        }
 
         void RequestApplicationQuit()
         {
@@ -412,9 +334,12 @@ namespace quark::script
         bool LoadRuntimeInputBindings();
 
     private:
-        void UpdateTimers(float deltaTime, float unscaledDeltaTime);
         void UpdateDebugDraw(float deltaTime);
         void AddLogEntry(SScriptLogEntry entry, bool emitToTraceLog);
+        bool IsScriptAlive(IScript* pScript) const
+        {
+            return m_PendingDestroyScripts.count(pScript) == 0;
+        }
         void FillLogContext(SScriptLogEntry& entry) const;
         std::shared_ptr<CScriptStackTrace> MakeStackTrace(const std::vector<std::uintptr_t>& vAddresses) const;
         void DisableFailedScript(IScript* pScript);
@@ -452,9 +377,6 @@ namespace quark::script
         std::string MakeSceneDisplayPath(const std::string& resolvedScenePath) const;
         void DispatchPhysicsEvents2D(CScene& scene, const std::vector<quark::physics2d::SPhysicsEvent>& vEvents);
         void DestroyEntitiesNow(CScene& scene, const std::vector<int>& vEntityIds);
-        void PurgeRemovedEventSubscriptions();
-        void PurgeRemovedUiClickListeners();
-        void RemapUiClickListeners(const std::unordered_map<int, int>& oldIdToNewId);
         std::string ResolveSceneFilePath(const std::string& scenePath) const;
         void UpdateActiveSceneIdentity(const std::string& resolvedScenePath);
 
@@ -486,32 +408,22 @@ namespace quark::script
         std::vector<int> m_vPendingDestroyIds;
         std::vector<SSceneRequest> m_vPendingSceneRequests;
         std::unordered_set<int> m_DontDestroyEntityIds;
-        std::unordered_map<std::string, std::string> m_PersistentStrings;
-        std::unordered_map<std::string, int> m_PersistentInts;
-        std::unordered_map<std::string, float> m_PersistentFloats;
-        std::unordered_map<std::string, bool> m_PersistentBools;
-        std::deque<SScriptLogEntry> m_Logs;
-        mutable std::mutex m_LogMutex;
-        std::uint64_t m_NextLogId = 1;
-        std::uint64_t m_LogEpoch = 0;
-        size_t m_LogLimit = 2000;
-        std::vector<SScriptTimerEntry> m_vTimers;
-        std::unordered_map<IScript*, std::uint64_t> m_CoroutineEpochs;
-        std::uint64_t m_TimerFrame = 0;
-        std::vector<SScriptEventSubscription> m_vEventSubscriptions;
-        int m_EventDispatchDepth = 0;
+        CScriptPersistentData m_PersistentData;
+        CScriptLog m_Log;
+        CScriptTimers m_Timers;
+        CScriptEvents m_Events;
+        CScriptUiClicks m_UiClicks;
+        CScriptEntityWrappers m_EntityWrappers;
+        SScriptClock m_Clock;
+        int m_DiscardMouseDeltaFrames = 0;
+        std::unordered_map<const IScript*, std::string> m_ScriptNames;
         CScriptTweenSystem m_Tweens;
         std::unordered_set<std::string> m_ShownWarnings;
-        std::vector<SScriptUiClickListener> m_vUiClickListeners;
-        int m_UiClickDispatchDepth = 0;
         IScript* m_pCurrentScript = nullptr;
         const char* m_pCurrentCallback = nullptr;
         std::unordered_set<IScript*> m_PendingDestroyScripts;
         std::unordered_set<std::string> m_WarnedUnlistedFields;
         quark::CSceneDebugDraw m_DebugDraw;
-        std::uint64_t m_NextTimerId = 1;
-        std::uint64_t m_NextEventId = 1;
-        std::uint64_t m_NextUiClickListenerId = 1;
         Vec2 m_ViewportPos = { 0.0f, 0.0f };
         Vec2 m_ViewportSize = { 1280.0f, 720.0f };
         Vec2 m_ViewportPointerScale = { 1.0f, 1.0f };

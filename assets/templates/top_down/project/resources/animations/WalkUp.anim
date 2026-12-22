@@ -1,0 +1,33 @@
+{
+    "curves": [],
+    "cycle_offset": 0.0,
+    "events": [],
+    "loop_time": true,
+    "name": "WalkUp",
+    "sample_rate": 8.0,
+    "sprite_keys": [
+        {
+            "index": 9,
+            "sprite": "sprites/player.png",
+            "time": 0.0
+        },
+        {
+            "index": 10,
+            "sprite": "sprites/player.png",
+            "time": 0.125
+        },
+        {
+            "index": 11,
+            "sprite": "sprites/player.png",
+            "time": 0.25
+        },
+        {
+            "index": 8,
+            "sprite": "sprites/player.png",
+            "time": 0.375
+        }
+    ],
+    "sprite_path": "",
+    "type": "AnimationClip",
+    "version": 1
+}

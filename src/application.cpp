@@ -1,4 +1,5 @@
 #include "application.h"
+#include "scripting/script_builder.h"
 #include "scripting/script_engine.h"
 #include "qcImGui.h"
 #include "imgui.h"
@@ -28,6 +29,7 @@
 #include "engine/canvas_system.h"
 #include "engine/log_level.h"
 #include "engine/particle_system.h"
+#include "engine/profiler.h"
 #include "engine/sprite_system.h"
 #include "engine/bundled_devkit.h"
 #include "engine/loading_progress.h"
@@ -511,7 +513,7 @@ void CApplication::Initialize()
     m_Editor.m_ProjectPath = m_ProjectPath;
     if (!m_Headless)
     {
-        quark::script::CScriptEngine::UpdateIdeProject(m_ProjectPath);
+        quark::script::CScriptBuilder::UpdateIdeProject(m_ProjectPath);
     }
     quark::CAssetPaths::Get().SetProjectRoot(m_ProjectPath);
     quark::CLocalization::Get().Load(m_ProjectPath);
@@ -546,7 +548,7 @@ void CApplication::Initialize()
     }
     else
     {
-        CProjectService::CreateNew(m_ProjectPath, m_Editor.m_Scene);
+        CProjectService::CreateNew(m_ProjectPath, m_Editor.m_Scene, EProjectMode::MODE_3D, m_Options.m_NewProject);
         quark::CSceneRuntime::RestoreSceneEntityModels(m_Editor.m_Scene, m_Editor.m_Assets);
         quark::CSceneRuntime::ResetSceneLightRuntime(m_Editor.m_Scene, m_Editor.m_Lights);
     }
@@ -591,6 +593,7 @@ void CApplication::Initialize()
 
 void CApplication::UpdateFrame()
 {
+    const quark::SProfilerScope profilerScope("Editor Update", quark::EProfilerCategory::EDITOR);
     m_Editor.PollHistoryRestore();
     if (m_Editor.IsHistoryRestorePending())
     {
@@ -846,6 +849,7 @@ void CApplication::RenderFrame()
     if (m_Editor.m_Ui.m_Viewport.m_Visible && m_Editor.m_Ui.m_Viewport.m_RenderTexture.id > 0 &&
         IsRenderTextureValid(m_Editor.m_Ui.m_Viewport.m_RenderTexture))
     {
+        const quark::SProfilerScope sceneViewScope("Scene View", quark::EProfilerCategory::EDITOR);
         if (!m_Editor.m_Scene2DMode)
         {
             quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
@@ -1278,6 +1282,7 @@ void CApplication::RenderFrame()
     if (m_Editor.m_ShowGameView && gameViewport.m_Visible && gameViewport.m_RenderTexture.id > 0 &&
         IsRenderTextureValid(gameViewport.m_RenderTexture))
     {
+        const quark::SProfilerScope gameViewScope("Game View", quark::EProfilerCategory::RENDERING);
         const auto game3dStart = std::chrono::steady_clock::now();
         const int gameTextureWidth = gameViewport.m_RenderTexture.texture.width;
         const int gameTextureHeight = gameViewport.m_RenderTexture.texture.height;
@@ -1285,6 +1290,10 @@ void CApplication::RenderFrame()
             m_Editor.m_GameCameraAvailable ? quark::CPixelPerfectRenderer::FindActiveCamera(m_Editor.m_Scene) : nullptr;
         const SPixelPerfectFrame pixelFrame =
             pPixelPerfect ? pPixelPerfect->ComputeFrame(gameTextureWidth, gameTextureHeight) : SPixelPerfectFrame{};
+        if (pPixelPerfect)
+        {
+            gameCamera = pPixelPerfect->FitCamera(gameCamera, pixelFrame);
+        }
         const auto renderGameScene = [&](int targetWidth, int targetHeight)
         {
             ClearBackground(gameBackground.m_SolidColor
@@ -1384,6 +1393,8 @@ void CApplication::RenderFrame()
     }
 
     projectGraphics.reset();
+    quark::CProfiler& profiler = quark::CProfiler::Get();
+    const int editorUiSample = profiler.BeginSample("Editor UI", quark::EProfilerCategory::EDITOR);
     const auto imguiStart = std::chrono::steady_clock::now();
     QcImGuiBegin();
     const bool buildSettingsOpen = m_Editor.m_BuildSettingsModalOpen;
@@ -1514,52 +1525,57 @@ void CApplication::RenderFrame()
 
     if (!m_Editor.IsHistoryRestorePending())
     {
+        const quark::SProfilerScope pluginsScope("Plugins", quark::EProfilerCategory::EDITOR);
         const auto pluginUpdateStart = std::chrono::steady_clock::now();
         m_PluginBridge.Update(m_Editor, m_PluginManager);
         m_FrameTimings.m_PluginUpdateMs = ElapsedMilliseconds(pluginUpdateStart);
     }
 
-    QcImGuiEnd();
+    {
+        const quark::SProfilerScope imguiScope("ImGui Render", quark::EProfilerCategory::EDITOR);
+        QcImGuiEnd();
+    }
+    profiler.EndSample(editorUiSample);
     m_FrameTimings.m_ImguiEditorMs = ElapsedMilliseconds(imguiStart);
     m_Editor.m_CpuTaskPool.RecordMainThreadBusy(CTaskPool::CurrentThreadCpuTime() - renderStart);
     m_Editor.m_CpuTaskPool.SetMainThreadTask("");
     const auto endDrawingStart = std::chrono::steady_clock::now();
-    EndDrawing();
+    {
+        const quark::SProfilerScope presentScope("Present", quark::EProfilerCategory::PRESENT);
+        EndDrawing();
+    }
     m_FrameTimings.m_EndDrawingMs = ElapsedMilliseconds(endDrawingStart);
     m_PluginBridge.SetFrameTimings(m_FrameTimings);
 
-    SProfilerFrameStats profilerStats{};
-    const float frameDt = static_cast<float>(GetFrameTime());
-    profilerStats.m_FrameTimeMs = frameDt * 1000.0f;
-    profilerStats.m_Fps = (frameDt > 1e-6f) ? (1.0f / frameDt) : static_cast<float>(GetFPS());
-    profilerStats.m_UpdateFrameMs = m_FrameTimings.m_UpdateFrameMs;
-    profilerStats.m_SceneRendererUpdateMs = m_FrameTimings.m_SceneRendererUpdateMs;
-    profilerStats.m_ShadowPassMs = m_FrameTimings.m_ShadowPassMs;
-    profilerStats.m_Main3dPassMs = m_FrameTimings.m_Main3dPassMs;
-    profilerStats.m_ImguiEditorMs = m_FrameTimings.m_ImguiEditorMs;
-    profilerStats.m_EndDrawingMs = m_FrameTimings.m_EndDrawingMs;
-    const SSystemMemoryGpuSample memSample = SampleSystemMemoryAndGpu();
-    profilerStats.m_RamUsedMb = memSample.m_RamUsedMb;
-    profilerStats.m_RamPeakMb = memSample.m_RamPeakMb;
-    profilerStats.m_RamPrivateMb = memSample.m_RamPrivateMb;
-    profilerStats.m_VramUsedMb = memSample.m_VramUsedMb;
-    profilerStats.m_VramBudgetMb = memSample.m_VramBudgetMb;
-    profilerStats.m_GpuName = memSample.m_GpuName;
-    profilerStats.m_BackendName = BackendDisplayName(GetCurrentBackend());
-    profilerStats.m_EntityCount = static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
-
-    const SRenderBatchStats batchStats = m_SceneRenderer.GetLastBatchStats();
-    profilerStats.m_VisibleMeshCount = batchStats.m_VisibleMeshCount;
-    profilerStats.m_CulledMeshCount = batchStats.m_CulledMeshCount;
-    profilerStats.m_TriangleCount = batchStats.m_TriangleCount;
-    profilerStats.m_CulledTriangleCount = batchStats.m_CulledTriangleCount;
-    profilerStats.m_ActiveLightCount = m_SceneRenderer.GetActiveLightCount();
-    profilerStats.m_DrawCalls = batchStats.m_DrawCalls;
-    if (m_Editor.m_Preferences.m_ShadowsEnabled && profilerStats.m_ActiveLightCount > 0)
+    if (profiler.IsCapturing())
     {
-        profilerStats.m_DrawCalls += profilerStats.m_VisibleMeshCount * profilerStats.m_ActiveLightCount;
+        RecordProfilerCounters();
     }
-    m_Editor.RecordProfilerSample(profilerStats);
+}
+
+void CApplication::RecordProfilerCounters()
+{
+    const SSystemMemoryGpuSample memSample = SampleSystemMemoryAndGpu();
+    const SRenderBatchStats batchStats = m_SceneRenderer.GetLastBatchStats();
+    quark::SProfilerCounters counters;
+    counters.m_RamUsedMb = memSample.m_RamUsedMb;
+    counters.m_RamPeakMb = memSample.m_RamPeakMb;
+    counters.m_RamPrivateMb = memSample.m_RamPrivateMb;
+    counters.m_VramUsedMb = memSample.m_VramUsedMb;
+    counters.m_VramBudgetMb = memSample.m_VramBudgetMb;
+    counters.m_EntityCount = static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
+    counters.m_VisibleMeshCount = batchStats.m_VisibleMeshCount;
+    counters.m_CulledMeshCount = batchStats.m_CulledMeshCount;
+    counters.m_TriangleCount = batchStats.m_TriangleCount;
+    counters.m_CulledTriangleCount = batchStats.m_CulledTriangleCount;
+    counters.m_ActiveLightCount = m_SceneRenderer.GetActiveLightCount();
+    counters.m_DrawCalls = batchStats.m_DrawCalls;
+    if (m_Editor.m_Preferences.m_ShadowsEnabled && counters.m_ActiveLightCount > 0)
+    {
+        counters.m_DrawCalls += counters.m_VisibleMeshCount * counters.m_ActiveLightCount;
+    }
+    quark::CProfiler::Get().SetCounters(counters);
+    m_Editor.m_Ui.m_ProfilerWindow.SetDevice(BackendDisplayName(GetCurrentBackend()), memSample.m_GpuName);
 }
 
 bool CApplication::BuildGame()
@@ -1611,6 +1627,9 @@ void CApplication::Run()
                 break;
             }
         }
+        quark::CProfiler& profiler = quark::CProfiler::Get();
+        profiler.SetRecording(m_Editor.m_Ui.m_ProfilerWindow.IsRecording());
+        profiler.BeginFrame();
         m_Editor.m_CpuTaskPool.SetMainThreadTask("Update editor and scene");
         const auto updateFrameStart = std::chrono::steady_clock::now();
         const auto frameStart = CTaskPool::CurrentThreadCpuTime();

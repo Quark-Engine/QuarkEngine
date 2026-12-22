@@ -1,0 +1,299 @@
+{
+    "layers": [
+        {
+            "any_state": [
+                50.0,
+                40.0
+            ],
+            "blending": "override",
+            "default_state": 1,
+            "entry": [
+                50.0,
+                120.0
+            ],
+            "exit": [
+                800.0,
+                120.0
+            ],
+            "name": "Base Layer",
+            "next_state_id": 7,
+            "states": [
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 1,
+                    "motion": "resources/animations/IdleDown.anim",
+                    "name": "IdleDown",
+                    "position": [
+                        300.0,
+                        40.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 2,
+                    "motion": "resources/animations/WalkDown.anim",
+                    "name": "WalkDown",
+                    "position": [
+                        560.0,
+                        40.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 3,
+                    "motion": "resources/animations/IdleSide.anim",
+                    "name": "IdleSide",
+                    "position": [
+                        300.0,
+                        140.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 4,
+                    "motion": "resources/animations/WalkSide.anim",
+                    "name": "WalkSide",
+                    "position": [
+                        560.0,
+                        140.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 5,
+                    "motion": "resources/animations/IdleUp.anim",
+                    "name": "IdleUp",
+                    "position": [
+                        300.0,
+                        240.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                },
+                {
+                    "cycle_offset": 0.0,
+                    "cycle_offset_parameter": "",
+                    "cycle_offset_parameter_active": false,
+                    "id": 6,
+                    "motion": "resources/animations/WalkUp.anim",
+                    "name": "WalkUp",
+                    "position": [
+                        560.0,
+                        240.0
+                    ],
+                    "speed": 1.0,
+                    "speed_parameter": "",
+                    "speed_parameter_active": false,
+                    "tag": "",
+                    "write_defaults": true
+                }
+            ],
+            "transitions": [
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "equals",
+                            "parameter": "Direction",
+                            "threshold": 0.0
+                        },
+                        {
+                            "mode": "if_not",
+                            "parameter": "Moving",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": -1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 1
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "equals",
+                            "parameter": "Direction",
+                            "threshold": 0.0
+                        },
+                        {
+                            "mode": "if",
+                            "parameter": "Moving",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": -1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 2
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "equals",
+                            "parameter": "Direction",
+                            "threshold": 1.0
+                        },
+                        {
+                            "mode": "if_not",
+                            "parameter": "Moving",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": -1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 3
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "equals",
+                            "parameter": "Direction",
+                            "threshold": 1.0
+                        },
+                        {
+                            "mode": "if",
+                            "parameter": "Moving",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": -1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 4
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "equals",
+                            "parameter": "Direction",
+                            "threshold": 2.0
+                        },
+                        {
+                            "mode": "if_not",
+                            "parameter": "Moving",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": -1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 5
+                },
+                {
+                    "can_transition_to_self": false,
+                    "conditions": [
+                        {
+                            "mode": "equals",
+                            "parameter": "Direction",
+                            "threshold": 2.0
+                        },
+                        {
+                            "mode": "if",
+                            "parameter": "Moving",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "duration": 0.0,
+                    "exit_time": 0.75,
+                    "fixed_duration": true,
+                    "from": -1,
+                    "has_exit_time": false,
+                    "interruption_source": "none",
+                    "mute": false,
+                    "offset": 0.0,
+                    "ordered_interruption": true,
+                    "solo": false,
+                    "to": 6
+                }
+            ],
+            "weight": 1.0
+        }
+    ],
+    "parameters": [
+        {
+            "default": 0.0,
+            "name": "Direction",
+            "type": "int"
+        },
+        {
+            "default": 0.0,
+            "name": "Moving",
+            "type": "bool"
+        }
+    ],
+    "type": "AnimatorController",
+    "version": 1
+}

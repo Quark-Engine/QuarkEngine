@@ -259,7 +259,7 @@ TEST(SdkApi, ClickListenersFollowButtonsAndOwners)
 
     auto& engine = quark::script::CScriptEngine::Get();
     engine.StartPlay(scene, "");
-    CHECK(engine.GetUiClickListenerCount() == 1);
+    CHECK(engine.GetUiClicks().GetListenerCount() == 1);
 
     int externalHits = 0;
     const std::uint64_t externalId = UI::AddClickListener(Scene::FindEntityByName("Button"),
@@ -272,7 +272,7 @@ TEST(SdkApi, ClickListenersFollowButtonsAndOwners)
                                []()
                                {
                                }) == 0);
-    CHECK(engine.GetUiClickListenerCount() == 2);
+    CHECK(engine.GetUiClicks().GetListenerCount() == 2);
 
     engine.DispatchUiClick(1);
     CHECK(g_ListenerHits == 1);
@@ -285,20 +285,20 @@ TEST(SdkApi, ClickListenersFollowButtonsAndOwners)
     CHECK(externalHits == 2);
 
     Scene::Destroy(Scene::FindEntityByName("Owner"));
-    CHECK(engine.GetUiClickListenerCount() == 1);
+    CHECK(engine.GetUiClicks().GetListenerCount() == 1);
     engine.DispatchUiClick(0);
     CHECK(g_ListenerHits == 2);
     CHECK(externalHits == 3);
 
     UI::RemoveClickListener(externalId);
-    CHECK(engine.GetUiClickListenerCount() == 0);
+    CHECK(engine.GetUiClicks().GetListenerCount() == 0);
 
     UI::AddClickListener(Scene::FindEntityByName("Button"),
                          []()
                          {
                          });
     Scene::Destroy(Scene::FindEntityByName("Button"));
-    CHECK(engine.GetUiClickListenerCount() == 0);
+    CHECK(engine.GetUiClicks().GetListenerCount() == 0);
     engine.StopPlay(scene);
 }
 
@@ -434,6 +434,28 @@ TEST(SdkApi, CameraConvertsBetweenScreenAndWorld)
     CHECK(CameraAPI::IsSolidColorBackground(pCamera));
     const Color background = CameraAPI::GetBackgroundColor(pCamera);
     CHECK(background.r == 10 && background.g == 20 && background.b == 30);
+
+    engine.StopPlay(scene);
+    engine.SetActiveViewportRect(Vec2{ 0.0f, 0.0f }, Vec2{ 1280.0f, 720.0f });
+}
+
+TEST(SdkApi, CameraConversionsFollowPixelPerfectFrame)
+{
+    CScene scene;
+    CEntity& cameraEntity = AddNamedEntity(scene, "Camera");
+    cameraEntity.GetTransformComponent()->m_Position = { 0.0f, 0.0f, 10.0f };
+    CCameraComponent& camera = AddComponent<CCameraComponent>(cameraEntity);
+    camera.m_Projection = ECameraProjection::ORTHOGRAPHIC;
+    camera.m_OrthographicSize = 5.625f;
+    AddComponent<CPixelPerfectCameraComponent>(cameraEntity);
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    engine.SetActiveViewportRect(Vec2{ 0.0f, 0.0f }, Vec2{ 1146.0f, 572.0f });
+    CHECK(Near(CameraAPI::WorldToScreenPoint(Vec3{ 0.0f, 0.0f, 0.0f }), Vec3{ 573.0f, 286.0f, 10.0f }));
+    CHECK(Near(CameraAPI::WorldToScreenPoint(Vec3{ 1.0f, 1.0f, 0.0f }), Vec3{ 621.0f, 238.0f, 10.0f }));
+    const Vec3 worldPoint = { 3.0f, -2.0f, 1.5f };
+    CHECK(Near(CameraAPI::ScreenToWorldPoint(CameraAPI::WorldToScreenPoint(worldPoint)), worldPoint));
 
     engine.StopPlay(scene);
     engine.SetActiveViewportRect(Vec2{ 0.0f, 0.0f }, Vec2{ 1280.0f, 720.0f });

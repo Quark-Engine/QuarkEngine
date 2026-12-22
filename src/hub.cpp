@@ -1,39 +1,21 @@
-#define NOMINMAX
-
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-
-#define CloseWindow WinCloseWindow
-#define ShowCursor WinShowCursor
-#define Rectangle WinRectangle
-
-#include <windows.h>
-#include <commdlg.h>
-#include <shlobj.h>
-#include <ole2.h>
-
-#undef CloseWindow
-#undef ShowCursor
-#undef Rectangle
-#undef near
-#undef far
-#endif
-
 #include "hub.h"
 
 #include "version.h"
 #include "language_manager.h"
-#include "editor/editor_theme.h"
+#include "editor/editor_desktop.h"
 #include "editor/editor_preferences.h"
+#include "engine/json_fields.h"
+#include "hub_widgets.h"
 #include "project.h"
 #include "update_notice.h"
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdio>
-#include <cstring>
+#include <filesystem>
 #include <fstream>
+#include <system_error>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -45,50 +27,31 @@ namespace
 {
     const char* const HUB_PROJECTS_ROOT = "projects";
     const char* const HUB_REGISTRY_FILE = "config.json";
+    const char* const HUB_TEMPLATES_ROOT = "assets/templates";
+    constexpr float TEMPLATE_ROW_HEIGHT = 52.0f;
+    constexpr float TEMPLATE_PREVIEW_ASPECT = 9.0f / 16.0f;
     constexpr double HUB_FADE_SECONDS = 0.35;
 
-    bool ThemedButton(const char* pLabel, const ImVec2& size, const std::string& variant, bool disabled = false)
+    Json ReadRegistry()
     {
-        if (!CThemeManager::PushVariant("button", variant, disabled))
-        {
-            return ImGui::Button(pLabel, size);
-        }
-
-        const bool clicked = ImGui::Button(pLabel, size);
-        CThemeManager::PopVariant();
-        return clicked;
+        std::ifstream file(HUB_REGISTRY_FILE);
+        Json root = file.is_open() ? Json::parse(file, nullptr, false) : Json::object();
+        return root.is_object() ? root : Json::object();
     }
 
-    bool IsSupportedPluginExtension(const std::string& extension)
+    std::string GetErrorKey(quark::ECreateProjectResult result)
     {
-#ifdef _WIN32
-        return extension == ".dll";
-#elif __APPLE__
-        return extension == ".dylib";
-#else
-        return extension == ".so";
-#endif
-    }
-
-    std::string ReadMetaLine(const fs::path& metaPath, const char* pKey)
-    {
-        const std::string prefix = std::string(pKey) + "=";
-        if (!fs::exists(metaPath))
+        switch (result)
         {
-            return "";
+            case quark::ECreateProjectResult::SUCCESS:
+                return "";
+            case quark::ECreateProjectResult::FOLDER_NOT_EMPTY:
+                return "create_project_folder_not_empty";
+            case quark::ECreateProjectResult::INVALID_NAME:
+                return "project_name_invalid";
+            default:
+                return "create_project_write_failed";
         }
-
-        std::ifstream file(metaPath);
-        std::string line;
-        while (std::getline(file, line))
-        {
-            if (line.rfind(prefix, 0) == 0)
-            {
-                return line.substr(prefix.size());
-            }
-        }
-
-        return "";
     }
 
     Color ToQuarkColor(const ImVec4& color)
@@ -102,13 +65,7 @@ namespace
 
 CHubApp::~CHubApp()
 {
-    for (auto& plugin : m_State.m_vPlugins)
-    {
-        if (plugin.m_Icon.id != 0)
-        {
-            UnloadTexture(plugin.m_Icon);
-        }
-    }
+    UnloadTemplates();
 }
 
 const char* CHubApp::ProjectsRoot()
@@ -121,163 +78,20 @@ const char* CHubApp::RegistryFile()
     return HUB_REGISTRY_FILE;
 }
 
-ImVec4 CHubApp::PluginBadgeColor(const std::string& name)
-{
-    static const ImVec4 s_aPalette[] = {
-        { 0.20f, 0.55f, 0.95f, 1.0f }, { 0.18f, 0.72f, 0.56f, 1.0f }, { 0.85f, 0.45f, 0.20f, 1.0f },
-        { 0.65f, 0.35f, 0.90f, 1.0f }, { 0.90f, 0.70f, 0.10f, 1.0f }, { 0.85f, 0.25f, 0.35f, 1.0f },
-    };
-
-    size_t hash = 0;
-    for (char c : name)
-    {
-        hash = hash * 31 + static_cast<unsigned char>(c);
-    }
-    return s_aPalette[hash % 6];
-}
-
-fs::path CHubApp::PluginDisabledSentinel(const std::string& pluginPath)
-{
-    const fs::path path(pluginPath);
-    return path.parent_path() / (path.stem().string() + ".disabled");
-}
-
-bool CHubApp::PluginIsEnabled(const std::string& pluginPath)
-{
-    return !fs::exists(PluginDisabledSentinel(pluginPath));
-}
-
-void CHubApp::PluginSetEnabled(const std::string& pluginPath, bool enabled)
-{
-    const fs::path sentinel = PluginDisabledSentinel(pluginPath);
-    if (enabled)
-    {
-        if (fs::exists(sentinel))
-        {
-            fs::remove(sentinel);
-        }
-    }
-    else
-    {
-        std::ofstream file(sentinel);
-    }
-}
-
-std::string CHubApp::PluginReadMetaDescription(const fs::path& pluginPath)
-{
-    const fs::path meta = pluginPath.parent_path() / (pluginPath.stem().string() + ".meta");
-    return ReadMetaLine(meta, "description");
-}
-
-std::string CHubApp::BrowseFolder()
-{
-#ifdef _WIN32
-    char aPath[MAX_PATH] = {};
-    BROWSEINFOA info = {};
-    info.lpszTitle = lang.Word("select_project_loc");
-    info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
-
-    LPITEMIDLIST pPidl = SHBrowseForFolderA(&info);
-    if (!pPidl)
-    {
-        return "";
-    }
-
-    SHGetPathFromIDListA(pPidl, aPath);
-    CoTaskMemFree(pPidl);
-    return aPath;
-
-#elif __linux__
-    FILE* pPipe = popen("zenity --file-selection --directory 2>/dev/null", "r");
-    if (!pPipe)
-    {
-        return "";
-    }
-
-    char aResult[512] = {};
-    if (fgets(aResult, sizeof(aResult), pPipe))
-    {
-        size_t length = strlen(aResult);
-        if (length > 0 && aResult[length - 1] == '\n')
-        {
-            aResult[length - 1] = '\0';
-        }
-    }
-    pclose(pPipe);
-    return aResult;
-#else
-    return "";
-#endif
-}
-
-std::string CHubApp::BrowseProjectFile()
-{
-#ifdef _WIN32
-    char aPath[MAX_PATH] = {};
-    OPENFILENAMEA ofn = {};
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = nullptr;
-    ofn.lpstrFilter = "Quark Project (*.quarkproj)\0*.quarkproj\0All Files (*.*)\0*.*\0";
-    ofn.lpstrFile = aPath;
-    ofn.nMaxFile = MAX_PATH;
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-    ofn.lpstrDefExt = "quarkproj";
-    if (GetOpenFileNameA(&ofn))
-    {
-        return aPath;
-    }
-    return "";
-
-#elif __linux__
-    FILE* pPipe = popen("zenity --file-selection --file-filter='*.quarkproj' 2>/dev/null", "r");
-    if (!pPipe)
-    {
-        return "";
-    }
-
-    char aResult[512] = {};
-    if (fgets(aResult, sizeof(aResult), pPipe))
-    {
-        size_t length = strlen(aResult);
-        if (length > 0 && aResult[length - 1] == '\n')
-        {
-            aResult[length - 1] = '\0';
-        }
-    }
-    pclose(pPipe);
-    return aResult;
-#else
-    return "";
-#endif
-}
-
 void CHubApp::SaveRegistry()
 {
-    Json root;
-
-    if (fs::exists(RegistryFile()))
-    {
-        std::ifstream file(RegistryFile());
-        try
-        {
-            file >> root;
-        }
-        catch (...)
-        {
-        }
-    }
-
+    Json root = ReadRegistry();
     if (!root.contains("language"))
     {
         root["language"] = "english";
     }
 
     Json projects = Json::array();
-    for (auto& project : m_State.m_vProjects)
+    for (const SHubProject& project : m_State.m_vProjects)
     {
         projects.push_back({ { "name", project.m_Name }, { "path", project.m_Path } });
     }
-    root["projects"] = projects;
+    root["projects"] = std::move(projects);
 
     std::ofstream file(RegistryFile());
     file << root.dump(4);
@@ -286,34 +100,15 @@ void CHubApp::SaveRegistry()
 void CHubApp::Refresh()
 {
     m_State.m_vProjects.clear();
-
-    if (fs::exists(RegistryFile()))
+    for (const Json& entry : ReadRegistry().value("projects", Json::array()))
     {
-        std::ifstream file(RegistryFile());
-        Json root;
-        try
+        SHubProject project;
+        quark::json_fields::Read(entry, "name", project.m_Name);
+        quark::json_fields::Read(entry, "path", project.m_Path);
+        if (CProjectService::IsValid(project.m_Path))
         {
-            file >> root;
-            Json projects = root.contains("projects") ? root["projects"] : Json::array();
-            if (projects.is_array())
-            {
-                for (auto& entry : projects)
-                {
-                    std::string path = entry["path"];
-                    if (!CProjectService::IsValid(path))
-                    {
-                        continue;
-                    }
-
-                    SHubProject project;
-                    project.m_Name = entry["name"];
-                    project.m_Path = CProjectService::ResolveRoot(path);
-                    m_State.m_vProjects.push_back(project);
-                }
-            }
-        }
-        catch (...)
-        {
+            project.m_Path = CProjectService::ResolveRoot(project.m_Path);
+            m_State.m_vProjects.push_back(std::move(project));
         }
     }
 
@@ -324,130 +119,94 @@ void CHubApp::Refresh()
               });
 }
 
-void CHubApp::RefreshPlugins()
+void CHubApp::RefreshTemplates()
 {
-    for (auto& plugin : m_State.m_vPlugins)
+    UnloadTemplates();
+    for (quark::SProjectTemplate& projectTemplate : quark::CProjectTemplates::Find(HUB_TEMPLATES_ROOT))
     {
-        if (plugin.m_Icon.id != 0)
+        SHubTemplate entry;
+        std::error_code error;
+        if (fs::is_regular_file(projectTemplate.m_PreviewPath, error))
         {
-            UnloadTexture(plugin.m_Icon);
+            entry.m_Preview = LoadTexture(projectTemplate.m_PreviewPath.string().c_str());
         }
+        entry.m_Template = std::move(projectTemplate);
+        m_State.m_vTemplates.push_back(std::move(entry));
     }
-
-    m_State.m_vPlugins.clear();
-    m_State.m_SelectedPlugin = -1;
-
-    const std::string pluginsDir = "plugins";
-    if (!fs::exists(pluginsDir))
-    {
-        return;
-    }
-
-    for (auto& entry : fs::directory_iterator(pluginsDir))
-    {
-        SHubPlugin plugin;
-
-        if (entry.is_directory())
-        {
-            fs::path binary;
-            for (auto& file : fs::directory_iterator(entry.path()))
-            {
-                if (IsSupportedPluginExtension(file.path().extension().string()))
-                {
-                    binary = file.path();
-                    break;
-                }
-            }
-            if (binary.empty())
-            {
-                continue;
-            }
-
-            plugin.m_Path = binary.string();
-            plugin.m_Name = entry.path().filename().string();
-
-            const fs::path iconPath = entry.path() / "icon.png";
-            const fs::path metaPath = entry.path() / "meta.txt";
-            plugin.m_Icon = fs::exists(iconPath) ? LoadTexture(iconPath.string().c_str()) : Texture2D{ 0 };
-            plugin.m_Description = ReadMetaLine(metaPath, "description");
-        }
-        else if (entry.is_regular_file())
-        {
-            if (!IsSupportedPluginExtension(entry.path().extension().string()))
-            {
-                continue;
-            }
-
-            plugin.m_Path = entry.path().string();
-            plugin.m_Name = entry.path().stem().string();
-
-            const fs::path iconPath = entry.path().parent_path() / (plugin.m_Name + ".png");
-            const fs::path metaPath = entry.path().parent_path() / (plugin.m_Name + ".meta");
-            plugin.m_Icon = fs::exists(iconPath) ? LoadTexture(iconPath.string().c_str()) : Texture2D{ 0 };
-            plugin.m_Description = ReadMetaLine(metaPath, "description");
-        }
-        else
-        {
-            continue;
-        }
-
-        plugin.m_Enabled = PluginIsEnabled(plugin.m_Path);
-        if (plugin.m_Description.empty())
-        {
-            plugin.m_Description = lang.Word("no_description_provided");
-        }
-        m_State.m_vPlugins.push_back(plugin);
-    }
-
-    std::sort(m_State.m_vPlugins.begin(), m_State.m_vPlugins.end(),
-              [](const SHubPlugin& a, const SHubPlugin& b)
-              {
-                  return a.m_Name < b.m_Name;
-              });
+    m_State.m_SelectedTemplate = 0;
 }
 
-void CHubApp::CreateProject(const std::string& name, const std::string& base, EProjectMode mode)
+void CHubApp::UnloadTemplates()
 {
-    const fs::path project = fs::path(base) / name;
-    CScene emptyScene;
-    CProjectService::CreateNew(project.string(), emptyScene, mode);
+    for (const SHubTemplate& entry : m_State.m_vTemplates)
+    {
+        if (entry.m_Preview.id != 0)
+        {
+            UnloadTexture(entry.m_Preview);
+        }
+    }
+    m_State.m_vTemplates.clear();
+}
 
-    SHubProject entry;
-    entry.m_Name = name;
-    entry.m_Path = fs::absolute(project).string();
-    m_State.m_vProjects.push_back(entry);
+std::string CHubApp::CreateProject(const std::string& name, const std::string& base,
+                                   const quark::SProjectTemplate& projectTemplate)
+{
+    const std::string error = GetErrorKey(quark::CProjectTemplates::Create(projectTemplate, base, name));
+    if (error.empty())
+    {
+        m_State.m_vProjects.push_back({ name, CProjectService::ResolveRoot((fs::path(base) / name).string()) });
+        SaveRegistry();
+    }
+    return error;
+}
+
+bool CHubApp::DeleteProject(const std::string& path)
+{
+    std::error_code error;
+    fs::remove_all(path, error);
+    if (error)
+    {
+        TraceLog(LogLevel::Error, "HUB", TextFormat("Failed to delete the project: %s", error.message().c_str()));
+        return false;
+    }
+    std::erase_if(m_State.m_vProjects,
+                  [&path](const SHubProject& project)
+                  {
+                      return project.m_Path == path;
+                  });
     SaveRegistry();
+    return true;
 }
 
-void CHubApp::DeleteProject(const std::string& path)
+std::string CHubApp::RenameProject(const std::string& oldPath, const std::string& newName)
 {
-    fs::remove_all(path);
-    m_State.m_vProjects.erase(std::remove_if(m_State.m_vProjects.begin(), m_State.m_vProjects.end(),
-                                             [&](const SHubProject& project)
-                                             {
-                                                 return project.m_Path == path;
-                                             }),
-                              m_State.m_vProjects.end());
-    SaveRegistry();
-}
-
-void CHubApp::RenameProject(const std::string& oldPath, const std::string& newName)
-{
+    if (!CProjectService::IsValidName(newName))
+    {
+        return "project_name_invalid";
+    }
     const fs::path oldProject(oldPath);
-    const fs::path newPath = oldProject.parent_path() / newName;
-    fs::rename(oldProject, newPath);
-
-    for (auto& project : m_State.m_vProjects)
+    const fs::path newProject = oldProject.parent_path() / newName;
+    std::error_code error;
+    if (fs::exists(newProject, error) && !fs::equivalent(oldProject, newProject, error))
     {
-        if (project.m_Path != oldPath)
+        return "project_rename_failed";
+    }
+    fs::rename(oldProject, newProject, error);
+    if (error)
+    {
+        TraceLog(LogLevel::Error, "HUB", TextFormat("Failed to rename the project: %s", error.message().c_str()));
+        return "project_rename_failed";
+    }
+
+    for (SHubProject& project : m_State.m_vProjects)
+    {
+        if (project.m_Path == oldPath)
         {
-            continue;
+            project = { newName, newProject.string() };
         }
-        project.m_Name = newName;
-        project.m_Path = fs::absolute(newPath).string();
-        break;
     }
     SaveRegistry();
+    return "";
 }
 
 void CHubApp::ImportProject(const std::string& manifestOrPath)
@@ -476,6 +235,20 @@ void CHubApp::ImportProject(const std::string& manifestOrPath)
     SaveRegistry();
 }
 
+void CHubApp::OpenProject(const std::string& path)
+{
+    const std::string savedVersion = CProjectService::GetVersion(path);
+    if (!savedVersion.empty() && savedVersion != QUARK_ENGINE_VERSION)
+    {
+        m_State.m_PendingOpenPath = path;
+        m_State.m_SavedVersion = savedVersion;
+        m_State.m_ShowVersionWarning = true;
+        return;
+    }
+    m_PendingResult = path;
+    m_ShouldExit = true;
+}
+
 void CHubApp::DrawProjectCard(int index)
 {
     ImGui::PushID(index);
@@ -488,17 +261,7 @@ void CHubApp::DrawProjectCard(int index)
 
     ImGui::InvisibleButton("##card", ImVec2(cardWidth, cardHeight));
     const bool isHovered = ImGui::IsItemHovered() && !isSelected;
-    const ImGuiStyle& style = ImGui::GetStyle();
-    ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-    const ImVec4& fill = isSelected ? style.HubCardSelected : (isHovered ? style.HubCardHovered : style.HubCard);
-    const ImVec4& border = isSelected ? style.HubCardSelectedBorder : style.HubCardBorder;
-
-    pDrawList->AddRectFilled(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(fill), style.HubCardRounding);
-    if (style.HubCardBorderSize > 0.0f)
-    {
-        pDrawList->AddRect(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border), style.HubCardRounding,
-                           style.HubCardBorderSize);
-    }
+    CHubWidgets::DrawCard(cardPos, cardMax, isSelected, isHovered);
 
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
     {
@@ -507,26 +270,14 @@ void CHubApp::DrawProjectCard(int index)
 
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
     {
-        const std::string savedVersion = CProjectService::GetVersion(m_State.m_vProjects[index].m_Path);
-        if (!savedVersion.empty() && savedVersion != QUARK_ENGINE_VERSION)
-        {
-            m_State.m_PendingOpenPath = m_State.m_vProjects[index].m_Path;
-            m_State.m_SavedVersion = savedVersion;
-            m_State.m_ShowVersionWarning = true;
-        }
-        else
-        {
-            m_PendingResult = m_State.m_vProjects[index].m_Path;
-            m_ShouldExit = true;
-        }
+        OpenProject(m_State.m_vProjects[index].m_Path);
     }
 
     if (ImGui::BeginPopupContextItem("##ctx"))
     {
         if (ImGui::MenuItem(lang.Word("open")))
         {
-            m_PendingResult = m_State.m_vProjects[index].m_Path;
-            m_ShouldExit = true;
+            OpenProject(m_State.m_vProjects[index].m_Path);
         }
 
         ImGui::Separator();
@@ -535,12 +286,14 @@ void CHubApp::DrawProjectCard(int index)
             m_State.m_RenameProjectIndex = index;
             snprintf(m_State.m_aRenameBuffer, sizeof(m_State.m_aRenameBuffer), "%s",
                      m_State.m_vProjects[index].m_Name.c_str());
+            m_State.m_RenameError.clear();
             m_State.m_ShowRename = true;
         }
 
         if (ImGui::MenuItem(lang.Word("delete")))
         {
             m_State.m_SelectedProject = index;
+            m_State.m_DeleteError.clear();
             m_State.m_ShowDelete = true;
         }
         ImGui::EndPopup();
@@ -597,7 +350,7 @@ void CHubApp::DrawUpdateBanner()
     if (!m_pUpdateNotice->DownloadUrl().empty())
     {
         const std::string label = std::string(lang.Word("update_download")) + "##hub_update_download";
-        if (ThemedButton(label.c_str(), ImVec2(0.0f, 0.0f), "primary"))
+        if (CHubWidgets::Button(label.c_str(), ImVec2(0.0f, 0.0f), "primary"))
         {
             m_pUpdateNotice->OpenDownload();
         }
@@ -675,11 +428,7 @@ void CHubApp::DrawProjectList()
 
     if (m_State.m_vProjects.empty())
     {
-        const ImVec2 available = ImGui::GetContentRegionAvail();
-        const char* pMessage = lang.Word("no_projects");
-        const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
-        ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
-        ImGui::TextDisabled("%s", pMessage);
+        CHubWidgets::DrawCenteredHint(lang.Word("no_projects"));
     }
 
     for (int index = 0; index < static_cast<int>(m_State.m_vProjects.size()); index++)
@@ -694,10 +443,9 @@ void CHubApp::DrawProjectList()
         return;
     }
 
-    if (ThemedButton(lang.Word("open_selected"), ImVec2(140, 30), "secondary"))
+    if (CHubWidgets::Button(lang.Word("open_selected"), ImVec2(140, 30), "secondary"))
     {
-        m_PendingResult = m_State.m_vProjects[m_State.m_SelectedProject].m_Path;
-        m_ShouldExit = true;
+        OpenProject(m_State.m_vProjects[m_State.m_SelectedProject].m_Path);
     }
 }
 
@@ -707,11 +455,19 @@ void CHubApp::DrawHeader()
     ImGui::Text("QUARK HUB");
     ImGui::SameLine();
     ImGui::TextDisabled("  %s", lang.Word("project_manager"));
-    ImGui::SameLine(ImGui::GetContentRegionAvail().x - 354);
 
-    if (ImGui::Button(lang.Word("import_project"), ImVec2(120, 28)))
+    constexpr float BUTTON_HEIGHT = 28.0f;
+    const std::string createLabel = std::string("+ ") + lang.Word("create_project");
+    const float importWidth = CHubWidgets::GetButtonWidth(lang.Word("import_project"), 120.0f);
+    const float createWidth = CHubWidgets::GetButtonWidth(createLabel.c_str(), 134.0f);
+    const float pluginsWidth = CHubWidgets::GetButtonWidth(lang.Word("plugins"), 80.0f);
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - importWidth - createWidth -
+                    pluginsWidth - spacing * 2.0f);
+    if (ImGui::Button(lang.Word("import_project"), ImVec2(importWidth, BUTTON_HEIGHT)))
     {
-        const std::string picked = BrowseProjectFile();
+        const std::string picked = CDesktopIntegration::OpenFileDialog(
+            "*.quarkproj", "Quark Project (*.quarkproj)\0*.quarkproj\0All Files (*.*)\0*.*\0");
         if (!picked.empty())
         {
             ImportProject(picked);
@@ -720,88 +476,134 @@ void CHubApp::DrawHeader()
     }
 
     ImGui::SameLine();
-
-    if (ThemedButton(("+ %s", lang.Word("create_project")), ImVec2(134, 28), "secondary"))
+    if (CHubWidgets::Button(createLabel.c_str(), ImVec2(createWidth, BUTTON_HEIGHT), "secondary"))
     {
-        memset(m_State.m_aCreateName, 0, sizeof(m_State.m_aCreateName));
+        m_State.m_aCreateName[0] = '\0';
         snprintf(m_State.m_aCreatePath, sizeof(m_State.m_aCreatePath), "%s", ProjectsRoot());
+        m_State.m_CreateError.clear();
+        RefreshTemplates();
         m_State.m_ShowCreate = true;
     }
 
     ImGui::SameLine();
-
-    if (ImGui::Button(lang.Word("plugins"), ImVec2(80, 28)))
+    if (ImGui::Button(lang.Word("plugins"), ImVec2(pluginsWidth, BUTTON_HEIGHT)))
     {
-        RefreshPlugins();
-        m_State.m_ShowPluginManager = true;
+        m_PluginManager.Open();
     }
 
     ImGui::Separator();
     ImGui::Spacing();
 }
 
+void CHubApp::DrawTemplateList(const ImVec2& size)
+{
+    if (ImGui::BeginChild("##templates", size, ImGuiChildFlags_Borders))
+    {
+        const ImVec2 padding = ImGui::GetStyle().FramePadding;
+        const float previewHeight = TEMPLATE_ROW_HEIGHT - padding.y * 2.0f;
+        const float previewWidth = previewHeight / TEMPLATE_PREVIEW_ASPECT;
+        for (int i = 0; i < static_cast<int>(m_State.m_vTemplates.size()); ++i)
+        {
+            const SHubTemplate& entry = m_State.m_vTemplates[static_cast<size_t>(i)];
+            ImGui::PushID(i);
+            const ImVec2 rowPosition = ImGui::GetCursorScreenPos();
+            if (ImGui::Selectable("##template", m_State.m_SelectedTemplate == i, ImGuiSelectableFlags_None,
+                                  ImVec2(0.0f, TEMPLATE_ROW_HEIGHT)))
+            {
+                m_State.m_SelectedTemplate = i;
+            }
+
+            ImDrawList* pDrawList = ImGui::GetWindowDrawList();
+            if (m_State.m_SelectedTemplate == i)
+            {
+                pDrawList->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                   ImGui::GetColorU32(ImGuiCol_CheckMark), ImGui::GetStyle().FrameRounding);
+            }
+            const ImVec2 previewMin(rowPosition.x + padding.x, rowPosition.y + padding.y);
+            const ImVec2 previewMax(previewMin.x + previewWidth, previewMin.y + previewHeight);
+            pDrawList->AddRectFilled(previewMin, previewMax, ImGui::GetColorU32(ImGuiCol_FrameBg));
+            if (entry.m_Preview.id != 0)
+            {
+                QcImGuiAddImage(pDrawList, &entry.m_Preview, previewMin, previewMax);
+            }
+
+            const float textX = previewMax.x + padding.x * 2.0f;
+            const float lineHeight = ImGui::GetTextLineHeightWithSpacing();
+            const float textY = rowPosition.y + (TEMPLATE_ROW_HEIGHT - lineHeight * 2.0f) * 0.5f;
+            pDrawList->AddText(ImVec2(textX, textY), ImGui::GetColorU32(ImGuiCol_Text),
+                               lang.Word(entry.m_Template.m_Name));
+            pDrawList->AddText(ImVec2(textX, textY + lineHeight), ImGui::GetColorU32(ImGuiCol_TextDisabled),
+                               CProjectService::GetModeName(entry.m_Template.m_Mode));
+            ImGui::PopID();
+        }
+    }
+    ImGui::EndChild();
+}
+
+void CHubApp::DrawTemplateDetails(const ImVec2& size)
+{
+    if (ImGui::BeginChild("##template_details", size))
+    {
+        const SHubTemplate& entry = m_State.m_vTemplates[static_cast<size_t>(m_State.m_SelectedTemplate)];
+        const float width = ImGui::GetContentRegionAvail().x;
+        const ImVec2 previewSize(width, width * TEMPLATE_PREVIEW_ASPECT);
+        const ImVec2 previewMin = ImGui::GetCursorScreenPos();
+        const ImVec2 previewMax(previewMin.x + previewSize.x, previewMin.y + previewSize.y);
+        ImDrawList* pDrawList = ImGui::GetWindowDrawList();
+        pDrawList->AddRectFilled(previewMin, previewMax, ImGui::GetColorU32(ImGuiCol_FrameBg));
+        if (entry.m_Preview.id != 0)
+        {
+            QcImGuiAddImage(pDrawList, &entry.m_Preview, previewMin, previewMax);
+        }
+        ImGui::Dummy(previewSize);
+        ImGui::Spacing();
+        ImGui::Text("%s", lang.Word(entry.m_Template.m_Name));
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        ImGui::TextWrapped("%s", lang.Word(entry.m_Template.m_Description));
+        ImGui::PopStyleColor();
+    }
+    ImGui::EndChild();
+}
+
 void CHubApp::DrawCreatePopup()
 {
-    if (m_State.m_ShowCreate)
-    {
-        ImGui::OpenPopup(lang.Word("create_project"));
-        m_State.m_ShowCreate = false;
-    }
-
-    ImGui::SetNextWindowSize(ImVec2(460, 262), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
-                            ImVec2(0.5f, 0.5f));
-
-    if (!ImGui::BeginPopupModal(lang.Word("create_project"), nullptr, ImGuiWindowFlags_NoResize))
+    if (!CHubWidgets::BeginModal(lang.Word("create_project"), m_State.m_ShowCreate, ImVec2(780.0f, 478.0f)))
     {
         return;
     }
 
+    constexpr float LIST_WIDTH = 300.0f;
+    constexpr float TEMPLATES_HEIGHT = 336.0f;
+    constexpr float BROWSE_WIDTH = 90.0f;
+    DrawTemplateList(ImVec2(LIST_WIDTH, TEMPLATES_HEIGHT));
+    ImGui::SameLine();
+    DrawTemplateDetails(ImVec2(0.0f, TEMPLATES_HEIGHT));
+
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const float locationX = ImGui::GetCursorPosX() + LIST_WIDTH + spacing;
     ImGui::Spacing();
     ImGui::Text("%s", lang.Word("project_name"));
-    ImGui::SetNextItemWidth(-1);
-    ImGui::InputText("##cname", m_State.m_aCreateName, sizeof(m_State.m_aCreateName));
-
-    ImGui::Spacing();
-    ImGui::Text("%s", lang.Word("template"));
-    const float spacing = ImGui::GetStyle().ItemSpacing.x;
-    const ImVec2 templateSize((ImGui::GetContentRegionAvail().x - spacing) * 0.5f, 28.0f);
-    for (const EProjectMode mode : { EProjectMode::MODE_3D, EProjectMode::MODE_2D })
-    {
-        const bool is2D = mode == EProjectMode::MODE_2D;
-        if (is2D)
-        {
-            ImGui::SameLine();
-        }
-        const bool isSelected = m_State.m_CreateMode == mode;
-        if (isSelected)
-        {
-            CThemeManager::PushAccentButton();
-        }
-        if (ImGui::Button(CProjectService::GetModeName(mode), templateSize))
-        {
-            m_State.m_CreateMode = mode;
-        }
-        if (isSelected)
-        {
-            CThemeManager::PopVariant();
-        }
-    }
-    ImGui::TextDisabled(
-        "%s", lang.Word(m_State.m_CreateMode == EProjectMode::MODE_2D ? "template_2d_hint" : "template_3d_hint"));
-
-    ImGui::Spacing();
+    ImGui::SameLine(locationX);
     ImGui::Text("%s", lang.Word("location"));
-    ImGui::SetNextItemWidth(-64);
-    ImGui::InputText("##cpath", m_State.m_aCreatePath, sizeof(m_State.m_aCreatePath));
-    ImGui::SameLine();
-
-    if (ImGui::Button(lang.Word("browse"), ImVec2(56, 0)))
+    ImGui::SetNextItemWidth(LIST_WIDTH);
+    if (ImGui::InputText("##cname", m_State.m_aCreateName, sizeof(m_State.m_aCreateName)))
     {
-        const std::string picked = BrowseFolder();
+        m_State.m_CreateError.clear();
+    }
+    ImGui::SameLine(locationX);
+    ImGui::SetNextItemWidth(-(BROWSE_WIDTH + spacing));
+    if (ImGui::InputText("##cpath", m_State.m_aCreatePath, sizeof(m_State.m_aCreatePath)))
+    {
+        m_State.m_CreateError.clear();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(lang.Word("browse"), ImVec2(BROWSE_WIDTH, 0.0f)))
+    {
+        const std::string picked = CDesktopIntegration::SelectFolderDialog(lang.Word("select_project_loc"));
         if (!picked.empty())
         {
             snprintf(m_State.m_aCreatePath, sizeof(m_State.m_aCreatePath), "%s", picked.c_str());
+            m_State.m_CreateError.clear();
         }
     }
 
@@ -810,27 +612,29 @@ void CHubApp::DrawCreatePopup()
     ImGui::Spacing();
 
     const bool canCreate = m_State.m_aCreateName[0] != '\0' && m_State.m_aCreatePath[0] != '\0';
-    if (!canCreate)
+    ImGui::BeginDisabled(!canCreate);
+    if (CHubWidgets::Button(lang.Word("create"), ImVec2(110.0f, 30.0f), "primary", !canCreate))
     {
-        ImGui::BeginDisabled();
+        const SHubTemplate& entry = m_State.m_vTemplates[static_cast<size_t>(m_State.m_SelectedTemplate)];
+        m_State.m_CreateError = CreateProject(m_State.m_aCreateName, m_State.m_aCreatePath, entry.m_Template);
+        if (m_State.m_CreateError.empty())
+        {
+            Refresh();
+            ImGui::CloseCurrentPopup();
+        }
     }
-
-    if (ThemedButton(lang.Word("create"), ImVec2(110, 30), "primary", !canCreate))
-    {
-        CreateProject(m_State.m_aCreateName, m_State.m_aCreatePath, m_State.m_CreateMode);
-        Refresh();
-        ImGui::CloseCurrentPopup();
-    }
-
-    if (!canCreate)
-    {
-        ImGui::EndDisabled();
-    }
+    ImGui::EndDisabled();
 
     ImGui::SameLine();
-    if (ImGui::Button(lang.Word("cancel"), ImVec2(110, 30)))
+    if (ImGui::Button(lang.Word("cancel"), ImVec2(110.0f, 30.0f)))
     {
         ImGui::CloseCurrentPopup();
+    }
+    if (!m_State.m_CreateError.empty())
+    {
+        ImGui::SameLine();
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (30.0f - ImGui::GetFrameHeight()) * 0.5f);
+        CHubWidgets::DrawError(m_State.m_CreateError);
     }
 
     ImGui::EndPopup();
@@ -838,120 +642,86 @@ void CHubApp::DrawCreatePopup()
 
 void CHubApp::DrawRenamePopup()
 {
-    if (m_State.m_ShowRename)
-    {
-        ImGui::OpenPopup(lang.Word("rename_project"));
-        m_State.m_ShowRename = false;
-    }
-
-    ImGui::SetNextWindowSize(ImVec2(380, 130), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
-                            ImVec2(0.5f, 0.5f));
-
-    if (!ImGui::BeginPopupModal(lang.Word("rename_project"), nullptr, ImGuiWindowFlags_NoResize))
+    if (!CHubWidgets::BeginModal(lang.Word("rename_project"), m_State.m_ShowRename, ImVec2(380.0f, 0.0f)))
     {
         return;
     }
 
-    ImGui::Spacing();
     ImGui::Text("%s", lang.Word("new_name"));
-    ImGui::SetNextItemWidth(-1);
-    ImGui::InputText("##rname", m_State.m_aRenameBuffer, sizeof(m_State.m_aRenameBuffer));
-    ImGui::Spacing();
-    ImGui::Separator();
-    ImGui::Spacing();
-
-    if (ImGui::Button(lang.Word("rename"), ImVec2(110, 28)))
+    ImGui::SetNextItemWidth(-1.0f);
+    if (ImGui::InputText("##rname", m_State.m_aRenameBuffer, sizeof(m_State.m_aRenameBuffer)))
     {
-        if (m_State.m_RenameProjectIndex >= 0 && m_State.m_aRenameBuffer[0] != '\0')
+        m_State.m_RenameError.clear();
+    }
+    CHubWidgets::DrawError(m_State.m_RenameError);
+    CHubWidgets::DrawSeparator();
+
+    if (ImGui::Button(lang.Word("rename"), ImVec2(110.0f, 28.0f)))
+    {
+        const SHubProject& project = m_State.m_vProjects[static_cast<size_t>(m_State.m_RenameProjectIndex)];
+        m_State.m_RenameError = RenameProject(std::string(project.m_Path), m_State.m_aRenameBuffer);
+        if (m_State.m_RenameError.empty())
         {
-            RenameProject(m_State.m_vProjects[m_State.m_RenameProjectIndex].m_Path, m_State.m_aRenameBuffer);
             Refresh();
             m_State.m_SelectedProject = -1;
+            ImGui::CloseCurrentPopup();
         }
-        ImGui::CloseCurrentPopup();
     }
 
     ImGui::SameLine();
-    if (ImGui::Button(lang.Word("cancel"), ImVec2(110, 28)))
+    if (ImGui::Button(lang.Word("cancel"), ImVec2(110.0f, 28.0f)))
     {
         ImGui::CloseCurrentPopup();
     }
-
     ImGui::EndPopup();
 }
 
 void CHubApp::DrawDeletePopup()
 {
-    if (m_State.m_ShowDelete)
-    {
-        ImGui::OpenPopup(lang.Word("delete_project"));
-        m_State.m_ShowDelete = false;
-    }
-
-    ImGui::SetNextWindowSize(ImVec2(380, 105), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
-                            ImVec2(0.5f, 0.5f));
-
-    if (!ImGui::BeginPopupModal(lang.Word("delete_project"), nullptr, ImGuiWindowFlags_NoResize))
+    if (!CHubWidgets::BeginModal(lang.Word("delete_project"), m_State.m_ShowDelete, ImVec2(380.0f, 0.0f)))
     {
         return;
     }
 
-    ImGui::Spacing();
-    if (m_State.m_SelectedProject >= 0 && m_State.m_SelectedProject < static_cast<int>(m_State.m_vProjects.size()))
-    {
-        ImGui::Text(lang.Word("delete_project_ask"), m_State.m_vProjects[m_State.m_SelectedProject].m_Name.c_str());
-    }
+    const std::string path = m_State.m_vProjects[static_cast<size_t>(m_State.m_SelectedProject)].m_Path;
+    ImGui::Text(lang.Word("delete_project_ask"),
+                m_State.m_vProjects[static_cast<size_t>(m_State.m_SelectedProject)].m_Name.c_str());
+    CHubWidgets::DrawError(m_State.m_DeleteError);
+    CHubWidgets::DrawSeparator();
 
-    ImGui::Spacing();
-    ImGui::Separator();
-    ImGui::Spacing();
-
-    if (ThemedButton(lang.Word("delete"), ImVec2(110, 28), "danger"))
+    if (CHubWidgets::Button(lang.Word("delete"), ImVec2(110.0f, 28.0f), "danger"))
     {
-        if (m_State.m_SelectedProject >= 0)
+        if (DeleteProject(path))
         {
-            DeleteProject(m_State.m_vProjects[m_State.m_SelectedProject].m_Path);
             Refresh();
             m_State.m_SelectedProject = -1;
+            ImGui::CloseCurrentPopup();
         }
-        ImGui::CloseCurrentPopup();
+        else
+        {
+            m_State.m_DeleteError = "project_delete_failed";
+        }
     }
 
     ImGui::SameLine();
-    if (ImGui::Button(lang.Word("cancel"), ImVec2(110, 28)))
+    if (ImGui::Button(lang.Word("cancel"), ImVec2(110.0f, 28.0f)))
     {
         ImGui::CloseCurrentPopup();
     }
-
     ImGui::EndPopup();
 }
 
 void CHubApp::DrawVersionWarningPopup()
 {
-    if (m_State.m_ShowVersionWarning)
-    {
-        ImGui::OpenPopup(lang.Word("version_mismatch"));
-        m_State.m_ShowVersionWarning = false;
-    }
-
-    ImGui::SetNextWindowSize(ImVec2(480, 155), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(ImVec2(GetScreenWidth() * 0.5f, GetScreenHeight() * 0.5f), ImGuiCond_Always,
-                            ImVec2(0.5f, 0.5f));
-
-    if (!ImGui::BeginPopupModal(lang.Word("version_mismatch"), nullptr, ImGuiWindowFlags_NoResize))
+    if (!CHubWidgets::BeginModal(lang.Word("version_mismatch"), m_State.m_ShowVersionWarning, ImVec2(480.0f, 0.0f)))
     {
         return;
     }
 
-    ImGui::Spacing();
     ImGui::TextWrapped(lang.Word("version_mismatch_msg"), m_State.m_SavedVersion.c_str(), QUARK_ENGINE_VERSION);
-    ImGui::Spacing();
-    ImGui::Separator();
-    ImGui::Spacing();
+    CHubWidgets::DrawSeparator();
 
-    if (ImGui::Button(lang.Word("open_anyway"), ImVec2(130, 28)))
+    if (ImGui::Button(lang.Word("open_anyway"), ImVec2(130.0f, 28.0f)))
     {
         m_PendingResult = m_State.m_PendingOpenPath;
         m_ShouldExit = true;
@@ -959,295 +729,12 @@ void CHubApp::DrawVersionWarningPopup()
     }
 
     ImGui::SameLine();
-    if (ImGui::Button(lang.Word("cancel"), ImVec2(110, 28)))
+    if (ImGui::Button(lang.Word("cancel"), ImVec2(110.0f, 28.0f)))
     {
         m_State.m_PendingOpenPath.clear();
         ImGui::CloseCurrentPopup();
     }
-
     ImGui::EndPopup();
-}
-
-void CHubApp::DrawPluginManager()
-{
-    if (!m_State.m_ShowPluginManager)
-    {
-        return;
-    }
-
-    ImGuiIO& io = ImGui::GetIO();
-    const float screenWidth = io.DisplaySize.x;
-    const float screenHeight = io.DisplaySize.y;
-
-    ImGui::SetNextWindowSize(ImVec2(720.0f, 480.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowPos(ImVec2(screenWidth * 0.5f, screenHeight * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-
-    bool open = true;
-    ImGui::Begin(TextFormat("%s###pmgr", lang.Word("plugin_manager")), &open);
-
-    if (!open)
-    {
-        m_State.m_ShowPluginManager = false;
-        m_State.m_SelectedPlugin = -1;
-        ImGui::End();
-        return;
-    }
-
-    if (ImGui::BeginTabBar("##pmgr_tabs"))
-    {
-        if (ImGui::BeginTabItem(lang.Word("installed")))
-        {
-            ImGui::BeginChild("##pmgr_list", ImVec2(220, -1), true);
-
-            if (m_State.m_vPlugins.empty())
-            {
-                const ImVec2 available = ImGui::GetContentRegionAvail();
-                const char* pMessage = lang.Word("no_plugins_installed");
-                const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
-                ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
-                ImGui::TextDisabled("%s", pMessage);
-            }
-
-            for (int index = 0; index < static_cast<int>(m_State.m_vPlugins.size()); index++)
-            {
-                SHubPlugin& plugin = m_State.m_vPlugins[index];
-                ImGui::PushID(index);
-
-                const bool isSelected = m_State.m_SelectedPlugin == index;
-                const ImVec2 cardPos = ImGui::GetCursorScreenPos();
-                const float cardWidth = ImGui::GetContentRegionAvail().x;
-                const float cardHeight = 46.0f;
-                const ImVec2 cardMax = ImVec2(cardPos.x + cardWidth, cardPos.y + cardHeight);
-
-                ImGui::SetCursorScreenPos(cardPos);
-                ImGui::InvisibleButton("##card", ImVec2(cardWidth, cardHeight));
-                const bool isHovered = ImGui::IsItemHovered() && !isSelected;
-                const bool isClicked = ImGui::IsItemClicked();
-                const ImGuiStyle& style = ImGui::GetStyle();
-                ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-                const ImVec4& fill =
-                    isSelected ? style.HubCardSelected : (isHovered ? style.HubCardHovered : style.HubCard);
-                const ImVec4& border = isSelected ? style.HubCardSelectedBorder : style.HubCardBorder;
-                pDrawList->AddRectFilled(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(fill), style.HubCardRounding);
-                if (style.HubCardBorderSize > 0.0f)
-                {
-                    pDrawList->AddRect(cardPos, cardMax, ImGui::ColorConvertFloat4ToU32(border), style.HubCardRounding,
-                                       style.HubCardBorderSize);
-                }
-
-                const ImVec4 badge = PluginBadgeColor(plugin.m_Name);
-                const ImVec2 badgeMin = ImVec2(cardPos.x + 8, cardPos.y + 10);
-                const ImVec2 badgeMax = ImVec2(badgeMin.x + 26, badgeMin.y + 26);
-
-                char aLetter[2] = { static_cast<char>(toupper(static_cast<unsigned char>(plugin.m_Name[0]))), '\0' };
-                const ImVec2 letterSize = ImGui::CalcTextSize(aLetter);
-
-                if (plugin.m_Icon.id != 0)
-                {
-                    QcImGuiAddImage(ImGui::GetWindowDrawList(), &plugin.m_Icon, badgeMin, badgeMax);
-                }
-                else
-                {
-                    ImGui::GetWindowDrawList()->AddRectFilled(badgeMin, badgeMax, ImGui::ColorConvertFloat4ToU32(badge),
-                                                              4.0f);
-                    ImGui::GetWindowDrawList()->AddText(
-                        ImVec2(badgeMin.x + (26 - letterSize.x) * 0.5f, badgeMin.y + (26 - letterSize.y) * 0.5f),
-                        IM_COL32(255, 255, 255, 230), aLetter);
-                }
-
-                if (!plugin.m_Enabled)
-                {
-                    ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(badgeMax.x - 2, badgeMin.y + 2), 5.0f,
-                                                                IM_COL32(200, 60, 60, 255));
-                }
-
-                ImGui::SetCursorScreenPos(ImVec2(cardPos.x + 44, cardPos.y + 14));
-                if (!plugin.m_Enabled)
-                {
-                    ImGui::TextDisabled("%s", plugin.m_Name.c_str());
-                }
-                else
-                {
-                    ImGui::Text("%s", plugin.m_Name.c_str());
-                }
-
-                if (isClicked)
-                {
-                    m_State.m_SelectedPlugin = index;
-                }
-
-                ImGui::SetCursorScreenPos(ImVec2(cardPos.x, cardPos.y + cardHeight + 3));
-                ImGui::Dummy(ImVec2(cardWidth, 0));
-                ImGui::PopID();
-            }
-            ImGui::EndChild();
-
-            ImGui::SameLine();
-            ImGui::BeginChild("##pmgr_detail", ImVec2(-1, -1), false);
-
-            if (m_State.m_SelectedPlugin < 0 || m_State.m_SelectedPlugin >= static_cast<int>(m_State.m_vPlugins.size()))
-            {
-                const ImVec2 available = ImGui::GetContentRegionAvail();
-                const char* pMessage = lang.Word("select_a_plugin_to_view_details");
-                const ImVec2 textSize = ImGui::CalcTextSize(pMessage);
-                ImGui::SetCursorPos(ImVec2((available.x - textSize.x) * 0.5f, (available.y - textSize.y) * 0.5f));
-                ImGui::TextDisabled("%s", pMessage);
-            }
-            else
-            {
-                SHubPlugin& plugin = m_State.m_vPlugins[m_State.m_SelectedPlugin];
-                ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-
-                ImVec2 iconPos = ImGui::GetCursorScreenPos();
-                iconPos.x += 8;
-                iconPos.y += 8;
-                const ImVec2 iconMax = ImVec2(iconPos.x + 64, iconPos.y + 64);
-
-                const ImVec4 badge = PluginBadgeColor(plugin.m_Name);
-                char aLetter[2] = { static_cast<char>(toupper(static_cast<unsigned char>(plugin.m_Name[0]))), '\0' };
-                const ImVec2 letterSize = ImGui::CalcTextSize(aLetter);
-
-                if (plugin.m_Icon.id != 0)
-                {
-                    QcImGuiAddImage(pDrawList, &plugin.m_Icon, iconPos, iconMax);
-                }
-                else
-                {
-                    pDrawList->AddRectFilled(iconPos, iconMax, ImGui::ColorConvertFloat4ToU32(badge), 8.0f);
-                    pDrawList->AddText(nullptr, 28.0f,
-                                       ImVec2(iconPos.x + (64 - 16) * 0.5f, iconPos.y + (64 - 28) * 0.5f),
-                                       IM_COL32(255, 255, 255, 230), aLetter);
-                }
-
-                ImGui::SetCursorScreenPos(ImVec2(iconMax.x + 14, iconPos.y + 4));
-                ImGui::Text("%s", plugin.m_Name.c_str());
-
-                ImGui::SetCursorScreenPos(ImVec2(iconMax.x + 14, iconPos.y + 26));
-                if (plugin.m_Enabled)
-                {
-                    ImGui::TextColored(ImVec4(0.3f, 0.8f, 0.4f, 1.0f), "%s", lang.Word("enabled"));
-                }
-                else
-                {
-                    ImGui::TextColored(ImVec4(0.7f, 0.3f, 0.3f, 1.0f), "%s", lang.Word("disabled"));
-                }
-
-                ImGui::SetCursorScreenPos(ImVec2(iconPos.x - 8, iconMax.y + 18));
-                ImGui::Separator();
-                ImGui::Spacing();
-                ImGui::TextWrapped("%s", plugin.m_Description.c_str());
-                ImGui::Spacing();
-                ImGui::TextDisabled(lang.Word("path_n"), plugin.m_Path.c_str());
-
-                const float bottomY = ImGui::GetWindowPos().y + ImGui::GetWindowHeight() - 44;
-                ImGui::SetCursorScreenPos(ImVec2(iconPos.x - 8, bottomY));
-                ImGui::Separator();
-                ImGui::Spacing();
-
-                const char* pToggleLabel = plugin.m_Enabled ? lang.Word("disable") : lang.Word("enable");
-                const ImVec4 toggleColor =
-                    plugin.m_Enabled ? ImVec4(0.70f, 0.30f, 0.30f, 1.0f) : ImVec4(0.20f, 0.60f, 0.30f, 1.0f);
-
-                ImGui::PushStyleColor(ImGuiCol_Button, toggleColor);
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered,
-                                      ImVec4(toggleColor.x + 0.1f, toggleColor.y + 0.1f, toggleColor.z + 0.1f, 1.0f));
-                ImGui::PushStyleColor(
-                    ImGuiCol_ButtonActive,
-                    ImVec4(toggleColor.x - 0.05f, toggleColor.y - 0.05f, toggleColor.z - 0.05f, 1.0f));
-
-                if (ImGui::Button(pToggleLabel, ImVec2(110, 28)))
-                {
-                    plugin.m_Enabled = !plugin.m_Enabled;
-                    PluginSetEnabled(plugin.m_Path, plugin.m_Enabled);
-                }
-                ImGui::PopStyleColor(3);
-
-                ImGui::SameLine();
-                if (ThemedButton(lang.Word("delete"), ImVec2(90, 28), "danger"))
-                {
-                    ImGui::OpenPopup(lang.Word("confirm_delete_title"));
-                }
-
-                ImGui::SetNextWindowSize(ImVec2(320, 100), ImGuiCond_Always);
-                ImGui::SetNextWindowPos(ImVec2(screenWidth * 0.5f, screenHeight * 0.5f), ImGuiCond_Always,
-                                        ImVec2(0.5f, 0.5f));
-
-                if (ImGui::BeginPopupModal(lang.Word("confirm_delete_title"), nullptr,
-                                           ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
-                {
-                    ImGui::Spacing();
-                    ImGui::Text(lang.Word("delete_plugin_n"), plugin.m_Name.c_str());
-                    ImGui::TextDisabled("%s", lang.Word("this_removes_the_file_from_disk"));
-                    ImGui::Spacing();
-                    ImGui::Separator();
-                    ImGui::Spacing();
-
-                    if (ThemedButton(lang.Word("delete"), ImVec2(90, 26), "danger"))
-                    {
-                        if (plugin.m_Icon.id != 0)
-                        {
-                            UnloadTexture(plugin.m_Icon);
-                        }
-
-                        const fs::path binary(plugin.m_Path);
-                        const fs::path parent = binary.parent_path();
-                        const fs::path pluginsRoot = fs::canonical("plugins");
-
-                        if (fs::canonical(parent) != pluginsRoot)
-                        {
-                            fs::remove_all(parent);
-                        }
-                        else
-                        {
-                            fs::remove(binary);
-                        }
-
-                        const fs::path sentinel = binary.parent_path() / (binary.stem().string() + ".disabled");
-                        if (fs::exists(sentinel))
-                        {
-                            fs::remove(sentinel);
-                        }
-
-                        RefreshPlugins();
-                        ImGui::CloseCurrentPopup();
-                    }
-
-                    ImGui::SameLine();
-
-                    if (ImGui::Button(lang.Word("cancel"), ImVec2(80, 26)))
-                    {
-                        ImGui::CloseCurrentPopup();
-                    }
-
-                    ImGui::EndPopup();
-                }
-            }
-
-            ImGui::EndChild();
-            ImGui::EndTabItem();
-        }
-
-        if (ImGui::BeginTabItem(lang.Word("explore")))
-        {
-            const ImVec2 available = ImGui::GetContentRegionAvail();
-            const char* pTitle = lang.Word("browse_online_plugins");
-            const char* pSubtitle = lang.Word("coming_soon");
-
-            const ImVec2 titleSize = ImGui::CalcTextSize(pTitle);
-            const ImVec2 subtitleSize = ImGui::CalcTextSize(pSubtitle);
-            const float totalHeight = titleSize.y + 6 + subtitleSize.y;
-
-            ImGui::SetCursorPos(ImVec2((available.x - titleSize.x) * 0.5f, (available.y - totalHeight) * 0.5f));
-            ImGui::Text("%s", pTitle);
-            ImGui::SetCursorPosX((available.x - subtitleSize.x) * 0.5f);
-            ImGui::TextDisabled("%s", pSubtitle);
-            ImGui::EndTabItem();
-        }
-
-        ImGui::EndTabBar();
-    }
-
-    ImGui::End();
 }
 
 std::string CHubApp::Run(CPreferences& preferences, CUpdateNotice& updateNotice)
@@ -1255,24 +742,8 @@ std::string CHubApp::Run(CPreferences& preferences, CUpdateNotice& updateNotice)
     m_pPreferences = &preferences;
     m_pUpdateNotice = &updateNotice;
 
-    fs::create_directories(ProjectsRoot());
-
-    if (!fs::exists(RegistryFile()))
-    {
-        for (auto& entry : fs::directory_iterator(ProjectsRoot()))
-        {
-            if (!entry.is_directory() || !CProjectService::IsValid(entry.path().string()))
-            {
-                continue;
-            }
-
-            SHubProject project;
-            project.m_Name = entry.path().filename().string();
-            project.m_Path = fs::absolute(entry.path()).string();
-            m_State.m_vProjects.push_back(project);
-        }
-    }
-
+    std::error_code error;
+    fs::create_directories(ProjectsRoot(), error);
     Refresh();
     snprintf(m_State.m_aCreatePath, sizeof(m_State.m_aCreatePath), "%s", ProjectsRoot());
 
@@ -1320,7 +791,7 @@ std::string CHubApp::Run(CPreferences& preferences, CUpdateNotice& updateNotice)
         DrawDeletePopup();
         DrawVersionWarningPopup();
         m_pUpdateNotice->DrawChangelogPopup();
-        DrawPluginManager();
+        m_PluginManager.Draw();
         if (fadeStartTime >= 0.0)
         {
             DrawFadeOverlay(fade);
@@ -1335,6 +806,8 @@ std::string CHubApp::Run(CPreferences& preferences, CUpdateNotice& updateNotice)
         EndDrawing();
     }
 
+    UnloadTemplates();
+    m_PluginManager.Unload();
     m_pPreferences = nullptr;
     m_pUpdateNotice = nullptr;
     return m_PendingResult;

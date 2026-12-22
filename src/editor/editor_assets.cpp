@@ -14,6 +14,7 @@
 #include "engine/sprite_system.h"
 #include "qcImGui.h"
 #include "project.h"
+#include "scripting/script_builder.h"
 #include "scripting/script_engine.h"
 #include "scripting/script_template.h"
 #include "tex.h"
@@ -2403,7 +2404,7 @@ void DrawAssetsUi(CEditor& editor)
                     std::string errorMessage;
                     if (quark::script::CScriptTemplate::Create(editor.m_CurrentAssetPath, scriptName, errorMessage))
                     {
-                        quark::script::CScriptEngine::UpdateIdeProject(editor.m_ProjectPath);
+                        quark::script::CScriptBuilder::UpdateIdeProject(editor.m_ProjectPath);
                     }
                     else
                     {

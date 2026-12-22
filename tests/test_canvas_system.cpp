@@ -873,12 +873,12 @@ TEST(CanvasSystem, new_ui_widgets_and_layout_groups)
 TEST(CanvasSystem, scripting_sdk_scene_management_and_new_field_types)
 {
     auto& scriptEngine = quark::script::CScriptEngine::Get();
-    scriptEngine.ClearLogs();
+    scriptEngine.GetLog().Clear();
 
     quark::script::Debug::Log("Hello Info");
     quark::script::Debug::LogWarning("Hello Warn");
     quark::script::Debug::LogError("Hello Error");
-    const auto vLogs = scriptEngine.GetLogs();
+    const auto vLogs = scriptEngine.GetLog().GetEntries();
     CHECK(vLogs.size() == 3);
     CHECK(vLogs[0].m_Message == "Hello Info");
     CHECK(vLogs[1].m_Level == quark::script::EScriptLogLevel::WARNING);
@@ -1133,6 +1133,38 @@ TEST(PixelPerfectUi, maps_window_points_to_target_pixels)
     CHECK(std::fabs(mapped.y - target.m_WindowPos.y - 50.0f) < 0.001f);
     CHECK(target.m_WindowSize.x == 320.0f);
     CHECK(target.m_WindowSize.y == 180.0f);
+}
+
+TEST(PixelPerfectCamera, fills_odd_windows_with_whole_pixels)
+{
+    const CPixelPerfectCameraComponent camera;
+    const SPixelPerfectFrame frame = camera.ComputeFrame(1147, 573);
+    CHECK(frame.m_Zoom == 3.0f);
+    CHECK(frame.m_TargetWidth == 384);
+    CHECK(frame.m_TargetHeight == 192);
+    CHECK(frame.m_Destination.x == -3.0f);
+    CHECK(frame.m_Destination.y == -2.0f);
+}
+
+TEST(PixelPerfectCamera, keeps_size_of_pixels_and_snaps_position)
+{
+    const CPixelPerfectCameraComponent component;
+    Camera3D camera{};
+    camera.position = { 1.03f, -2.51f, 10.0f };
+    camera.target = { 1.03f, -2.51f, 9.0f };
+    camera.up = { 0.0f, 1.0f, 0.0f };
+    camera.fovy = 11.25f;
+    camera.projection = CAMERA_ORTHOGRAPHIC;
+    const SPixelPerfectFrame frame = component.ComputeFrame(1147, 573);
+    const Camera3D fitted = component.FitCamera(camera, frame);
+    CHECK(std::fabs(static_cast<float>(frame.m_TargetHeight) / fitted.fovy - 16.0f) < 0.0001f);
+    CHECK(std::fabs(fitted.position.x - 1.0f) < 0.0001f);
+    CHECK(std::fabs(fitted.position.y + 2.5f) < 0.0001f);
+    CHECK(std::fabs(fitted.position.z - 10.0f) < 0.0001f);
+    CHECK(std::fabs(fitted.target.x - 1.0f) < 0.0001f);
+
+    camera.projection = CAMERA_PERSPECTIVE;
+    CHECK(component.FitCamera(camera, frame).fovy == 11.25f);
 }
 
 TEST(PixelPerfectUi, follows_scaled_editor_viewport)

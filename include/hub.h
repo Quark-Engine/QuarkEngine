@@ -3,12 +3,13 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "editor/editor_preferences.h"
+#include "engine/project_templates.h"
+#include "hub_plugin_manager.h"
 #include "project.h"
 #include "qcImGui.h"
 
 #include "imgui.h"
 
-#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -20,13 +21,10 @@ struct SHubProject
     std::string m_Path;
 };
 
-struct SHubPlugin
+struct SHubTemplate
 {
-    std::string m_Name;
-    std::string m_Path;
-    std::string m_Description;
-    bool m_Enabled = false;
-    Texture2D m_Icon = { 0 };
+    quark::SProjectTemplate m_Template;
+    Texture2D m_Preview = { 0 };
 };
 
 struct SHubState
@@ -37,21 +35,21 @@ struct SHubState
     bool m_ShowCreate = false;
     char m_aCreateName[256] = "";
     char m_aCreatePath[512] = "";
-    EProjectMode m_CreateMode = EProjectMode::MODE_3D;
+    std::vector<SHubTemplate> m_vTemplates;
+    int m_SelectedTemplate = 0;
+    std::string m_CreateError;
 
     bool m_ShowRename = false;
     int m_RenameProjectIndex = -1;
     char m_aRenameBuffer[256] = "";
+    std::string m_RenameError;
 
     bool m_ShowDelete = false;
+    std::string m_DeleteError;
 
     bool m_ShowVersionWarning = false;
     std::string m_PendingOpenPath;
     std::string m_SavedVersion;
-
-    bool m_ShowPluginManager = false;
-    std::vector<SHubPlugin> m_vPlugins;
-    int m_SelectedPlugin = -1;
 };
 
 class CHubApp
@@ -74,23 +72,17 @@ private:
     static const char* ProjectsRoot();
     static const char* RegistryFile();
 
-    static ImVec4 PluginBadgeColor(const std::string& name);
-
-    static std::filesystem::path PluginDisabledSentinel(const std::string& pluginPath);
-    static bool PluginIsEnabled(const std::string& pluginPath);
-    static void PluginSetEnabled(const std::string& pluginPath, bool enabled);
-    static std::string PluginReadMetaDescription(const std::filesystem::path& pluginPath);
-    static std::string BrowseFolder();
-    static std::string BrowseProjectFile();
-
     void SaveRegistry();
     void Refresh();
-    void RefreshPlugins();
+    void RefreshTemplates();
+    void UnloadTemplates();
 
-    void CreateProject(const std::string& name, const std::string& base, EProjectMode mode);
-    void DeleteProject(const std::string& path);
-    void RenameProject(const std::string& oldPath, const std::string& newName);
+    std::string CreateProject(const std::string& name, const std::string& base,
+                              const quark::SProjectTemplate& projectTemplate);
+    bool DeleteProject(const std::string& path);
+    std::string RenameProject(const std::string& oldPath, const std::string& newName);
     void ImportProject(const std::string& manifestOrPath);
+    void OpenProject(const std::string& path);
 
     void DrawFadeOverlay(float fade);
     void DrawProjectCard(int index);
@@ -98,13 +90,15 @@ private:
     void DrawUpdateBanner();
     void DrawBetaBanner();
     void DrawHeader();
+    void DrawTemplateList(const ImVec2& size);
+    void DrawTemplateDetails(const ImVec2& size);
     void DrawCreatePopup();
     void DrawRenamePopup();
     void DrawDeletePopup();
     void DrawVersionWarningPopup();
-    void DrawPluginManager();
 
     SHubState m_State;
+    CHubPluginManager m_PluginManager;
 
     std::string m_PendingResult;
     bool m_ShouldExit = false;

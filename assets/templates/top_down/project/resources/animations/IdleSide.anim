@@ -1,0 +1,18 @@
+{
+    "curves": [],
+    "cycle_offset": 0.0,
+    "events": [],
+    "loop_time": true,
+    "name": "IdleSide",
+    "sample_rate": 8.0,
+    "sprite_keys": [
+        {
+            "index": 4,
+            "sprite": "sprites/player.png",
+            "time": 0.0
+        }
+    ],
+    "sprite_path": "",
+    "type": "AnimationClip",
+    "version": 1
+}

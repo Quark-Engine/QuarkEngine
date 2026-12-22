@@ -1,0 +1,33 @@
+{
+    "curves": [],
+    "cycle_offset": 0.0,
+    "events": [],
+    "loop_time": true,
+    "name": "CoinSpin",
+    "sample_rate": 8.0,
+    "sprite_keys": [
+        {
+            "index": 0,
+            "sprite": "sprites/coin.png",
+            "time": 0.0
+        },
+        {
+            "index": 1,
+            "sprite": "sprites/coin.png",
+            "time": 0.125
+        },
+        {
+            "index": 2,
+            "sprite": "sprites/coin.png",
+            "time": 0.25
+        },
+        {
+            "index": 3,
+            "sprite": "sprites/coin.png",
+            "time": 0.375
+        }
+    ],
+    "sprite_path": "",
+    "type": "AnimationClip",
+    "version": 1
+}
