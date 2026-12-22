@@ -25,12 +25,15 @@
 namespace
 {
     constexpr int SUMMARY_ROW = -2;
-    constexpr int SPRITE_ROW = -1;
+    constexpr int SPRITE_ROW = SAnimationKeySelection::SPRITE_ROW;
     constexpr float ROW_HEIGHT = 22.0f;
     constexpr float PROPERTY_WIDTH = 290.0f;
     constexpr float RULER_HEIGHT = 20.0f;
     constexpr float EVENT_HEIGHT = 18.0f;
     constexpr float KEY_SIZE = 5.0f;
+    constexpr float PLAYHEAD_GRAB = 6.0f;
+    constexpr float PLAYHEAD_WIDTH = 2.0f;
+    constexpr float EDGE_SCROLL_SPEED = 8.0f;
     constexpr float TIME_EPSILON = 0.0001f;
     constexpr float MIN_PIXELS_PER_SECOND = 20.0f;
     constexpr float MAX_PIXELS_PER_SECOND = 4000.0f;
@@ -39,7 +42,7 @@ namespace
     const ImU32 COLOR_TICK = IM_COL32(90, 90, 90, 255);
     const ImU32 COLOR_KEY = IM_COL32(200, 200, 200, 255);
     const ImU32 COLOR_KEY_SELECTED = IM_COL32(90, 165, 255, 255);
-    const ImU32 COLOR_CURSOR = IM_COL32(255, 255, 255, 230);
+    const ImU32 COLOR_CURSOR = IM_COL32(70, 160, 255, 255);
     const ImU32 COLOR_RECORD = IM_COL32(235, 60, 60, 255);
     const ImU32 COLOR_CLIP_END = IM_COL32(20, 20, 20, 110);
 
@@ -788,15 +791,17 @@ void CAnimationWindow::DrawHeader(CEditor& editor, quark::SAnimationClip& clip, 
     const ImVec2 rulerMin(left, origin.y);
     const ImVec2 rulerMax(left + width, origin.y + RULER_HEIGHT);
     ImGui::SetCursorScreenPos(rulerMin);
-    ImGui::InvisibleButton("##Ruler", ImVec2(std::max(width, 1.0f), RULER_HEIGHT));
-    if (ImGui::IsItemActive())
+    ImGui::InvisibleButton("##Ruler", ImVec2(std::max(width, 1.0f), RULER_HEIGHT),
+                           ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
+    const bool rulerHovered = ImGui::IsItemHovered();
+    if (rulerHovered)
     {
-        m_Scrubbing = true;
-        SetTime(editor, quark::animation_clip::SnapTime(clip, std::max(0.0f, XToTime(ImGui::GetIO().MousePos.x))));
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
     }
-    else
+    NavigateTimeline(rulerHovered, ImGui::IsItemActive());
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
     {
-        m_Scrubbing = false;
+        BeginScrub(editor, clip, false);
     }
     pDraw->AddRectFilled(rulerMin, rulerMax, IM_COL32(36, 36, 36, 255));
     const float frameWidth = m_PixelsPerSecond / std::max(clip.m_SampleRate, 1.0f);
@@ -831,10 +836,13 @@ void CAnimationWindow::DrawHeader(CEditor& editor, quark::SAnimationClip& clip, 
     const ImVec2 eventsMax(left + width, rulerMax.y + EVENT_HEIGHT);
     ImGui::SetCursorScreenPos(eventsMin);
     ImGui::InvisibleButton("##Events", ImVec2(std::max(width, 1.0f), EVENT_HEIGHT),
-                           ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+                           ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
+                               ImGuiButtonFlags_MouseButtonMiddle);
     const bool eventsHovered = ImGui::IsItemHovered();
+    NavigateTimeline(eventsHovered, ImGui::IsItemActive());
     pDraw->AddRectFilled(eventsMin, eventsMax, IM_COL32(40, 40, 40, 255));
     pDraw->AddLine(ImVec2(eventsMin.x, eventsMax.y - 1.0f), ImVec2(eventsMax.x, eventsMax.y - 1.0f), COLOR_TICK);
+    DrawPlayhead(editor, rulerMin.y, eventsMax.y, left + width);
     int hoveredEvent = -1;
     for (int i = 0; i < static_cast<int>(clip.m_vEvents.size()); ++i)
     {
@@ -861,7 +869,22 @@ void CAnimationWindow::DrawHeader(CEditor& editor, quark::SAnimationClip& clip, 
                               event.m_Function.empty() ? lang.Word("animation_no_function") : event.m_Function.c_str());
         }
     }
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
+    const bool overPlayhead = eventsHovered && hoveredEvent < 0 && IsOverPlayhead(ImGui::GetIO().MousePos.x);
+    if (overPlayhead)
+    {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    }
+    if (hoveredEvent >= 0 &&
+        (ImGui::IsItemClicked(ImGuiMouseButton_Left) || ImGui::IsItemClicked(ImGuiMouseButton_Right)))
+    {
+        m_vSelection.clear();
+    }
+    if (overPlayhead && ImGui::IsItemClicked(ImGuiMouseButton_Left) &&
+        !ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+    {
+        BeginScrub(editor, clip, true);
+    }
+    else if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
     {
         m_SelectedEvent = hoveredEvent;
         m_DraggingEvent = hoveredEvent >= 0;
@@ -913,6 +936,14 @@ void CAnimationWindow::DrawHeader(CEditor& editor, quark::SAnimationClip& clip, 
             clip.m_vEvents.push_back(event);
             m_SelectedEvent = static_cast<int>(clip.m_vEvents.size()) - 1;
         }
+        if (ImGui::MenuItem(lang.Word("copy"), "Ctrl+C", false, m_SelectedEvent >= 0))
+        {
+            m_Clipboard.CopyEvent(clip, m_SelectedEvent);
+        }
+        if (ImGui::MenuItem(lang.Word("paste"), "Ctrl+V", false, !m_Clipboard.IsEmpty()))
+        {
+            Paste(clip, m_MenuTime);
+        }
         if (ImGui::MenuItem(lang.Word("delete"), nullptr, false,
                             m_SelectedEvent >= 0 && m_SelectedEvent < static_cast<int>(clip.m_vEvents.size())))
         {
@@ -922,7 +953,8 @@ void CAnimationWindow::DrawHeader(CEditor& editor, quark::SAnimationClip& clip, 
         ImGui::EndPopup();
     }
     DrawEventPopup(clip);
-    DrawTimeOverlay(editor, clip, rulerMin.y, eventsMax.y, left + width);
+    DrawTimeOverlay(clip, rulerMin.y, eventsMax.y, left + width);
+    DrawPlayheadHandle(editor, rulerMin.y, left + width);
     ImGui::SetCursorScreenPos(ImVec2(origin.x, eventsMax.y));
 }
 
@@ -932,6 +964,7 @@ void CAnimationWindow::DrawBody(CEditor& editor, quark::SAnimationClip& clip)
     const float totalWidth = ImGui::GetContentRegionAvail().x;
     const float timelineWidth = std::max(50.0f, totalWidth - PROPERTY_WIDTH);
     m_TimelineLeft = origin.x + PROPERTY_WIDTH;
+    UpdateScrub(editor, clip, timelineWidth);
     DrawHeader(editor, clip, m_TimelineLeft, timelineWidth);
     const float footerHeight = ImGui::GetFrameHeightWithSpacing();
     const float bodyHeight = std::max(ROW_HEIGHT * 2.0f, ImGui::GetContentRegionAvail().y - footerHeight);
@@ -978,9 +1011,9 @@ void CAnimationWindow::DrawBody(CEditor& editor, quark::SAnimationClip& clip)
     }
     else
     {
-        DrawCurves(clip, areaPos, areaSize);
+        DrawCurves(editor, clip, areaPos, areaSize);
     }
-    DrawTimeOverlay(editor, clip, areaPos.y, areaPos.y + areaSize.y, areaPos.x + areaSize.x);
+    DrawTimeOverlay(clip, areaPos.y, areaPos.y + areaSize.y, areaPos.x + areaSize.x);
     DrawKeyMenu(editor, clip);
     DrawSpritePopup(editor, clip);
     ImGui::SetCursorScreenPos(ImVec2(bodyOrigin.x, bodyOrigin.y + areaHeight));
@@ -999,32 +1032,7 @@ void CAnimationWindow::DrawBody(CEditor& editor, quark::SAnimationClip& clip)
 
     if (m_Focused && !ImGui::GetIO().WantTextInput)
     {
-        if (ImGui::IsKeyPressed(ImGuiKey_Delete, false))
-        {
-            if (!m_vSelection.empty())
-            {
-                DeleteSelection(clip);
-            }
-            else if (m_SelectedEvent >= 0 && m_SelectedEvent < static_cast<int>(clip.m_vEvents.size()))
-            {
-                clip.m_vEvents.erase(clip.m_vEvents.begin() + m_SelectedEvent);
-                m_SelectedEvent = -1;
-            }
-        }
-        const float frameTime = 1.0f / std::max(clip.m_SampleRate, 1.0f);
-        if (ImGui::IsKeyPressed(ImGuiKey_Comma))
-        {
-            SetTime(editor,
-                    ImGui::GetIO().KeyAlt ? NextKeyTime(clip, m_Time, false) : std::max(0.0f, m_Time - frameTime));
-        }
-        if (ImGui::IsKeyPressed(ImGuiKey_Period))
-        {
-            SetTime(editor, ImGui::GetIO().KeyAlt ? NextKeyTime(clip, m_Time, true) : m_Time + frameTime);
-        }
-        if (ImGui::IsKeyPressed(ImGuiKey_K, false))
-        {
-            AddKeyframe(editor, clip, m_Time);
-        }
+        HandleShortcuts(editor, clip);
     }
 }
 
@@ -1180,6 +1188,7 @@ void CAnimationWindow::DrawDopesheet(CEditor& editor, quark::SAnimationClip& cli
             pDraw->AddLine(ImVec2(x, position.y), ImVec2(x, max.y), IM_COL32(52, 52, 52, 255));
         }
     }
+    DrawPlayhead(editor, position.y, max.y, max.x);
     struct SHit
     {
         int m_Row = 0;
@@ -1197,7 +1206,7 @@ void CAnimationWindow::DrawDopesheet(CEditor& editor, quark::SAnimationClip& cli
             const float time = vTimes[k];
             const bool selected = row.m_Row == SUMMARY_ROW
                 ? std::any_of(m_vSelection.begin(), m_vSelection.end(),
-                              [time](const SKeySelection& selection)
+                              [time](const SAnimationKeySelection& selection)
                               {
                                   return std::fabs(selection.m_Time - time) < TIME_EPSILON;
                               })
@@ -1273,31 +1282,21 @@ void CAnimationWindow::DrawDopesheet(CEditor& editor, quark::SAnimationClip& cli
     }
     pDraw->PopClipRect();
 
-    if (hovered && io.MouseWheel != 0.0f)
+    NavigateTimeline(hovered, active);
+    const bool overPlayhead =
+        hovered && !hit.m_Valid && !m_BoxSelecting && !m_Dragging && IsOverPlayhead(io.MousePos.x);
+    if (overPlayhead)
     {
-        if (io.KeyShift)
-        {
-            m_ViewStart = std::max(0.0f, m_ViewStart - io.MouseWheel * 40.0f / m_PixelsPerSecond);
-        }
-        else
-        {
-            const float pivot = XToTime(io.MousePos.x);
-            m_PixelsPerSecond = std::clamp(m_PixelsPerSecond * (1.0f + io.MouseWheel * 0.15f), MIN_PIXELS_PER_SECOND,
-                                           MAX_PIXELS_PER_SECOND);
-            m_ViewStart = std::max(0.0f, pivot - (io.MousePos.x - m_TimelineLeft) / m_PixelsPerSecond);
-        }
-    }
-    if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0.0f))
-    {
-        m_ViewStart = std::max(0.0f, m_ViewStart - io.MouseDelta.x / m_PixelsPerSecond);
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
     }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
     {
+        m_SelectedEvent = -1;
         if (hit.m_Valid)
         {
             const bool alreadySelected = hit.m_Row == SUMMARY_ROW
                 ? std::any_of(m_vSelection.begin(), m_vSelection.end(),
-                              [&hit](const SKeySelection& selection)
+                              [&hit](const SAnimationKeySelection& selection)
                               {
                                   return std::fabs(selection.m_Time - hit.m_Time) < TIME_EPSILON;
                               })
@@ -1338,6 +1337,10 @@ void CAnimationWindow::DrawDopesheet(CEditor& editor, quark::SAnimationClip& cli
             AddKey(editor, clip, hoveredRow,
                    quark::animation_clip::SnapTime(clip, std::max(0.0f, XToTime(io.MousePos.x))));
         }
+        else if (overPlayhead)
+        {
+            BeginScrub(editor, clip, true);
+        }
         else
         {
             m_BoxSelecting = true;
@@ -1375,7 +1378,8 @@ void CAnimationWindow::DrawDopesheet(CEditor& editor, quark::SAnimationClip& cli
     }
 }
 
-void CAnimationWindow::DrawCurves(quark::SAnimationClip& clip, const ImVec2& position, const ImVec2& size)
+void CAnimationWindow::DrawCurves(CEditor& editor, quark::SAnimationClip& clip, const ImVec2& position,
+                                  const ImVec2& size)
 {
     ImDrawList* pDraw = ImGui::GetWindowDrawList();
     const ImGuiIO& io = ImGui::GetIO();
@@ -1448,6 +1452,7 @@ void CAnimationWindow::DrawCurves(quark::SAnimationClip& clip, const ImVec2& pos
         std::snprintf(aLabel, sizeof(aLabel), "%g", std::fabs(value) < step * 0.01f ? 0.0f : value);
         pDraw->AddText(ImVec2(position.x + 3.0f, y - ImGui::GetFontSize()), IM_COL32(130, 130, 130, 255), aLabel);
     }
+    DrawPlayhead(editor, position.y, max.y, max.x);
     struct SCurveHit
     {
         int m_Curve = -1;
@@ -1505,19 +1510,15 @@ void CAnimationWindow::DrawCurves(quark::SAnimationClip& clip, const ImVec2& pos
         }
     }
     pDraw->PopClipRect();
-    if (hovered && io.MouseWheel != 0.0f)
+    NavigateTimeline(hovered, active);
+    const bool overPlayhead = hovered && hit.m_Curve < 0 && !m_Dragging && IsOverPlayhead(io.MousePos.x);
+    if (overPlayhead)
     {
-        const float pivot = XToTime(io.MousePos.x);
-        m_PixelsPerSecond = std::clamp(m_PixelsPerSecond * (1.0f + io.MouseWheel * 0.15f), MIN_PIXELS_PER_SECOND,
-                                       MAX_PIXELS_PER_SECOND);
-        m_ViewStart = std::max(0.0f, pivot - (io.MousePos.x - m_TimelineLeft) / m_PixelsPerSecond);
-    }
-    if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0.0f))
-    {
-        m_ViewStart = std::max(0.0f, m_ViewStart - io.MouseDelta.x / m_PixelsPerSecond);
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
     }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
     {
+        m_SelectedEvent = -1;
         if (hit.m_Curve >= 0)
         {
             if (hit.m_Handle == 0 && (!IsSelected(hit.m_Curve, hit.m_Time) || io.KeyShift))
@@ -1535,6 +1536,10 @@ void CAnimationWindow::DrawCurves(quark::SAnimationClip& clip, const ImVec2& pos
             m_DragDelta = 0.0f;
             m_DragValueDelta = 0.0f;
         }
+        else if (overPlayhead)
+        {
+            BeginScrub(editor, clip, true);
+        }
         else
         {
             m_vSelection.clear();
@@ -1543,7 +1548,7 @@ void CAnimationWindow::DrawCurves(quark::SAnimationClip& clip, const ImVec2& pos
     }
     if (m_DraggedHandle != 0 && ImGui::IsMouseDown(ImGuiMouseButton_Left) && m_vSelection.size() == 1)
     {
-        const SKeySelection& selection = m_vSelection.front();
+        const SAnimationKeySelection& selection = m_vSelection.front();
         if (selection.m_Row >= 0 && selection.m_Row < static_cast<int>(clip.m_vCurves.size()))
         {
             for (quark::SAnimationKey& key : clip.m_vCurves[static_cast<size_t>(selection.m_Row)].m_vKeys)
@@ -1574,7 +1579,7 @@ void CAnimationWindow::DrawCurves(quark::SAnimationClip& clip, const ImVec2& pos
         m_DragValueDelta = yToValue(io.MousePos.y) - yToValue(m_DragStartY);
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
         {
-            for (SKeySelection& selection : m_vSelection)
+            for (SAnimationKeySelection& selection : m_vSelection)
             {
                 if (selection.m_Row < 0 || selection.m_Row >= static_cast<int>(clip.m_vCurves.size()))
                 {
@@ -1725,12 +1730,20 @@ void CAnimationWindow::DrawKeyMenu(CEditor& editor, quark::SAnimationClip& clip)
     {
         AddKeyframe(editor, clip, m_MenuTime);
     }
+    if (ImGui::MenuItem(lang.Word("copy"), "Ctrl+C", false, !m_vSelection.empty()))
+    {
+        m_Clipboard.CopyKeys(clip, m_vSelection);
+    }
+    if (ImGui::MenuItem(lang.Word("paste"), "Ctrl+V", false, !m_Clipboard.IsEmpty()))
+    {
+        Paste(clip, m_MenuTime);
+    }
     if (ImGui::MenuItem(lang.Word("animation_delete_keys"), nullptr, false, !m_vSelection.empty()))
     {
         DeleteSelection(clip);
     }
     const bool hasCurveKeys = std::any_of(m_vSelection.begin(), m_vSelection.end(),
-                                          [](const SKeySelection& selection)
+                                          [](const SAnimationKeySelection& selection)
                                           {
                                               return selection.m_Row >= 0;
                                           });
@@ -1755,14 +1768,14 @@ void CAnimationWindow::DrawKeyMenu(CEditor& editor, quark::SAnimationClip& clip)
         }
     }
     const bool hasSpriteKey = std::any_of(m_vSelection.begin(), m_vSelection.end(),
-                                          [](const SKeySelection& selection)
+                                          [](const SAnimationKeySelection& selection)
                                           {
                                               return selection.m_Row == SPRITE_ROW;
                                           });
     if (hasSpriteKey && ImGui::MenuItem(lang.Word("animation_change_sprite")))
     {
         const float time = std::find_if(m_vSelection.begin(), m_vSelection.end(),
-                                        [](const SKeySelection& selection)
+                                        [](const SAnimationKeySelection& selection)
                                         {
                                             return selection.m_Row == SPRITE_ROW;
                                         })
@@ -1877,8 +1890,7 @@ void CAnimationWindow::DrawSpritePopup(CEditor& editor, quark::SAnimationClip& c
     ImGui::EndPopup();
 }
 
-void CAnimationWindow::DrawTimeOverlay(CEditor& editor, const quark::SAnimationClip& clip, float top, float bottom,
-                                       float right) const
+void CAnimationWindow::DrawTimeOverlay(const quark::SAnimationClip& clip, float top, float bottom, float right) const
 {
     ImDrawList* pDraw = ImGui::GetWindowDrawList();
     const float clipEndX = std::max(TimeToX(quark::animation_clip::GetLength(clip)), m_TimelineLeft);
@@ -1886,11 +1898,183 @@ void CAnimationWindow::DrawTimeOverlay(CEditor& editor, const quark::SAnimationC
     {
         pDraw->AddRectFilled(ImVec2(clipEndX, top), ImVec2(right, bottom), COLOR_CLIP_END);
     }
-    const float cursorX = TimeToX(m_Time);
-    if (cursorX >= m_TimelineLeft && cursorX <= right)
+}
+
+void CAnimationWindow::DrawPlayhead(CEditor& editor, float top, float bottom, float right) const
+{
+    const float x = TimeToX(m_Time);
+    if (x < m_TimelineLeft || x > right)
     {
-        const ImU32 color = editor.m_Ui.m_AnimatorPreview.IsRecording() ? COLOR_RECORD : COLOR_CURSOR;
-        pDraw->AddLine(ImVec2(cursorX, top), ImVec2(cursorX, bottom), color, 1.0f);
+        return;
+    }
+    const ImU32 color = editor.m_Ui.m_AnimatorPreview.IsRecording() ? COLOR_RECORD : COLOR_CURSOR;
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(x, top), ImVec2(x, bottom), color, PLAYHEAD_WIDTH);
+}
+
+void CAnimationWindow::DrawPlayheadHandle(CEditor& editor, float top, float right) const
+{
+    const float x = TimeToX(m_Time);
+    if (x < m_TimelineLeft || x > right)
+    {
+        return;
+    }
+    const ImU32 color = editor.m_Ui.m_AnimatorPreview.IsRecording() ? COLOR_RECORD : COLOR_CURSOR;
+    const float shoulder = top + RULER_HEIGHT * 0.5f;
+    ImDrawList* pDraw = ImGui::GetWindowDrawList();
+    pDraw->AddRectFilled(ImVec2(x - PLAYHEAD_GRAB, top), ImVec2(x + PLAYHEAD_GRAB, shoulder), color, 2.0f);
+    pDraw->AddTriangleFilled(ImVec2(x - PLAYHEAD_GRAB, shoulder), ImVec2(x + PLAYHEAD_GRAB, shoulder),
+                             ImVec2(x, shoulder + PLAYHEAD_GRAB), color);
+}
+
+void CAnimationWindow::NavigateTimeline(bool hovered, bool active)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (hovered && io.MouseWheel != 0.0f)
+    {
+        if (io.KeyShift)
+        {
+            m_ViewStart = std::max(0.0f, m_ViewStart - io.MouseWheel * 40.0f / m_PixelsPerSecond);
+        }
+        else
+        {
+            const float pivot = XToTime(io.MousePos.x);
+            m_PixelsPerSecond = std::clamp(m_PixelsPerSecond * (1.0f + io.MouseWheel * 0.15f), MIN_PIXELS_PER_SECOND,
+                                           MAX_PIXELS_PER_SECOND);
+            m_ViewStart = std::max(0.0f, m_ViewStart + pivot - XToTime(io.MousePos.x));
+        }
+    }
+    if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0.0f))
+    {
+        m_ViewStart = std::max(0.0f, m_ViewStart - io.MouseDelta.x / m_PixelsPerSecond);
+    }
+}
+
+bool CAnimationWindow::IsOverPlayhead(float x) const
+{
+    return std::fabs(x - TimeToX(m_Time)) <= PLAYHEAD_GRAB;
+}
+
+void CAnimationWindow::BeginScrub(CEditor& editor, const quark::SAnimationClip& clip, bool keepOffset)
+{
+    const float x = ImGui::GetIO().MousePos.x;
+    m_Scrubbing = true;
+    m_ScrubOffset = keepOffset ? x - TimeToX(m_Time) : 0.0f;
+    if (!keepOffset)
+    {
+        SetTime(editor, quark::animation_clip::SnapTime(clip, std::max(0.0f, XToTime(x))));
+    }
+}
+
+void CAnimationWindow::UpdateScrub(CEditor& editor, const quark::SAnimationClip& clip, float width)
+{
+    if (!m_Scrubbing)
+    {
+        return;
+    }
+    const ImGuiIO& io = ImGui::GetIO();
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    {
+        m_Scrubbing = false;
+        return;
+    }
+    ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    const float right = m_TimelineLeft + width;
+    const float x = std::clamp(io.MousePos.x, m_TimelineLeft, right);
+    const float overflow = io.MousePos.x - x;
+    if (overflow != 0.0f)
+    {
+        m_ViewStart = std::max(0.0f, m_ViewStart + overflow * EDGE_SCROLL_SPEED * io.DeltaTime / m_PixelsPerSecond);
+    }
+    const float time = quark::animation_clip::SnapTime(clip, std::max(0.0f, XToTime(x - m_ScrubOffset)));
+    if (std::fabs(time - m_Time) > TIME_EPSILON)
+    {
+        SetTime(editor, time);
+    }
+}
+
+void CAnimationWindow::HandleShortcuts(CEditor& editor, quark::SAnimationClip& clip)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+    {
+        DeleteSelected(clip);
+    }
+    if (io.KeyCtrl)
+    {
+        if (ImGui::IsKeyPressed(ImGuiKey_C, false))
+        {
+            CopySelection(clip);
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_X, false))
+        {
+            CopySelection(clip);
+            DeleteSelected(clip);
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_V, false))
+        {
+            Paste(clip, quark::animation_clip::SnapTime(clip, m_Time));
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_A, false))
+        {
+            SelectAll(clip);
+        }
+        return;
+    }
+    const float frameTime = 1.0f / std::max(clip.m_SampleRate, 1.0f);
+    if (ImGui::IsKeyPressed(ImGuiKey_Comma))
+    {
+        SetTime(editor, io.KeyAlt ? NextKeyTime(clip, m_Time, false) : std::max(0.0f, m_Time - frameTime));
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Period))
+    {
+        SetTime(editor, io.KeyAlt ? NextKeyTime(clip, m_Time, true) : m_Time + frameTime);
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_K, false))
+    {
+        AddKeyframe(editor, clip, m_Time);
+    }
+}
+
+void CAnimationWindow::CopySelection(const quark::SAnimationClip& clip)
+{
+    if (!m_Clipboard.CopyKeys(clip, m_vSelection))
+    {
+        m_Clipboard.CopyEvent(clip, m_SelectedEvent);
+    }
+}
+
+void CAnimationWindow::Paste(quark::SAnimationClip& clip, float time)
+{
+    if (m_Clipboard.IsEmpty())
+    {
+        return;
+    }
+    m_vSelection = m_Clipboard.PasteKeys(clip, time);
+    m_SelectedEvent = m_Clipboard.PasteEvent(clip, time);
+}
+
+void CAnimationWindow::DeleteSelected(quark::SAnimationClip& clip)
+{
+    if (!m_vSelection.empty())
+    {
+        DeleteSelection(clip);
+    }
+    else if (m_SelectedEvent >= 0 && m_SelectedEvent < static_cast<int>(clip.m_vEvents.size()))
+    {
+        clip.m_vEvents.erase(clip.m_vEvents.begin() + m_SelectedEvent);
+        m_SelectedEvent = -1;
+    }
+}
+
+void CAnimationWindow::SelectAll(const quark::SAnimationClip& clip)
+{
+    m_vSelection.clear();
+    m_SelectedEvent = -1;
+    std::vector<float> vTimes;
+    GetRowTimes(clip, SUMMARY_ROW, vTimes);
+    for (const float time : vTimes)
+    {
+        SelectAtTime(clip, time, true);
     }
 }
 
@@ -1962,7 +2146,7 @@ void CAnimationWindow::GetRowTimes(const quark::SAnimationClip& clip, int row, s
 bool CAnimationWindow::IsSelected(int row, float time) const
 {
     return std::any_of(m_vSelection.begin(), m_vSelection.end(),
-                       [row, time](const SKeySelection& selection)
+                       [row, time](const SAnimationKeySelection& selection)
                        {
                            return selection.m_Row == row && std::fabs(selection.m_Time - time) < TIME_EPSILON;
                        });
@@ -2038,7 +2222,7 @@ void CAnimationWindow::MoveSelection(quark::SAnimationClip& clip, float delta)
             quark::animation_clip::RecalculateTangents(curve);
         }
     }
-    for (SKeySelection& selection : m_vSelection)
+    for (SAnimationKeySelection& selection : m_vSelection)
     {
         selection.m_Time = std::max(0.0f, selection.m_Time + delta);
     }
@@ -2122,7 +2306,7 @@ void CAnimationWindow::AddKey(CEditor& editor, quark::SAnimationClip& clip, int 
 
 void CAnimationWindow::SetTangentMode(quark::SAnimationClip& clip, quark::EAnimationTangentMode mode)
 {
-    for (const SKeySelection& selection : m_vSelection)
+    for (const SAnimationKeySelection& selection : m_vSelection)
     {
         if (selection.m_Row < 0 || selection.m_Row >= static_cast<int>(clip.m_vCurves.size()))
         {

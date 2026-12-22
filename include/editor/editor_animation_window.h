@@ -2,6 +2,7 @@
 #define __EDITOR_EDITOR_ANIMATION_WINDOW_H__
 
 #include "editor/editor_animation_assets.h"
+#include "editor/editor_animation_clipboard.h"
 #include "engine/animation_clip.h"
 
 #include "imgui.h"
@@ -33,12 +34,6 @@ public:
     bool m_Visible = false;
 
 private:
-    struct SKeySelection
-    {
-        int m_Row = 0;
-        float m_Time = 0.0f;
-    };
-
     struct SRowLayout
     {
         int m_Row = 0;
@@ -59,13 +54,23 @@ private:
     void DrawBody(CEditor& editor, quark::SAnimationClip& clip);
     void DrawPropertyRow(CEditor& editor, quark::SAnimationClip& clip, int row, const ImVec2& position, float width);
     void DrawDopesheet(CEditor& editor, quark::SAnimationClip& clip, const ImVec2& position, const ImVec2& size);
-    void DrawCurves(quark::SAnimationClip& clip, const ImVec2& position, const ImVec2& size);
+    void DrawCurves(CEditor& editor, quark::SAnimationClip& clip, const ImVec2& position, const ImVec2& size);
     void DrawAddPropertyMenu(CEditor& editor, quark::SAnimationClip& clip);
     void DrawKeyMenu(CEditor& editor, quark::SAnimationClip& clip);
     void DrawEventPopup(quark::SAnimationClip& clip);
     void DrawSpritePopup(CEditor& editor, quark::SAnimationClip& clip);
-    void DrawTimeOverlay(CEditor& editor, const quark::SAnimationClip& clip, float top, float bottom,
-                         float right) const;
+    void DrawTimeOverlay(const quark::SAnimationClip& clip, float top, float bottom, float right) const;
+    void DrawPlayhead(CEditor& editor, float top, float bottom, float right) const;
+    void DrawPlayheadHandle(CEditor& editor, float top, float right) const;
+    void NavigateTimeline(bool hovered, bool active);
+    bool IsOverPlayhead(float x) const;
+    void BeginScrub(CEditor& editor, const quark::SAnimationClip& clip, bool keepOffset);
+    void UpdateScrub(CEditor& editor, const quark::SAnimationClip& clip, float width);
+    void HandleShortcuts(CEditor& editor, quark::SAnimationClip& clip);
+    void CopySelection(const quark::SAnimationClip& clip);
+    void Paste(quark::SAnimationClip& clip, float time);
+    void DeleteSelected(quark::SAnimationClip& clip);
+    void SelectAll(const quark::SAnimationClip& clip);
     void SetTime(CEditor& editor, float time);
     float TimeToX(float time) const;
     float XToTime(float x) const;
@@ -89,7 +94,8 @@ private:
     float m_PixelsPerSecond = 240.0f;
     float m_TimelineLeft = 0.0f;
     EAnimationView m_View = EAnimationView::DOPESHEET;
-    std::vector<SKeySelection> m_vSelection;
+    std::vector<SAnimationKeySelection> m_vSelection;
+    CAnimationClipboard m_Clipboard;
     std::vector<SRowLayout> m_vRows;
     std::vector<int> m_vVisibleCurves;
     bool m_Dragging = false;
@@ -102,6 +108,7 @@ private:
     bool m_BoxSelecting = false;
     ImVec2 m_BoxStart = ImVec2(0.0f, 0.0f);
     bool m_Scrubbing = false;
+    float m_ScrubOffset = 0.0f;
     int m_SelectedEvent = -1;
     bool m_DraggingEvent = false;
     float m_MenuTime = 0.0f;
