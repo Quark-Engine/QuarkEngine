@@ -121,7 +121,6 @@ namespace
         {
             return;
         }
-        editor.SaveState();
         if (!entry.m_ScriptClass.empty())
         {
             const auto& vScripts = quark::script::CScriptEngine::Get().GetAvailableScripts();
@@ -203,6 +202,31 @@ namespace
         editor.m_SceneDirty = true;
     }
 
+    void AddChosenComponent(CEditor& editor, CEntity& entity, const SAddComponentEntry& entry)
+    {
+        editor.SaveState();
+        AddComponentFromEntry(editor, entity, entry);
+    }
+
+    bool FindAvailableEntry(CEditor& editor, CEntity& entity, const std::string& typeName,
+                            const std::string& scriptName, SAddComponentEntry& outEntry)
+    {
+        CComponentManager* pComponents = entity.GetComponents();
+        if (!pComponents)
+        {
+            return false;
+        }
+        for (const SAddComponentEntry& entry : BuildAddComponentEntries(editor, *pComponents))
+        {
+            if (entry.m_Available && entry.m_TypeName == typeName && entry.m_ScriptClass == scriptName)
+            {
+                outEntry = entry;
+                return true;
+            }
+        }
+        return false;
+    }
+
     bool DrawAddComponentItem(const SAddComponentEntry& entry, bool selected)
     {
         ImGui::BeginDisabled(!entry.m_Available);
@@ -247,7 +271,7 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
             {
                 if (DrawAddComponentItem(entry, false))
                 {
-                    AddComponentFromEntry(editor, entity, entry);
+                    AddChosenComponent(editor, entity, entry);
                     ImGui::CloseCurrentPopup();
                 }
             }
@@ -273,7 +297,7 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
                 {
                     if (DrawAddComponentItem(entry, false))
                     {
-                        AddComponentFromEntry(editor, entity, entry);
+                        AddChosenComponent(editor, entity, entry);
                         ImGui::CloseCurrentPopup();
                     }
                 }
@@ -296,7 +320,7 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
                 {
                     if (entry.m_Category == category + "/" + subMenu && DrawAddComponentItem(entry, false))
                     {
-                        AddComponentFromEntry(editor, entity, entry);
+                        AddChosenComponent(editor, entity, entry);
                         ImGui::CloseCurrentPopup();
                     }
                 }
@@ -352,7 +376,7 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
     state.m_ComponentSearchSelection = std::clamp(state.m_ComponentSearchSelection, 0, lastIndex);
     if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter))
     {
-        AddComponentFromEntry(editor, entity, *vMatches[static_cast<size_t>(state.m_ComponentSearchSelection)]);
+        AddChosenComponent(editor, entity, *vMatches[static_cast<size_t>(state.m_ComponentSearchSelection)]);
         ImGui::CloseCurrentPopup();
         return;
     }
@@ -366,7 +390,7 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
         const bool selected = i == state.m_ComponentSearchSelection;
         if (DrawAddComponentItem(entry, selected))
         {
-            AddComponentFromEntry(editor, entity, entry);
+            AddChosenComponent(editor, entity, entry);
             ImGui::CloseCurrentPopup();
         }
         if (selected && selectionMoved)
@@ -381,4 +405,23 @@ void CComponentUIHelper::DrawAddComponentPopup(CEditor& editor, CEntity& entity)
         ImGui::PopID();
     }
     ImGui::EndChild();
+}
+
+bool CComponentUIHelper::CanAddComponentByType(CEditor& editor, CEntity& entity, const std::string& typeName,
+                                               const std::string& scriptName)
+{
+    SAddComponentEntry entry;
+    return FindAvailableEntry(editor, entity, typeName, scriptName, entry);
+}
+
+bool CComponentUIHelper::AddComponentByType(CEditor& editor, CEntity& entity, const std::string& typeName,
+                                            const std::string& scriptName)
+{
+    SAddComponentEntry entry;
+    if (!FindAvailableEntry(editor, entity, typeName, scriptName, entry))
+    {
+        return false;
+    }
+    AddComponentFromEntry(editor, entity, entry);
+    return true;
 }

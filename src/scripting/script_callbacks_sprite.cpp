@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -206,6 +207,20 @@ namespace quark::script
         {
             const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
             return pTilemap ? static_cast<int>(pTilemap->m_Tiles.size()) : 0;
+        };
+
+        g_SceneCallbacks.pfnTilemapGetBounds = [](CScriptEntity* pEntity, Vec2i* pOutMin, Vec2i* pOutSize)
+        {
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            const std::optional<quark::tilemaps::SCellRect> bounds =
+                pTilemap ? quark::tilemaps::ComputeBounds(pTilemap->m_Tiles) : std::nullopt;
+            if (!bounds || !pOutMin || !pOutSize)
+            {
+                return false;
+            }
+            *pOutMin = { bounds->m_MinX, bounds->m_MinY };
+            *pOutSize = { bounds->m_MaxX - bounds->m_MinX, bounds->m_MaxY - bounds->m_MinY };
+            return true;
         };
 
         g_SceneCallbacks.pfnTilemapSetTransformedTile =

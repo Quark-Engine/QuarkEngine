@@ -640,6 +640,8 @@ if(BUILD_ENGINE)
         src/editor/editor_lighting_window.cpp
         src/editor/editor_localization_window.cpp
         src/editor/editor_multi_edit.cpp
+        src/editor/editor_component_clipboard.cpp
+        src/editor/editor_component_commands.cpp
         src/editor/editor_particle_preview.cpp
         src/editor/editor_profiler_window.cpp
         src/editor/editor_animation_assets.cpp
@@ -1094,6 +1096,8 @@ if(QUARK_BUILD_TESTS)
         tests/test_localization.cpp
         tests/test_profiler.cpp
         tests/test_animation_clipboard.cpp
+        tests/test_component_clipboard.cpp
+        tests/test_pathfinding.cpp
         tests/test_project_templates.cpp
         tests/test_ui_controls.cpp
         tests/test_ui_navigation.cpp
@@ -1110,6 +1114,7 @@ if(QUARK_BUILD_TESTS)
         src/text_mesh.cpp
         src/editor/editor_utils.cpp
         src/editor/editor_animation_clipboard.cpp
+        src/editor/editor_component_clipboard.cpp
         tests/test_physics2d.cpp
         tests/test_sprites.cpp
         tests/test_tilemap.cpp

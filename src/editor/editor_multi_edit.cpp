@@ -1,11 +1,10 @@
 #include "editor/editor_multi_edit.h"
 
-#include "application_plugin_bridge.h"
 #include "editor/editor.h"
+#include "editor/editor_component_commands.h"
 #include "engine/scene_runtime.h"
 #include "entity.h"
 #include "lighting.h"
-#include "tex.h"
 
 #include <cstddef>
 #include <exception>
@@ -116,27 +115,6 @@ namespace
         return -1;
     }
 
-    void RefreshComponentRuntime(CEditor& editor, CEntity& entity, EComponentType type, int entityIndex)
-    {
-        switch (type)
-        {
-            case COMPONENT_TRANSFORM:
-                DispatchPluginEvent(PLUGIN_EVENT_TRANSFORM_CHANGED, entityIndex);
-                CEntityTextureService::MarkEntityBoundsDirty(&entity);
-                CEntityTextureService::MarkEntityUVDirty(&entity);
-                break;
-            case COMPONENT_MESH:
-                quark::CSceneRuntime::RestoreEntityModel(entity, editor.m_Assets);
-                break;
-            case COMPONENT_MATERIAL:
-                quark::CSceneRuntime::RestoreEntityMaterial(entity, editor.m_Assets);
-                CEntityTextureService::MarkEntityUVDirty(&entity);
-                break;
-            default:
-                break;
-        }
-    }
-
     void ReleaseLight(CEditor& editor, IComponent& component, Shader shader)
     {
         if (component.GetType() != COMPONENT_LIGHT)
@@ -207,13 +185,12 @@ namespace
                 continue;
             }
             pAdded->m_Enabled = snapshot.value("enabled", true);
-            const EComponentType addedType = pAdded->GetType();
-            pComponents->AddComponent(std::move(pAdded));
-            if (addedType == COMPONENT_LIGHT)
+            pComponents->AddComponent(pAdded);
+            if (pAdded->GetType() == COMPONENT_LIGHT)
             {
                 quark::CSceneRuntime::ResetEntityLightRuntime(target);
             }
-            RefreshComponentRuntime(editor, target, addedType, targetIndex);
+            CComponentCommands::RefreshRuntime(editor, targetIndex, *pAdded);
         }
     }
 
@@ -267,7 +244,7 @@ namespace
             {
                 static_cast<CTransformComponent&>(*pComponent).ClearLocalMatrixOverride();
             }
-            RefreshComponentRuntime(editor, target, pComponent->GetType(), targetIndex);
+            CComponentCommands::RefreshRuntime(editor, targetIndex, *pComponent);
         }
     }
 } // anonymous

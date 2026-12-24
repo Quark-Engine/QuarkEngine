@@ -30,6 +30,7 @@
 #include "editor/editor_hierarchy_utils.h"
 #include "editor/editor_language_catalog.h"
 #include "editor/editor_layout.h"
+#include "editor/editor_component_commands.h"
 #include "editor/editor_multi_edit.h"
 #include "editor/editor_prefab_stage.h"
 #include "editor/editor_polygon_edit.h"
@@ -2206,6 +2207,7 @@ void CEditor::DrawInspectorPanel(Shader shader, SPluginContext* pPluginCtx)
         const SMultiEditSnapshot multiEditBefore = CMultiEdit::Capture(*this);
         CComponentUIHelper::DrawEntityInspector(*this, *pEntity, shader);
         CMultiEdit::Propagate(*this, multiEditBefore, shader);
+        CComponentCommands::ExecuteRequested(*this);
         EndUndoScope();
 
         if (m_Ui.m_Layout.m_SceneAssetDragging)

@@ -72,6 +72,7 @@
 #include "QuarkCore/QuarkCore.hpp"
 #include "QuarkEngine/Export.h"
 #include "QuarkEngine/ScriptMath.h"
+#include "QuarkEngine/ScriptPathfinding.h"
 #include "QuarkEngine/ScriptRandom.h"
 #include <algorithm>
 #include <cctype>
@@ -133,7 +134,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 6;
+    constexpr int SDK_VERSION = 7;
 
     /**
      * @brief Ray in world space.
@@ -5045,6 +5046,15 @@ namespace quark::script
          * @return True while the player edits the field.
          */
         bool (*pfnUiIsInputFieldFocused)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements Tilemap::GetCellBounds().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param pOutMin Receives the bottom-left painted cell.
+         * @param pOutSize Receives the number of cells along X and Y.
+         * @return False when no cell is painted.
+         */
+        bool (*pfnTilemapGetBounds)(CScriptEntity* pEntity, Vec2i* pOutMin, Vec2i* pOutSize) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -12984,6 +12994,20 @@ namespace quark::script
         }
 
         /**
+         * @brief Gets the smallest rectangle of cells that holds every tile.
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param outMin Receives the bottom-left cell. Unchanged when no cell is painted.
+         * @param outSize Receives the number of cells along X and Y. Unchanged when no cell is painted.
+         * @return True when at least one cell is painted.
+         */
+        static bool GetCellBounds(CScriptEntity* pEntity, Vec2i& outMin, Vec2i& outSize)
+        {
+            return g_SceneCallbacks.pfnTilemapGetBounds && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnTilemapGetBounds(pEntity, &outMin, &outSize);
+        }
+
+        /**
          * @brief Converts a world position to the cell that contains it.
          *
          * @param pEntity Entity with a Tilemap.
@@ -13044,6 +13068,158 @@ namespace quark::script
             return g_SceneCallbacks.pfnTilemapGetTile && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnTilemapGetTile(pEntity, cell, static_cast<int>(property))
                 : -1;
+        }
+    };
+
+    /** @brief Meaning of the painted cells for Pathfinding::BuildGrid(). */
+    enum class EPathTiles
+    {
+        OBSTACLES, ///< Painted cells are blocked, empty ones are walkable. For a Tilemap with walls.
+        FLOOR      ///< Painted cells are walkable, empty ones are blocked. For a Tilemap with the ground.
+    };
+
+    /**
+     * @brief Finds paths over a Tilemap for 2D games.
+     *
+     * Build the grid once, for example in OnStart(), and change its cells when the level changes.
+     *
+     * @code
+     * m_Grid = Pathfinding::BuildGrid(m_pWalls);
+     * Pathfinding::BlockColliders(m_Grid, m_pWalls, LayerMask::GetMask({ "Props" }));
+     * m_vPath = Pathfinding::FindPath(m_Grid, m_pWalls, m_Entity->GetWorldPosition(), target);
+     * @endcode
+     */
+    class Pathfinding
+    {
+    public:
+        /**
+         * @brief Makes a grid with the cells of a Tilemap.
+         *
+         * @param pTilemap Entity with a Tilemap.
+         * @param tiles Whether painted cells are obstacles or floor.
+         * @param margin Cells added on every side of the painted area. With EPathTiles::OBSTACLES
+         * they let a path go around the outer walls.
+         * @return Grid with the cell coordinates of the Tilemap. Empty without tiles or when the
+         * area has more than CPathGrid::MAX_CELLS cells.
+         */
+        static CPathGrid BuildGrid(CScriptEntity* pTilemap, EPathTiles tiles = EPathTiles::OBSTACLES, int margin = 0)
+        {
+            Vec2i min{ 0, 0 };
+            Vec2i size{ 0, 0 };
+            if (!Tilemap::GetCellBounds(pTilemap, min, size))
+            {
+                return {};
+            }
+            const int border = std::clamp(margin, 0, CPathGrid::MAX_CELLS);
+            CPathGrid grid({ min.x - border, min.y - border }, { size.x + border * 2, size.y + border * 2 });
+            ForEachCell(grid,
+                        [&](Vec2i cell)
+                        {
+                            const bool painted = Tilemap::HasTile(pTilemap, cell);
+                            grid.SetWalkable(cell, painted == (tiles == EPathTiles::FLOOR));
+                        });
+            return grid;
+        }
+
+        /**
+         * @brief Blocks the cells covered by the tiles of another Tilemap.
+         *
+         * @param grid Grid from BuildGrid().
+         * @param pTilemap Tilemap the grid was built from.
+         * @param pObstacles Tilemap with obstacles. Its cells may have another size or position;
+         * the centers of the grid cells are tested.
+         */
+        static void BlockTiles(CPathGrid& grid, CScriptEntity* pTilemap, CScriptEntity* pObstacles)
+        {
+            ForEachCell(grid,
+                        [&](Vec2i cell)
+                        {
+                            const Vec3 center = Tilemap::GetCellCenterWorld(pTilemap, cell);
+                            if (Tilemap::HasTile(pObstacles, Tilemap::WorldToCell(pObstacles, center)))
+                            {
+                                grid.SetWalkable(cell, false);
+                            }
+                        });
+        }
+
+        /**
+         * @brief Blocks the cells touched by 2D colliders. Triggers are ignored.
+         *
+         * @param grid Grid from BuildGrid().
+         * @param pTilemap Tilemap the grid was built from.
+         * @param layerMask Layers with obstacles. Leave out the layers of the agents, or they
+         * block their own cells.
+         * @param cellScale Part of the cell that must be free. Use more than 1 for agents larger
+         * than a cell.
+         */
+        static void BlockColliders(CPathGrid& grid, CScriptEntity* pTilemap, SLayerMask layerMask,
+                                   float cellScale = 0.9f)
+        {
+            const Vec3 origin = Tilemap::GetCellCenterWorld(pTilemap, { 0, 0 });
+            const Vec3 right = Tilemap::GetCellCenterWorld(pTilemap, { 1, 0 }) - origin;
+            const Vec3 up = Tilemap::GetCellCenterWorld(pTilemap, { 0, 1 }) - origin;
+            const Vec2 size{ std::hypot(right.x, right.y) * cellScale, std::hypot(up.x, up.y) * cellScale };
+            const float angle = std::atan2(right.y, right.x) * Math::Rad2Deg;
+            ForEachCell(grid,
+                        [&](Vec2i cell)
+                        {
+                            const Vec3 center = Tilemap::GetCellCenterWorld(pTilemap, cell);
+                            if (grid.IsWalkable(cell) &&
+                                !Physics2D::OverlapBox({ center.x, center.y }, size, angle, layerMask).empty())
+                            {
+                                grid.SetWalkable(cell, false);
+                            }
+                        });
+        }
+
+        /**
+         * @brief Finds the points an agent has to visit to reach a position.
+         *
+         * @param grid Grid from BuildGrid().
+         * @param pTilemap Tilemap the grid was built from.
+         * @param from World position of the agent.
+         * @param to World position of the target.
+         * @param movement Steps the path may take.
+         * @return Centers of the cells where the path turns, and of the target cell at the end. The
+         * cell of the agent is not included. Empty when there is no way or the agent is already in
+         * the target cell.
+         */
+        static std::vector<Vec3> FindPath(const CPathGrid& grid, CScriptEntity* pTilemap, const Vec3& from,
+                                          const Vec3& to, EPathMovement movement = EPathMovement::EIGHT_DIRECTIONS)
+        {
+            const std::vector<Vec2i> vCells =
+                grid.FindPath(Tilemap::WorldToCell(pTilemap, from), Tilemap::WorldToCell(pTilemap, to), movement);
+            std::vector<Vec3> vPoints;
+            for (size_t i = 1; i < vCells.size(); ++i)
+            {
+                const bool last = i + 1 == vCells.size();
+                if (last || vCells[i].x - vCells[i - 1].x != vCells[i + 1].x - vCells[i].x ||
+                    vCells[i].y - vCells[i - 1].y != vCells[i + 1].y - vCells[i].y)
+                {
+                    vPoints.push_back(Tilemap::GetCellCenterWorld(pTilemap, vCells[i]));
+                }
+            }
+            return vPoints;
+        }
+
+    private:
+        /**
+         * @brief Calls a function for every cell of a grid.
+         *
+         * @param grid Grid to walk over.
+         * @param fnVisit Function that takes the cell coordinates.
+         */
+        template <typename TVisitor> static void ForEachCell(const CPathGrid& grid, TVisitor&& fnVisit)
+        {
+            const Vec2i min = grid.GetMin();
+            const Vec2i size = grid.GetSize();
+            for (int y = 0; y < size.y; ++y)
+            {
+                for (int x = 0; x < size.x; ++x)
+                {
+                    fnVisit(Vec2i{ min.x + x, min.y + y });
+                }
+            }
         }
     };
 
@@ -14027,6 +14203,10 @@ using SParticleCurveKey = ::quark::script::SParticleCurveKey; ///< Global alias 
 using SParticleColorKey = ::quark::script::SParticleColorKey; ///< Global alias of quark::script::SParticleColorKey.
 using SpriteRenderer = ::quark::script::SpriteRenderer;       ///< Global alias of quark::script::SpriteRenderer.
 using Tilemap = ::quark::script::Tilemap;                     ///< Global alias of quark::script::Tilemap.
+using Pathfinding = ::quark::script::Pathfinding;             ///< Global alias of quark::script::Pathfinding.
+using CPathGrid = ::quark::script::CPathGrid;                 ///< Global alias of quark::script::CPathGrid.
+using EPathMovement = ::quark::script::EPathMovement;         ///< Global alias of quark::script::EPathMovement.
+using EPathTiles = ::quark::script::EPathTiles;               ///< Global alias of quark::script::EPathTiles.
 using Animator = ::quark::script::Animator;                   ///< Global alias of quark::script::Animator.
 using Rigidbody2D = ::quark::script::Rigidbody2D;             ///< Global alias of quark::script::Rigidbody2D.
 using Physics2D = ::quark::script::Physics2D;                 ///< Global alias of quark::script::Physics2D.

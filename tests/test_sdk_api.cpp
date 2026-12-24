@@ -760,6 +760,61 @@ TEST(SdkApi, CoroutinesWaitResumeAndStop)
     CHECK(!CCoroutineScript().StartCoroutine(CCoroutine()).IsRunning());
 }
 
+TEST(SdkApi, PathfindingWalksAroundTilesAndColliders)
+{
+    CScene scene;
+    CEntity& walls = AddNamedEntity(scene, "Walls");
+    walls.GetTransformComponent()->m_Position = { 10.0f, 0.0f, 0.0f };
+    CTilemapComponent& tilemap = AddComponent<CTilemapComponent>(walls);
+    tilemap.m_vTilesets = { "Square" };
+    tilemap.m_CellSize = { 2.0f, 2.0f };
+    CEntity& crate = AddNamedEntity(scene, "Crate");
+    crate.GetTransformComponent()->m_Position = { 15.0f, 1.0f, 0.0f };
+    AddComponent<CBoxCollider2DComponent>(crate);
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    engine.UpdatePlay(scene, 0.02f);
+    CScriptEntity* pWalls = Scene::FindEntityByName("Walls");
+    Vec2i min{ 9, 9 };
+    Vec2i size{ 9, 9 };
+    CHECK(!Tilemap::GetCellBounds(pWalls, min, size));
+    CHECK(min == (Vec2i{ 9, 9 }));
+    CHECK(Pathfinding::BuildGrid(pWalls).IsEmpty());
+    CHECK(Pathfinding::BuildGrid(nullptr).IsEmpty());
+    for (int x = -1; x <= 4; ++x)
+    {
+        Tilemap::SetTile(pWalls, Vec2i{ x, -1 }, 0);
+        Tilemap::SetTile(pWalls, Vec2i{ x, 3 }, 0);
+    }
+    CHECK(Tilemap::GetCellBounds(pWalls, min, size));
+    CHECK(min == (Vec2i{ -1, -1 }));
+    CHECK(size == (Vec2i{ 6, 5 }));
+
+    CPathGrid grid = Pathfinding::BuildGrid(pWalls);
+    CHECK(!grid.IsWalkable({ 0, -1 }));
+    CHECK(grid.IsWalkable({ 0, 0 }));
+    const Vec3 from{ 11.0f, 0.5f, 0.0f };
+    const Vec3 to{ 18.5f, 1.0f, 0.0f };
+    std::vector<Vec3> vPath = Pathfinding::FindPath(grid, pWalls, from, to);
+    CHECK(vPath.size() == 1);
+    CHECK(Near(vPath.front(), Vec3{ 19.0f, 1.0f, 0.0f }));
+    Pathfinding::BlockColliders(grid, pWalls, LayerMask::Everything());
+    CHECK(!grid.IsWalkable({ 2, 0 }));
+    CHECK(grid.IsWalkable({ 1, 0 }));
+    vPath = Pathfinding::FindPath(grid, pWalls, from, to);
+    CHECK(vPath.size() > 1);
+    CHECK(Near(vPath.back(), Vec3{ 19.0f, 1.0f, 0.0f }));
+    CHECK(Pathfinding::FindPath(grid, pWalls, from, from).empty());
+    CHECK(Pathfinding::BuildGrid(pWalls, EPathTiles::FLOOR).IsWalkable({ 0, -1 }));
+    CHECK(Pathfinding::BuildGrid(pWalls, EPathTiles::OBSTACLES, 1).GetSize() == (Vec2i{ 8, 7 }));
+    CPathGrid open({ -1, -1 }, { 6, 5 });
+    Pathfinding::BlockTiles(open, pWalls, pWalls);
+    CHECK(!open.IsWalkable({ 4, 3 }));
+    CHECK(open.IsWalkable({ 4, 2 }));
+    engine.StopPlay(scene);
+}
+
 TEST(SdkApi, TilemapPaintsAndReadsCells)
 {
     CScene scene;

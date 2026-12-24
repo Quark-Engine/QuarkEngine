@@ -7,6 +7,8 @@
 #include "editor_animation_window.h"
 #include "editor_animator_preview.h"
 #include "editor_animator_window.h"
+#include "editor_component_clipboard.h"
+#include "editor_component_commands.h"
 #include "editor_lighting_window.h"
 #include "editor_localization_window.h"
 #include "editor_console.h"
@@ -199,7 +201,9 @@ struct SInspectorUiState
     int m_PendingLayer = -1;
 
     int m_ComponentToRemove = -1;
-    int m_ComponentToReset = -1;
+    EComponentCommand m_RequestedCommand = EComponentCommand::NONE;
+    size_t m_RequestedComponent = 0;
+    CComponentClipboard m_ComponentClipboard;
     int m_ComponentToMove = -1;
     int m_ComponentMoveDirection = 0;
     char m_aComponentSearch[128] = {};

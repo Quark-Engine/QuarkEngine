@@ -16,11 +16,7 @@ void CMeshComponent::Serialize(nlohmann::json& json) const
     json["segments"] = m_Segments;
     json["type"] = static_cast<int>(m_Type);
 
-    if (!m_AssetName.empty())
-    {
-        json["asset_name"] = m_AssetName;
-    }
-
+    json["asset_name"] = m_AssetName;
     json["is_editable_mesh"] = m_IsEditableMesh;
     json["editable_vertices"] = nlohmann::json::array();
 

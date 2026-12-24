@@ -1,6 +1,7 @@
 #include "editor/editor_components_ui.h"
 
 #include "tex.h"
+#include "editor/editor_component_commands.h"
 #include "editor/editor_component_widgets.h"
 #include "scripting/script_component.h"
 #include "imgui.h"
@@ -71,6 +72,7 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             const float headerStartX = ImGui::GetCursorPosX();
             const bool open = ImGui::CollapsingHeader(headerLabel.c_str(),
                                                       ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_AllowOverlap);
+            const bool headerRightClicked = ImGui::IsItemClicked(ImGuiMouseButton_Right);
             const float headerY = ImGui::GetItemRectMin().y;
             const float headerHeight = ImGui::GetItemRectSize().y;
             const float headerMaxX = ImGui::GetItemRectMax().x;
@@ -95,17 +97,16 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
             const bool menuClicked = ImGui::Button("...##ComponentMenu", ImVec2(headerHeight, headerHeight));
             ImGui::PopStyleVar();
-            if (menuClicked)
+            if (menuClicked || headerRightClicked)
             {
                 ImGui::OpenPopup("##ComponentContextMenu");
             }
             ImGui::PopStyleColor();
             if (ImGui::BeginPopup("##ComponentContextMenu"))
             {
-                const bool canReset = componentType >= COMPONENT_TEXT && componentType <= COMPONENT_ANIMATOR;
-                if (ImGui::MenuItem(lang.Word("reset"), nullptr, false, canReset))
+                if (ImGui::MenuItem(lang.Word("reset"), nullptr, false, CComponentCommands::CanReset(*pComp)))
                 {
-                    editor.m_Ui.m_Inspector.m_ComponentToReset = static_cast<int>(i);
+                    CComponentCommands::Request(editor, EComponentCommand::RESET, i);
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem(lang.Word("remove_component"), nullptr, false, canRemove))
@@ -121,6 +122,21 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                 {
                     editor.m_Ui.m_Inspector.m_ComponentToMove = static_cast<int>(i);
                     editor.m_Ui.m_Inspector.m_ComponentMoveDirection = 1;
+                }
+                ImGui::Separator();
+                if (ImGui::MenuItem(lang.Word("copy_component")))
+                {
+                    CComponentCommands::Copy(editor, *pComp);
+                }
+                if (ImGui::MenuItem(lang.Word("paste_component_as_new"), nullptr, false,
+                                    CComponentCommands::CanPasteAsNew(editor, entity)))
+                {
+                    CComponentCommands::Request(editor, EComponentCommand::PASTE_AS_NEW, i);
+                }
+                if (ImGui::MenuItem(lang.Word("paste_component_values"), nullptr, false,
+                                    CComponentCommands::CanPasteValues(editor, *pComp)))
+                {
+                    CComponentCommands::Request(editor, EComponentCommand::PASTE_VALUES, i);
                 }
                 ImGui::EndPopup();
             }
@@ -340,21 +356,6 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
         }
 
         SInspectorUiState& inspectorState = editor.m_Ui.m_Inspector;
-        if (inspectorState.m_ComponentToReset >= 0)
-        {
-            const size_t resetIndex = static_cast<size_t>(inspectorState.m_ComponentToReset);
-            inspectorState.m_ComponentToReset = -1;
-            std::shared_ptr<IComponent> pCurrent = pComponentsManager->GetComponent(resetIndex);
-            std::shared_ptr<IComponent> pFresh =
-                pCurrent ? editor.m_ComponentFactories.Create(pCurrent->GetTypeName()) : nullptr;
-            if (pFresh && pFresh->GetType() == pCurrent->GetType())
-            {
-                editor.SaveState();
-                PrepareAddedUiComponent(entity, *pFresh);
-                pComponentsManager->ReplaceComponent(resetIndex, pFresh);
-                editor.m_SceneDirty = true;
-            }
-        }
         if (inspectorState.m_ComponentToMove >= 0)
         {
             const int fromIndex = inspectorState.m_ComponentToMove;

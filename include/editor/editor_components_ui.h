@@ -59,6 +59,10 @@ public:
     static void DrawEventTriggerComponent(CEditor& editor, CEntity& entity, CEventTriggerComponent* pTrigger);
     static void PrepareAddedUiComponent(CEntity& entity, IComponent& component);
     static void DrawAddComponentPopup(CEditor& editor, CEntity& entity);
+    static bool CanAddComponentByType(CEditor& editor, CEntity& entity, const std::string& typeName,
+                                      const std::string& scriptName);
+    static bool AddComponentByType(CEditor& editor, CEntity& entity, const std::string& typeName,
+                                   const std::string& scriptName);
     static void DrawScriptComponent(CEditor& editor, CEntity& entity, CScriptComponent* pScript);
 };
 
