@@ -117,6 +117,7 @@ namespace
         copy.indices = CopyArray(source.indices, source.triangleCount * 3);
         copy.bindVertices = nullptr;
         copy.bindNormals = nullptr;
+        copy.bindTangents = nullptr;
         copy.vaoId = 0;
         copy.vboId = 0;
         copy.eboId = 0;

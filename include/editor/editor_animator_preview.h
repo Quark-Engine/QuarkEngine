@@ -75,6 +75,7 @@ private:
     std::uint64_t m_LastGeneration = 0;
     std::vector<SCapturedValue> m_vCaptured;
     std::vector<SCapturedSprite> m_vCapturedSprites;
+    int m_SkeletonEntityId = -1;
     int m_SnapshotEntityId = -1;
     std::vector<quark::EAnimationProperty> m_vSnapshotProperties;
     std::vector<float> m_vSnapshotValues;

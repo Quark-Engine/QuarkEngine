@@ -1336,7 +1336,7 @@ void DrawAssetsUi(CEditor& editor)
                         {
                             fs::remove(entryFullPath, ec);
                         }
-                        if (entry.m_IsMaterial)
+                        if (entry.m_IsMaterial || entry.m_IsModel)
                         {
                             fs::remove(entryFullPath.string() + ".meta", ec);
                         }
@@ -1827,7 +1827,7 @@ void DrawAssetsUi(CEditor& editor)
                 {
                     fs::remove(selFullPath, ec);
                 }
-                if (selEntry.m_IsMaterial)
+                if (selEntry.m_IsMaterial || selEntry.m_IsModel)
                 {
                     fs::remove(selFullPath.string() + ".meta", ec);
                 }
@@ -2456,6 +2456,10 @@ void DrawSelectedTextureInspector(CEditor& editor)
 
     const fs::path dependencyPath =
         selected.extension() == ".meta" ? CTextureMetadataStore::PathFromMeta(selected) : selected;
+    if (CModelService::IsModelFile(dependencyPath))
+    {
+        editor.m_Ui.m_ModelAnimations.Draw(editor, dependencyPath);
+    }
     DrawAssetDependencies(editor, dependencyPath);
     if (!browser.m_CachedSelectedIsRegularFile || !browser.m_CachedSelectedIsTexture)
     {

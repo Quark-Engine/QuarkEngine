@@ -627,6 +627,8 @@ namespace
     public:
         std::string m_TriggerMessage = "Trigger activated!";
 
+        QUARK_PROPERTIES(QUARK_FIELD(m_TriggerMessage))
+
         void OnTriggerEnter(ScriptEntity* pOther) override
         {
             const std::string otherName = pOther ? pOther->GetName() : "Unknown";

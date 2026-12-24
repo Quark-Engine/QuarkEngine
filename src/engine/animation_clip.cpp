@@ -91,7 +91,7 @@ namespace quark::animation_clip
     float GetLength(const SAnimationClip& clip)
     {
         const float frame = 1.0f / GetSampleRate(clip);
-        float length = 0.0f;
+        float length = clip.m_ModelPath.empty() ? 0.0f : clip.m_ModelDuration;
         for (const SSpriteKey& key : clip.m_vSpriteKeys)
         {
             length = std::max(length, key.m_Time + frame);
@@ -406,6 +406,7 @@ namespace quark::animation_clip
     {
         SAnimationClip clamped = clip;
         clamped.m_SampleRate = GetSampleRate(clip);
+        clamped.m_ModelDuration = ClampFinite(clip.m_ModelDuration, 0.0f, MAX_TIME, 0.0f);
         clamped.m_CycleOffset = ClampFinite(clip.m_CycleOffset, -MAX_TIME, MAX_TIME, 0.0f);
         if (clamped.m_vSpriteKeys.size() > static_cast<size_t>(MAX_SPRITE_KEYS))
         {
@@ -486,16 +487,26 @@ namespace quark::animation_clip
                                { "int", event.m_Int },
                                { "string", event.m_String } });
         }
-        return { { "type", "AnimationClip" },
-                 { "version", 1 },
-                 { "name", clip.m_Name },
-                 { "sample_rate", clip.m_SampleRate },
-                 { "loop_time", clip.m_LoopTime },
-                 { "cycle_offset", clip.m_CycleOffset },
-                 { "sprite_path", clip.m_SpritePath },
-                 { "sprite_keys", std::move(spriteKeys) },
-                 { "curves", std::move(curves) },
-                 { "events", std::move(events) } };
+        nlohmann::json json = { { "type", "AnimationClip" },
+                                { "version", 1 },
+                                { "name", clip.m_Name },
+                                { "sample_rate", clip.m_SampleRate },
+                                { "loop_time", clip.m_LoopTime },
+                                { "cycle_offset", clip.m_CycleOffset },
+                                { "sprite_path", clip.m_SpritePath },
+                                { "sprite_keys", std::move(spriteKeys) },
+                                { "curves", std::move(curves) },
+                                { "events", std::move(events) } };
+        if (!clip.m_ModelPath.empty())
+        {
+            json["model"] = { { "file", clip.m_ModelPath },
+                              { "animation", clip.m_ModelAnimation },
+                              { "duration", clip.m_ModelDuration },
+                              { "bake_root_rotation", clip.m_BakeRootRotation },
+                              { "bake_root_position_y", clip.m_BakeRootPositionY },
+                              { "bake_root_position_xz", clip.m_BakeRootPositionXz } };
+        }
+        return json;
     }
 
     SAnimationClip FromJson(const nlohmann::json& json)
@@ -511,6 +522,15 @@ namespace quark::animation_clip
         Read(json, "loop_time", clip.m_LoopTime);
         Read(json, "cycle_offset", clip.m_CycleOffset);
         Read(json, "sprite_path", clip.m_SpritePath);
+        if (const auto it = json.find("model"); it != json.end() && it->is_object())
+        {
+            Read(*it, "file", clip.m_ModelPath);
+            Read(*it, "animation", clip.m_ModelAnimation);
+            Read(*it, "duration", clip.m_ModelDuration);
+            Read(*it, "bake_root_rotation", clip.m_BakeRootRotation);
+            Read(*it, "bake_root_position_y", clip.m_BakeRootPositionY);
+            Read(*it, "bake_root_position_xz", clip.m_BakeRootPositionXz);
+        }
         if (const auto it = json.find("sprite_keys"); it != json.end() && it->is_array())
         {
             for (const nlohmann::json& element : *it)

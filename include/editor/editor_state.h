@@ -6,6 +6,7 @@
 #include "editor_animation_undo.h"
 #include "editor_animation_window.h"
 #include "editor_animator_preview.h"
+#include "editor_model_animations.h"
 #include "editor_animator_window.h"
 #include "editor_component_clipboard.h"
 #include "editor_component_commands.h"
@@ -475,6 +476,7 @@ public:
     CViewportState m_CameraPreview;
     CParticlePreview m_ParticlePreview;
     CAnimatorPreview m_AnimatorPreview;
+    CModelAnimationInspector m_ModelAnimations;
     CAnimatorWindow m_AnimatorWindow;
     CAnimationWindow m_AnimationWindow;
     CLightingWindow m_LightingWindow;

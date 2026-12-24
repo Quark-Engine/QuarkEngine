@@ -3,7 +3,13 @@
 #include "engine/animation_assets.h"
 #include "engine/animation_bindings.h"
 #include "engine/animator.h"
+#include "engine/animator_ik.h"
+#include "engine/humanoid.h"
 #include "engine/json_fields.h"
+#include "engine/root_motion.h"
+#include "engine/skeletal_animation.h"
+#include "engine/skeleton_pose.h"
+#include "engine/transform.h"
 #include "entity.h"
 #include "scene.h"
 
@@ -32,6 +38,12 @@ namespace
         }
         pRenderer->m_SpriteIndex = std::max(0, index);
     }
+
+    CMeshComponent* FindSkeletonMesh(CScene& scene, int entityIndex)
+    {
+        const int target = quark::skeletal_animation::FindTarget(scene, entityIndex);
+        return target >= 0 ? scene.m_vEntities[static_cast<size_t>(target)].Get<CMeshComponent>() : nullptr;
+    }
 } // anonymous
 
 const quark::SAnimatorController* CAnimatorComponent::GetController() const
@@ -59,6 +71,7 @@ void CAnimatorComponent::Update(float deltaTime, std::vector<quark::SAnimatorFir
     {
         return;
     }
+    m_LastDeltaTime = deltaTime;
     const float speed = std::isfinite(m_Speed) ? std::clamp(m_Speed, 0.0f, quark::animator::MAX_SPEED) : 1.0f;
     quark::animator::Advance(*pController, m_Runtime, deltaTime * speed, GetResolver(), pvEvents);
 }
@@ -106,6 +119,7 @@ void CAnimatorComponent::Bind(const CScene& scene, int entityIndex)
     m_vDefaults = std::move(vDefaults);
     m_vHasDefaults = std::move(vHasDefaults);
     m_AnimatesSprite = animatesSprite;
+    m_AnimatesSkeleton = pController && quark::animator::AnimatesSkeleton(*pController, GetResolver());
     if (m_AnimatesSprite && !m_HasDefaultSprite && entityIndex >= 0 &&
         entityIndex < static_cast<int>(scene.m_vEntities.size()))
     {
@@ -120,6 +134,144 @@ void CAnimatorComponent::Bind(const CScene& scene, int entityIndex)
 }
 
 void CAnimatorComponent::Apply(CScene& scene, int entityIndex)
+{
+    Evaluate(scene, entityIndex);
+    UploadPose(scene, entityIndex);
+}
+
+void CAnimatorComponent::UploadPose(CScene& scene, int entityIndex)
+{
+    if (CMeshComponent* pMesh = m_AnimatesSkeleton ? FindSkeletonMesh(scene, entityIndex) : nullptr)
+    {
+        quark::skeletal_animation::UploadPose(*pMesh);
+    }
+}
+
+const quark::SAvatar* CAnimatorComponent::FindAvatar(CScene& scene, int entityIndex) const
+{
+    const CMeshComponent* pMesh = FindSkeletonMesh(scene, entityIndex);
+    if (!pMesh)
+    {
+        return nullptr;
+    }
+    const quark::SAvatar& avatar =
+        quark::CAvatars::Get().GetAvatar(quark::skeletal_animation::GetModelFile(*pMesh), pMesh->m_Model.skeleton);
+    return avatar.m_IsValid ? &avatar : nullptr;
+}
+
+void CAnimatorComponent::EvaluateSkeleton(CScene& scene, int entityIndex,
+                                          const std::vector<quark::SAnimatorSkeletonLayer>& vLayers)
+{
+    m_WorldRootMotion = {};
+    const int target = quark::skeletal_animation::FindTarget(scene, entityIndex);
+    if (target < 0)
+    {
+        return;
+    }
+    const CEntity& entity = scene.m_vEntities[static_cast<size_t>(target)];
+    quark::SRootMotion motion;
+    const bool isEvaluated =
+        quark::skeletal_animation::Evaluate(*scene.m_vEntities[static_cast<size_t>(target)].Get<CMeshComponent>(),
+                                            vLayers, m_ApplyRootMotion ? &motion : nullptr);
+    const Mat4 meshWorld = quark::ComposeMeshWorld(scene, entity);
+    Mat4 inverse;
+    if (!isEvaluated || !m_ApplyRootMotion || !quark::TryInvertAffine(meshWorld, inverse))
+    {
+        return;
+    }
+    const Mat4 delta = meshWorld * MatrixTranslate(motion.m_Position.x, motion.m_Position.y, motion.m_Position.z) *
+        QuaternionToMatrix(motion.m_Rotation) * inverse;
+    const Mat4 world = quark::ComposeWorld(scene, entityIndex);
+    const Vec3 position = { world.m[12], world.m[13], world.m[14] };
+    m_WorldRootMotion.m_Position = quark::skeleton_pose::TransformPoint(delta, position) - position;
+    m_WorldRootMotion.m_Rotation = quark::skeleton_pose::GetRotation(delta);
+}
+
+void CAnimatorComponent::ApplyRootMotion(CScene& scene, int entityIndex) const
+{
+    constexpr float MIN_ROTATION = 1e-6f;
+    CEntity& entity = scene.m_vEntities[static_cast<size_t>(entityIndex)];
+    CTransformComponent* pTransform = entity.GetTransformComponent();
+    const Mat4 parent = quark::ParentWorld(scene, entity);
+    Mat4 inverse;
+    if (!m_ApplyRootMotion || !pTransform || !quark::TryInvertAffine(parent, inverse))
+    {
+        return;
+    }
+    const Vec3 delta = m_WorldRootMotion.m_Position;
+    const Quaternion rotation = m_WorldRootMotion.m_Rotation;
+    const Mat4 world = quark::ComposeWorld(scene, entityIndex);
+    const Vec3 localDelta = quark::skeleton_pose::TransformPoint(inverse, delta) -
+        quark::skeleton_pose::TransformPoint(inverse, Vec3{ 0.0f, 0.0f, 0.0f });
+    if (rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z > MIN_ROTATION * MIN_ROTATION)
+    {
+        const Vec3 position = { world.m[12], world.m[13], world.m[14] };
+        CTransformComponent rotated;
+        quark::DecomposeLocal(parent,
+                              MatrixTranslate(position.x, position.y, position.z) * QuaternionToMatrix(rotation) *
+                                  MatrixTranslate(-position.x, -position.y, -position.z) * world,
+                              rotated);
+        pTransform->m_Rotation = rotated.m_Rotation;
+        pTransform->ClearLocalMatrixOverride();
+    }
+    if (localDelta.dot(localDelta) > 0.0f)
+    {
+        pTransform->m_Position = pTransform->m_Position + localDelta;
+        pTransform->ClearLocalMatrixOverride();
+        CRigidbodyComponent* pBody = entity.GetRigidbodyComponent();
+        if (pBody && pBody->m_HasInterpolationState)
+        {
+            pBody->m_PhysicsPosition = pBody->m_PhysicsPosition + localDelta;
+            pBody->m_PrevPosition = pBody->m_PrevPosition + localDelta;
+            pBody->m_LastRenderedPosition = pBody->m_LastRenderedPosition + localDelta;
+        }
+    }
+    scene.BumpTransformRevision();
+}
+
+bool CAnimatorComponent::BeginIk(CScene& scene, int entityIndex)
+{
+    const quark::SAvatar* pAvatar = FindAvatar(scene, entityIndex);
+    const int target = quark::skeletal_animation::FindTarget(scene, entityIndex);
+    if (!pAvatar || !m_AnimatesSkeleton)
+    {
+        return false;
+    }
+    const CEntity& entity = scene.m_vEntities[static_cast<size_t>(target)];
+    const std::vector<Transform>& vPose = entity.Get<CMeshComponent>()->m_vSkeletonPose;
+    if (vPose.size() != pAvatar->m_Rig.m_vBones.size())
+    {
+        return false;
+    }
+    const Mat4 world = quark::ComposeMeshWorld(scene, entity);
+    m_Ik = {};
+    for (size_t i = 0; i < quark::IK_GOAL_COUNT; ++i)
+    {
+        const quark::EIkGoal goal = static_cast<quark::EIkGoal>(i);
+        m_Ik.m_aGoals[i] = quark::animator_ik::GetGoal(*pAvatar, vPose, world, goal);
+        m_Ik.m_aHints[i].m_Position = quark::animator_ik::GetHint(*pAvatar, vPose, world, goal);
+    }
+    m_AnimatedBodyPosition = quark::animator_ik::GetBodyPosition(*pAvatar, vPose, world);
+    m_IsIkPass = true;
+    return true;
+}
+
+void CAnimatorComponent::FinishIk(CScene& scene, int entityIndex)
+{
+    m_IsIkPass = false;
+    const quark::SAvatar* pAvatar = FindAvatar(scene, entityIndex);
+    const int target = quark::skeletal_animation::FindTarget(scene, entityIndex);
+    if (!pAvatar)
+    {
+        return;
+    }
+    CEntity& entity = scene.m_vEntities[static_cast<size_t>(target)];
+    CMeshComponent& mesh = *entity.Get<CMeshComponent>();
+    quark::animator_ik::Solve(*pAvatar, m_Ik, quark::ComposeMeshWorld(scene, entity), mesh.m_vSkeletonPose);
+    mesh.m_SkeletonPosePending = true;
+}
+
+void CAnimatorComponent::Evaluate(CScene& scene, int entityIndex)
 {
     Bind(scene, entityIndex);
     const quark::SAnimatorController* pController = GetController();
@@ -138,6 +290,10 @@ void CAnimatorComponent::Apply(CScene& scene, int entityIndex)
     else if (m_AnimatesSprite && pose.m_WriteDefaults && m_HasDefaultSprite)
     {
         WriteSprite(scene, entityIndex, m_DefaultSprite, m_DefaultSpriteIndex);
+    }
+    if (m_AnimatesSkeleton)
+    {
+        EvaluateSkeleton(scene, entityIndex, pose.m_vSkeletonLayers);
     }
     std::vector<bool> vWritten(m_vBindings.size(), false);
     for (const quark::SAnimatorPoseValue& value : pose.m_vValues)
@@ -179,6 +335,10 @@ void CAnimatorComponent::RestoreDefaults(CScene& scene, int entityIndex)
     {
         WriteSprite(scene, entityIndex, m_DefaultSprite, m_DefaultSpriteIndex);
     }
+    if (CMeshComponent* pMesh = m_AnimatesSkeleton ? FindSkeletonMesh(scene, entityIndex) : nullptr)
+    {
+        quark::skeletal_animation::ResetPose(*pMesh);
+    }
     ResetRuntime();
 }
 
@@ -191,9 +351,15 @@ void CAnimatorComponent::ResetRuntime()
     m_vDefaults.clear();
     m_vHasDefaults.clear();
     m_AnimatesSprite = false;
+    m_AnimatesSkeleton = false;
     m_HasDefaultSprite = false;
     m_DefaultSprite.clear();
     m_DefaultSpriteIndex = 0;
+    m_WorldRootMotion = {};
+    m_Ik = {};
+    m_IsIkPass = false;
+    m_aFootOffsets = {};
+    m_BodyDrop = 0.0f;
 }
 
 void CAnimatorComponent::Serialize(nlohmann::json& json) const
@@ -202,6 +368,7 @@ void CAnimatorComponent::Serialize(nlohmann::json& json) const
     json["update_mode"] = static_cast<int>(m_UpdateMode);
     json["culling_mode"] = static_cast<int>(m_CullingMode);
     json["speed"] = m_Speed;
+    json["apply_root_motion"] = m_ApplyRootMotion;
     if (m_HasEmbeddedController)
     {
         json["embedded_controller"] = quark::animator::ToJson(m_EmbeddedController);
@@ -227,6 +394,8 @@ void CAnimatorComponent::Deserialize(const nlohmann::json& json)
     quark::json_fields::ReadEnum(json, "update_mode", EAnimatorUpdateMode::UNSCALED_TIME, m_UpdateMode);
     quark::json_fields::ReadEnum(json, "culling_mode", EAnimatorCullingMode::CULL_COMPLETELY, m_CullingMode);
     quark::json_fields::Read(json, "speed", m_Speed);
+    m_ApplyRootMotion = false;
+    quark::json_fields::Read(json, "apply_root_motion", m_ApplyRootMotion);
     m_Speed = std::isfinite(m_Speed) ? std::clamp(m_Speed, 0.0f, quark::animator::MAX_SPEED) : 1.0f;
     ResetRuntime();
 }

@@ -84,6 +84,12 @@ namespace quark
         float m_SampleRate = 12.0f;
         bool m_LoopTime = true;
         float m_CycleOffset = 0.0f;
+        std::string m_ModelPath;
+        std::string m_ModelAnimation;
+        float m_ModelDuration = 0.0f;
+        bool m_BakeRootRotation = false;
+        bool m_BakeRootPositionY = true;
+        bool m_BakeRootPositionXz = false;
         std::string m_SpritePath;
         std::vector<SSpriteKey> m_vSpriteKeys;
         std::vector<SAnimationCurve> m_vCurves;

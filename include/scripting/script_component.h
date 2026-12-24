@@ -10,6 +10,8 @@
 
 namespace quark::script
 {
+    using FScriptFieldSetter = bool (*)(IScript* pScript, const char* pField, const void* pValue);
+
     enum class EScriptFieldType
     {
         FLOAT,
@@ -73,8 +75,7 @@ namespace quark::script
         void SetFieldAssetPath(const std::string& name, const std::string& assetPath);
 
         void SyncWithHeaderFields(const std::vector<SScriptField>& vHeaderFields);
-        void ApplyFieldsToInstance();
-        void ReadFieldsFromInstance();
+        std::vector<std::string> ApplyFieldsToInstance(FScriptFieldSetter pfnSetField);
     };
 } // quark::script
 

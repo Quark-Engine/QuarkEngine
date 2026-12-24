@@ -562,244 +562,64 @@ namespace quark::script
         m_vFields = std::move(vUpdated);
     }
 
-    void CScriptComponent::ApplyFieldsToInstance()
+    std::vector<std::string> CScriptComponent::ApplyFieldsToInstance(FScriptFieldSetter pfnSetField)
     {
+        std::vector<std::string> vUnreached;
         if (!m_pInstance)
         {
-            return;
+            return vUnreached;
         }
-
-        size_t currentOffset = sizeof(IScript);
-
-        for (const auto& field : m_vFields)
+        for (const SScriptField& field : m_vFields)
         {
+            bool applied = false;
+            const auto fnApply = [&](auto pfnSet, auto pfnGet, const auto& value)
+            {
+                (m_pInstance->*pfnSet)(field.m_Name, value);
+                std::decay_t<decltype(value)> current = value;
+                applied = (m_pInstance->*pfnGet)(field.m_Name, current) ||
+                    (pfnSetField && pfnSetField(m_pInstance, field.m_Name.c_str(), &value));
+            };
             switch (field.m_Type)
             {
                 case EScriptFieldType::FLOAT:
-                {
-                    currentOffset = (currentOffset + 3) & ~size_t(3);
-                    auto* pDst = reinterpret_cast<float*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    *pDst = field.m_FloatValue;
-                    m_pInstance->SetPropertyFloat(field.m_Name, field.m_FloatValue);
-                    currentOffset += sizeof(float);
+                    fnApply(&IScript::SetPropertyFloat, &IScript::GetPropertyFloat, field.m_FloatValue);
                     break;
-                }
                 case EScriptFieldType::INT:
-                {
-                    currentOffset = (currentOffset + 3) & ~size_t(3);
-                    auto* pDst = reinterpret_cast<int*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    *pDst = field.m_IntValue;
-                    m_pInstance->SetPropertyInt(field.m_Name, field.m_IntValue);
-                    currentOffset += sizeof(int);
+                    fnApply(&IScript::SetPropertyInt, &IScript::GetPropertyInt, field.m_IntValue);
                     break;
-                }
                 case EScriptFieldType::BOOL:
-                {
-                    auto* pDst = reinterpret_cast<bool*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    *pDst = field.m_BoolValue;
-                    m_pInstance->SetPropertyBool(field.m_Name, field.m_BoolValue);
-                    currentOffset += sizeof(bool);
+                    fnApply(&IScript::SetPropertyBool, &IScript::GetPropertyBool, field.m_BoolValue);
                     break;
-                }
-                case EScriptFieldType::VEC3:
-                {
-                    currentOffset = (currentOffset + 3) & ~size_t(3);
-                    auto* pDst = reinterpret_cast<Vec3*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    *pDst = field.m_Vec3Value;
-                    m_pInstance->SetPropertyVec3(field.m_Name, field.m_Vec3Value);
-                    currentOffset += sizeof(Vec3);
-                    break;
-                }
                 case EScriptFieldType::STRING:
-                {
-                    currentOffset = (currentOffset + alignof(std::string) - 1) & ~(alignof(std::string) - 1);
-                    auto* pDst = reinterpret_cast<std::string*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    *pDst = field.m_StringValue;
-                    m_pInstance->SetPropertyString(field.m_Name, field.m_StringValue);
-                    currentOffset += sizeof(std::string);
+                    fnApply(&IScript::SetPropertyString, &IScript::GetPropertyString, field.m_StringValue);
                     break;
-                }
+                case EScriptFieldType::VEC3:
+                    fnApply(&IScript::SetPropertyVec3, &IScript::GetPropertyVec3, field.m_Vec3Value);
+                    break;
                 case EScriptFieldType::COLOR:
-                {
-                    currentOffset = (currentOffset + alignof(Color) - 1) & ~(alignof(Color) - 1);
-                    auto* pDst = reinterpret_cast<Color*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    *pDst = field.m_ColorValue;
-                    m_pInstance->SetPropertyColor(field.m_Name, field.m_ColorValue);
-                    currentOffset += sizeof(Color);
+                    fnApply(&IScript::SetPropertyColor, &IScript::GetPropertyColor, field.m_ColorValue);
                     break;
-                }
                 case EScriptFieldType::ENTITY_REF:
                 {
-                    currentOffset = (currentOffset + alignof(SEntityRef) - 1) & ~(alignof(SEntityRef) - 1);
-                    auto* pDst = reinterpret_cast<SEntityRef*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    pDst->m_EntityId = field.m_EntityIdValue;
-                    pDst->m_pResolved = Scene::FindEntityById(field.m_EntityIdValue);
-                    m_pInstance->SetPropertyEntityRef(field.m_Name, *pDst);
-                    currentOffset += sizeof(SEntityRef);
+                    SEntityRef value;
+                    value.m_EntityId = field.m_EntityIdValue;
+                    value.m_pResolved = Scene::FindEntityById(field.m_EntityIdValue);
+                    fnApply(&IScript::SetPropertyEntityRef, &IScript::GetPropertyEntityRef, value);
                     break;
                 }
                 case EScriptFieldType::ASSET_REF:
                 {
-                    currentOffset = (currentOffset + alignof(SAssetRef) - 1) & ~(alignof(SAssetRef) - 1);
-                    auto* pDst = reinterpret_cast<SAssetRef*>(reinterpret_cast<char*>(m_pInstance) + currentOffset);
-                    pDst->m_Path = field.m_AssetPathValue;
-                    m_pInstance->SetPropertyAssetRef(field.m_Name, *pDst);
-                    currentOffset += sizeof(SAssetRef);
+                    SAssetRef value;
+                    value.m_Path = field.m_AssetPathValue;
+                    fnApply(&IScript::SetPropertyAssetRef, &IScript::GetPropertyAssetRef, value);
                     break;
                 }
             }
-        }
-    }
-
-    void CScriptComponent::ReadFieldsFromInstance()
-    {
-        if (!m_pInstance)
-        {
-            return;
-        }
-
-        size_t currentOffset = sizeof(IScript);
-
-        for (auto& field : m_vFields)
-        {
-            switch (field.m_Type)
+            if (!applied)
             {
-                case EScriptFieldType::FLOAT:
-                {
-                    currentOffset = (currentOffset + 3) & ~size_t(3);
-                    float val = 0.0f;
-                    if (m_pInstance->GetPropertyFloat(field.m_Name, val))
-                    {
-                        field.m_FloatValue = val;
-                    }
-                    else
-                    {
-                        auto* pSrc =
-                            reinterpret_cast<const float*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
-                        field.m_FloatValue = *pSrc;
-                    }
-                    currentOffset += sizeof(float);
-                    break;
-                }
-                case EScriptFieldType::INT:
-                {
-                    currentOffset = (currentOffset + 3) & ~size_t(3);
-                    int val = 0;
-                    if (m_pInstance->GetPropertyInt(field.m_Name, val))
-                    {
-                        field.m_IntValue = val;
-                    }
-                    else
-                    {
-                        auto* pSrc =
-                            reinterpret_cast<const int*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
-                        field.m_IntValue = *pSrc;
-                    }
-                    currentOffset += sizeof(int);
-                    break;
-                }
-                case EScriptFieldType::BOOL:
-                {
-                    bool val = false;
-                    if (m_pInstance->GetPropertyBool(field.m_Name, val))
-                    {
-                        field.m_BoolValue = val;
-                    }
-                    else
-                    {
-                        auto* pSrc =
-                            reinterpret_cast<const bool*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
-                        field.m_BoolValue = *pSrc;
-                    }
-                    currentOffset += sizeof(bool);
-                    break;
-                }
-                case EScriptFieldType::VEC3:
-                {
-                    currentOffset = (currentOffset + 3) & ~size_t(3);
-                    Vec3 val{};
-                    if (m_pInstance->GetPropertyVec3(field.m_Name, val))
-                    {
-                        field.m_Vec3Value = val;
-                    }
-                    else
-                    {
-                        auto* pSrc =
-                            reinterpret_cast<const Vec3*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
-                        field.m_Vec3Value = *pSrc;
-                    }
-                    currentOffset += sizeof(Vec3);
-                    break;
-                }
-                case EScriptFieldType::STRING:
-                {
-                    currentOffset = (currentOffset + alignof(std::string) - 1) & ~(alignof(std::string) - 1);
-                    std::string val;
-                    if (m_pInstance->GetPropertyString(field.m_Name, val))
-                    {
-                        field.m_StringValue = val;
-                    }
-                    else
-                    {
-                        auto* pSrc = reinterpret_cast<const std::string*>(reinterpret_cast<const char*>(m_pInstance) +
-                                                                          currentOffset);
-                        field.m_StringValue = *pSrc;
-                    }
-                    currentOffset += sizeof(std::string);
-                    break;
-                }
-                case EScriptFieldType::COLOR:
-                {
-                    currentOffset = (currentOffset + alignof(Color) - 1) & ~(alignof(Color) - 1);
-                    Color val{};
-                    if (m_pInstance->GetPropertyColor(field.m_Name, val))
-                    {
-                        field.m_ColorValue = val;
-                    }
-                    else
-                    {
-                        auto* pSrc =
-                            reinterpret_cast<const Color*>(reinterpret_cast<const char*>(m_pInstance) + currentOffset);
-                        field.m_ColorValue = *pSrc;
-                    }
-                    currentOffset += sizeof(Color);
-                    break;
-                }
-                case EScriptFieldType::ENTITY_REF:
-                {
-                    currentOffset = (currentOffset + alignof(SEntityRef) - 1) & ~(alignof(SEntityRef) - 1);
-                    SEntityRef val{};
-                    if (m_pInstance->GetPropertyEntityRef(field.m_Name, val))
-                    {
-                        field.m_EntityIdValue = val.m_EntityId;
-                    }
-                    else
-                    {
-                        auto* pSrc = reinterpret_cast<const SEntityRef*>(reinterpret_cast<const char*>(m_pInstance) +
-                                                                         currentOffset);
-                        field.m_EntityIdValue = pSrc->m_EntityId;
-                    }
-                    currentOffset += sizeof(SEntityRef);
-                    break;
-                }
-                case EScriptFieldType::ASSET_REF:
-                {
-                    currentOffset = (currentOffset + alignof(SAssetRef) - 1) & ~(alignof(SAssetRef) - 1);
-                    SAssetRef val{};
-                    if (m_pInstance->GetPropertyAssetRef(field.m_Name, val))
-                    {
-                        field.m_AssetPathValue = val.m_Path;
-                    }
-                    else
-                    {
-                        auto* pSrc = reinterpret_cast<const SAssetRef*>(reinterpret_cast<const char*>(m_pInstance) +
-                                                                        currentOffset);
-                        field.m_AssetPathValue = pSrc->m_Path;
-                    }
-                    currentOffset += sizeof(SAssetRef);
-                    break;
-                }
+                vUnreached.push_back(field.m_Name);
             }
         }
+        return vUnreached;
     }
 } // quark::script

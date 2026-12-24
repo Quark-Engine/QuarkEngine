@@ -4,6 +4,7 @@
 #include "editor/editor.h"
 #include "engine/animation_assets.h"
 #include "engine/animation_bindings.h"
+#include "engine/skeletal_animation.h"
 #include "entity.h"
 #include "scene.h"
 
@@ -18,6 +19,13 @@ namespace
     {
         return entityIndex >= 0 && entityIndex < static_cast<int>(scene.m_vEntities.size())
             ? scene.m_vEntities[static_cast<size_t>(entityIndex)].Get<CSpriteRendererComponent>()
+            : nullptr;
+    }
+
+    CMeshComponent* FindMesh(CScene& scene, int entityIndex)
+    {
+        return entityIndex >= 0 && entityIndex < static_cast<int>(scene.m_vEntities.size())
+            ? scene.m_vEntities[static_cast<size_t>(entityIndex)].Get<CMeshComponent>()
             : nullptr;
     }
 
@@ -195,6 +203,15 @@ void CAnimatorPreview::Sample(CEditor& editor, const quark::SAnimationClip& clip
         quark::animation_bindings::Write(editor.m_Scene, target, curve.m_Property,
                                          quark::animation_clip::Evaluate(curve, m_Time));
     }
+    if (quark::skeletal_animation::IsSkeletonClip(clip))
+    {
+        const int skeletonIndex = quark::skeletal_animation::FindTarget(editor.m_Scene, rootIndex);
+        if (CMeshComponent* pMesh = FindMesh(editor.m_Scene, skeletonIndex))
+        {
+            quark::skeletal_animation::ApplyClip(*pMesh, clip, m_Time);
+            m_SkeletonEntityId = EntityId(editor.m_Scene, skeletonIndex);
+        }
+    }
     const quark::SSpriteKey* pKey = quark::animation_clip::EvaluateSprite(clip, m_Time);
     if (!pKey)
     {
@@ -308,7 +325,15 @@ void CAnimatorPreview::Snapshot(CEditor& editor, int rootIndex)
 
 void CAnimatorPreview::RestoreAll(CEditor& editor)
 {
-    const bool restored = !m_vCaptured.empty() || !m_vCapturedSprites.empty();
+    CMeshComponent* pMesh = m_SkeletonEntityId >= 0
+        ? FindMesh(editor.m_Scene, editor.m_Scene.FindEntityIndexById(m_SkeletonEntityId))
+        : nullptr;
+    const bool restored = !m_vCaptured.empty() || !m_vCapturedSprites.empty() || pMesh;
+    if (pMesh)
+    {
+        quark::skeletal_animation::ResetPose(*pMesh);
+    }
+    m_SkeletonEntityId = -1;
     for (const SCapturedValue& value : m_vCaptured)
     {
         quark::animation_bindings::Write(editor.m_Scene, editor.m_Scene.FindEntityIndexById(value.m_EntityId),

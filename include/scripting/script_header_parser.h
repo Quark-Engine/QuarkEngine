@@ -13,6 +13,7 @@ namespace quark::script
         std::string m_ClassName;
         std::string m_HeaderPath;
         std::vector<SScriptField> m_vFields;
+        std::vector<std::string> m_vUnlistedFields;
     };
 
     class CScriptHeaderParser

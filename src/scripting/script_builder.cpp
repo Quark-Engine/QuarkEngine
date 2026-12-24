@@ -4,6 +4,7 @@
 #include "engine/process_runner.h"
 #include "QuarkCore/QuarkCore.hpp"
 #include "QuarkEngine/SDK.h"
+#include "scripting/script_field_accessors.h"
 #include "scripting/script_ide_project.h"
 #include "scripting/script_project_layout.h"
 
@@ -310,6 +311,8 @@ namespace quark::script
         {
             return false;
         }
+
+        CScriptFieldAccessors::Write(projectPath, buildDir, vScriptSources);
 
         std::vector<fs::path> vImGuiSources;
         if (usesImGui)

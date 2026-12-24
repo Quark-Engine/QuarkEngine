@@ -153,6 +153,7 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
         PropertyEnum(grid, lang.Word("animator_culling_mode"), pAnimator->m_CullingMode, apCullingModes,
                      IM_ARRAYSIZE(apCullingModes));
         PropertyFloat(grid, lang.Word("speed"), pAnimator->m_Speed, 0.01f, 0.0f, quark::animator::MAX_SPEED);
+        PropertyCheckbox(grid, lang.Word("animator_apply_root_motion"), pAnimator->m_ApplyRootMotion);
         ImGui::EndTable();
     }
     if (controllerPath != pAnimator->m_ControllerPath)
@@ -192,7 +193,8 @@ void CComponentUIHelper::DrawAnimatorComponent(CEditor& editor, CEntity& entity,
     {
         editor.m_Ui.m_AnimationWindow.m_Visible = true;
     }
-    if (!entity.Get<CSpriteRendererComponent>())
+    if (pController && !entity.Get<CSpriteRendererComponent>() &&
+        !quark::animator::AnimatesSkeleton(*pController, CAnimatorComponent::GetResolver()))
     {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s",
                            lang.Word("add_a_sprite_renderer_the_animator_draws"));

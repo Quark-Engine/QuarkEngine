@@ -7,6 +7,7 @@
 #include "engine/animation_assets.h"
 #include "engine/animation_bindings.h"
 #include "engine/animator.h"
+#include "engine/skeletal_animation.h"
 #include "engine/sprite_system.h"
 #include "entity.h"
 #include "language_manager.h"
@@ -382,6 +383,23 @@ bool CAnimationWindow::DrawAssetInspector(CEditor& editor)
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-FLT_MIN);
         };
+        if (quark::skeletal_animation::IsSkeletonClip(clip))
+        {
+            label(lang.Word("model"));
+            ImGui::TextUnformatted(std::filesystem::path(clip.m_ModelPath).filename().string().c_str());
+            ImGui::SetItemTooltip("%s", clip.m_ModelPath.c_str());
+            label(lang.Word("animation"));
+            ImGui::TextUnformatted(clip.m_ModelAnimation.c_str());
+            label(lang.Word("root_bake_rotation"));
+            ImGui::Checkbox("##BakeRootRotation", &clip.m_BakeRootRotation);
+            ImGui::SetItemTooltip("%s", lang.Word("root_bake_hint"));
+            label(lang.Word("root_bake_position_y"));
+            ImGui::Checkbox("##BakeRootPositionY", &clip.m_BakeRootPositionY);
+            ImGui::SetItemTooltip("%s", lang.Word("root_bake_hint"));
+            label(lang.Word("root_bake_position_xz"));
+            ImGui::Checkbox("##BakeRootPositionXz", &clip.m_BakeRootPositionXz);
+            ImGui::SetItemTooltip("%s", lang.Word("root_bake_hint"));
+        }
         label(lang.Word("animation_loop_time"));
         ImGui::Checkbox("##LoopTime", &clip.m_LoopTime);
         label(lang.Word("animator_cycle_offset"));
@@ -453,6 +471,7 @@ void CAnimationWindow::FollowSelection(CEditor& editor)
             const quark::SAnimatorLayer& layer = pController->m_vLayers.front();
             const int index = quark::animator::FindState(layer, layer.m_DefaultState);
             motion = index >= 0 ? layer.m_vStates[static_cast<size_t>(index)].m_Motion : "";
+            motion = quark::blend_tree::ParseMotion(motion) < 0 ? motion : "";
         }
         if (motion.empty() && !m_vMotions.empty())
         {
@@ -638,8 +657,9 @@ void CAnimationWindow::DrawToolbar(CEditor& editor, quark::SAnimationClip& clip)
 {
     CAnimatorPreview& preview = editor.m_Ui.m_AnimatorPreview;
     const bool canPreview = m_EntityId >= 0 && !editor.m_IsPlaying;
+    const bool wasPreviewing = m_Previewing;
     ImGui::BeginDisabled(!canPreview);
-    if (m_Previewing)
+    if (wasPreviewing)
     {
         ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
     }
@@ -651,7 +671,7 @@ void CAnimationWindow::DrawToolbar(CEditor& editor, quark::SAnimationClip& clip)
             preview.Stop(editor);
         }
     }
-    if (m_Previewing)
+    if (wasPreviewing)
     {
         ImGui::PopStyleColor();
     }
@@ -1049,10 +1069,17 @@ void CAnimationWindow::DrawPropertyRow(CEditor& editor, quark::SAnimationClip& c
     if (row == SUMMARY_ROW)
     {
         ImGui::SetCursorScreenPos(ImVec2(position.x + 6.0f, position.y + 3.0f));
-        ImGui::TextDisabled("%s",
-                            animation_editor::IsEmbeddedMotion(m_Motion)
-                                ? clip.m_Name.c_str()
-                                : std::filesystem::path(m_Motion).stem().string().c_str());
+        const std::string name = animation_editor::IsEmbeddedMotion(m_Motion)
+            ? clip.m_Name
+            : std::filesystem::path(m_Motion).stem().string();
+        if (!quark::skeletal_animation::IsSkeletonClip(clip))
+        {
+            ImGui::TextDisabled("%s", name.c_str());
+            return;
+        }
+        ImGui::TextDisabled("%s  (%s)", name.c_str(),
+                            std::filesystem::path(clip.m_ModelPath).filename().string().c_str());
+        ImGui::SetItemTooltip("%s: %s", clip.m_ModelPath.c_str(), clip.m_ModelAnimation.c_str());
         return;
     }
     const float valueWidth = 70.0f;

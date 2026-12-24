@@ -1,6 +1,7 @@
 #include "engine/animation_assets.h"
 
 #include "engine/asset_paths.h"
+#include "engine/skeletal_animation.h"
 
 #include <algorithm>
 #include <cctype>
@@ -51,6 +52,10 @@ namespace quark
         {
             m_Missing.insert(path);
             return nullptr;
+        }
+        if (const SSkeletonClip* pSource = CSkeletonClips::Get().Find(pClip->m_ModelPath, pClip->m_ModelAnimation))
+        {
+            pClip->m_ModelDuration = pSource->m_Duration;
         }
         return m_Clips.emplace(path, std::move(pClip)).first->second.get();
     }
@@ -136,6 +141,7 @@ namespace quark
         m_Clips.clear();
         m_Controllers.clear();
         m_Missing.clear();
+        CSkeletonClips::Get().Invalidate();
         ++m_Generation;
     }
 

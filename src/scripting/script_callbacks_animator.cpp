@@ -3,8 +3,11 @@
 #include "component.h"
 #include "engine/animation_assets.h"
 #include "engine/animator.h"
+#include "engine/skeletal_animation.h"
+#include "engine/transform.h"
 #include "QuarkEngine/SDK.h"
 #include "scripting/script_callback_utils.h"
+#include "scripting/script_engine.h"
 
 #include <algorithm>
 #include <cctype>
@@ -63,17 +66,10 @@ namespace quark::script
         {
             const CAnimatorComponent* pAnimator = FindScriptComponent<CAnimatorComponent>(pEntity);
             const quark::SAnimatorController* pController = pAnimator ? pAnimator->GetController() : nullptr;
-            const quark::SAnimatorState* pState =
-                pController ? quark::animator::GetCurrentState(*pController, pAnimator->m_Runtime, 0) : nullptr;
-            if (!pState)
-            {
-                return "";
-            }
-            const quark::SAnimationClip* pClip = quark::animator::FindEmbeddedClip(*pController, pState->m_Motion);
-            if (!pClip)
-            {
-                pClip = CAnimatorComponent::GetResolver()(pState->m_Motion);
-            }
+            const quark::SAnimationClip* pClip = pController
+                ? quark::animator::GetCurrentClip(*pController, pAnimator->m_Runtime, 0,
+                                                  CAnimatorComponent::GetResolver())
+                : nullptr;
             return pClip ? pClip->m_Name.c_str() : "";
         };
 
@@ -116,7 +112,7 @@ namespace quark::script
                 {
                     const quark::SAnimatorState* pState =
                         quark::animator::GetCurrentState(*pController, runtime, layer);
-                    return pState ? quark::animator::GetStateLength(*pController, *pState, fnResolve) : 0.0f;
+                    return pState ? quark::animator::GetStateLength(*pController, runtime, *pState, fnResolve) : 0.0f;
                 }
                 case EAnimatorLayerProperty::FINISHED:
                     return quark::animator::IsStateFinished(*pController, runtime, layer, fnResolve) ? 1.0f : 0.0f;
@@ -180,6 +176,25 @@ namespace quark::script
             }
             pAnimator->m_ControllerPath = path;
             pAnimator->m_Runtime = {};
+            return true;
+        };
+
+        g_SceneCallbacks.pfnAnimatorGetBoneTransform =
+            [](CScriptEntity* pEntity, const char* pBone, Vec3* pOutPosition, Vec3* pOutRotation)
+        {
+            const CScene* pScene = CScriptEngine::Get().GetActiveScene();
+            const CEntity* pRaw = pEntity ? pEntity->GetRawEntity() : nullptr;
+            const int entityIndex = pScene && pRaw ? quark::IndexOfEntity(*pScene, *pRaw) : -1;
+            Mat4 world;
+            if (!pBone || entityIndex < 0 ||
+                !quark::skeletal_animation::GetBoneWorld(*pScene, entityIndex, pBone, world))
+            {
+                return false;
+            }
+            CTransformComponent transform;
+            quark::DecomposeWorld(world, transform);
+            *pOutPosition = transform.m_Position;
+            *pOutRotation = transform.m_Rotation;
             return true;
         };
 

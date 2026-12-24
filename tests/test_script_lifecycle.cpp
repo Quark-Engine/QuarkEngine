@@ -5,11 +5,14 @@
 #include "entity.h"
 #include "scene.h"
 #include "scripting/script_engine.h"
+#include "scripting/script_field_accessors.h"
+#include "scripting/script_header_parser.h"
 #include "shared_model_cache.h"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -179,6 +182,13 @@ namespace
     {
     public:
         float m_Speed = 1.0f;
+    };
+
+    class CPointerFirstScript : public IScript
+    {
+    public:
+        CScriptEntity* m_pTarget = nullptr;
+        std::string m_Title = "Default";
     };
 
     class CListedFieldScript : public IScript
@@ -405,6 +415,79 @@ TEST(ScriptLifecycle, WarnsAboutFieldsMissingFromQuarkProperties)
     CListedFieldScript* pListed = Scene::FindEntityByName("C")->GetScript<CListedFieldScript>();
     CHECK(pListed != nullptr && pListed->m_Speed == 5.0f);
     engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, KeepsMemoryOfUnlistedFieldsIntact)
+{
+    RegisterScript<CPointerFirstScript>("CPointerFirstScript");
+    CScene scene;
+    CEntity& entity = AddNamedEntity(scene, "A", "CPointerFirstScript");
+    quark::script::SScriptField title;
+    title.m_Name = "m_Title";
+    title.m_Type = quark::script::EScriptFieldType::STRING;
+    title.m_StringValue = "Changed";
+    entity.GetScriptComponent()->m_vFields.push_back(title);
+
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.GetLog().Clear();
+    engine.StartPlay(scene, "");
+    CPointerFirstScript* pScript = Scene::FindEntityByName("A")->GetScript<CPointerFirstScript>();
+    CHECK(pScript != nullptr && pScript->m_pTarget == nullptr && pScript->m_Title == "Default");
+    CHECK(CountLogsContaining("its inspector value was not applied") == 1);
+
+    const quark::script::FScriptFieldSetter pfnSetField = [](IScript* pTarget, const char* pField, const void* pValue)
+    {
+        CPointerFirstScript& target = *static_cast<CPointerFirstScript*>(pTarget);
+        return std::string(pField) == "m_Title" &&
+            quark::script::detail::AssignField(target.m_Title, *static_cast<const std::string*>(pValue));
+    };
+    CScriptComponent* pComponent = scene.m_vEntities[0].GetScriptComponent();
+    CHECK(pComponent->ApplyFieldsToInstance(pfnSetField).empty());
+    CHECK(pScript != nullptr && pScript->m_pTarget == nullptr && pScript->m_Title == "Changed");
+    engine.StopPlay(scene);
+}
+
+TEST(ScriptLifecycle, HeaderParserReadsOnlyPublicMembers)
+{
+    const std::filesystem::path directory = std::filesystem::temp_directory_path() / "quark_field_accessors";
+    std::filesystem::create_directories(directory);
+    {
+        std::ofstream header(directory / "Walker.hpp");
+        header << "#pragma once\n#include \"QuarkEngine/SDK.h\"\nclass Walker : public IScript\n{\npublic:\n"
+                  "    enum class EMode { WALK, RUN };\n    Walker() : m_Power{ 2.0f }, m_Count(1)\n    {\n"
+                  "        Vec3 local;\n    }\n    void OnUpdate(float deltaTime) override\n    {\n"
+                  "        Vec3 rotation;\n        if (deltaTime > 0.0f)\n        {\n            float step = 1.0f;\n"
+                  "        }\n    }\n    QUARK_PROPERTIES(QUARK_FIELD(m_Speed))\n    float m_Speed = 4.0f;\n"
+                  "    float m_Power{ 3.5f };\n    int m_Count = 7;\n    std::string m_Text = \"a;{b\";\n"
+                  "    float m_aValues[3];\nprivate:\n    float m_Hidden = 1.0f;\n};\n";
+        std::ofstream source(directory / "Walker.cpp");
+        source << "#include \"Walker.hpp\"\nREGISTER_SCRIPT(Walker);\n";
+    }
+    quark::script::SParsedScriptInfo info;
+    CHECK(quark::script::CScriptHeaderParser::ParseHeader((directory / "Walker.hpp").string(), info));
+    CHECK(info.m_vFields.size() == 4);
+    if (info.m_vFields.size() == 4)
+    {
+        CHECK(info.m_vFields[0].m_Name == "m_Speed" && info.m_vFields[0].m_FloatValue == 4.0f);
+        CHECK(info.m_vFields[1].m_Name == "m_Power" && info.m_vFields[1].m_FloatValue == 3.5f);
+        CHECK(info.m_vFields[2].m_Name == "m_Count" && info.m_vFields[2].m_IntValue == 7);
+        CHECK(info.m_vFields[3].m_Name == "m_Text" && info.m_vFields[3].m_StringValue == "a;{b");
+    }
+    CHECK(info.m_vUnlistedFields == std::vector<std::string>({ "m_Power", "m_Count", "m_Text" }));
+
+    std::vector<std::filesystem::path> vSources = { directory / "Walker.cpp" };
+    quark::script::CScriptFieldAccessors::Write(directory.string(), directory, vSources);
+    CHECK(vSources.size() == 1 && vSources[0].filename() == "script_fields_0.cpp");
+    {
+        std::ifstream wrapper(vSources[0]);
+        const std::string code((std::istreambuf_iterator<char>(wrapper)), std::istreambuf_iterator<char>());
+        CHECK(code.find("Walker.cpp\"") != std::string::npos);
+        CHECK(code.find("SetField_Walker") != std::string::npos);
+        CHECK(code.find("script.m_Power") != std::string::npos);
+        CHECK(code.find("script.m_Speed") == std::string::npos);
+    }
+    std::error_code error;
+    std::filesystem::remove_all(directory, error);
 }
 
 TEST(ScriptLifecycle, InstantiateFromOnCreateDuringStartPlay)

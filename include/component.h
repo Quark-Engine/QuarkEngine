@@ -7,8 +7,10 @@
 #include "editable_mesh.h"
 #include "shared_model_cache.h"
 #include "engine/animator.h"
+#include "engine/animator_ik.h"
 #include "engine/particle_settings.h"
 #include "engine/post_process_settings.h"
+#include "engine/root_motion.h"
 #include "engine/sorting_layers.h"
 #include "engine/tilemap_rules.h"
 #include <algorithm>
@@ -532,6 +534,8 @@ public:
     bool m_UvDirty = true;
     bool m_BoundsDirty = true;
     BoundingBox m_CachedLocalBounds = { { 0, 0, 0 }, { 0, 0, 0 } };
+    std::vector<Transform> m_vSkeletonPose;
+    bool m_SkeletonPosePending = false;
 
     CEditableMesh m_EditableMesh;
     bool m_IsEditableMesh = false;
@@ -617,6 +621,8 @@ public:
             CSharedModelCache::Release(m_Model);
         }
 
+        m_vSkeletonPose.clear();
+        m_SkeletonPosePending = false;
         m_Model = {};
         m_OwnsModelInstance = false;
     }
@@ -1551,8 +1557,16 @@ public:
     EAnimatorUpdateMode m_UpdateMode = EAnimatorUpdateMode::NORMAL;
     EAnimatorCullingMode m_CullingMode = EAnimatorCullingMode::ALWAYS_ANIMATE;
     float m_Speed = 1.0f;
+    bool m_ApplyRootMotion = false;
     quark::SAnimatorRuntime m_Runtime;
     bool m_Previewing = false;
+    quark::SRootMotion m_WorldRootMotion;
+    quark::SAnimatorIk m_Ik;
+    bool m_IsIkPass = false;
+    Vec3 m_AnimatedBodyPosition = { 0.0f, 0.0f, 0.0f };
+    std::array<float, 2> m_aFootOffsets = {};
+    float m_BodyDrop = 0.0f;
+    float m_LastDeltaTime = 0.0f;
 
     CAnimatorComponent() : IComponent(COMPONENT_ANIMATOR, "Animator")
     {
@@ -1572,6 +1586,12 @@ public:
     static const quark::FAnimationClipResolver& GetResolver();
     void Update(float deltaTime, std::vector<quark::SAnimatorFiredEvent>* pvEvents);
     void Apply(CScene& scene, int entityIndex);
+    void Evaluate(CScene& scene, int entityIndex);
+    void UploadPose(CScene& scene, int entityIndex);
+    void ApplyRootMotion(CScene& scene, int entityIndex) const;
+    bool BeginIk(CScene& scene, int entityIndex);
+    void FinishIk(CScene& scene, int entityIndex);
+    const quark::SAvatar* FindAvatar(CScene& scene, int entityIndex) const;
     void RestoreDefaults(CScene& scene, int entityIndex);
     void ResetRuntime();
     void Serialize(nlohmann::json& json) const override;
@@ -1579,6 +1599,7 @@ public:
 
 private:
     void Bind(const CScene& scene, int entityIndex);
+    void EvaluateSkeleton(CScene& scene, int entityIndex, const std::vector<quark::SAnimatorSkeletonLayer>& vLayers);
 
     const quark::SAnimatorController* m_pBoundController = nullptr;
     std::uint64_t m_BoundGeneration = 0;
@@ -1586,6 +1607,7 @@ private:
     std::vector<float> m_vDefaults;
     std::vector<bool> m_vHasDefaults;
     bool m_AnimatesSprite = false;
+    bool m_AnimatesSkeleton = false;
     bool m_HasDefaultSprite = false;
     std::string m_DefaultSprite;
     int m_DefaultSpriteIndex = 0;

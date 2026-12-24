@@ -2,6 +2,7 @@
 
 #include "engine/material_texture_restore.h"
 #include "engine/material_loader.h"
+#include "engine/skeletal_animation.h"
 #include "models.h"
 #include "tex.h"
 namespace quark
@@ -173,6 +174,10 @@ namespace quark
                     pMesh->m_Model = pPreviousMesh->m_Model;
                     pMesh->m_OwnsModelInstance = pPreviousMesh->m_OwnsModelInstance;
                     pMesh->m_OwnsMaterials = pPreviousMesh->m_OwnsMaterials;
+                    pMesh->m_vSkeletonPose = std::move(pPreviousMesh->m_vSkeletonPose);
+                    pMesh->m_SkeletonPosePending = pPreviousMesh->m_SkeletonPosePending;
+                    skeletal_animation::ResetPose(*pMesh);
+                    pPreviousMesh->m_vSkeletonPose.clear();
                     pPreviousMesh->m_Model = {};
                     pPreviousMesh->m_OwnsModelInstance = false;
                     pPreviousMesh->m_OwnsMaterials = false;

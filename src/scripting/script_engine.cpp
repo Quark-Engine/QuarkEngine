@@ -99,6 +99,7 @@ namespace quark::script
         RegisterParticleCallbacks();
         RegisterSpriteCallbacks();
         RegisterAnimatorCallbacks();
+        RegisterAnimatorIkCallbacks();
         RegisterAudioCallbacks();
     }
 
@@ -426,79 +427,18 @@ namespace quark::script
 
     void CScriptEngine::ApplyScriptFields(CScriptComponent& scriptComponent)
     {
-        scriptComponent.ApplyFieldsToInstance();
-        IScript* pInstance = scriptComponent.m_pInstance;
-        if (!pInstance)
+        CDynamicLibrary* pDll = m_pActiveDll ? m_pActiveDll : &m_Dll;
+        const std::string symbol = "SetField_" + scriptComponent.m_ScriptName;
+        const auto pfnSetField =
+            pDll->IsOpen() ? reinterpret_cast<FScriptFieldSetter>(pDll->GetSymbol(symbol.c_str())) : nullptr;
+        for (const std::string& field : scriptComponent.ApplyFieldsToInstance(pfnSetField))
         {
-            return;
-        }
-        for (const SScriptField& field : scriptComponent.m_vFields)
-        {
-            bool listed = false;
-            switch (field.m_Type)
+            if (m_WarnedUnlistedFields.insert(scriptComponent.m_ScriptName + "::" + field).second)
             {
-                case EScriptFieldType::FLOAT:
-                {
-                    float value = 0.0f;
-                    listed = pInstance->GetPropertyFloat(field.m_Name, value);
-                    break;
-                }
-                case EScriptFieldType::INT:
-                {
-                    int value = 0;
-                    listed = pInstance->GetPropertyInt(field.m_Name, value);
-                    break;
-                }
-                case EScriptFieldType::BOOL:
-                {
-                    bool value = false;
-                    listed = pInstance->GetPropertyBool(field.m_Name, value);
-                    break;
-                }
-                case EScriptFieldType::VEC3:
-                {
-                    Vec3 value{};
-                    listed = pInstance->GetPropertyVec3(field.m_Name, value);
-                    break;
-                }
-                case EScriptFieldType::STRING:
-                {
-                    std::string value;
-                    listed = pInstance->GetPropertyString(field.m_Name, value);
-                    break;
-                }
-                case EScriptFieldType::COLOR:
-                {
-                    Color value{};
-                    listed = pInstance->GetPropertyColor(field.m_Name, value);
-                    break;
-                }
-                case EScriptFieldType::ENTITY_REF:
-                {
-                    SEntityRef value{};
-                    listed = pInstance->GetPropertyEntityRef(field.m_Name, value);
-                    break;
-                }
-                case EScriptFieldType::ASSET_REF:
-                {
-                    SAssetRef value{};
-                    listed = pInstance->GetPropertyAssetRef(field.m_Name, value);
-                    break;
-                }
+                LogMessage(EScriptLogLevel::WARNING,
+                           "Field '" + field + "' of '" + scriptComponent.m_ScriptName +
+                               "' is not listed in QUARK_PROPERTIES; its inspector value was not applied");
             }
-            if (listed)
-            {
-                continue;
-            }
-            const std::string key = scriptComponent.m_ScriptName + "::" + field.m_Name;
-            if (!m_WarnedUnlistedFields.insert(key).second)
-            {
-                continue;
-            }
-            LogMessage(EScriptLogLevel::WARNING,
-                       "Field '" + field.m_Name + "' of '" + scriptComponent.m_ScriptName +
-                           "' is not listed in QUARK_PROPERTIES; the inspector value is written by a guessed "
-                           "memory offset and may not reach the field");
         }
     }
 

@@ -15,6 +15,7 @@ namespace quark::script
     void RegisterParticleCallbacks();
     void RegisterSpriteCallbacks();
     void RegisterAnimatorCallbacks();
+    void RegisterAnimatorIkCallbacks();
     void RegisterAudioCallbacks();
 } // quark::script
 

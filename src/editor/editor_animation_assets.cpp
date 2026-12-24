@@ -227,6 +227,10 @@ namespace animation_editor
         {
             return "";
         }
+        if (const int tree = quark::animator::FindBlendTree(controller, motion); tree >= 0)
+        {
+            return controller.m_vBlendTrees[static_cast<size_t>(tree)].m_Name;
+        }
         if (IsEmbeddedMotion(motion))
         {
             const quark::SAnimationClip* pClip = quark::animator::FindEmbeddedClip(controller, motion);
@@ -266,24 +270,31 @@ namespace animation_editor
     void CollectMotions(const quark::SAnimatorController& controller, std::vector<std::string>& vOutMotions)
     {
         vOutMotions.clear();
+        const auto fnAdd = [&vOutMotions](const std::string& motion)
+        {
+            if (!motion.empty() && quark::blend_tree::ParseMotion(motion) < 0 &&
+                std::find(vOutMotions.begin(), vOutMotions.end(), motion) == vOutMotions.end())
+            {
+                vOutMotions.push_back(motion);
+            }
+        };
         for (const quark::SAnimatorLayer& layer : controller.m_vLayers)
         {
             for (const quark::SAnimatorState& state : layer.m_vStates)
             {
-                if (!state.m_Motion.empty() &&
-                    std::find(vOutMotions.begin(), vOutMotions.end(), state.m_Motion) == vOutMotions.end())
-                {
-                    vOutMotions.push_back(state.m_Motion);
-                }
+                fnAdd(state.m_Motion);
+            }
+        }
+        for (const quark::SBlendTree& tree : controller.m_vBlendTrees)
+        {
+            for (const quark::SBlendTreeChild& child : tree.m_vChildren)
+            {
+                fnAdd(child.m_Motion);
             }
         }
         for (size_t i = 0; i < controller.m_vEmbeddedClips.size(); ++i)
         {
-            const std::string motion = quark::animator::EmbeddedMotion(static_cast<int>(i));
-            if (std::find(vOutMotions.begin(), vOutMotions.end(), motion) == vOutMotions.end())
-            {
-                vOutMotions.push_back(motion);
-            }
+            fnAdd(quark::animator::EmbeddedMotion(static_cast<int>(i)));
         }
     }
 
@@ -317,6 +328,16 @@ namespace animation_editor
                 if (const auto it = motions.find(state.m_Motion); it != motions.end())
                 {
                     state.m_Motion = it->second;
+                }
+            }
+        }
+        for (quark::SBlendTree& tree : controller.m_vBlendTrees)
+        {
+            for (quark::SBlendTreeChild& child : tree.m_vChildren)
+            {
+                if (const auto it = motions.find(child.m_Motion); it != motions.end())
+                {
+                    child.m_Motion = it->second;
                 }
             }
         }

@@ -134,7 +134,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 7;
+    constexpr int SDK_VERSION = 8;
 
     /**
      * @brief Ray in world space.
@@ -1730,6 +1730,48 @@ namespace quark::script
         }
 
         /**
+         * @brief Called when root motion is ready to be applied, if the Animator has Apply Root Motion on.
+         *
+         * Return true to move the entity yourself, for example with a velocity.
+         *
+         * @code
+         * bool OnAnimatorMove(const Vec3& deltaPosition, const Quaternion& deltaRotation) override
+         * {
+         *     GetTransform().position += deltaPosition * 2.0f;
+         *     return true;
+         * }
+         * @endcode
+         *
+         * @param deltaPosition World-space movement of this frame.
+         * @param deltaRotation World-space rotation of this frame.
+         * @return True when the script moved the entity; false lets the engine move it.
+         */
+        virtual bool OnAnimatorMove(const Vec3& deltaPosition, const Quaternion& deltaRotation)
+        {
+            return false;
+        }
+
+        /**
+         * @brief Called after the pose of a humanoid model is computed, for every layer with IK Pass on.
+         *
+         * Set the goals here on every call: they are reset to the animated pose before it.
+         *
+         * @code
+         * void OnAnimatorIK(int layer) override
+         * {
+         *     Animator::PlaceFeet(m_Entity);
+         *     Animator::SetLookAtWeight(m_Entity, 1.0f, 0.3f);
+         *     Animator::SetLookAtPosition(m_Entity, m_Target);
+         * }
+         * @endcode
+         *
+         * @param layer Index of the layer.
+         */
+        virtual void OnAnimatorIK(int layer)
+        {
+        }
+
+        /**
          * @brief Called once per frame to draw Dear ImGui windows over the game.
          *
          * Include `<imgui/imgui.h>` in a script and call any ImGui function here. The game has
@@ -3249,6 +3291,106 @@ namespace quark::script
         SPEED = 0,           ///< Playback speed multiplier.
         NORMALIZED_TIME = 1, ///< Time in the current clip divided by its length; counts loops.
         FINISHED = 2         ///< 1 when a clip that does not loop reached its last frame.
+    };
+
+    /** @brief Bone of a humanoid avatar, like HumanBodyBones in Unity. */
+    enum class EHumanBodyBone
+    {
+        HIPS = 0,                       ///< Hips.
+        SPINE = 1,                      ///< Spine.
+        CHEST = 2,                      ///< Chest.
+        UPPER_CHEST = 3,                ///< Upper chest.
+        NECK = 4,                       ///< Neck.
+        HEAD = 5,                       ///< Head.
+        LEFT_SHOULDER = 6,              ///< Left shoulder.
+        LEFT_UPPER_ARM = 7,             ///< Left upper arm.
+        LEFT_LOWER_ARM = 8,             ///< Left lower arm.
+        LEFT_HAND = 9,                  ///< Left hand.
+        RIGHT_SHOULDER = 10,            ///< Right shoulder.
+        RIGHT_UPPER_ARM = 11,           ///< Right upper arm.
+        RIGHT_LOWER_ARM = 12,           ///< Right lower arm.
+        RIGHT_HAND = 13,                ///< Right hand.
+        LEFT_UPPER_LEG = 14,            ///< Left upper leg.
+        LEFT_LOWER_LEG = 15,            ///< Left lower leg.
+        LEFT_FOOT = 16,                 ///< Left foot.
+        LEFT_TOES = 17,                 ///< Left toes.
+        RIGHT_UPPER_LEG = 18,           ///< Right upper leg.
+        RIGHT_LOWER_LEG = 19,           ///< Right lower leg.
+        RIGHT_FOOT = 20,                ///< Right foot.
+        RIGHT_TOES = 21,                ///< Right toes.
+        LEFT_THUMB_PROXIMAL = 22,       ///< Left thumb proximal.
+        LEFT_THUMB_INTERMEDIATE = 23,   ///< Left thumb intermediate.
+        LEFT_THUMB_DISTAL = 24,         ///< Left thumb distal.
+        LEFT_INDEX_PROXIMAL = 25,       ///< Left index proximal.
+        LEFT_INDEX_INTERMEDIATE = 26,   ///< Left index intermediate.
+        LEFT_INDEX_DISTAL = 27,         ///< Left index distal.
+        LEFT_MIDDLE_PROXIMAL = 28,      ///< Left middle proximal.
+        LEFT_MIDDLE_INTERMEDIATE = 29,  ///< Left middle intermediate.
+        LEFT_MIDDLE_DISTAL = 30,        ///< Left middle distal.
+        LEFT_RING_PROXIMAL = 31,        ///< Left ring proximal.
+        LEFT_RING_INTERMEDIATE = 32,    ///< Left ring intermediate.
+        LEFT_RING_DISTAL = 33,          ///< Left ring distal.
+        LEFT_LITTLE_PROXIMAL = 34,      ///< Left little proximal.
+        LEFT_LITTLE_INTERMEDIATE = 35,  ///< Left little intermediate.
+        LEFT_LITTLE_DISTAL = 36,        ///< Left little distal.
+        RIGHT_THUMB_PROXIMAL = 37,      ///< Right thumb proximal.
+        RIGHT_THUMB_INTERMEDIATE = 38,  ///< Right thumb intermediate.
+        RIGHT_THUMB_DISTAL = 39,        ///< Right thumb distal.
+        RIGHT_INDEX_PROXIMAL = 40,      ///< Right index proximal.
+        RIGHT_INDEX_INTERMEDIATE = 41,  ///< Right index intermediate.
+        RIGHT_INDEX_DISTAL = 42,        ///< Right index distal.
+        RIGHT_MIDDLE_PROXIMAL = 43,     ///< Right middle proximal.
+        RIGHT_MIDDLE_INTERMEDIATE = 44, ///< Right middle intermediate.
+        RIGHT_MIDDLE_DISTAL = 45,       ///< Right middle distal.
+        RIGHT_RING_PROXIMAL = 46,       ///< Right ring proximal.
+        RIGHT_RING_INTERMEDIATE = 47,   ///< Right ring intermediate.
+        RIGHT_RING_DISTAL = 48,         ///< Right ring distal.
+        RIGHT_LITTLE_PROXIMAL = 49,     ///< Right little proximal.
+        RIGHT_LITTLE_INTERMEDIATE = 50, ///< Right little intermediate.
+        RIGHT_LITTLE_DISTAL = 51,       ///< Right little distal.
+        LEFT_EYE = 52,                  ///< Left eye.
+        RIGHT_EYE = 53,                 ///< Right eye.
+        COUNT = 54                      ///< Number of bones; not a bone.
+    };
+
+    /** @brief Limb moved by inverse kinematics, like AvatarIKGoal in Unity. */
+    enum class EAvatarIkGoal
+    {
+        LEFT_FOOT = 0,  ///< Ankle of the left leg; its hint is the left knee.
+        RIGHT_FOOT = 1, ///< Ankle of the right leg; its hint is the right knee.
+        LEFT_HAND = 2,  ///< Wrist of the left arm; its hint is the left elbow.
+        RIGHT_HAND = 3, ///< Wrist of the right arm; its hint is the right elbow.
+        COUNT = 4       ///< Number of goals; not a goal.
+    };
+
+    /** @brief State of an inverse kinematics goal, see Animator::GetIKGoal(). */
+    struct SAvatarIkGoal
+    {
+        Vec3 m_Position = { 0.0f, 0.0f, 0.0f };     ///< World-space position of the ankle or wrist.
+        Quaternion m_Rotation;                      ///< World-space rotation; +Z points along the character's front.
+        float m_PositionWeight = 0.0f;              ///< 0 keeps the animated position, 1 reaches the goal.
+        float m_RotationWeight = 0.0f;              ///< 0 keeps the animated rotation, 1 uses the goal rotation.
+        Vec3 m_HintPosition = { 0.0f, 0.0f, 0.0f }; ///< World-space point the knee or elbow bends towards.
+        float m_HintWeight = 0.0f;                  ///< 0 keeps the animated bend, 1 points at the hint.
+    };
+
+    /** @brief Look-at settings of a character, see Animator::SetLookAt(). */
+    struct SAvatarLookAt
+    {
+        Vec3 m_Position = { 0.0f, 0.0f, 0.0f }; ///< World-space point to look at.
+        float m_Weight = 0.0f;                  ///< Overall weight, from 0 to 1.
+        float m_BodyWeight = 0.0f;              ///< How much the spine turns, from 0 to 1.
+        float m_HeadWeight = 1.0f;              ///< How much the neck and head turn, from 0 to 1.
+        float m_EyesWeight = 0.0f;              ///< How much the eyes turn, from 0 to 1.
+        float m_ClampWeight = 0.5f;             ///< 0 allows any angle, 0.5 a half circle, 1 no turn at all.
+    };
+
+    /** @brief Settings of Animator::PlaceFeet(). */
+    struct SFootPlacement
+    {
+        float m_MaxStep = 0.5f; ///< Largest height above and below the entity that a foot can reach.
+        float m_Weight = 1.0f;  ///< 0 keeps the animation, 1 puts the feet on the ground.
+        int m_LayerMask = ~0;   ///< Physics layers that count as ground.
     };
 
     /** @brief Animator layer values read through SSceneCallbacks::pfnAnimatorGetLayerProperty(). */
@@ -4872,6 +5014,38 @@ namespace quark::script
          * @return True when the controller was found, or when it was removed.
          */
         bool (*pfnAnimatorSetController)(CScriptEntity* pEntity, const char* pPath) = nullptr;
+        /**
+         * @brief Implements Animator::GetBoneTransform().
+         *
+         * @param pEntity Entity with a skinned model, or a parent of one.
+         * @param pBone Name of the bone.
+         * @param pOutPosition Receives the world-space position.
+         * @param pOutRotation Receives the world-space Euler angles in degrees.
+         * @return False when the entity has no such bone.
+         */
+        bool (*pfnAnimatorGetBoneTransform)(CScriptEntity* pEntity, const char* pBone, Vec3* pOutPosition,
+                                            Vec3* pOutRotation) = nullptr;
+        /** @brief Implements Animator::SetApplyRootMotion(). */
+        void (*pfnAnimatorSetRootMotion)(CScriptEntity* pEntity, bool enabled) = nullptr;
+        /** @brief Reads the movement of this frame; returns whether the entity applies root motion. */
+        bool (*pfnAnimatorGetRootMotion)(CScriptEntity* pEntity, Vec3* pOutPosition,
+                                         Quaternion* pOutRotation) = nullptr;
+        /** @brief Implements Animator::GetHumanBoneName(); returns an empty string for a missing bone. */
+        const char* (*pfnAnimatorGetHumanBone)(CScriptEntity* pEntity, int bone) = nullptr;
+        /** @brief Implements Animator::GetIKGoal(). */
+        bool (*pfnAnimatorGetIkGoal)(CScriptEntity* pEntity, int goal, SAvatarIkGoal* pOutGoal) = nullptr;
+        /** @brief Implements Animator::SetIKGoal(). */
+        void (*pfnAnimatorSetIkGoal)(CScriptEntity* pEntity, int goal, const SAvatarIkGoal* pGoal) = nullptr;
+        /** @brief Implements Animator::GetLookAt(). */
+        bool (*pfnAnimatorGetLookAt)(CScriptEntity* pEntity, SAvatarLookAt* pOutLookAt) = nullptr;
+        /** @brief Implements Animator::SetLookAt(). */
+        void (*pfnAnimatorSetLookAt)(CScriptEntity* pEntity, const SAvatarLookAt* pLookAt) = nullptr;
+        /** @brief Implements Animator::GetBodyPosition(). */
+        bool (*pfnAnimatorGetBodyPosition)(CScriptEntity* pEntity, Vec3* pOutPosition) = nullptr;
+        /** @brief Implements Animator::SetBodyPosition(). */
+        void (*pfnAnimatorSetBodyPosition)(CScriptEntity* pEntity, const Vec3* pPosition) = nullptr;
+        /** @brief Implements Animator::PlaceFeet(). */
+        bool (*pfnAnimatorPlaceFeet)(CScriptEntity* pEntity, const SFootPlacement* pSettings) = nullptr;
         /**
          * @brief Implements Console::RegisterCommand().
          *
@@ -12596,6 +12770,365 @@ namespace quark::script
         }
 
         /**
+         * @brief Gets the place of a bone of a skinned model, for example to put a weapon into a hand.
+         *
+         * Call it from OnLateUpdate(): the Animator has already moved the bones of this frame there.
+         *
+         * @code{.cpp}
+         * Vec3 position;
+         * Vec3 rotation;
+         * if (Animator::GetBoneTransform(m_Entity, "Hand_R", position, rotation))
+         * {
+         *     SScriptTransform sword = m_pSword->GetTransform();
+         *     sword.position = position;
+         *     sword.rotation = rotation;
+         * }
+         * @endcode
+         *
+         * @param pEntity Entity with a skinned model, or a parent of one.
+         * @param bone Name of the bone, as in the model file; only the first 31 characters are kept.
+         * @param outPosition Receives the world-space position.
+         * @param outRotation Receives the world-space rotation, as Euler angles in degrees.
+         * @return False when the entity has no such bone; the outputs are not changed then.
+         */
+        static bool GetBoneTransform(CScriptEntity* pEntity, const std::string& bone, Vec3& outPosition,
+                                     Vec3& outRotation)
+        {
+            return g_SceneCallbacks.pfnAnimatorGetBoneTransform && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnAnimatorGetBoneTransform(pEntity, bone.c_str(), &outPosition, &outRotation);
+        }
+
+        /**
+         * @brief Gets the place of a bone of a humanoid model, whatever its name in the model file is.
+         *
+         * @param pEntity Entity with an Animator and a humanoid model.
+         * @param bone Bone of the avatar.
+         * @param outPosition Receives the world-space position.
+         * @param outRotation Receives the world-space rotation, as Euler angles in degrees.
+         * @return False when the model is not humanoid or has no such bone.
+         */
+        static bool GetBoneTransform(CScriptEntity* pEntity, EHumanBodyBone bone, Vec3& outPosition, Vec3& outRotation)
+        {
+            const std::string name = GetHumanBoneName(pEntity, bone);
+            return !name.empty() && GetBoneTransform(pEntity, name, outPosition, outRotation);
+        }
+
+        /**
+         * @brief Gets the name that a humanoid bone has in the model file.
+         *
+         * @param pEntity Entity with an Animator and a humanoid model.
+         * @param bone Bone of the avatar.
+         * @return Name of the bone; empty when the model is not humanoid or has no such bone.
+         */
+        static std::string GetHumanBoneName(CScriptEntity* pEntity, EHumanBodyBone bone)
+        {
+            return g_SceneCallbacks.pfnAnimatorGetHumanBone && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnAnimatorGetHumanBone(pEntity, static_cast<int>(bone))
+                : "";
+        }
+
+        /**
+         * @brief Checks whether the model is humanoid, like isHuman in Unity.
+         *
+         * @param pEntity Entity with an Animator.
+         * @return True when the avatar has all required bones.
+         */
+        static bool IsHuman(CScriptEntity* pEntity)
+        {
+            return !GetHumanBoneName(pEntity, EHumanBodyBone::HIPS).empty();
+        }
+
+        /**
+         * @brief Turns root motion on or off, like applyRootMotion in Unity.
+         *
+         * @param pEntity Entity with an Animator. Null is ignored.
+         * @param enabled True to move the entity by the animation.
+         */
+        static void SetApplyRootMotion(CScriptEntity* pEntity, bool enabled)
+        {
+            if (g_SceneCallbacks.pfnAnimatorSetRootMotion && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnAnimatorSetRootMotion(pEntity, enabled);
+            }
+        }
+
+        /**
+         * @brief Checks whether the entity is moved by the animation.
+         *
+         * @param pEntity Entity with an Animator.
+         * @return True when Apply Root Motion is on.
+         */
+        static bool GetApplyRootMotion(CScriptEntity* pEntity)
+        {
+            Vec3 position;
+            Quaternion rotation;
+            return ReadRootMotion(pEntity, position, rotation);
+        }
+
+        /**
+         * @brief Gets the movement of the last evaluated frame, like deltaPosition in Unity.
+         *
+         * @param pEntity Entity with an Animator.
+         * @return World-space movement; zero without root motion.
+         */
+        static Vec3 GetDeltaPosition(CScriptEntity* pEntity)
+        {
+            Vec3 position = { 0.0f, 0.0f, 0.0f };
+            Quaternion rotation;
+            ReadRootMotion(pEntity, position, rotation);
+            return position;
+        }
+
+        /**
+         * @brief Gets the rotation of the last evaluated frame, like deltaRotation in Unity.
+         *
+         * @param pEntity Entity with an Animator.
+         * @return World-space rotation; identity without root motion.
+         */
+        static Quaternion GetDeltaRotation(CScriptEntity* pEntity)
+        {
+            Vec3 position;
+            Quaternion rotation;
+            ReadRootMotion(pEntity, position, rotation);
+            return rotation;
+        }
+
+        /**
+         * @brief Gets a goal: the animated place of the limb until a script changes it.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @return State of the goal in the current IScript::OnAnimatorIK() call.
+         */
+        static SAvatarIkGoal GetIKGoal(CScriptEntity* pEntity, EAvatarIkGoal goal)
+        {
+            SAvatarIkGoal state;
+            if (g_SceneCallbacks.pfnAnimatorGetIkGoal && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnAnimatorGetIkGoal(pEntity, static_cast<int>(goal), &state);
+            }
+            return state;
+        }
+
+        /**
+         * @brief Replaces all values of a goal. Call it from IScript::OnAnimatorIK().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @param state New values; weights are clamped to 0..1.
+         */
+        static void SetIKGoal(CScriptEntity* pEntity, EAvatarIkGoal goal, const SAvatarIkGoal& state)
+        {
+            if (g_SceneCallbacks.pfnAnimatorSetIkGoal && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnAnimatorSetIkGoal(pEntity, static_cast<int>(goal), &state);
+            }
+        }
+
+        /**
+         * @brief Gets the world-space position of a goal.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @return Position of the ankle or wrist.
+         */
+        static Vec3 GetIKPosition(CScriptEntity* pEntity, EAvatarIkGoal goal)
+        {
+            return GetIKGoal(pEntity, goal).m_Position;
+        }
+
+        /**
+         * @brief Sets the world-space position of a goal.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @param position Position of the ankle or wrist.
+         */
+        static void SetIKPosition(CScriptEntity* pEntity, EAvatarIkGoal goal, const Vec3& position)
+        {
+            SAvatarIkGoal state = GetIKGoal(pEntity, goal);
+            state.m_Position = position;
+            SetIKGoal(pEntity, goal, state);
+        }
+
+        /**
+         * @brief Sets how much the limb follows the position of its goal.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @param weight Weight from 0 to 1.
+         */
+        static void SetIKPositionWeight(CScriptEntity* pEntity, EAvatarIkGoal goal, float weight)
+        {
+            SAvatarIkGoal state = GetIKGoal(pEntity, goal);
+            state.m_PositionWeight = weight;
+            SetIKGoal(pEntity, goal, state);
+        }
+
+        /**
+         * @brief Gets the world-space rotation of a goal.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @return Rotation of the foot or hand.
+         */
+        static Quaternion GetIKRotation(CScriptEntity* pEntity, EAvatarIkGoal goal)
+        {
+            return GetIKGoal(pEntity, goal).m_Rotation;
+        }
+
+        /**
+         * @brief Sets the world-space rotation of a goal.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @param rotation Rotation of the foot or hand; +Z points along the front of the character.
+         */
+        static void SetIKRotation(CScriptEntity* pEntity, EAvatarIkGoal goal, const Quaternion& rotation)
+        {
+            SAvatarIkGoal state = GetIKGoal(pEntity, goal);
+            state.m_Rotation = rotation;
+            SetIKGoal(pEntity, goal, state);
+        }
+
+        /**
+         * @brief Sets how much the foot or hand follows the rotation of its goal.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb.
+         * @param weight Weight from 0 to 1.
+         */
+        static void SetIKRotationWeight(CScriptEntity* pEntity, EAvatarIkGoal goal, float weight)
+        {
+            SAvatarIkGoal state = GetIKGoal(pEntity, goal);
+            state.m_RotationWeight = weight;
+            SetIKGoal(pEntity, goal, state);
+        }
+
+        /**
+         * @brief Sets the point that the knee or elbow of a limb bends towards.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param goal Limb that the knee or elbow belongs to.
+         * @param position World-space point.
+         * @param weight Weight from 0 to 1.
+         */
+        static void SetIKHint(CScriptEntity* pEntity, EAvatarIkGoal goal, const Vec3& position, float weight = 1.0f)
+        {
+            SAvatarIkGoal state = GetIKGoal(pEntity, goal);
+            state.m_HintPosition = position;
+            state.m_HintWeight = weight;
+            SetIKGoal(pEntity, goal, state);
+        }
+
+        /**
+         * @brief Gets the look-at settings of the current IScript::OnAnimatorIK() call.
+         *
+         * @param pEntity Entity with an Animator.
+         * @return Look-at settings.
+         */
+        static SAvatarLookAt GetLookAt(CScriptEntity* pEntity)
+        {
+            SAvatarLookAt lookAt;
+            if (g_SceneCallbacks.pfnAnimatorGetLookAt && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnAnimatorGetLookAt(pEntity, &lookAt);
+            }
+            return lookAt;
+        }
+
+        /**
+         * @brief Replaces all look-at settings. Call it from IScript::OnAnimatorIK().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param lookAt New settings; weights are clamped to 0..1.
+         */
+        static void SetLookAt(CScriptEntity* pEntity, const SAvatarLookAt& lookAt)
+        {
+            if (g_SceneCallbacks.pfnAnimatorSetLookAt && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnAnimatorSetLookAt(pEntity, &lookAt);
+            }
+        }
+
+        /**
+         * @brief Sets the point that the character looks at.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param position World-space point.
+         */
+        static void SetLookAtPosition(CScriptEntity* pEntity, const Vec3& position)
+        {
+            SAvatarLookAt lookAt = GetLookAt(pEntity);
+            lookAt.m_Position = position;
+            SetLookAt(pEntity, lookAt);
+        }
+
+        /**
+         * @brief Sets the look-at weights.
+         *
+         * @param pEntity Entity with an Animator.
+         * @param weight Overall weight.
+         * @param bodyWeight How much the spine turns.
+         * @param headWeight How much the neck and head turn.
+         * @param eyesWeight How much the eyes turn.
+         * @param clampWeight 0 allows any angle, 0.5 a half circle, 1 no turn at all.
+         */
+        static void SetLookAtWeight(CScriptEntity* pEntity, float weight, float bodyWeight = 0.0f,
+                                    float headWeight = 1.0f, float eyesWeight = 0.0f, float clampWeight = 0.5f)
+        {
+            const Vec3 position = GetLookAt(pEntity).m_Position;
+            SetLookAt(pEntity, { position, weight, bodyWeight, headWeight, eyesWeight, clampWeight });
+        }
+
+        /**
+         * @brief Gets the world-space position of the hips.
+         *
+         * @param pEntity Entity with an Animator.
+         * @return Position of the hips in the current IScript::OnAnimatorIK() call.
+         */
+        static Vec3 GetBodyPosition(CScriptEntity* pEntity)
+        {
+            Vec3 position = { 0.0f, 0.0f, 0.0f };
+            if (g_SceneCallbacks.pfnAnimatorGetBodyPosition && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnAnimatorGetBodyPosition(pEntity, &position);
+            }
+            return position;
+        }
+
+        /**
+         * @brief Moves the hips, and the whole body with them. Call it from IScript::OnAnimatorIK().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param position World-space position of the hips.
+         */
+        static void SetBodyPosition(CScriptEntity* pEntity, const Vec3& position)
+        {
+            if (g_SceneCallbacks.pfnAnimatorSetBodyPosition && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnAnimatorSetBodyPosition(pEntity, &position);
+            }
+        }
+
+        /**
+         * @brief Puts the feet on slopes and stairs. Call it from IScript::OnAnimatorIK().
+         *
+         * Casts a ray under each foot, sets both foot goals, tilts the feet along the ground and
+         * lowers the hips so that the lower foot can reach it. The ground needs a collider, and
+         * the entity should stand at the height of its feet.
+         *
+         * @param pEntity Entity with an Animator and a humanoid model.
+         * @param settings Step height, weight and ground layers.
+         * @return True when there is ground under at least one foot.
+         */
+        static bool PlaceFeet(CScriptEntity* pEntity, const SFootPlacement& settings = {})
+        {
+            return g_SceneCallbacks.pfnAnimatorPlaceFeet && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnAnimatorPlaceFeet(pEntity, &settings);
+        }
+
+        /**
          * @brief Sets the playback speed.
          *
          * @param pEntity Entity with an Animator. Null is ignored.
@@ -12623,6 +13156,20 @@ namespace quark::script
         }
 
     private:
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnAnimatorGetRootMotion().
+         *
+         * @param pEntity Entity with an Animator.
+         * @param outPosition Receives the movement of the frame.
+         * @param outRotation Receives the rotation of the frame.
+         * @return True when Apply Root Motion is on.
+         */
+        static bool ReadRootMotion(CScriptEntity* pEntity, Vec3& outPosition, Quaternion& outRotation)
+        {
+            return g_SceneCallbacks.pfnAnimatorGetRootMotion && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnAnimatorGetRootMotion(pEntity, &outPosition, &outRotation);
+        }
+
         /**
          * @brief Forwards a setter to SSceneCallbacks::pfnAnimatorSetParameter().
          *
@@ -14039,6 +14586,24 @@ namespace quark::script
             }
         }
 
+        template <typename TField, typename TValue> inline bool AssignField(TField& field, const TValue& value)
+        {
+            if constexpr (std::is_arithmetic_v<TField> && std::is_arithmetic_v<TValue>)
+            {
+                field = static_cast<TField>(value);
+                return true;
+            }
+            else if constexpr (IS_FIELD_COMPATIBLE<TField, TValue>)
+            {
+                static_cast<TValue&>(field) = value;
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
         template <typename TField, typename TValue>
         inline void TryGetField(const std::string& name, const char* pFieldName, const TField& field, TValue& outValue,
                                 bool& found)
@@ -14208,6 +14773,11 @@ using CPathGrid = ::quark::script::CPathGrid;                 ///< Global alias 
 using EPathMovement = ::quark::script::EPathMovement;         ///< Global alias of quark::script::EPathMovement.
 using EPathTiles = ::quark::script::EPathTiles;               ///< Global alias of quark::script::EPathTiles.
 using Animator = ::quark::script::Animator;                   ///< Global alias of quark::script::Animator.
+using EHumanBodyBone = ::quark::script::EHumanBodyBone;       ///< Global alias of quark::script::EHumanBodyBone.
+using EAvatarIkGoal = ::quark::script::EAvatarIkGoal;         ///< Global alias of quark::script::EAvatarIkGoal.
+using SAvatarIkGoal = ::quark::script::SAvatarIkGoal;         ///< Global alias of quark::script::SAvatarIkGoal.
+using SAvatarLookAt = ::quark::script::SAvatarLookAt;         ///< Global alias of quark::script::SAvatarLookAt.
+using SFootPlacement = ::quark::script::SFootPlacement;       ///< Global alias of quark::script::SFootPlacement.
 using Rigidbody2D = ::quark::script::Rigidbody2D;             ///< Global alias of quark::script::Rigidbody2D.
 using Physics2D = ::quark::script::Physics2D;                 ///< Global alias of quark::script::Physics2D.
 using EBodyType2D = ::quark::script::EBodyType2D;             ///< Global alias of quark::script::EBodyType2D.
@@ -14266,9 +14836,11 @@ using EGamepadAxis = ::quark::script::EGamepadAxis;          ///< Global alias o
  *
  * The inspector finds the fields by reading the script's header file: declare the class in a .h
  * or .hpp file and the fields as public members of a supported type, optionally with a default
- * value. A field that is listed in the header but not in QUARK_PROPERTIES() is shown in the
- * inspector, but its value may not reach the script; the console then shows a warning such as
- * "Field 'm_Speed' of 'CPlayer' is not listed in QUARK_PROPERTIES" when play mode starts.
+ * value. A public field that is not listed in QUARK_PROPERTIES() also receives its inspector
+ * value: the editor generates the assignment when it builds the scripts. List the fields when
+ * other scripts set them by name through SetProperty*(). When a value cannot be delivered, the
+ * console shows a warning such as "Field 'm_Speed' of 'CPlayer' is not listed in
+ * QUARK_PROPERTIES" when play mode starts.
  *
  * @code
  * class CDoor : public IScript

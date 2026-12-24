@@ -184,6 +184,12 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/sprite_component.cpp
     src/engine/animation_assets.cpp
     src/engine/animation_bindings.cpp
+    src/engine/skeletal_animation.cpp
+    src/engine/skeleton_pose.cpp
+    src/engine/root_motion.cpp
+    src/engine/humanoid.cpp
+    src/engine/blend_tree.cpp
+    src/engine/animator_ik.cpp
     src/engine/animation_clip.cpp
     src/engine/animator.cpp
     src/engine/animator_component.cpp
@@ -220,6 +226,7 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_animation.cpp
     src/scripting/script_builder.cpp
     src/scripting/script_callbacks_animator.cpp
+    src/scripting/script_callbacks_animator_ik.cpp
     src/scripting/script_callbacks_application.cpp
     src/scripting/script_callbacks_audio.cpp
     src/scripting/script_callbacks_camera.cpp
@@ -236,6 +243,7 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_engine_scenes.cpp
     src/scripting/script_entity_wrappers.cpp
     src/scripting/script_events.cpp
+    src/scripting/script_field_accessors.cpp
     src/scripting/script_header_parser.cpp
     src/scripting/script_log.cpp
     src/scripting/script_persistent_data.cpp
@@ -506,6 +514,12 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/sprite_component.cpp
         src/engine/animation_assets.cpp
         src/engine/animation_bindings.cpp
+        src/engine/skeletal_animation.cpp
+        src/engine/skeleton_pose.cpp
+        src/engine/root_motion.cpp
+        src/engine/humanoid.cpp
+        src/engine/blend_tree.cpp
+        src/engine/animator_ik.cpp
         src/engine/animation_clip.cpp
         src/engine/animator.cpp
         src/engine/animator_component.cpp
@@ -533,6 +547,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_animation.cpp
         src/scripting/script_builder.cpp
         src/scripting/script_callbacks_animator.cpp
+        src/scripting/script_callbacks_animator_ik.cpp
         src/scripting/script_callbacks_application.cpp
         src/scripting/script_callbacks_audio.cpp
         src/scripting/script_callbacks_camera.cpp
@@ -549,6 +564,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_engine_scenes.cpp
         src/scripting/script_entity_wrappers.cpp
         src/scripting/script_events.cpp
+        src/scripting/script_field_accessors.cpp
         src/scripting/script_header_parser.cpp
         src/scripting/script_log.cpp
         src/scripting/script_persistent_data.cpp
@@ -653,7 +669,10 @@ if(BUILD_ENGINE)
         src/editor/editor_animation_undo.cpp
         src/editor/editor_animation_window.cpp
         src/editor/editor_animator_preview.cpp
+        src/editor/editor_model_animations.cpp
+        src/editor/editor_animator_fields.cpp
         src/editor/editor_animator_window.cpp
+        src/editor/editor_blend_tree.cpp
         src/editor/editor_prefab_stage.cpp
         src/editor/editor_entity_commands.cpp
         src/editor/editor_gizmo.cpp
@@ -1130,6 +1149,11 @@ if(QUARK_BUILD_TESTS)
         tests/test_sprites.cpp
         tests/test_tilemap.cpp
         tests/test_animator.cpp
+        tests/test_animator_machines.cpp
+        tests/test_animator_scripts.cpp
+        tests/test_blend_tree.cpp
+        tests/test_humanoid.cpp
+        tests/test_skeletal_animation.cpp
         tests/test_version.cpp
         tests/test_update_checker.cpp
         tests/test_renderer_backend.cpp

@@ -5,9 +5,11 @@
 #include "scripting/script_project_layout.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -105,6 +107,148 @@ namespace quark::script
 
             return result;
         }
+
+        bool IsQuote(const std::string& text, size_t position)
+        {
+            if (text[position] == '"')
+            {
+                return true;
+            }
+            return text[position] == '\'' &&
+                (position == 0 || !std::isalnum(static_cast<unsigned char>(text[position - 1])));
+        }
+
+        size_t FindClosingQuote(const std::string& text, size_t open)
+        {
+            size_t position = open + 1;
+            while (position < text.size() && text[position] != text[open])
+            {
+                position += text[position] == '\\' ? 2 : 1;
+            }
+            return position < text.size() ? position : std::string::npos;
+        }
+
+        size_t FindClosingBracket(const std::string& text, size_t open)
+        {
+            int depth = 0;
+            for (size_t i = open; i < text.size(); ++i)
+            {
+                if (IsQuote(text, i))
+                {
+                    i = FindClosingQuote(text, i);
+                    if (i == std::string::npos)
+                    {
+                        return std::string::npos;
+                    }
+                    continue;
+                }
+                if (text[i] == '(' || text[i] == '[' || text[i] == '{')
+                {
+                    ++depth;
+                }
+                else if (text[i] == ')' || text[i] == ']' || text[i] == '}')
+                {
+                    --depth;
+                    if (depth == 0)
+                    {
+                        return i;
+                    }
+                }
+            }
+            return std::string::npos;
+        }
+
+        bool IsFunctionHead(const std::string& statement)
+        {
+            const size_t parenthesis = statement.find('(');
+            const size_t assignment = statement.find('=');
+            return parenthesis != std::string::npos &&
+                (assignment == std::string::npos || parenthesis < assignment ||
+                 statement.find("operator") != std::string::npos);
+        }
+
+        bool StartsWithKeyword(const std::string& statement, std::initializer_list<const char*> keywords)
+        {
+            return std::any_of(keywords.begin(), keywords.end(),
+                               [&statement](const char* pKeyword)
+                               {
+                                   return statement.rfind(std::string(pKeyword) + " ", 0) == 0;
+                               });
+        }
+
+        bool IsIdentifier(const std::string& name)
+        {
+            return !name.empty() && !std::isdigit(static_cast<unsigned char>(name.front())) &&
+                std::all_of(name.begin(), name.end(),
+                            [](char character)
+                            {
+                                return character == '_' || std::isalnum(static_cast<unsigned char>(character));
+                            });
+        }
+
+        std::vector<std::string> CollectPublicMembers(const std::string& body)
+        {
+            std::vector<std::string> vMembers;
+            std::string statement;
+            bool isPublic = false;
+            for (size_t i = 0; i < body.size(); ++i)
+            {
+                const char character = body[i];
+                if (character == '#')
+                {
+                    i = std::min(body.find('\n', i), body.size());
+                    continue;
+                }
+                const bool quoted = IsQuote(body, i);
+                if (quoted || character == '(' || character == '[' || character == '{')
+                {
+                    const size_t end = quoted ? FindClosingQuote(body, i) : FindClosingBracket(body, i);
+                    if (end == std::string::npos)
+                    {
+                        break;
+                    }
+                    const std::string head = Trim(statement);
+                    const size_t next = body.find_first_not_of(" \t\r\n", end + 1);
+                    const bool initializer = next != std::string::npos && (body[next] == ',' || body[next] == '{');
+                    if (character == '(' && head == "QUARK_PROPERTIES")
+                    {
+                        statement.clear();
+                    }
+                    else if (character == '{' && IsFunctionHead(head) && !initializer)
+                    {
+                        statement.clear();
+                    }
+                    else
+                    {
+                        statement.append(body, i, end - i + 1);
+                    }
+                    i = end;
+                    continue;
+                }
+                if (character == ':')
+                {
+                    const std::string label = Trim(statement);
+                    if (label == "public" || label == "private" || label == "protected")
+                    {
+                        isPublic = label == "public";
+                        statement.clear();
+                        continue;
+                    }
+                }
+                if (character == ';')
+                {
+                    const std::string member = Trim(statement);
+                    if (isPublic && !member.empty())
+                    {
+                        vMembers.push_back(member);
+                    }
+                    statement.clear();
+                    continue;
+                }
+                statement += character;
+            }
+            return vMembers;
+        }
     } // anonymous
 
     bool CScriptHeaderParser::ParseHeader(const std::string& filePath, SParsedScriptInfo& outInfo)
@@ -164,76 +308,20 @@ namespace quark::script
         outInfo.m_ClassName = className;
         outInfo.m_HeaderPath = filePath;
         outInfo.m_vFields.clear();
+        outInfo.m_vUnlistedFields.clear();
 
-        int braceDepth = 1;
-        size_t classBodyEnd = std::string::npos;
-        for (size_t i = classBodyStart; i < content.size(); ++i)
-        {
-            if (content[i] == '{')
-            {
-                ++braceDepth;
-            }
-            else if (content[i] == '}')
-            {
-                --braceDepth;
-                if (braceDepth == 0)
-                {
-                    classBodyEnd = i;
-                    break;
-                }
-            }
-        }
-
+        const size_t classBodyEnd = FindClosingBracket(content, classBodyStart - 1);
         if (classBodyEnd == std::string::npos)
         {
             return false;
         }
 
-        std::string body = content.substr(classBodyStart, classBodyEnd - classBodyStart);
-
-        bool isPublic = false;
-        size_t pos = 0;
-        while (pos < body.size())
+        const std::string body = content.substr(classBodyStart, classBodyEnd - classBodyStart);
+        for (const std::string& statement : CollectPublicMembers(body))
         {
-            size_t nextSemicolon = body.find(';', pos);
-            size_t nextColon = body.find(':', pos);
-
-            if (nextColon != std::string::npos && (nextSemicolon == std::string::npos || nextColon < nextSemicolon))
-            {
-                std::string label = Trim(body.substr(pos, nextColon - pos));
-                if (label == "public" || label.find("public") != std::string::npos)
-                {
-                    isPublic = true;
-                }
-                else if (label == "private" || label == "protected" || label.find("private") != std::string::npos ||
-                         label.find("protected") != std::string::npos)
-                {
-                    isPublic = false;
-                }
-                pos = nextColon + 1;
-                continue;
-            }
-
-            if (nextSemicolon == std::string::npos)
-            {
-                break;
-            }
-
-            std::string statement = Trim(body.substr(pos, nextSemicolon - pos));
-            pos = nextSemicolon + 1;
-
-            if (!isPublic || statement.empty())
-            {
-                continue;
-            }
-
-            if (statement.find('(') != std::string::npos || statement.find(')') != std::string::npos)
-            {
-                continue;
-            }
-            if (statement.rfind("using ", 0) == 0 || statement.rfind("typedef ", 0) == 0 ||
-                statement.rfind("struct ", 0) == 0 || statement.rfind("class ", 0) == 0 ||
-                statement.rfind("enum ", 0) == 0 || statement.rfind("friend ", 0) == 0)
+            const std::string declaration = Trim(statement.substr(0, statement.find('=')));
+            if (declaration.find('(') != std::string::npos ||
+                StartsWithKeyword(statement, { "using", "typedef", "struct", "class", "enum", "union", "friend" }))
             {
                 continue;
             }
@@ -245,6 +333,16 @@ namespace quark::script
             {
                 defaultValStr = Trim(decl.substr(eqPos + 1));
                 decl = Trim(decl.substr(0, eqPos));
+            }
+            else if (const size_t brace = decl.find('{'); brace != std::string::npos && decl.back() == '}')
+            {
+                defaultValStr = Trim(decl.substr(brace + 1, decl.size() - brace - 2));
+                decl = Trim(decl.substr(0, brace));
+                if (decl.rfind("Vec3", 0) == 0 || decl.rfind("Vector3", 0) == 0 || decl.rfind("Color", 0) == 0 ||
+                    decl.rfind("qc::", 0) == 0)
+                {
+                    defaultValStr = "{" + defaultValStr + "}";
+                }
             }
 
             std::istringstream iss(decl);
@@ -260,7 +358,7 @@ namespace quark::script
             iss >> nameToken;
 
             nameToken = Trim(nameToken);
-            if (nameToken.empty())
+            if (!IsIdentifier(nameToken))
             {
                 continue;
             }
@@ -409,6 +507,10 @@ namespace quark::script
             }
 
             outInfo.m_vFields.push_back(field);
+            if (content.find("QUARK_FIELD(" + field.m_Name + ")") == std::string::npos)
+            {
+                outInfo.m_vUnlistedFields.push_back(field.m_Name);
+            }
         }
 
         return true;

@@ -10,6 +10,7 @@
 #include "tex.h"
 #include "engine/cpu_task_pool.h"
 #include "engine/profiler.h"
+#include "engine/skeletal_animation.h"
 #include "engine/sorted_renderer.h"
 #include "engine/transform.h"
 
@@ -502,7 +503,8 @@ namespace
 
             const Mat4& entityTransform = vFrameData[sourceIndex].m_MeshWorldTransform;
             const bool mirroredTransform = quark::HasNegativeDeterminant(entityTransform);
-            if (!mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source))
+            if (!mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source) &&
+                !quark::skeletal_animation::IsSkinned(pMesh->m_Model))
             {
                 for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
                 {
@@ -1198,7 +1200,8 @@ void CSceneRenderer::CollectRenderCommands(const CScene& scene, const Camera3D& 
 
         const Mat4& meshWorldTransform = GetCachedMeshWorldTransform(entityIndex);
         const bool hasOverride = CMeshOverrideService::Has(entity);
-        const bool canInstance = !hasOverride && !pMeshComp->m_MeshTrianglesDetached;
+        const bool canInstance = !hasOverride && !pMeshComp->m_MeshTrianglesDetached &&
+            !quark::skeletal_animation::IsSkinned(pMeshComp->m_Model);
         const bool disableBackfaceCulling =
             hasOverride || pMeshComp->m_MeshTrianglesDetached || quark::HasNegativeDeterminant(meshWorldTransform);
 

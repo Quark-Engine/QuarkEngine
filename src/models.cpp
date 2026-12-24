@@ -114,7 +114,15 @@ namespace
         detached.indices = nullptr;
         detached.animVertices = nullptr;
         detached.animNormals = nullptr;
+        detached.tangents = nullptr;
+        detached.texcoords2 = nullptr;
+        detached.boneIndices = nullptr;
         detached.boneWeights = nullptr;
+        detached.boneOffsets = nullptr;
+        detached.boneOffsetCount = 0;
+        detached.bindVertices = nullptr;
+        detached.bindNormals = nullptr;
+        detached.bindTangents = nullptr;
         detached.boneCount = 0;
         detached.vaoId = 0;
         detached.vboId = 0;
@@ -435,7 +443,7 @@ bool CModelService::IsModelFile(const std::filesystem::path& path)
 {
     std::string ext = LowercaseCopy(path.extension().string());
 
-    return ext == ".obj" || ext == ".glb" || ext == ".gltf" || ext == ".iqm";
+    return ext == ".obj" || ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".iqm";
 }
 
 bool CModelService::EnsureAssetLoaded(CModelAsset& asset)

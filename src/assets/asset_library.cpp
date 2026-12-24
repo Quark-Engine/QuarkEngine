@@ -7,6 +7,7 @@
 #include "engine/cpu_task_pool.h"
 #include "engine/loading_progress.h"
 #include "engine/scene_runtime.h"
+#include "engine/skeletal_animation.h"
 #include "engine/sprite_system.h"
 
 #include <algorithm>
@@ -852,6 +853,10 @@ bool CAssetLibrary::RefreshModels(const std::string& projectPath, CScene& scene,
         }
     }
 
+    if (modelsChanged)
+    {
+        quark::CSkeletonClips::Get().Invalidate();
+    }
     return modelsChanged;
 }
 
