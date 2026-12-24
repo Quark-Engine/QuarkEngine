@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "تعذر إنشاء المشروع في هذا المجلد",
     "project_name_invalid":  "لا يمكن استخدام هذا الاسم لمجلد",
     "project_rename_failed":  "تعذرت إعادة تسمية المشروع. قد يكون الاسم مستخدمًا أو ملفاته قيد الاستخدام",
-    "project_delete_failed":  "تعذر حذف جميع ملفات المشروع. قد يكون بعضها قيد الاستخدام"
+    "project_delete_failed":  "تعذر حذف جميع ملفات المشروع. قد يكون بعضها قيد الاستخدام",
+    "light_2d_inner":  "داخلي",
+    "light_2d_outer":  "خارجي",
+    "light_2d_falloff":  "التلاشي",
+    "shadows":  "الظلال",
+    "shadow_strength":  "قوة الظل",
+    "shadow_softness":  "نعومة الظل",
+    "target_sorting_layers":  "طبقات الفرز المستهدفة",
+    "receives_light_2d":  "يتأثر بالضوء ثنائي الأبعاد",
+    "self_shadows":  "ظل ذاتي",
+    "shadow_source":  "شكل الظل",
+    "shadow_source_collider":  "المصادم",
+    "light_2d_no_global_hint":  "لا يوجد ضوء عام في المشهد، لذلك يبقى كل ما هو خارج الأضواء ثنائية الأبعاد مظلمًا.",
+    "shadow_caster_no_shape":  "لا يوجد على هذا الكائن شكل يلقي ظلًا."
 }

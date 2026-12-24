@@ -1,6 +1,7 @@
 #include "engine/sorted_renderer.h"
 
 #include "component.h"
+#include "engine/light_2d_renderer.h"
 #include "engine/particle_emitter.h"
 #include "engine/particle_system.h"
 #include "engine/sorting_layers.h"
@@ -127,6 +128,7 @@ namespace quark
         m_Fog = fog;
         CSpriteSystem::Get().ApplyPendingReload();
         Texture2D batchTexture = {};
+        m_LightMap = {};
         for (const SSortedItem& item : Collect(scene, camera, visibleLayers))
         {
             if (item.m_pParticles)
@@ -138,9 +140,12 @@ namespace quark
             if (item.m_pTilemap)
             {
                 FlushSprites(batchTexture);
+                m_LightMap = item.m_pTilemap->m_IsLit
+                    ? CLight2DRenderer::Get().GetLightMap(item.m_pTilemap->m_SortingLayerId)
+                    : SLightMap3D{};
                 PushMatrix();
                 MultMatrix(item.m_World);
-                m_TilemapCache.Draw(*item.m_pTilemap, GetTime(), &CSortedRenderer::DrawBatch, &m_Fog);
+                m_TilemapCache.Draw(*item.m_pTilemap, GetTime(), &CSortedRenderer::DrawBatch, this);
                 PopMatrix();
                 continue;
             }
@@ -149,24 +154,30 @@ namespace quark
             {
                 continue;
             }
-            if (sprite.m_Texture.id != batchTexture.id)
+            const SLightMap3D lightMap = item.m_pSprite->m_IsLit
+                ? CLight2DRenderer::Get().GetLightMap(item.m_pSprite->m_SortingLayerId)
+                : SLightMap3D{};
+            if (sprite.m_Texture.id != batchTexture.id || lightMap.m_Texture.id != m_LightMap.m_Texture.id)
             {
                 FlushSprites(batchTexture);
                 batchTexture = sprite.m_Texture;
+                m_LightMap = lightMap;
             }
             sprites::AppendQuad(sprite, item.m_pSprite->m_FlipX, item.m_pSprite->m_FlipY, item.m_pSprite->m_Color,
                                 item.m_World, m_vVertices);
         }
         FlushSprites(batchTexture);
         m_TilemapCache.EndFrame();
+        CLight2DRenderer::Get().EndView();
     }
 
     void CSortedRenderer::DrawBatch(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices,
                                     void* pUser)
     {
+        const CSortedRenderer& renderer = *static_cast<const CSortedRenderer*>(pUser);
         BeginBlendMode(BLEND_ALPHA);
-        DrawTexturedTriangles3D(texture, vVertices.data(), static_cast<int>(vVertices.size()),
-                                *static_cast<const SFog3D*>(pUser));
+        DrawTexturedTriangles3D(texture, vVertices.data(), static_cast<int>(vVertices.size()), renderer.m_Fog,
+                                renderer.m_LightMap);
         EndBlendMode();
     }
 
@@ -177,7 +188,7 @@ namespace quark
             return;
         }
         BeginBlendMode(BLEND_ALPHA);
-        DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()), m_Fog);
+        DrawTexturedTriangles3D(texture, m_vVertices.data(), static_cast<int>(m_vVertices.size()), m_Fog, m_LightMap);
         EndBlendMode();
         m_vVertices.clear();
     }

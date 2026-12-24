@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Projektia ei voitu luoda tähän kansioon",
     "project_name_invalid":  "Tätä nimeä ei voi käyttää kansiolle",
     "project_rename_failed":  "Projektia ei voitu nimetä uudelleen. Nimi voi olla varattu tai tiedostot käytössä",
-    "project_delete_failed":  "Kaikkia projektin tiedostoja ei voitu poistaa. Osa niistä voi olla käytössä"
+    "project_delete_failed":  "Kaikkia projektin tiedostoja ei voitu poistaa. Osa niistä voi olla käytössä",
+    "light_2d_inner":  "Sisempi",
+    "light_2d_outer":  "Ulompi",
+    "light_2d_falloff":  "Vaimeneminen",
+    "shadows":  "Varjot",
+    "shadow_strength":  "Varjon voimakkuus",
+    "shadow_softness":  "Varjon pehmeys",
+    "target_sorting_layers":  "Kohteena olevat lajittelukerrokset",
+    "receives_light_2d":  "Vastaanottaa 2D-valoa",
+    "self_shadows":  "Varjo itseensä",
+    "shadow_source":  "Varjon muoto",
+    "shadow_source_collider":  "Törmäin",
+    "light_2d_no_global_hint":  "Kohtauksessa ei ole globaalia valoa, joten kaikki 2D-valojen ulkopuolella on pimeää.",
+    "shadow_caster_no_shape":  "Tällä objektilla ei ole muotoa, joka heittäisi varjon."
 }

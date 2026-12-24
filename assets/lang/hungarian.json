@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "A projektet nem sikerült létrehozni ebben a mappában",
     "project_name_invalid":  "Ez a név nem használható mappához",
     "project_rename_failed":  "A projektet nem sikerült átnevezni. Lehet, hogy a név foglalt, vagy a fájljai használatban vannak",
-    "project_delete_failed":  "Nem sikerült a projekt összes fájlját törölni. Néhány talán használatban van"
+    "project_delete_failed":  "Nem sikerült a projekt összes fájlját törölni. Néhány talán használatban van",
+    "light_2d_inner":  "Belső",
+    "light_2d_outer":  "Külső",
+    "light_2d_falloff":  "Elhalás",
+    "shadows":  "Árnyékok",
+    "shadow_strength":  "Árnyék erőssége",
+    "shadow_softness":  "Árnyék lágysága",
+    "target_sorting_layers":  "Érintett rendezési rétegek",
+    "receives_light_2d":  "2D fényt kap",
+    "self_shadows":  "Önárnyék",
+    "shadow_source":  "Árnyék alakja",
+    "shadow_source_collider":  "Ütköző",
+    "light_2d_no_global_hint":  "A jelenetben nincs globális fény, ezért a 2D fényeken kívül minden sötét.",
+    "shadow_caster_no_shape":  "Ennek az objektumnak nincs árnyékot vető alakja."
 }

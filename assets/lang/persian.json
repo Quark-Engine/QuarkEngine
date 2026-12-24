@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "ساخت پروژه در این پوشه ممکن نشد",
     "project_name_invalid":  "از این نام نمی‌توان برای پوشه استفاده کرد",
     "project_rename_failed":  "تغییر نام پروژه ممکن نشد. شاید این نام وجود دارد یا فایل‌ها در حال استفاده‌اند",
-    "project_delete_failed":  "حذف همه فایل‌های پروژه ممکن نشد. شاید برخی از آن‌ها در حال استفاده‌اند"
+    "project_delete_failed":  "حذف همه فایل‌های پروژه ممکن نشد. شاید برخی از آن‌ها در حال استفاده‌اند",
+    "light_2d_inner":  "داخلی",
+    "light_2d_outer":  "خارجی",
+    "light_2d_falloff":  "افت نور",
+    "shadows":  "سایه‌ها",
+    "shadow_strength":  "شدت سایه",
+    "shadow_softness":  "نرمی سایه",
+    "target_sorting_layers":  "لایه‌های مرتب‌سازی هدف",
+    "receives_light_2d":  "دریافت نور دوبعدی",
+    "self_shadows":  "سایه روی خود",
+    "shadow_source":  "شکل سایه",
+    "shadow_source_collider":  "برخورددهنده",
+    "light_2d_no_global_hint":  "صحنه نور سراسری ندارد، بنابراین هر چیزی بیرون از نورهای دوبعدی تاریک است.",
+    "shadow_caster_no_shape":  "این شیء شکلی ندارد که سایه بیندازد."
 }

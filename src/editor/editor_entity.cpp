@@ -7,6 +7,7 @@
 #include "models.h"
 #include "nlohmann/json.hpp"
 
+#include <array>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -164,6 +165,17 @@ CEntity CEntityFactory::Sprite(CScene& scene, const std::string& sprite, int par
     auto pRenderer = std::make_shared<CSpriteRendererComponent>();
     pRenderer->m_Sprite = sprite;
     entity.GetComponents()->AddComponent(std::move(pRenderer));
+    return entity;
+}
+
+CEntity CEntityFactory::Light2D(CScene& scene, ELight2DType type, int parentIndex)
+{
+    constexpr std::array<const char*, 3> A_NAMES = { "Global Light 2D", "Point Light 2D", "Spot Light 2D" };
+    CEntity entity = Empty(scene, parentIndex);
+    entity.m_Name = scene.MakeUniqueName(A_NAMES[static_cast<size_t>(type)]);
+    auto pLight = std::make_shared<CLight2DComponent>();
+    pLight->m_Type = type;
+    entity.GetComponents()->AddComponent(std::move(pLight));
     return entity;
 }
 

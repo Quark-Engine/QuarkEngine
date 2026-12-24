@@ -51,6 +51,8 @@ namespace
             { "physics_2d", "Tilemap Collider 2D", "Tilemap Collider 2D", false },
             { "rendering", "Sprite Renderer", "Sprite Renderer", false },
             { "rendering", "Tilemap", "Tilemap", false },
+            { "rendering", "Light 2D", "Light 2D", false },
+            { "rendering", "Shadow Caster 2D", "Shadow Caster 2D", false },
             { "animation", "Animator", "Animator", false },
             { "rendering", "Camera", "Camera", false },
             { "rendering", lang.Word("light"), "Light", false },

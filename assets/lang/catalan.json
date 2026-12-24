@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "No s'ha pogut crear el projecte en aquesta carpeta",
     "project_name_invalid":  "Aquest nom no es pot utilitzar per a una carpeta",
     "project_rename_failed":  "No s'ha pogut canviar el nom del projecte. Potser el nom ja existeix o els fitxers estan en ús",
-    "project_delete_failed":  "No s'han pogut suprimir tots els fitxers del projecte. Potser alguns estan en ús"
+    "project_delete_failed":  "No s'han pogut suprimir tots els fitxers del projecte. Potser alguns estan en ús",
+    "light_2d_inner":  "Interior",
+    "light_2d_outer":  "Exterior",
+    "light_2d_falloff":  "Atenuació",
+    "shadows":  "Ombres",
+    "shadow_strength":  "Força de l'ombra",
+    "shadow_softness":  "Suavitat de l'ombra",
+    "target_sorting_layers":  "Capes d'ordenació afectades",
+    "receives_light_2d":  "Rep llum 2D",
+    "self_shadows":  "Ombra sobre si mateix",
+    "shadow_source":  "Forma de l'ombra",
+    "shadow_source_collider":  "Col·lisionador",
+    "light_2d_no_global_hint":  "No hi ha cap llum global a l'escena, així que tot el que queda fora de les llums 2D és fosc.",
+    "shadow_caster_no_shape":  "Aquest objecte no té cap forma que projecti ombra."
 }

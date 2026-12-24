@@ -36,6 +36,7 @@ public:
     static CEntity ParticleSystem(CScene& scene, int parentIndex);
     static CEntity Sprite(CScene& scene, const std::string& sprite, int parentIndex = -1);
     static CEntity Tilemap(CScene& scene, int parentIndex);
+    static CEntity Light2D(CScene& scene, ELight2DType type, int parentIndex);
     static CEntity Empty(CScene& scene, int parentIndex);
     static CEntity Canvas(CScene& scene, ECanvasRenderMode mode = ECanvasRenderMode::WORLD_SPACE, int parentIndex = -1);
     static int CreateUiObject(CScene& scene, EUiObjectKind kind, int parentId);

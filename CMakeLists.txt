@@ -179,6 +179,10 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/physics2d_components.cpp
     src/engine/physics2d_geometry.cpp
     src/engine/physics2d_world.cpp
+    src/engine/light_2d_component.cpp
+    src/engine/light_2d_geometry.cpp
+    src/engine/light_2d_renderer.cpp
+    src/engine/shadow_caster_2d_component.cpp
     src/engine/sorted_renderer.cpp
     src/engine/sorting_layers.cpp
     src/engine/sprite_component.cpp
@@ -195,6 +199,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/animator_component.cpp
     src/engine/tilemap_component.cpp
     src/engine/tilemap_geometry.cpp
+    src/engine/tile_edge_cache.cpp
     src/engine/tilemap_render_cache.cpp
     src/engine/tilemap_rules.cpp
     src/engine/loading_progress.cpp
@@ -237,6 +242,7 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_callbacks_physics.cpp
     src/scripting/script_callbacks_render.cpp
     src/scripting/script_callbacks_scene.cpp
+    src/scripting/script_callbacks_light_2d.cpp
     src/scripting/script_callbacks_sprite.cpp
     src/scripting/script_callbacks_ui.cpp
     src/scripting/script_camera_view.cpp
@@ -509,6 +515,10 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/physics2d_components.cpp
         src/engine/physics2d_geometry.cpp
         src/engine/physics2d_world.cpp
+        src/engine/light_2d_component.cpp
+        src/engine/light_2d_geometry.cpp
+        src/engine/light_2d_renderer.cpp
+        src/engine/shadow_caster_2d_component.cpp
         src/engine/sorted_renderer.cpp
         src/engine/sorting_layers.cpp
         src/engine/sprite_component.cpp
@@ -525,6 +535,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/animator_component.cpp
         src/engine/tilemap_component.cpp
         src/engine/tilemap_geometry.cpp
+        src/engine/tile_edge_cache.cpp
         src/engine/tilemap_render_cache.cpp
         src/engine/tilemap_rules.cpp
         src/engine/loading_progress.cpp
@@ -558,6 +569,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_callbacks_physics.cpp
         src/scripting/script_callbacks_render.cpp
         src/scripting/script_callbacks_scene.cpp
+        src/scripting/script_callbacks_light_2d.cpp
         src/scripting/script_callbacks_sprite.cpp
         src/scripting/script_callbacks_ui.cpp
         src/scripting/script_camera_view.cpp
@@ -1150,6 +1162,7 @@ if(QUARK_BUILD_TESTS)
         src/editor/editor_asset_filter.cpp
         tests/test_physics2d.cpp
         tests/test_sprites.cpp
+        tests/test_light_2d.cpp
         tests/test_tilemap.cpp
         tests/test_animator.cpp
         tests/test_animator_machines.cpp

@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Пројекат није могао да се направи у овој фасцикли",
     "project_name_invalid":  "Ово име не може да се користи за фасциклу",
     "project_rename_failed":  "Пројекат није могао да се преименује. Име је можда заузето или се датотеке користе",
-    "project_delete_failed":  "Нису могле да се обришу све датотеке пројекта. Неке се можда користе"
+    "project_delete_failed":  "Нису могле да се обришу све датотеке пројекта. Неке се можда користе",
+    "light_2d_inner":  "Унутрашњи",
+    "light_2d_outer":  "Спољашњи",
+    "light_2d_falloff":  "Слабљење",
+    "shadows":  "Сенке",
+    "shadow_strength":  "Јачина сенке",
+    "shadow_softness":  "Мекоћа сенке",
+    "target_sorting_layers":  "Циљни слојеви сортирања",
+    "receives_light_2d":  "Прима 2D светло",
+    "self_shadows":  "Сенка на себи",
+    "shadow_source":  "Облик сенке",
+    "shadow_source_collider":  "Колајдер",
+    "light_2d_no_global_hint":  "На сцени нема глобалног светла, па је све изван 2D светала тамно.",
+    "shadow_caster_no_shape":  "Овај објекат нема облик који баца сенку."
 }

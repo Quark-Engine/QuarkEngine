@@ -900,6 +900,51 @@ TEST(SdkApi, TilemapRotatesFlipsAndAnimatesTiles)
     engine.StopPlay(scene);
 }
 
+TEST(SdkApi, Light2DFollowsScripts)
+{
+    CScene scene;
+    AddComponent<CLight2DComponent>(AddNamedEntity(scene, "Lamp"));
+    CEntity& wall = AddNamedEntity(scene, "Wall");
+    AddComponent<CShadowCaster2DComponent>(wall);
+    AddComponent<CSpriteRendererComponent>(wall);
+    AddComponent<CTilemapComponent>(AddNamedEntity(scene, "Level"));
+    auto& engine = quark::script::CScriptEngine::Get();
+    engine.StartPlay(scene, "");
+    CScriptEntity* pLamp = Scene::FindEntityByName("Lamp");
+    CScriptEntity* pWall = Scene::FindEntityByName("Wall");
+    CScriptEntity* pLevel = Scene::FindEntityByName("Level");
+    CHECK(pLamp && pWall && pLevel);
+    CHECK(Light2D::GetKind(pLamp) == ELight2DKind::POINT);
+    Light2D::SetKind(pLamp, ELight2DKind::SPOT);
+    Light2D::SetIntensity(pLamp, 2.0f);
+    Light2D::SetOuterRadius(pLamp, 6.0f);
+    Light2D::SetInnerRadius(pLamp, 50.0f);
+    Light2D::SetColor(pLamp, Color{ 1, 2, 3, 255 });
+    Light2D::SetCastingShadows(pLamp, false);
+    Light2D::SetEnabled(pLamp, false);
+    CHECK(Light2D::GetKind(pLamp) == ELight2DKind::SPOT);
+    CHECK(Light2D::GetIntensity(pLamp) == 2.0f);
+    CHECK(Light2D::GetInnerRadius(pLamp) == 6.0f);
+    CHECK(Light2D::GetColor(pLamp).b == 3);
+    CHECK(!Light2D::IsCastingShadows(pLamp) && !Light2D::IsEnabled(pLamp));
+    CHECK(Light2D::IsLayerAffected(pLamp, "Default"));
+    Light2D::SetLayerAffected(pLamp, "Default", false);
+    CHECK(!Light2D::IsLayerAffected(pLamp, "Default"));
+    Light2D::AffectAllLayers(pLamp);
+    CHECK(Light2D::IsLayerAffected(pLamp, "Default") && !Light2D::IsLayerAffected(pLamp, "Missing"));
+    CHECK(ShadowCaster2D::IsEnabled(pWall) && !ShadowCaster2D::HasSelfShadows(pWall));
+    ShadowCaster2D::SetSelfShadows(pWall, true);
+    ShadowCaster2D::SetEnabled(pWall, false);
+    CHECK(!ShadowCaster2D::IsEnabled(pWall) && ShadowCaster2D::HasSelfShadows(pWall));
+    CHECK(SpriteRenderer::IsReceivingLight(pWall) && Tilemap::IsReceivingLight(pLevel));
+    SpriteRenderer::SetReceivingLight(pWall, false);
+    Tilemap::SetReceivingLight(pLevel, false);
+    CHECK(!SpriteRenderer::IsReceivingLight(pWall) && !Tilemap::IsReceivingLight(pLevel));
+    CHECK(Light2D::GetIntensity(pWall) == 0.0f && !ShadowCaster2D::IsEnabled(pLamp));
+    Light2D::SetIntensity(nullptr, 1.0f);
+    engine.StopPlay(scene);
+}
+
 TEST(SdkApi, AnimatorPlaysClipsFromScriptParameters)
 {
     CScene scene;

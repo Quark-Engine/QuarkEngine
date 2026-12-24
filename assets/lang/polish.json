@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Nie udało się utworzyć projektu w tym folderze",
     "project_name_invalid":  "Tej nazwy nie można użyć dla folderu",
     "project_rename_failed":  "Nie udało się zmienić nazwy projektu. Nazwa może być zajęta lub jego pliki są używane",
-    "project_delete_failed":  "Nie udało się usunąć wszystkich plików projektu. Niektóre mogą być używane"
+    "project_delete_failed":  "Nie udało się usunąć wszystkich plików projektu. Niektóre mogą być używane",
+    "light_2d_inner":  "Wewnętrzny",
+    "light_2d_outer":  "Zewnętrzny",
+    "light_2d_falloff":  "Zanikanie",
+    "shadows":  "Cienie",
+    "shadow_strength":  "Siła cienia",
+    "shadow_softness":  "Miękkość cienia",
+    "target_sorting_layers":  "Docelowe warstwy sortowania",
+    "receives_light_2d":  "Odbiera światło 2D",
+    "self_shadows":  "Cień na sobie",
+    "shadow_source":  "Kształt cienia",
+    "shadow_source_collider":  "Kolider",
+    "light_2d_no_global_hint":  "Na scenie nie ma światła globalnego, więc wszystko poza światłami 2D jest ciemne.",
+    "shadow_caster_no_shape":  "Ten obiekt nie ma kształtu, który rzuca cień."
 }

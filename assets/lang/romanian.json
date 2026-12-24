@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Proiectul nu a putut fi creat în acest dosar",
     "project_name_invalid":  "Acest nume nu poate fi folosit pentru un dosar",
     "project_rename_failed":  "Proiectul nu a putut fi redenumit. Numele poate fi ocupat sau fișierele pot fi în uz",
-    "project_delete_failed":  "Nu s-au putut șterge toate fișierele proiectului. Unele pot fi în uz"
+    "project_delete_failed":  "Nu s-au putut șterge toate fișierele proiectului. Unele pot fi în uz",
+    "light_2d_inner":  "Interior",
+    "light_2d_outer":  "Exterior",
+    "light_2d_falloff":  "Atenuare",
+    "shadows":  "Umbre",
+    "shadow_strength":  "Intensitatea umbrei",
+    "shadow_softness":  "Finețea umbrei",
+    "target_sorting_layers":  "Straturi de sortare vizate",
+    "receives_light_2d":  "Primește lumină 2D",
+    "self_shadows":  "Umbră pe sine",
+    "shadow_source":  "Forma umbrei",
+    "shadow_source_collider":  "Colizor",
+    "light_2d_no_global_hint":  "Scena nu are lumină globală, așa că tot ce este în afara luminilor 2D este întunecat.",
+    "shadow_caster_no_shape":  "Acest obiect nu are o formă care să arunce umbră."
 }

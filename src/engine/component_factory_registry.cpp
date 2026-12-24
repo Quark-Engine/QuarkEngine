@@ -208,6 +208,16 @@ void CComponentFactoryRegistry::SeedBuiltIns()
          {
              return std::make_shared<CTilemapCollider2DComponent>();
          });
+    seed("Light 2D",
+         []()
+         {
+             return std::make_shared<CLight2DComponent>();
+         });
+    seed("Shadow Caster 2D",
+         []()
+         {
+             return std::make_shared<CShadowCaster2DComponent>();
+         });
     seed("Animator",
          []()
          {

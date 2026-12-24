@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "이 폴더에 프로젝트를 만들 수 없습니다",
     "project_name_invalid":  "이 이름은 폴더에 사용할 수 없습니다",
     "project_rename_failed":  "프로젝트 이름을 바꿀 수 없습니다. 이름이 이미 있거나 파일이 사용 중일 수 있습니다",
-    "project_delete_failed":  "프로젝트 파일을 모두 삭제할 수 없습니다. 일부가 사용 중일 수 있습니다"
+    "project_delete_failed":  "프로젝트 파일을 모두 삭제할 수 없습니다. 일부가 사용 중일 수 있습니다",
+    "light_2d_inner":  "안쪽",
+    "light_2d_outer":  "바깥쪽",
+    "light_2d_falloff":  "감쇠",
+    "shadows":  "그림자",
+    "shadow_strength":  "그림자 세기",
+    "shadow_softness":  "그림자 부드러움",
+    "target_sorting_layers":  "대상 정렬 레이어",
+    "receives_light_2d":  "2D 조명 받기",
+    "self_shadows":  "자기 그림자",
+    "shadow_source":  "그림자 모양",
+    "shadow_source_collider":  "콜라이더",
+    "light_2d_no_global_hint":  "씬에 전역 조명이 없어 2D 조명 바깥은 모두 어둡습니다.",
+    "shadow_caster_no_shape":  "이 오브젝트에는 그림자를 드리울 모양이 없습니다."
 }

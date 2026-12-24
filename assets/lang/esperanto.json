@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Ne eblis krei la projekton en ĉi tiu dosierujo",
     "project_name_invalid":  "Ĉi tiu nomo ne estas uzebla por dosierujo",
     "project_rename_failed":  "Ne eblis renomi la projekton. La nomo eble estas okupita aŭ ĝiaj dosieroj estas uzataj",
-    "project_delete_failed":  "Ne eblis forigi ĉiujn dosierojn de la projekto. Kelkaj eble estas uzataj"
+    "project_delete_failed":  "Ne eblis forigi ĉiujn dosierojn de la projekto. Kelkaj eble estas uzataj",
+    "light_2d_inner":  "Interna",
+    "light_2d_outer":  "Ekstera",
+    "light_2d_falloff":  "Malfortiĝo",
+    "shadows":  "Ombroj",
+    "shadow_strength":  "Forto de ombro",
+    "shadow_softness":  "Moleco de ombro",
+    "target_sorting_layers":  "Celaj ordigaj tavoloj",
+    "receives_light_2d":  "Ricevas 2D-lumon",
+    "self_shadows":  "Ombro sur si mem",
+    "shadow_source":  "Formo de ombro",
+    "shadow_source_collider":  "Koliziilo",
+    "light_2d_no_global_hint":  "En la sceno ne estas ĉiea lumo, do ĉio ekster la 2D-lumoj estas malhela.",
+    "shadow_caster_no_shape":  "Ĉi tiu objekto ne havas formon, kiu ĵetas ombron."
 }

@@ -263,6 +263,13 @@ void CComponentUIHelper::DrawEntityInspector(CEditor& editor, CEntity& entity, S
                     case COMPONENT_TILEMAP:
                         DrawTilemapComponent(editor, entity, static_cast<CTilemapComponent*>(pComp.get()));
                         break;
+                    case COMPONENT_LIGHT_2D:
+                        DrawLight2DComponent(editor, entity, static_cast<CLight2DComponent*>(pComp.get()));
+                        break;
+                    case COMPONENT_SHADOW_CASTER_2D:
+                        DrawShadowCaster2DComponent(editor, entity,
+                                                    static_cast<CShadowCaster2DComponent*>(pComp.get()));
+                        break;
                     case COMPONENT_ANIMATOR:
                         DrawAnimatorComponent(editor, entity, static_cast<CAnimatorComponent*>(pComp.get()));
                         break;

@@ -1,6 +1,7 @@
 #include "engine/animation_bindings.h"
 
 #include "component.h"
+#include "engine/light_2d_geometry.h"
 #include "entity.h"
 #include "scene.h"
 
@@ -66,6 +67,58 @@ namespace quark::animation_bindings
         int PropertyOffset(EAnimationProperty property, EAnimationProperty first)
         {
             return static_cast<int>(property) - static_cast<int>(first);
+        }
+
+        bool ReadLight(const CEntity& entity, EAnimationProperty property, float& outValue)
+        {
+            const CLight2DComponent* pLight = entity.Get<CLight2DComponent>();
+            if (!pLight)
+            {
+                return false;
+            }
+            Color color = pLight->m_Color;
+            switch (property)
+            {
+                case EAnimationProperty::LIGHT_2D_INTENSITY:
+                    outValue = pLight->m_Intensity;
+                    return true;
+                case EAnimationProperty::LIGHT_2D_OUTER_RADIUS:
+                    outValue = pLight->m_OuterRadius;
+                    return true;
+                case EAnimationProperty::LIGHT_2D_ENABLED:
+                    outValue = pLight->m_Enabled ? 1.0f : 0.0f;
+                    return true;
+                default:
+                    outValue = static_cast<float>(*ColorComponent(
+                                   color, PropertyOffset(property, EAnimationProperty::LIGHT_2D_COLOR_R))) /
+                        COLOR_SCALE;
+                    return true;
+            }
+        }
+
+        bool WriteLight(CEntity& entity, EAnimationProperty property, float value)
+        {
+            CLight2DComponent* pLight = entity.Get<CLight2DComponent>();
+            if (!pLight)
+            {
+                return false;
+            }
+            switch (property)
+            {
+                case EAnimationProperty::LIGHT_2D_INTENSITY:
+                    pLight->m_Intensity = std::clamp(value, 0.0f, lights_2d::MAX_INTENSITY);
+                    return true;
+                case EAnimationProperty::LIGHT_2D_OUTER_RADIUS:
+                    pLight->m_OuterRadius = std::clamp(value, lights_2d::MIN_RADIUS, lights_2d::MAX_RADIUS);
+                    return true;
+                case EAnimationProperty::LIGHT_2D_ENABLED:
+                    pLight->m_Enabled = value >= 0.5f;
+                    return true;
+                default:
+                    *ColorComponent(pLight->m_Color, PropertyOffset(property, EAnimationProperty::LIGHT_2D_COLOR_R)) =
+                        static_cast<unsigned char>(std::lround(std::clamp(value, 0.0f, 1.0f) * COLOR_SCALE));
+                    return true;
+            }
         }
     } // anonymous
 
@@ -162,6 +215,10 @@ namespace quark::animation_bindings
             }
             return true;
         }
+        if (property >= EAnimationProperty::LIGHT_2D_INTENSITY)
+        {
+            return ReadLight(*pEntity, property, outValue);
+        }
         const CSpriteRendererComponent* pRenderer = pEntity->Get<CSpriteRendererComponent>();
         if (!pRenderer)
         {
@@ -232,6 +289,10 @@ namespace quark::animation_bindings
                 scene.BumpTransformRevision();
             }
             return true;
+        }
+        if (property >= EAnimationProperty::LIGHT_2D_INTENSITY)
+        {
+            return WriteLight(*pEntity, property, value);
         }
         CSpriteRendererComponent* pRenderer = pEntity->Get<CSpriteRendererComponent>();
         if (!pRenderer)

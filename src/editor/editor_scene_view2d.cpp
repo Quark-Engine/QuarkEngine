@@ -5,6 +5,7 @@
 #include "editor/editor_tilemap_brush.h"
 #include "editor/editor_utils.h"
 #include "engine/canvas_system.h"
+#include "engine/light_2d_geometry.h"
 #include "engine/physics2d_geometry.h"
 #include "engine/sorted_renderer.h"
 #include "engine/sprite_geometry.h"
@@ -28,6 +29,9 @@ namespace
     constexpr float MIN_GRID_PIXELS = 12.0f;
     constexpr int GRID_MAJOR_STEP = 10;
     constexpr int CIRCLE_SEGMENTS = 48;
+    constexpr int LIGHT_SEGMENTS = 48;
+    constexpr Color LIGHT_COLOR = { 255, 220, 110, 255 };
+    constexpr Color INNER_LIGHT_COLOR = { 255, 220, 110, 130 };
     constexpr float FRAME_MARGIN = 1.2f;
     constexpr float MIN_FRAME_SIZE = 2.0f;
     constexpr float EMPTY_SCENE_SIZE = 12.0f;
@@ -355,6 +359,42 @@ namespace
                            pCollider->m_IsTrigger ? TRIGGER_COLOR : COLLIDER_COLOR);
         }
     }
+
+    std::vector<Vec3> MakeLightArc(const quark::SLightFrame2D& frame, float radius, float angle, bool fromCenter)
+    {
+        std::vector<Vec3> vPoints;
+        if (fromCenter)
+        {
+            vPoints.push_back(frame.m_Center);
+        }
+        const float scale = radius / frame.m_Radius;
+        for (int i = 0; i <= LIGHT_SEGMENTS; ++i)
+        {
+            const float current = (static_cast<float>(i) / static_cast<float>(LIGHT_SEGMENTS) - 0.5f) * angle * DEG2RAD;
+            vPoints.push_back(frame.ToWorld({ std::sin(current) * scale, std::cos(current) * scale }));
+        }
+        return vPoints;
+    }
+
+    void DrawLightShape(const CLight2DComponent& light, const Mat4& world)
+    {
+        if (!light.m_Enabled || light.m_Type == ELight2DType::GLOBAL)
+        {
+            return;
+        }
+        const quark::SLightFrame2D frame = quark::lights_2d::MakeFrame(light, world);
+        const bool isSpot = light.m_Type == ELight2DType::SPOT && light.m_OuterAngle < quark::lights_2d::MAX_ANGLE;
+        const float outerAngle = isSpot ? light.m_OuterAngle : quark::lights_2d::MAX_ANGLE;
+        DrawClosedLine(MakeLightArc(frame, light.m_OuterRadius, outerAngle, isSpot), LIGHT_COLOR);
+        if (light.m_InnerRadius > 0.0f)
+        {
+            DrawClosedLine(MakeLightArc(frame, light.m_InnerRadius, outerAngle, isSpot), INNER_LIGHT_COLOR);
+        }
+        if (isSpot && light.m_InnerAngle > 0.0f)
+        {
+            DrawClosedLine(MakeLightArc(frame, light.m_OuterRadius, light.m_InnerAngle, true), INNER_LIGHT_COLOR);
+        }
+    }
 } // anonymous
 
 void CSceneView2D::Update(CEditor& editor, Camera3D& camera)
@@ -516,6 +556,10 @@ void CSceneView2D::DrawSelection(const CEditor& editor)
             }
         }
         DrawTilemapSelection(editor, i, world, selectionColor);
+        if (const CLight2DComponent* pLight = entity.Get<CLight2DComponent>())
+        {
+            DrawLightShape(*pLight, world);
+        }
         const CCollider2DComponent* apColliders[] = { entity.Get<CBoxCollider2DComponent>(),
                                                       entity.Get<CCircleCollider2DComponent>() };
         for (const CCollider2DComponent* pCollider : apColliders)

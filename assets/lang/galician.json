@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Non se puido crear o proxecto neste cartafol",
     "project_name_invalid":  "Este nome non se pode usar para un cartafol",
     "project_rename_failed":  "Non se puido renomear o proxecto. O nome pode estar ocupado ou os ficheiros en uso",
-    "project_delete_failed":  "Non se puideron eliminar todos os ficheiros do proxecto. Algúns poden estar en uso"
+    "project_delete_failed":  "Non se puideron eliminar todos os ficheiros do proxecto. Algúns poden estar en uso",
+    "light_2d_inner":  "Interior",
+    "light_2d_outer":  "Exterior",
+    "light_2d_falloff":  "Atenuación",
+    "shadows":  "Sombras",
+    "shadow_strength":  "Forza da sombra",
+    "shadow_softness":  "Suavidade da sombra",
+    "target_sorting_layers":  "Capas de ordenación afectadas",
+    "receives_light_2d":  "Recibe luz 2D",
+    "self_shadows":  "Sombra sobre si mesmo",
+    "shadow_source":  "Forma da sombra",
+    "shadow_source_collider":  "Colisionador",
+    "light_2d_no_global_hint":  "Non hai luz global na escena, así que todo o que queda fóra das luces 2D está escuro.",
+    "shadow_caster_no_shape":  "Este obxecto non ten unha forma que proxecte sombra."
 }

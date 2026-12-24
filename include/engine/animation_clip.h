@@ -27,7 +27,13 @@ namespace quark
         SPRITE_FLIP_Y = 14,
         SPRITE_ENABLED = 15,
         SPRITE_ORDER_IN_LAYER = 16,
-        COUNT = 17
+        LIGHT_2D_INTENSITY = 17,
+        LIGHT_2D_OUTER_RADIUS = 18,
+        LIGHT_2D_COLOR_R = 19,
+        LIGHT_2D_COLOR_G = 20,
+        LIGHT_2D_COLOR_B = 21,
+        LIGHT_2D_ENABLED = 22,
+        COUNT = 23
     };
 
     enum class EAnimationTangentMode

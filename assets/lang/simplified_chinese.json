@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "无法在此文件夹中创建项目",
     "project_name_invalid":  "此名称不能用于文件夹",
     "project_rename_failed":  "无法重命名项目。名称可能已存在，或其文件正在使用中",
-    "project_delete_failed":  "无法删除所有项目文件。部分文件可能正在使用中"
+    "project_delete_failed":  "无法删除所有项目文件。部分文件可能正在使用中",
+    "light_2d_inner":  "内",
+    "light_2d_outer":  "外",
+    "light_2d_falloff":  "衰减",
+    "shadows":  "阴影",
+    "shadow_strength":  "阴影强度",
+    "shadow_softness":  "阴影柔和度",
+    "target_sorting_layers":  "目标排序图层",
+    "receives_light_2d":  "接收 2D 光照",
+    "self_shadows":  "自身阴影",
+    "shadow_source":  "阴影形状",
+    "shadow_source_collider":  "碰撞体",
+    "light_2d_no_global_hint":  "场景中没有全局光，因此 2D 光源以外的地方都是黑暗的。",
+    "shadow_caster_no_shape":  "此对象没有可投射阴影的形状。"
 }

@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Projekat nije mogao da se napravi u ovoj fascikli",
     "project_name_invalid":  "Ovo ime ne može da se koristi za fasciklu",
     "project_rename_failed":  "Projekat nije mogao da se preimenuje. Ime je možda zauzeto ili se datoteke koriste",
-    "project_delete_failed":  "Nisu mogle da se obrišu sve datoteke projekta. Neke se možda koriste"
+    "project_delete_failed":  "Nisu mogle da se obrišu sve datoteke projekta. Neke se možda koriste",
+    "light_2d_inner":  "Unutrašnji",
+    "light_2d_outer":  "Spoljašnji",
+    "light_2d_falloff":  "Slabljenje",
+    "shadows":  "Senke",
+    "shadow_strength":  "Jačina senke",
+    "shadow_softness":  "Mekoća senke",
+    "target_sorting_layers":  "Ciljni slojevi sortiranja",
+    "receives_light_2d":  "Prima 2D svetlo",
+    "self_shadows":  "Senka na sebi",
+    "shadow_source":  "Oblik senke",
+    "shadow_source_collider":  "Kolajder",
+    "light_2d_no_global_hint":  "Na sceni nema globalnog svetla, pa je sve izvan 2D svetala tamno.",
+    "shadow_caster_no_shape":  "Ovaj objekat nema oblik koji baca senku."
 }

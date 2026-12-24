@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Layihəni bu qovluqda yaratmaq mümkün olmadı",
     "project_name_invalid":  "Bu ad qovluq üçün istifadə edilə bilməz",
     "project_rename_failed":  "Layihənin adını dəyişmək mümkün olmadı. Ad tutulmuş və ya faylları istifadədə ola bilər",
-    "project_delete_failed":  "Layihənin bütün fayllarını silmək mümkün olmadı. Bəziləri istifadədə ola bilər"
+    "project_delete_failed":  "Layihənin bütün fayllarını silmək mümkün olmadı. Bəziləri istifadədə ola bilər",
+    "light_2d_inner":  "Daxili",
+    "light_2d_outer":  "Xarici",
+    "light_2d_falloff":  "Zəifləmə",
+    "shadows":  "Kölgələr",
+    "shadow_strength":  "Kölgənin gücü",
+    "shadow_softness":  "Kölgənin yumşaqlığı",
+    "target_sorting_layers":  "Hədəf çeşidləmə layları",
+    "receives_light_2d":  "2D işıqdan işıqlanır",
+    "self_shadows":  "Özünə kölgə",
+    "shadow_source":  "Kölgənin forması",
+    "shadow_source_collider":  "Kollayder",
+    "light_2d_no_global_hint":  "Səhnədə qlobal işıq yoxdur, buna görə 2D işıqlardan kənarda hər şey qaranlıqdır.",
+    "shadow_caster_no_shape":  "Bu obyektdə kölgə salan forma yoxdur."
 }

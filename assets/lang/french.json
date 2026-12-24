@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Impossible de créer le projet dans ce dossier",
     "project_name_invalid":  "Ce nom ne peut pas être utilisé pour un dossier",
     "project_rename_failed":  "Impossible de renommer le projet. Le nom est peut-être déjà pris ou ses fichiers sont utilisés",
-    "project_delete_failed":  "Impossible de supprimer tous les fichiers du projet. Certains sont peut-être utilisés"
+    "project_delete_failed":  "Impossible de supprimer tous les fichiers du projet. Certains sont peut-être utilisés",
+    "light_2d_inner":  "Interne",
+    "light_2d_outer":  "Externe",
+    "light_2d_falloff":  "Atténuation",
+    "shadows":  "Ombres",
+    "shadow_strength":  "Intensité de l'ombre",
+    "shadow_softness":  "Douceur de l'ombre",
+    "target_sorting_layers":  "Calques de tri ciblés",
+    "receives_light_2d":  "Reçoit la lumière 2D",
+    "self_shadows":  "Ombre sur soi",
+    "shadow_source":  "Forme de l'ombre",
+    "shadow_source_collider":  "Collisionneur",
+    "light_2d_no_global_hint":  "La scène n'a pas de lumière globale : tout ce qui est hors des lumières 2D reste sombre.",
+    "shadow_caster_no_shape":  "Cet objet n'a pas de forme qui projette une ombre."
 }

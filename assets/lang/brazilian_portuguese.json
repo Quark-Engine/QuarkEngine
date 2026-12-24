@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Não foi possível criar o projeto nesta pasta",
     "project_name_invalid":  "Este nome não pode ser usado para uma pasta",
     "project_rename_failed":  "Não foi possível renomear o projeto. O nome pode já existir ou os arquivos podem estar em uso",
-    "project_delete_failed":  "Não foi possível excluir todos os arquivos do projeto. Alguns podem estar em uso"
+    "project_delete_failed":  "Não foi possível excluir todos os arquivos do projeto. Alguns podem estar em uso",
+    "light_2d_inner":  "Interno",
+    "light_2d_outer":  "Externo",
+    "light_2d_falloff":  "Atenuação",
+    "shadows":  "Sombras",
+    "shadow_strength":  "Força da sombra",
+    "shadow_softness":  "Suavidade da sombra",
+    "target_sorting_layers":  "Camadas de ordenação afetadas",
+    "receives_light_2d":  "Recebe luz 2D",
+    "self_shadows":  "Sombra em si mesmo",
+    "shadow_source":  "Forma da sombra",
+    "shadow_source_collider":  "Colisor",
+    "light_2d_no_global_hint":  "Não há luz global na cena, então tudo fora das luzes 2D fica escuro.",
+    "shadow_caster_no_shape":  "Este objeto não tem uma forma que projete sombra."
 }

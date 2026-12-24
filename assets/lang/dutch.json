@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Het project kon niet in deze map worden gemaakt",
     "project_name_invalid":  "Deze naam kan niet voor een map worden gebruikt",
     "project_rename_failed":  "Het project kon niet worden hernoemd. De naam is mogelijk bezet of de bestanden zijn in gebruik",
-    "project_delete_failed":  "Niet alle projectbestanden konden worden verwijderd. Sommige zijn mogelijk in gebruik"
+    "project_delete_failed":  "Niet alle projectbestanden konden worden verwijderd. Sommige zijn mogelijk in gebruik",
+    "light_2d_inner":  "Binnen",
+    "light_2d_outer":  "Buiten",
+    "light_2d_falloff":  "Afname",
+    "shadows":  "Schaduwen",
+    "shadow_strength":  "Schaduwsterkte",
+    "shadow_softness":  "Schaduwzachtheid",
+    "target_sorting_layers":  "Beïnvloede sorteerlagen",
+    "receives_light_2d":  "Ontvangt 2D-licht",
+    "self_shadows":  "Schaduw op zichzelf",
+    "shadow_source":  "Schaduwvorm",
+    "shadow_source_collider":  "Collider",
+    "light_2d_no_global_hint":  "Er is geen globaal licht in de scène, dus alles buiten de 2D-lichten is donker.",
+    "shadow_caster_no_shape":  "Dit object heeft geen vorm die een schaduw werpt."
 }

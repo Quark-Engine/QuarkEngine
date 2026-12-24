@@ -45,6 +45,7 @@ namespace quark
         std::vector<ColoredVertex3D> m_vVertices;
         CTilemapRenderCache m_TilemapCache;
         SFog3D m_Fog;
+        SLightMap3D m_LightMap;
     };
 } // quark
 

@@ -40,6 +40,12 @@ namespace quark::animation_clip
             { "flip_y", "Sprite Renderer", true },
             { "enabled", "Sprite Renderer", true },
             { "order_in_layer", "Sprite Renderer", true },
+            { "light_2d.intensity", "Light 2D", false },
+            { "light_2d.outer_radius", "Light 2D", false },
+            { "light_2d.color.r", "Light 2D", false },
+            { "light_2d.color.g", "Light 2D", false },
+            { "light_2d.color.b", "Light 2D", false },
+            { "light_2d.enabled", "Light 2D", true },
         } };
 
         constexpr std::array<const char*, 4> A_TANGENT_MODES = { "auto", "free", "linear", "constant" };

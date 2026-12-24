@@ -1247,5 +1247,18 @@
     "create_project_write_failed": "Could not create the project in this folder",
     "project_name_invalid": "This name cannot be used for a folder",
     "project_rename_failed": "Could not rename the project. The name may be taken or its files may be in use",
-    "project_delete_failed": "Could not delete all project files. Some of them may be in use"
+    "project_delete_failed": "Could not delete all project files. Some of them may be in use",
+    "light_2d_inner": "Inner",
+    "light_2d_outer": "Outer",
+    "light_2d_falloff": "Falloff",
+    "shadows": "Shadows",
+    "shadow_strength": "Shadow Strength",
+    "shadow_softness": "Shadow Softness",
+    "target_sorting_layers": "Target Sorting Layers",
+    "receives_light_2d": "Receives 2D Light",
+    "self_shadows": "Self Shadows",
+    "shadow_source": "Shadow Shape",
+    "shadow_source_collider": "Collider",
+    "light_2d_no_global_hint": "The scene has no global light, so everything outside the 2D lights is dark.",
+    "shadow_caster_no_shape": "This object has no shape that casts a shadow."
 }

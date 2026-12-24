@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "このフォルダーにプロジェクトを作成できませんでした",
     "project_name_invalid":  "この名前はフォルダーに使用できません",
     "project_rename_failed":  "プロジェクトの名前を変更できませんでした。名前が既に存在するか、ファイルが使用中の可能性があります",
-    "project_delete_failed":  "プロジェクトの一部のファイルを削除できませんでした。使用中の可能性があります"
+    "project_delete_failed":  "プロジェクトの一部のファイルを削除できませんでした。使用中の可能性があります",
+    "light_2d_inner":  "内側",
+    "light_2d_outer":  "外側",
+    "light_2d_falloff":  "減衰",
+    "shadows":  "影",
+    "shadow_strength":  "影の濃さ",
+    "shadow_softness":  "影の柔らかさ",
+    "target_sorting_layers":  "対象のソートレイヤー",
+    "receives_light_2d":  "2Dライトを受ける",
+    "self_shadows":  "自分への影",
+    "shadow_source":  "影の形",
+    "shadow_source_collider":  "コライダー",
+    "light_2d_no_global_hint":  "シーンにグローバルライトがないため、2Dライトの外側はすべて暗くなります。",
+    "shadow_caster_no_shape":  "このオブジェクトには影を落とす形がありません。"
 }

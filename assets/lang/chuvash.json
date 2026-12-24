@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Ку папкăра проект тума май килмерĕ",
     "project_name_invalid":  "Ку ята папка валли усă курма юрамасть",
     "project_rename_failed":  "Проект ятне улăштарма май килмерĕ. Ят йышăннă е файлсемпе усă кураççĕ пулĕ",
-    "project_delete_failed":  "Проектăн пур файлне те хуратма май килмерĕ. Хăшĕсемпе усă кураççĕ пулĕ"
+    "project_delete_failed":  "Проектăн пур файлне те хуратма май килмерĕ. Хăшĕсемпе усă кураççĕ пулĕ",
+    "light_2d_inner":  "Шалти",
+    "light_2d_outer":  "Тулаш",
+    "light_2d_falloff":  "Сӳнни",
+    "shadows":  "Мĕлкесем",
+    "shadow_strength":  "Мĕлке вăйĕ",
+    "shadow_softness":  "Мĕлке çемçелĕхĕ",
+    "target_sorting_layers":  "Сортлав сийĕсем",
+    "receives_light_2d":  "2D çутăпа çуталать",
+    "self_shadows":  "Хăй çине мĕлке",
+    "shadow_source":  "Мĕлке форми",
+    "shadow_source_collider":  "Коллайдер",
+    "light_2d_no_global_hint":  "Сценăра глобаллă çутă çук, çавăнпа 2D çутăсен тулашĕнче пĕтĕмпех тĕттĕм.",
+    "shadow_caster_no_shape":  "Ку объектăн мĕлке ӳкерекен форми çук."
 }

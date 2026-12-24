@@ -3316,27 +3316,42 @@ void CEditor::DrawCreate2DObjectMenu(int parentIndex)
     {
         return;
     }
+    const auto add = [this](CEntity entity)
+    {
+        m_Scene.m_vEntities.push_back(std::move(entity));
+        const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
+        DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
+        m_Scene.SelectEntity(entityIndex, false);
+    };
     for (const char* pSprite : quark::CSpriteSystem::BUILTIN_SPRITES)
     {
         if (ImGui::MenuItem(pSprite))
         {
             SaveState();
-            CEntity entity = CEntityFactory::Sprite(m_Scene, pSprite, parentIndex);
-            m_Scene.m_vEntities.push_back(std::move(entity));
-            const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-            DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-            m_Scene.SelectEntity(entityIndex, false);
+            add(CEntityFactory::Sprite(m_Scene, pSprite, parentIndex));
         }
     }
     ImGui::Separator();
     if (ImGui::MenuItem(lang.Word("tilemap")))
     {
         SaveState();
-        CEntity entity = CEntityFactory::Tilemap(m_Scene, parentIndex);
-        m_Scene.m_vEntities.push_back(std::move(entity));
-        const int entityIndex = static_cast<int>(m_Scene.m_vEntities.size()) - 1;
-        DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, entityIndex);
-        m_Scene.SelectEntity(entityIndex, false);
+        add(CEntityFactory::Tilemap(m_Scene, parentIndex));
+    }
+    ImGui::Separator();
+    if (ImGui::BeginMenu("Light 2D"))
+    {
+        const std::pair<const char*, ELight2DType> aTypes[] = { { "global", ELight2DType::GLOBAL },
+                                                                { "point", ELight2DType::POINT },
+                                                                { "spot", ELight2DType::SPOT } };
+        for (const auto& [pKey, type] : aTypes)
+        {
+            if (ImGui::MenuItem(lang.Word(pKey)))
+            {
+                SaveState();
+                add(CEntityFactory::Light2D(m_Scene, type, parentIndex));
+            }
+        }
+        ImGui::EndMenu();
     }
     ImGui::EndMenu();
 }

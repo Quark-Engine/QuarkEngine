@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Projekt sa v tomto priečinku nepodarilo vytvoriť",
     "project_name_invalid":  "Tento názov sa nedá použiť pre priečinok",
     "project_rename_failed":  "Projekt sa nepodarilo premenovať. Názov môže byť obsadený alebo sa súbory používajú",
-    "project_delete_failed":  "Nepodarilo sa odstrániť všetky súbory projektu. Niektoré sa možno používajú"
+    "project_delete_failed":  "Nepodarilo sa odstrániť všetky súbory projektu. Niektoré sa možno používajú",
+    "light_2d_inner":  "Vnútorný",
+    "light_2d_outer":  "Vonkajší",
+    "light_2d_falloff":  "Útlm",
+    "shadows":  "Tiene",
+    "shadow_strength":  "Sila tieňa",
+    "shadow_softness":  "Mäkkosť tieňa",
+    "target_sorting_layers":  "Cieľové vrstvy radenia",
+    "receives_light_2d":  "Prijíma 2D svetlo",
+    "self_shadows":  "Tieň na seba",
+    "shadow_source":  "Tvar tieňa",
+    "shadow_source_collider":  "Kolízny tvar",
+    "light_2d_no_global_hint":  "V scéne nie je globálne svetlo, takže všetko mimo 2D svetiel je tmavé.",
+    "shadow_caster_no_shape":  "Tento objekt nemá tvar, ktorý by vrhal tieň."
 }

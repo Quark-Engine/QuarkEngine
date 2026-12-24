@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Kunne ikke opprette prosjektet i denne mappen",
     "project_name_invalid":  "Dette navnet kan ikke brukes på en mappe",
     "project_rename_failed":  "Prosjektet kunne ikke gis nytt navn. Navnet kan være opptatt, eller filene kan være i bruk",
-    "project_delete_failed":  "Ikke alle prosjektfilene kunne slettes. Noen av dem kan være i bruk"
+    "project_delete_failed":  "Ikke alle prosjektfilene kunne slettes. Noen av dem kan være i bruk",
+    "light_2d_inner":  "Indre",
+    "light_2d_outer":  "Ytre",
+    "light_2d_falloff":  "Avtakning",
+    "shadows":  "Skygger",
+    "shadow_strength":  "Skyggestyrke",
+    "shadow_softness":  "Skyggemykhet",
+    "target_sorting_layers":  "Berørte sorteringslag",
+    "receives_light_2d":  "Mottar 2D-lys",
+    "self_shadows":  "Skygge på seg selv",
+    "shadow_source":  "Skyggens form",
+    "shadow_source_collider":  "Collider",
+    "light_2d_no_global_hint":  "Scenen har ikke noe globalt lys, så alt utenfor 2D-lysene er mørkt.",
+    "shadow_caster_no_shape":  "Dette objektet har ingen form som kaster skygge."
 }

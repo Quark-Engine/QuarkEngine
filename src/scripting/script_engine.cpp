@@ -98,6 +98,7 @@ namespace quark::script
         RegisterUiCallbacks();
         RegisterParticleCallbacks();
         RegisterSpriteCallbacks();
+        RegisterLight2DCallbacks();
         RegisterAnimatorCallbacks();
         RegisterAnimatorIkCallbacks();
         RegisterAudioCallbacks();

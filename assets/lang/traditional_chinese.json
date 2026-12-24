@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "無法在此資料夾中建立專案",
     "project_name_invalid":  "此名稱不能用於資料夾",
     "project_rename_failed":  "無法重新命名專案。名稱可能已存在，或其檔案正在使用中",
-    "project_delete_failed":  "無法刪除所有專案檔案。部分檔案可能正在使用中"
+    "project_delete_failed":  "無法刪除所有專案檔案。部分檔案可能正在使用中",
+    "light_2d_inner":  "內",
+    "light_2d_outer":  "外",
+    "light_2d_falloff":  "衰減",
+    "shadows":  "陰影",
+    "shadow_strength":  "陰影強度",
+    "shadow_softness":  "陰影柔和度",
+    "target_sorting_layers":  "目標排序圖層",
+    "receives_light_2d":  "接收 2D 光照",
+    "self_shadows":  "自身陰影",
+    "shadow_source":  "陰影形狀",
+    "shadow_source_collider":  "碰撞體",
+    "light_2d_no_global_hint":  "場景中沒有全域光，因此 2D 光源以外的地方都是黑暗的。",
+    "shadow_caster_no_shape":  "此物件沒有可投射陰影的形狀。"
 }

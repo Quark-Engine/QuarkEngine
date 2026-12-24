@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Projekt se v této složce nepodařilo vytvořit",
     "project_name_invalid":  "Tento název nelze použít pro složku",
     "project_rename_failed":  "Projekt se nepodařilo přejmenovat. Název může být obsazený nebo se soubory používají",
-    "project_delete_failed":  "Nepodařilo se smazat všechny soubory projektu. Některé se možná používají"
+    "project_delete_failed":  "Nepodařilo se smazat všechny soubory projektu. Některé se možná používají",
+    "light_2d_inner":  "Vnitřní",
+    "light_2d_outer":  "Vnější",
+    "light_2d_falloff":  "Útlum",
+    "shadows":  "Stíny",
+    "shadow_strength":  "Síla stínu",
+    "shadow_softness":  "Měkkost stínu",
+    "target_sorting_layers":  "Cílové vrstvy řazení",
+    "receives_light_2d":  "Přijímá 2D světlo",
+    "self_shadows":  "Stín na sebe",
+    "shadow_source":  "Tvar stínu",
+    "shadow_source_collider":  "Kolizní tvar",
+    "light_2d_no_global_hint":  "Ve scéně není globální světlo, takže vše mimo 2D světla je tmavé.",
+    "shadow_caster_no_shape":  "Tento objekt nemá tvar, který by vrhal stín."
 }

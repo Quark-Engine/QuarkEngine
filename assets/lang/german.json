@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Das Projekt konnte in diesem Ordner nicht erstellt werden",
     "project_name_invalid":  "Dieser Name kann nicht für einen Ordner verwendet werden",
     "project_rename_failed":  "Das Projekt konnte nicht umbenannt werden. Der Name ist vielleicht vergeben oder die Dateien werden verwendet",
-    "project_delete_failed":  "Es konnten nicht alle Projektdateien gelöscht werden. Einige werden vielleicht verwendet"
+    "project_delete_failed":  "Es konnten nicht alle Projektdateien gelöscht werden. Einige werden vielleicht verwendet",
+    "light_2d_inner":  "Innen",
+    "light_2d_outer":  "Außen",
+    "light_2d_falloff":  "Abfall",
+    "shadows":  "Schatten",
+    "shadow_strength":  "Schattenstärke",
+    "shadow_softness":  "Schattenweichheit",
+    "target_sorting_layers":  "Betroffene Sortierebenen",
+    "receives_light_2d":  "Empfängt 2D-Licht",
+    "self_shadows":  "Eigenschatten",
+    "shadow_source":  "Schattenform",
+    "shadow_source_collider":  "Collider",
+    "light_2d_no_global_hint":  "Die Szene hat kein globales Licht, daher ist alles außerhalb der 2D-Lichter dunkel.",
+    "shadow_caster_no_shape":  "Dieses Objekt hat keine Form, die einen Schatten wirft."
 }

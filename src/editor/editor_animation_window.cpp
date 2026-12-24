@@ -67,16 +67,19 @@ namespace
             case quark::EAnimationProperty::ROTATION_X:
             case quark::EAnimationProperty::SCALE_X:
             case quark::EAnimationProperty::SPRITE_COLOR_R:
+            case quark::EAnimationProperty::LIGHT_2D_COLOR_R:
                 return IM_COL32(230, 90, 90, 255);
             case quark::EAnimationProperty::POSITION_Y:
             case quark::EAnimationProperty::ROTATION_Y:
             case quark::EAnimationProperty::SCALE_Y:
             case quark::EAnimationProperty::SPRITE_COLOR_G:
+            case quark::EAnimationProperty::LIGHT_2D_COLOR_G:
                 return IM_COL32(110, 210, 90, 255);
             case quark::EAnimationProperty::POSITION_Z:
             case quark::EAnimationProperty::ROTATION_Z:
             case quark::EAnimationProperty::SCALE_Z:
             case quark::EAnimationProperty::SPRITE_COLOR_B:
+            case quark::EAnimationProperty::LIGHT_2D_COLOR_B:
                 return IM_COL32(90, 150, 240, 255);
             default:
                 return IM_COL32(230, 200, 90, 255);
@@ -1148,7 +1151,8 @@ void CAnimationWindow::DrawPropertyRow(CEditor& editor, quark::SAnimationClip& c
         bool changed = false;
         if (curve.m_Property == quark::EAnimationProperty::SPRITE_FLIP_X ||
             curve.m_Property == quark::EAnimationProperty::SPRITE_FLIP_Y ||
-            curve.m_Property == quark::EAnimationProperty::SPRITE_ENABLED)
+            curve.m_Property == quark::EAnimationProperty::SPRITE_ENABLED ||
+            curve.m_Property == quark::EAnimationProperty::LIGHT_2D_ENABLED)
         {
             bool enabled = value >= 0.5f;
             changed = ImGui::Checkbox("##Value", &enabled);

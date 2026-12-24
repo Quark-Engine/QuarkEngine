@@ -47,6 +47,8 @@ public:
     static void DrawAudioSourceComponent(CEditor& editor, CEntity& entity, CAudioSourceComponent* pAudio);
     static void DrawParticleSystemComponent(CEditor& editor, CEntity& entity, CParticleSystemComponent* pParticles);
     static void DrawSpriteRendererComponent(CEditor& editor, CEntity& entity, CSpriteRendererComponent* pRenderer);
+    static void DrawLight2DComponent(CEditor& editor, CEntity& entity, CLight2DComponent* pLight);
+    static void DrawShadowCaster2DComponent(CEditor& editor, CEntity& entity, CShadowCaster2DComponent* pCaster);
     static void DrawRigidbody2DComponent(CEditor& editor, CEntity& entity, CRigidbody2DComponent* pBody);
     static void DrawCollider2DComponent(CEditor& editor, CEntity& entity, CCollider2DComponent* pCollider);
     static void DrawTilemapComponent(CEditor& editor, CEntity& entity, CTilemapComponent* pTilemap);

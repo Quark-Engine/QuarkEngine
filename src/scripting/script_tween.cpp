@@ -72,6 +72,10 @@ namespace quark::script
             {
                 return FromColor(g_SceneCallbacks.pfnSpriteGetColor(&entity));
             }
+            if (raw.Get<CLight2DComponent>())
+            {
+                return FromColor(g_SceneCallbacks.pfnLight2DGetColor(&entity));
+            }
             return FromColor(g_RenderCallbacks.pfnGetMaterialColor(&entity));
         }
 
@@ -85,6 +89,10 @@ namespace quark::script
             else if (IsUiEntity(raw))
             {
                 g_SceneCallbacks.pfnUiSetColor(&entity, color);
+            }
+            else if (raw.Get<CLight2DComponent>())
+            {
+                g_SceneCallbacks.pfnLight2DSetColor(&entity, color);
             }
             else
             {

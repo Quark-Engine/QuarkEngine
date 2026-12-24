@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Det gick inte att skapa projektet i den här mappen",
     "project_name_invalid":  "Det här namnet kan inte användas för en mapp",
     "project_rename_failed":  "Projektet kunde inte byta namn. Namnet kan vara upptaget eller filerna kan användas",
-    "project_delete_failed":  "Alla projektfiler kunde inte tas bort. Några av dem kan användas"
+    "project_delete_failed":  "Alla projektfiler kunde inte tas bort. Några av dem kan användas",
+    "light_2d_inner":  "Inre",
+    "light_2d_outer":  "Yttre",
+    "light_2d_falloff":  "Avtagande",
+    "shadows":  "Skuggor",
+    "shadow_strength":  "Skuggstyrka",
+    "shadow_softness":  "Skuggmjukhet",
+    "target_sorting_layers":  "Berörda sorteringslager",
+    "receives_light_2d":  "Tar emot 2D-ljus",
+    "self_shadows":  "Skugga på sig själv",
+    "shadow_source":  "Skuggans form",
+    "shadow_source_collider":  "Kolliderare",
+    "light_2d_no_global_hint":  "Scenen har inget globalt ljus, så allt utanför 2D-ljusen är mörkt.",
+    "shadow_caster_no_shape":  "Det här objektet har ingen form som kastar skugga."
 }

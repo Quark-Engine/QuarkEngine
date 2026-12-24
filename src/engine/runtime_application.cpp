@@ -7,6 +7,7 @@
 #include "engine/cpu_task_pool.h"
 #include "engine/json_fields.h"
 #include "engine/localization.h"
+#include "engine/light_2d_renderer.h"
 #include "engine/log_level.h"
 #include "engine/particle_system.h"
 #include "engine/sprite_system.h"
@@ -546,6 +547,7 @@ extern "C"
         RenderTexture2D postTarget{};
         quark::CPostProcessRenderer postProcess;
         postProcess.Initialize(shaderPath);
+        quark::CLight2DRenderer::Get().Initialize(shaderPath);
         quark::CPixelPerfectRenderer pixelPerfectRenderer;
 
         while (!WindowShouldClose())
@@ -627,6 +629,11 @@ extern "C"
                 quark::CPostProcessRenderer::EnsureTarget(runtimeTarget, screenWidth, screenHeight);
             renderer.SetToneMapping(cameraState.m_PostProcess.GetToneMapping());
 
+            if (hasCamera)
+            {
+                quark::CLight2DRenderer::Get().Prepare(scene, camera, quark::ALL_LIGHT_2D_LAYERS, screenWidth,
+                                                       screenHeight, quark::ELight2DView::GAME);
+            }
             if (useSceneTarget)
             {
                 BeginTextureMode(runtimeTarget);
@@ -698,6 +705,7 @@ extern "C"
         quark::CPostProcessRenderer::UnloadTarget(runtimeTarget);
         quark::CPostProcessRenderer::UnloadTarget(postTarget);
         postProcess.Unload();
+        quark::CLight2DRenderer::Get().Unload();
         pixelPerfectRenderer.Unload();
         renderer.Unload();
         scene.ReleaseResources();

@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Proje bu klasörde oluşturulamadı",
     "project_name_invalid":  "Bu ad bir klasör için kullanılamaz",
     "project_rename_failed":  "Proje yeniden adlandırılamadı. Ad kullanılıyor veya dosyaları kullanımda olabilir",
-    "project_delete_failed":  "Tüm proje dosyaları silinemedi. Bazıları kullanımda olabilir"
+    "project_delete_failed":  "Tüm proje dosyaları silinemedi. Bazıları kullanımda olabilir",
+    "light_2d_inner":  "İç",
+    "light_2d_outer":  "Dış",
+    "light_2d_falloff":  "Sönümleme",
+    "shadows":  "Gölgeler",
+    "shadow_strength":  "Gölge gücü",
+    "shadow_softness":  "Gölge yumuşaklığı",
+    "target_sorting_layers":  "Hedef sıralama katmanları",
+    "receives_light_2d":  "2D ışık alır",
+    "self_shadows":  "Kendine gölge",
+    "shadow_source":  "Gölge şekli",
+    "shadow_source_collider":  "Çarpıştırıcı",
+    "light_2d_no_global_hint":  "Sahnede genel ışık yok, bu yüzden 2D ışıkların dışında kalan her yer karanlık.",
+    "shadow_caster_no_shape":  "Bu nesnenin gölge düşüren bir şekli yok."
 }

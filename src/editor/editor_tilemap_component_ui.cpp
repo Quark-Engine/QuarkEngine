@@ -716,6 +716,7 @@ void CComponentUIHelper::DrawTilemapComponent(CEditor& editor, CEntity& entity, 
     }
     PropertyColor(grid, lang.Word("color"), pTilemap->m_Color);
     PropertySpacer();
+    PropertyCheckbox(grid, lang.Word("receives_light_2d"), pTilemap->m_IsLit);
     PropertySortingLayer(grid, pTilemap->m_SortingLayerId, pTilemap->m_OrderInLayer);
     ImGui::EndTable();
     STilemapEditState& state = editor.m_Ui.m_TilemapEdit;

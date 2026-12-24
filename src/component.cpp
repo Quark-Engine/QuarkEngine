@@ -2219,6 +2219,15 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
             pCloned = std::make_shared<CAnimatorComponent>(*static_cast<const CAnimatorComponent*>(&component));
             break;
 
+        case COMPONENT_LIGHT_2D:
+            pCloned = std::make_shared<CLight2DComponent>(*static_cast<const CLight2DComponent*>(&component));
+            break;
+
+        case COMPONENT_SHADOW_CASTER_2D:
+            pCloned =
+                std::make_shared<CShadowCaster2DComponent>(*static_cast<const CShadowCaster2DComponent*>(&component));
+            break;
+
         default:
             break;
     }

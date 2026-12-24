@@ -6,6 +6,8 @@
 #include "editor/editor_animation_assets.h"
 #include "engine/animation_assets.h"
 #include "engine/animator.h"
+#include "engine/light_2d_geometry.h"
+#include "engine/sorting_layers.h"
 #include "engine/sprite_system.h"
 #include "editor/editor.h"
 #include "language_manager.h"
@@ -80,6 +82,68 @@ namespace
         }
         return changed;
     }
+
+    void PropertyLightLayers(SPropertyGrid& grid, CLight2DComponent& light)
+    {
+        const std::vector<quark::SSortingLayer>& vLayers = quark::CSortingLayers::Get().GetSettings().m_vLayers;
+        std::string preview;
+        int affectedCount = 0;
+        for (const quark::SSortingLayer& layer : vLayers)
+        {
+            if (light.AffectsLayer(layer.m_Id))
+            {
+                preview += (preview.empty() ? "" : ", ") + layer.m_Name;
+                ++affectedCount;
+            }
+        }
+        const bool affectsEvery = affectedCount == static_cast<int>(vLayers.size());
+        PropertyLabel(lang.Word("target_sorting_layers"), 0);
+        if (!ImGui::BeginCombo("##LightLayers",
+                               affectsEvery             ? lang.Word("all")
+                                   : affectedCount == 0 ? lang.Word("none")
+                                                        : preview.c_str()))
+        {
+            return;
+        }
+        if (ImGui::Selectable(lang.Word("all"), light.m_AffectsAllLayers, ImGuiSelectableFlags_NoAutoClosePopups))
+        {
+            grid.m_pEditor->SaveState();
+            light.m_AffectsAllLayers = !light.m_AffectsAllLayers;
+            light.m_vLayerIds.clear();
+            grid.m_Changed = true;
+        }
+        ImGui::Separator();
+        for (const quark::SSortingLayer& layer : vLayers)
+        {
+            ImGui::PushID(layer.m_Id);
+            bool isAffected = light.AffectsLayer(layer.m_Id);
+            if (ImGui::Checkbox(layer.m_Name.c_str(), &isAffected))
+            {
+                grid.m_pEditor->SaveState();
+                light.SetLayerAffected(layer.m_Id, isAffected);
+                grid.m_Changed = true;
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+
+    bool HasGlobalLight(const CScene& scene)
+    {
+        return std::any_of(scene.m_vEntities.begin(), scene.m_vEntities.end(),
+                           [](const CEntity& entity)
+                           {
+                               const CLight2DComponent* pLight = entity.Get<CLight2DComponent>();
+                               return pLight && pLight->m_Enabled && pLight->m_Type == ELight2DType::GLOBAL;
+                           });
+    }
+
+    void WrappedHint(const char* pText)
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", pText);
+        ImGui::PopTextWrapPos();
+    }
 } // anonymous
 
 void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& entity,
@@ -117,6 +181,7 @@ void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& e
     PropertyColor(grid, lang.Word("color"), pRenderer->m_Color);
     PropertyCheckbox(grid, lang.Word("flip_x"), pRenderer->m_FlipX);
     PropertyCheckbox(grid, lang.Word("flip_y"), pRenderer->m_FlipY);
+    PropertyCheckbox(grid, lang.Word("receives_light_2d"), pRenderer->m_IsLit);
     PropertySpacer();
     PropertySortingLayer(grid, pRenderer->m_SortingLayerId, pRenderer->m_OrderInLayer);
     ImGui::EndTable();
@@ -124,6 +189,81 @@ void CComponentUIHelper::DrawSpriteRendererComponent(CEditor& editor, CEntity& e
     {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), lang.Word("sprite_not_found_n"),
                            pRenderer->m_Sprite.c_str());
+    }
+    if (grid.m_Changed)
+    {
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+}
+
+void CComponentUIHelper::DrawLight2DComponent(CEditor& editor, CEntity& entity, CLight2DComponent* pLight)
+{
+    if (!pLight || !BeginPropertyGrid("##Light2DProperties"))
+    {
+        return;
+    }
+    using namespace quark::lights_2d;
+    const char* const apTypes[] = { lang.Word("global"), lang.Word("point"), lang.Word("spot") };
+    SPropertyGrid grid{ &editor, &entity };
+    PropertyEnum(grid, lang.Word("light_type"), pLight->m_Type, apTypes, IM_ARRAYSIZE(apTypes));
+    PropertyColor(grid, lang.Word("color"), pLight->m_Color);
+    PropertyFloat(grid, lang.Word("intensity"), pLight->m_Intensity, 0.01f, 0.0f, MAX_INTENSITY);
+    if (pLight->m_Type != ELight2DType::GLOBAL)
+    {
+        PropertyPair(grid, lang.Word("radius"), pLight->m_InnerRadius, pLight->m_OuterRadius, 0.02f,
+                     lang.Word("light_2d_inner"), lang.Word("light_2d_outer"));
+        if (pLight->m_Type == ELight2DType::SPOT)
+        {
+            PropertyPair(grid, lang.Word("angle"), pLight->m_InnerAngle, pLight->m_OuterAngle, 0.5f,
+                         lang.Word("light_2d_inner"), lang.Word("light_2d_outer"));
+        }
+        PropertySlider(grid, lang.Word("light_2d_falloff"), pLight->m_Falloff, 0.0f, 1.0f);
+    }
+    PropertyLightLayers(grid, *pLight);
+    if (pLight->m_Type != ELight2DType::GLOBAL)
+    {
+        PropertySpacer();
+        PropertyCheckbox(grid, lang.Word("shadows"), pLight->m_CastsShadows);
+        if (pLight->m_CastsShadows)
+        {
+            PropertySlider(grid, lang.Word("shadow_strength"), pLight->m_ShadowStrength, 0.0f, 1.0f, 1);
+            PropertySlider(grid, lang.Word("shadow_softness"), pLight->m_ShadowSoftness, 0.0f, 1.0f, 1);
+        }
+    }
+    ImGui::EndTable();
+    if (!HasGlobalLight(editor.m_Scene))
+    {
+        WrappedHint(lang.Word("light_2d_no_global_hint"));
+    }
+    if (grid.m_Changed)
+    {
+        pLight->ClampSettings();
+        editor.m_SceneDirty = true;
+        editor.RequestSceneRedraw();
+    }
+}
+
+void CComponentUIHelper::DrawShadowCaster2DComponent(CEditor& editor, CEntity& entity,
+                                                     CShadowCaster2DComponent* pCaster)
+{
+    if (!pCaster || !BeginPropertyGrid("##ShadowCaster2DProperties"))
+    {
+        return;
+    }
+    const char* const apSources[] = { lang.Word("renderer"), lang.Word("shadow_source_collider") };
+    SPropertyGrid grid{ &editor, &entity };
+    PropertyEnum(grid, lang.Word("shadow_source"), pCaster->m_Source, apSources, IM_ARRAYSIZE(apSources));
+    PropertyCheckbox(grid, lang.Word("self_shadows"), pCaster->m_SelfShadows);
+    ImGui::EndTable();
+    const bool hasRenderer = entity.Get<CSpriteRendererComponent>() || entity.Get<CTilemapComponent>();
+    const bool hasCollider = entity.Get<CBoxCollider2DComponent>() || entity.Get<CCircleCollider2DComponent>() ||
+        entity.Get<CTilemapCollider2DComponent>();
+    if (!(pCaster->m_Source == EShadowCaster2DSource::COLLIDER ? hasCollider : hasRenderer))
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.3f, 1.0f), "%s", lang.Word("shadow_caster_no_shape"));
+        ImGui::PopTextWrapPos();
     }
     if (grid.m_Changed)
     {

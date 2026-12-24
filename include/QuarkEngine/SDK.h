@@ -134,7 +134,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 8;
+    constexpr int SDK_VERSION = 9;
 
     /**
      * @brief Ray in world space.
@@ -3269,11 +3269,36 @@ namespace quark::script
     /** @brief Sprite Renderer settings with a numeric value, used by SpriteRenderer. */
     enum class ESpriteProperty
     {
-        SPRITE_INDEX = 0,  ///< Index of the sprite in a sliced image.
-        SPRITE_COUNT = 1,  ///< Number of sprites in the image; read-only.
-        FLIP_X = 2,        ///< Mirrored horizontally.
-        FLIP_Y = 3,        ///< Mirrored vertically.
-        ORDER_IN_LAYER = 4 ///< Drawing order inside the sorting layer.
+        SPRITE_INDEX = 0,   ///< Index of the sprite in a sliced image.
+        SPRITE_COUNT = 1,   ///< Number of sprites in the image; read-only.
+        FLIP_X = 2,         ///< Mirrored horizontally.
+        FLIP_Y = 3,         ///< Mirrored vertically.
+        ORDER_IN_LAYER = 4, ///< Drawing order inside the sorting layer.
+        RECEIVES_LIGHT = 5  ///< Whether 2D lights change the sprite.
+    };
+
+    /** @brief Kind of a 2D light, like Light2D.LightType in Unity. */
+    enum class ELight2DKind
+    {
+        GLOBAL = 0, ///< Lights the whole scene evenly.
+        POINT = 1,  ///< Lights a circle around the entity.
+        SPOT = 2    ///< Lights a cone along the up axis of the entity.
+    };
+
+    /** @brief Light 2D settings with a numeric value, used by Light2D. */
+    enum class ELight2DProperty
+    {
+        KIND = 0,            ///< ELight2DKind as a number.
+        INTENSITY = 1,       ///< Brightness, 1 for normal.
+        INNER_RADIUS = 2,    ///< Distance with full light, in units.
+        OUTER_RADIUS = 3,    ///< Distance where the light ends, in units.
+        INNER_ANGLE = 4,     ///< Angle with full light, in degrees.
+        OUTER_ANGLE = 5,     ///< Angle where the light ends, in degrees.
+        FALLOFF = 6,         ///< How fast the light fades out, from 0 to 1.
+        CASTS_SHADOWS = 7,   ///< Whether Shadow Caster 2D components block the light.
+        SHADOW_STRENGTH = 8, ///< Darkness of the shadows, from 0 to 1.
+        SHADOW_SOFTNESS = 9, ///< Blur of the shadow edges, from 0 to 1.
+        ENABLED = 10         ///< Whether the light shines.
     };
 
     /** @brief Tile values read by Tilemap::GetSprite(), GetTileset() and GetRuleTile(). */
@@ -5229,6 +5254,83 @@ namespace quark::script
          * @return False when no cell is painted.
          */
         bool (*pfnTilemapGetBounds)(CScriptEntity* pEntity, Vec2i* pOutMin, Vec2i* pOutSize) = nullptr;
+        /**
+         * @brief Implements the numeric Light2D setters.
+         *
+         * @param pEntity Entity with a Light 2D.
+         * @param property ELight2DProperty as a number.
+         * @param value New value; flags use 0 and 1.
+         */
+        void (*pfnLight2DSetProperty)(CScriptEntity* pEntity, int property, float value) = nullptr;
+        /**
+         * @brief Implements the numeric Light2D getters.
+         *
+         * @param pEntity Entity with a Light 2D.
+         * @param property ELight2DProperty as a number.
+         * @return Current value; 0 without a Light 2D.
+         */
+        float (*pfnLight2DGetProperty)(CScriptEntity* pEntity, int property) = nullptr;
+        /**
+         * @brief Implements Light2D::SetColor().
+         *
+         * @param pEntity Entity with a Light 2D.
+         * @param color New color.
+         */
+        void (*pfnLight2DSetColor)(CScriptEntity* pEntity, Color color) = nullptr;
+        /**
+         * @brief Implements Light2D::GetColor().
+         *
+         * @param pEntity Entity with a Light 2D.
+         * @return Current color; white without a Light 2D.
+         */
+        Color (*pfnLight2DGetColor)(CScriptEntity* pEntity) = nullptr;
+        /**
+         * @brief Implements Light2D::SetLayerAffected().
+         *
+         * @param pEntity Entity with a Light 2D.
+         * @param pLayer Name of the sorting layer; null means all layers.
+         * @param affected Whether the light changes the layer.
+         */
+        void (*pfnLight2DSetLayer)(CScriptEntity* pEntity, const char* pLayer, bool affected) = nullptr;
+        /**
+         * @brief Implements Light2D::IsLayerAffected().
+         *
+         * @param pEntity Entity with a Light 2D.
+         * @param pLayer Name of the sorting layer.
+         * @return True when the light changes the layer.
+         */
+        bool (*pfnLight2DGetLayer)(CScriptEntity* pEntity, const char* pLayer) = nullptr;
+        /**
+         * @brief Implements ShadowCaster2D::SetEnabled() and ShadowCaster2D::SetSelfShadows().
+         *
+         * @param pEntity Entity with a Shadow Caster 2D.
+         * @param enabled Whether the entity casts a shadow.
+         * @param selfShadows Whether the shadow covers the entity itself.
+         */
+        void (*pfnShadowCaster2DSet)(CScriptEntity* pEntity, bool enabled, bool selfShadows) = nullptr;
+        /**
+         * @brief Implements ShadowCaster2D::IsEnabled() and ShadowCaster2D::HasSelfShadows().
+         *
+         * @param pEntity Entity with a Shadow Caster 2D.
+         * @param pOutEnabled Receives whether the entity casts a shadow.
+         * @param pOutSelfShadows Receives whether the shadow covers the entity itself.
+         * @return False without a Shadow Caster 2D.
+         */
+        bool (*pfnShadowCaster2DGet)(CScriptEntity* pEntity, bool* pOutEnabled, bool* pOutSelfShadows) = nullptr;
+        /**
+         * @brief Implements Tilemap::SetReceivingLight().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @param value Whether 2D lights change the tiles.
+         */
+        void (*pfnTilemapSetReceivingLight)(CScriptEntity* pEntity, bool value) = nullptr;
+        /**
+         * @brief Implements Tilemap::IsReceivingLight().
+         *
+         * @param pEntity Entity with a Tilemap.
+         * @return True when 2D lights change the tiles.
+         */
+        bool (*pfnTilemapIsReceivingLight)(CScriptEntity* pEntity) = nullptr;
     };
 
     /** @brief Scene callbacks installed by the engine. */
@@ -12341,6 +12443,28 @@ namespace quark::script
         }
 
         /**
+         * @brief Sets whether 2D lights change the sprite.
+         *
+         * @param pEntity Entity with a Sprite Renderer. Null is ignored.
+         * @param value False to always draw the sprite with full brightness.
+         */
+        static void SetReceivingLight(CScriptEntity* pEntity, bool value)
+        {
+            SetProperty(pEntity, ESpriteProperty::RECEIVES_LIGHT, value ? 1 : 0);
+        }
+
+        /**
+         * @brief Gets whether 2D lights change the sprite.
+         *
+         * @param pEntity Entity to query.
+         * @return True when lights change it.
+         */
+        static bool IsReceivingLight(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ESpriteProperty::RECEIVES_LIGHT) != 0;
+        }
+
+        /**
          * @brief Moves the sprite to a sorting layer.
          *
          * @param pEntity Entity with a Sprite Renderer. Null is ignored.
@@ -12396,6 +12520,450 @@ namespace quark::script
             return g_SceneCallbacks.pfnSpriteGetProperty && detail::CheckEntity(pEntity)
                 ? g_SceneCallbacks.pfnSpriteGetProperty(pEntity, static_cast<int>(property))
                 : 0;
+        }
+    };
+
+    /**
+     * @brief Controls an entity's Light 2D, like Light2D in Unity.
+     *
+     * 2D lights change sprites and Tilemaps. As soon as the scene has a Light 2D, everything that no
+     * light reaches is black; add a global light for the base brightness.
+     *
+     * @code
+     * Light2D::SetIntensity(m_Entity, 1.0f + 0.2f * std::sin(m_Time * 12.0f));
+     * Light2D::SetColor(m_Entity, { 255, 180, 90, 255 });
+     * @endcode
+     */
+    class Light2D
+    {
+    public:
+        /**
+         * @brief Changes the kind of the light.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param kind Global, point or spot light.
+         */
+        static void SetKind(CScriptEntity* pEntity, ELight2DKind kind)
+        {
+            SetProperty(pEntity, ELight2DProperty::KIND, static_cast<float>(kind));
+        }
+
+        /**
+         * @brief Gets the kind of the light.
+         *
+         * @param pEntity Entity to query.
+         * @return Kind of the light; global without a Light 2D.
+         */
+        static ELight2DKind GetKind(CScriptEntity* pEntity)
+        {
+            return static_cast<ELight2DKind>(static_cast<int>(GetProperty(pEntity, ELight2DProperty::KIND)));
+        }
+
+        /**
+         * @brief Changes the color of the light.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param color New color; alpha dims the light.
+         */
+        static void SetColor(CScriptEntity* pEntity, const Color& color)
+        {
+            if (g_SceneCallbacks.pfnLight2DSetColor && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnLight2DSetColor(pEntity, color);
+            }
+        }
+
+        /**
+         * @brief Gets the color of the light.
+         *
+         * @param pEntity Entity to query.
+         * @return Current color; white without a Light 2D.
+         */
+        static Color GetColor(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnLight2DGetColor && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnLight2DGetColor(pEntity)
+                : WHITE;
+        }
+
+        /**
+         * @brief Turns the light on or off.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value True to turn it on.
+         */
+        static void SetEnabled(CScriptEntity* pEntity, bool value)
+        {
+            SetProperty(pEntity, ELight2DProperty::ENABLED, value ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Gets whether the light is on.
+         *
+         * @param pEntity Entity to query.
+         * @return True when it is on.
+         */
+        static bool IsEnabled(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::ENABLED) != 0.0f;
+        }
+
+        /**
+         * @brief Sets whether Shadow Caster 2D components block the light.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value True to draw shadows.
+         */
+        static void SetCastingShadows(CScriptEntity* pEntity, bool value)
+        {
+            SetProperty(pEntity, ELight2DProperty::CASTS_SHADOWS, value ? 1.0f : 0.0f);
+        }
+
+        /**
+         * @brief Gets whether Shadow Caster 2D components block the light.
+         *
+         * @param pEntity Entity to query.
+         * @return True when shadows are drawn.
+         */
+        static bool IsCastingShadows(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::CASTS_SHADOWS) != 0.0f;
+        }
+
+        /**
+         * @brief Sets the brightness.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value Brightness, 1 for normal; negative values become 0.
+         */
+        static void SetIntensity(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::INTENSITY, value);
+        }
+
+        /**
+         * @brief Gets the brightness.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetIntensity(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::INTENSITY);
+        }
+
+        /**
+         * @brief Sets the distance with full light.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value Distance in units, at most the outer radius.
+         */
+        static void SetInnerRadius(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::INNER_RADIUS, value);
+        }
+
+        /**
+         * @brief Gets the distance with full light.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetInnerRadius(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::INNER_RADIUS);
+        }
+
+        /**
+         * @brief Sets the distance where the light ends.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value Distance in units; the inner radius shrinks to fit.
+         */
+        static void SetOuterRadius(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::OUTER_RADIUS, value);
+        }
+
+        /**
+         * @brief Gets the distance where the light ends.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetOuterRadius(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::OUTER_RADIUS);
+        }
+
+        /**
+         * @brief Sets the angle of a spot light with full light.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value Angle in degrees, at most the outer angle.
+         */
+        static void SetInnerAngle(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::INNER_ANGLE, value);
+        }
+
+        /**
+         * @brief Gets the angle of a spot light with full light.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetInnerAngle(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::INNER_ANGLE);
+        }
+
+        /**
+         * @brief Sets the angle of a spot light where the light ends.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value Angle in degrees, from 0 to 360.
+         */
+        static void SetOuterAngle(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::OUTER_ANGLE, value);
+        }
+
+        /**
+         * @brief Gets the angle of a spot light where the light ends.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetOuterAngle(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::OUTER_ANGLE);
+        }
+
+        /**
+         * @brief Sets how fast the light fades between the inner and the outer radius.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value From 0 for a wide glow to 1 for a small bright core.
+         */
+        static void SetFalloff(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::FALLOFF, value);
+        }
+
+        /**
+         * @brief Gets how fast the light fades out.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetFalloff(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::FALLOFF);
+        }
+
+        /**
+         * @brief Sets the darkness of the shadows.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value From 0 for no shadow to 1 for a black shadow.
+         */
+        static void SetShadowStrength(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::SHADOW_STRENGTH, value);
+        }
+
+        /**
+         * @brief Gets the darkness of the shadows.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetShadowStrength(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::SHADOW_STRENGTH);
+        }
+
+        /**
+         * @brief Sets the blur of the shadow edges.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param value From 0 for sharp edges to 1 for soft ones.
+         */
+        static void SetShadowSoftness(CScriptEntity* pEntity, float value)
+        {
+            SetProperty(pEntity, ELight2DProperty::SHADOW_SOFTNESS, value);
+        }
+
+        /**
+         * @brief Gets the blur of the shadow edges.
+         *
+         * @param pEntity Entity to query.
+         * @return Current value; 0 without a Light 2D.
+         */
+        static float GetShadowSoftness(CScriptEntity* pEntity)
+        {
+            return GetProperty(pEntity, ELight2DProperty::SHADOW_SOFTNESS);
+        }
+
+        /**
+         * @brief Makes the light change every sorting layer.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         */
+        static void AffectAllLayers(CScriptEntity* pEntity)
+        {
+            if (g_SceneCallbacks.pfnLight2DSetLayer && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnLight2DSetLayer(pEntity, nullptr, true);
+            }
+        }
+
+        /**
+         * @brief Sets whether the light changes a sorting layer.
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param layer Name of a sorting layer of the project settings. Unknown names are ignored.
+         * @param affected True to light the layer.
+         */
+        static void SetLayerAffected(CScriptEntity* pEntity, const std::string& layer, bool affected)
+        {
+            if (g_SceneCallbacks.pfnLight2DSetLayer && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnLight2DSetLayer(pEntity, layer.c_str(), affected);
+            }
+        }
+
+        /**
+         * @brief Gets whether the light changes a sorting layer.
+         *
+         * @param pEntity Entity to query.
+         * @param layer Name of a sorting layer of the project settings.
+         * @return True when the light changes it; false for unknown names.
+         */
+        static bool IsLayerAffected(CScriptEntity* pEntity, const std::string& layer)
+        {
+            return g_SceneCallbacks.pfnLight2DGetLayer && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnLight2DGetLayer(pEntity, layer.c_str());
+        }
+
+    private:
+        /**
+         * @brief Forwards a setter to SSceneCallbacks::pfnLight2DSetProperty().
+         *
+         * @param pEntity Entity with a Light 2D. Null is ignored.
+         * @param property Setting to change.
+         * @param value New value.
+         */
+        static void SetProperty(CScriptEntity* pEntity, ELight2DProperty property, float value)
+        {
+            if (g_SceneCallbacks.pfnLight2DSetProperty && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnLight2DSetProperty(pEntity, static_cast<int>(property), value);
+            }
+        }
+
+        /**
+         * @brief Forwards a getter to SSceneCallbacks::pfnLight2DGetProperty().
+         *
+         * @param pEntity Entity to query.
+         * @param property Setting to read.
+         * @return Current value; 0 without the engine or for a null entity.
+         */
+        static float GetProperty(CScriptEntity* pEntity, ELight2DProperty property)
+        {
+            return g_SceneCallbacks.pfnLight2DGetProperty && detail::CheckEntity(pEntity)
+                ? g_SceneCallbacks.pfnLight2DGetProperty(pEntity, static_cast<int>(property))
+                : 0.0f;
+        }
+    };
+
+    /**
+     * @brief Controls an entity's Shadow Caster 2D, like ShadowCaster2D in Unity.
+     *
+     * @code
+     * ShadowCaster2D::SetEnabled(m_Entity, !m_DoorOpen);
+     * @endcode
+     */
+    class ShadowCaster2D
+    {
+    public:
+        /**
+         * @brief Turns the shadow on or off.
+         *
+         * @param pEntity Entity with a Shadow Caster 2D. Null is ignored.
+         * @param value True to cast a shadow.
+         */
+        static void SetEnabled(CScriptEntity* pEntity, bool value)
+        {
+            Set(pEntity, value, HasSelfShadows(pEntity));
+        }
+
+        /**
+         * @brief Gets whether the entity casts a shadow.
+         *
+         * @param pEntity Entity to query.
+         * @return True when it casts a shadow; false without a Shadow Caster 2D.
+         */
+        static bool IsEnabled(CScriptEntity* pEntity)
+        {
+            bool enabled = false;
+            bool selfShadows = false;
+            return Get(pEntity, enabled, selfShadows) && enabled;
+        }
+
+        /**
+         * @brief Sets whether the shadow covers the entity itself.
+         *
+         * @param pEntity Entity with a Shadow Caster 2D. Null is ignored.
+         * @param value True to darken the entity too.
+         */
+        static void SetSelfShadows(CScriptEntity* pEntity, bool value)
+        {
+            Set(pEntity, IsEnabled(pEntity), value);
+        }
+
+        /**
+         * @brief Gets whether the shadow covers the entity itself.
+         *
+         * @param pEntity Entity to query.
+         * @return True when the entity is darkened too.
+         */
+        static bool HasSelfShadows(CScriptEntity* pEntity)
+        {
+            bool enabled = false;
+            bool selfShadows = false;
+            return Get(pEntity, enabled, selfShadows) && selfShadows;
+        }
+
+    private:
+        /**
+         * @brief Forwards both settings to SSceneCallbacks::pfnShadowCaster2DSet().
+         *
+         * @param pEntity Entity with a Shadow Caster 2D. Null is ignored.
+         * @param enabled Whether the entity casts a shadow.
+         * @param selfShadows Whether the shadow covers the entity itself.
+         */
+        static void Set(CScriptEntity* pEntity, bool enabled, bool selfShadows)
+        {
+            if (g_SceneCallbacks.pfnShadowCaster2DSet && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnShadowCaster2DSet(pEntity, enabled, selfShadows);
+            }
+        }
+
+        /**
+         * @brief Reads both settings from SSceneCallbacks::pfnShadowCaster2DGet().
+         *
+         * @param pEntity Entity to query.
+         * @param outEnabled Receives whether the entity casts a shadow.
+         * @param outSelfShadows Receives whether the shadow covers the entity itself.
+         * @return False without a Shadow Caster 2D.
+         */
+        static bool Get(CScriptEntity* pEntity, bool& outEnabled, bool& outSelfShadows)
+        {
+            return g_SceneCallbacks.pfnShadowCaster2DGet && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnShadowCaster2DGet(pEntity, &outEnabled, &outSelfShadows);
         }
     };
 
@@ -13252,6 +13820,32 @@ namespace quark::script
     class Tilemap
     {
     public:
+        /**
+         * @brief Sets whether 2D lights change the tiles.
+         *
+         * @param pEntity Entity with a Tilemap. Null is ignored.
+         * @param value False to always draw the tiles with full brightness.
+         */
+        static void SetReceivingLight(CScriptEntity* pEntity, bool value)
+        {
+            if (g_SceneCallbacks.pfnTilemapSetReceivingLight && detail::CheckEntity(pEntity))
+            {
+                g_SceneCallbacks.pfnTilemapSetReceivingLight(pEntity, value);
+            }
+        }
+
+        /**
+         * @brief Gets whether 2D lights change the tiles.
+         *
+         * @param pEntity Entity to query.
+         * @return True when lights change them; false without a Tilemap.
+         */
+        static bool IsReceivingLight(CScriptEntity* pEntity)
+        {
+            return g_SceneCallbacks.pfnTilemapIsReceivingLight && detail::CheckEntity(pEntity) &&
+                g_SceneCallbacks.pfnTilemapIsReceivingLight(pEntity);
+        }
+
         /**
          * @brief Paints a sprite from one of the Tilemap's tilesets.
          *
@@ -14768,6 +15362,9 @@ using SParticleCurveKey = ::quark::script::SParticleCurveKey; ///< Global alias 
 using SParticleColorKey = ::quark::script::SParticleColorKey; ///< Global alias of quark::script::SParticleColorKey.
 using SpriteRenderer = ::quark::script::SpriteRenderer;       ///< Global alias of quark::script::SpriteRenderer.
 using Tilemap = ::quark::script::Tilemap;                     ///< Global alias of quark::script::Tilemap.
+using Light2D = ::quark::script::Light2D;                     ///< Global alias of quark::script::Light2D.
+using ELight2DKind = ::quark::script::ELight2DKind;           ///< Global alias of quark::script::ELight2DKind.
+using ShadowCaster2D = ::quark::script::ShadowCaster2D;       ///< Global alias of quark::script::ShadowCaster2D.
 using Pathfinding = ::quark::script::Pathfinding;             ///< Global alias of quark::script::Pathfinding.
 using CPathGrid = ::quark::script::CPathGrid;                 ///< Global alias of quark::script::CPathGrid.
 using EPathMovement = ::quark::script::EPathMovement;         ///< Global alias of quark::script::EPathMovement.

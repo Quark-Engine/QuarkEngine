@@ -1206,5 +1206,18 @@
     "create_project_write_failed":  "Projekti ei õnnestunud sellesse kausta luua",
     "project_name_invalid":  "Seda nime ei saa kausta jaoks kasutada",
     "project_rename_failed":  "Projekti ei õnnestunud ümber nimetada. Nimi võib olla hõivatud või failid kasutusel",
-    "project_delete_failed":  "Kõiki projekti faile ei õnnestunud kustutada. Mõned neist võivad olla kasutusel"
+    "project_delete_failed":  "Kõiki projekti faile ei õnnestunud kustutada. Mõned neist võivad olla kasutusel",
+    "light_2d_inner":  "Sisemine",
+    "light_2d_outer":  "Välimine",
+    "light_2d_falloff":  "Hajumine",
+    "shadows":  "Varjud",
+    "shadow_strength":  "Varju tugevus",
+    "shadow_softness":  "Varju pehmus",
+    "target_sorting_layers":  "Mõjutatavad sortimiskihid",
+    "receives_light_2d":  "Võtab vastu 2D-valgust",
+    "self_shadows":  "Vari iseendal",
+    "shadow_source":  "Varju kuju",
+    "shadow_source_collider":  "Põrkekeha",
+    "light_2d_no_global_hint":  "Stseenis pole globaalset valgust, seega on kõik väljaspool 2D-valguseid pime.",
+    "shadow_caster_no_shape":  "Sellel objektil pole kuju, mis varju heidaks."
 }

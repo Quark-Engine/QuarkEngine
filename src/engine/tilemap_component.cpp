@@ -228,6 +228,7 @@ void CTilemapComponent::Serialize(nlohmann::json& json) const
     json["animations"] = std::move(animations);
     json["cell_size"] = { m_CellSize.x, m_CellSize.y };
     json["color"] = { m_Color.r, m_Color.g, m_Color.b, m_Color.a };
+    json["lit"] = m_IsLit;
     quark::CSortingLayers::Get().WriteLayer(json, m_SortingLayerId);
     json["order_in_layer"] = m_OrderInLayer;
     nlohmann::json tiles = nlohmann::json::array();
@@ -292,6 +293,7 @@ void CTilemapComponent::Deserialize(const nlohmann::json& json)
     }
     Read(json, "cell_size", m_CellSize);
     Read(json, "color", m_Color);
+    Read(json, "lit", m_IsLit);
     m_SortingLayerId = quark::CSortingLayers::Get().ReadLayer(json);
     Read(json, "order_in_layer", m_OrderInLayer);
     m_CellSize = quark::tilemaps::ClampCellSize(m_CellSize);

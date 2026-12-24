@@ -57,6 +57,9 @@ namespace quark::script
                 case ESpriteProperty::ORDER_IN_LAYER:
                     pRenderer->m_OrderInLayer = value;
                     break;
+                case ESpriteProperty::RECEIVES_LIGHT:
+                    pRenderer->m_IsLit = value != 0;
+                    break;
                 case ESpriteProperty::SPRITE_COUNT:
                     break;
             }
@@ -81,6 +84,8 @@ namespace quark::script
                     return pRenderer->m_FlipY ? 1 : 0;
                 case ESpriteProperty::ORDER_IN_LAYER:
                     return pRenderer->m_OrderInLayer;
+                case ESpriteProperty::RECEIVES_LIGHT:
+                    return pRenderer->m_IsLit ? 1 : 0;
             }
             return 0;
         };
@@ -193,6 +198,20 @@ namespace quark::script
             const Vec2 size = quark::tilemaps::ClampCellSize(pTilemap->m_CellSize);
             const Vec2 center = quark::tilemaps::CellMin({ cell.x, cell.y }, size) + size * 0.5f;
             return Vec3(quark::ComposeWorld(*pScene, *pEntity->GetRawEntity()) * Vec3{ center.x, center.y, 0.0f });
+        };
+
+        g_SceneCallbacks.pfnTilemapSetReceivingLight = [](CScriptEntity* pEntity, bool value)
+        {
+            if (CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity))
+            {
+                pTilemap->m_IsLit = value;
+            }
+        };
+
+        g_SceneCallbacks.pfnTilemapIsReceivingLight = [](CScriptEntity* pEntity)
+        {
+            const CTilemapComponent* pTilemap = FindScriptComponent<CTilemapComponent>(pEntity);
+            return pTilemap && pTilemap->m_IsLit;
         };
 
         g_SceneCallbacks.pfnTilemapClearAll = [](CScriptEntity* pEntity)

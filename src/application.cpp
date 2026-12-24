@@ -27,6 +27,7 @@
 #include "engine/asset_paths.h"
 #include "engine/audio_system.h"
 #include "engine/canvas_system.h"
+#include "engine/light_2d_renderer.h"
 #include "engine/log_level.h"
 #include "engine/particle_system.h"
 #include "engine/profiler.h"
@@ -529,6 +530,7 @@ void CApplication::Initialize()
     m_SceneRenderer.Initialize(m_Editor.m_Preferences.m_ShadowMapSize, m_Editor.m_Preferences.m_ShadowsEnabled,
                                m_Editor.m_Preferences.m_ShadowBias, m_Editor.m_Preferences.m_ShadowFilterQuality);
     m_PostProcess.Initialize("assets/shader");
+    quark::CLight2DRenderer::Get().Initialize("assets/shader");
 
     m_PluginBridge.Initialize(m_Editor, m_PluginManager);
     m_PluginBridge.SetCamera(m_Camera);
@@ -855,6 +857,9 @@ void CApplication::RenderFrame()
             quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
                                                                        EUiCanvasViewport::EDITOR_SCENE);
         }
+        quark::CLight2DRenderer::Get().Prepare(m_Editor.m_Scene, renderCamera,
+                                               m_Editor.m_Preferences.m_SceneVisibleLayers,
+                                               m_Editor.m_Ui.m_Viewport.m_RenderTexture, quark::ELight2DView::SCENE);
         BeginTextureMode(m_Editor.m_Ui.m_Viewport.m_RenderTexture);
         ClearBackground(Color{ static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundRed),
                                static_cast<unsigned char>(m_Editor.m_Preferences.m_BackgroundGreen),
@@ -1144,9 +1149,10 @@ void CApplication::RenderFrame()
                          ++entityIndex)
                     {
                         auto& entity = m_Editor.m_Scene.m_vEntities[entityIndex];
-                        CLightComponent* pLight = entity.GetLightComponent();
-                        CTransformComponent* pTransform = entity.GetTransformComponent();
-                        if (!pLight || !pTransform || !pLight->m_Enabled)
+                        const CLightComponent* pLight = entity.GetLightComponent();
+                        const CLight2DComponent* pLight2D = entity.Get<CLight2DComponent>();
+                        const bool isLight = (pLight && pLight->m_Enabled) || (pLight2D && pLight2D->m_Enabled);
+                        if (!isLight || !entity.GetTransformComponent())
                         {
                             continue;
                         }
@@ -1256,6 +1262,8 @@ void CApplication::RenderFrame()
         if (cameraPreview.m_RenderTexture.id > 0 && IsRenderTextureValid(cameraPreview.m_RenderTexture))
         {
             cameraPreview.m_WindowSize = ImVec2(static_cast<float>(textureWidth), static_cast<float>(textureHeight));
+            quark::CLight2DRenderer::Get().Prepare(m_Editor.m_Scene, previewCamera, quark::ALL_LIGHT_2D_LAYERS,
+                                                   cameraPreview.m_RenderTexture, quark::ELight2DView::PREVIEW);
             BeginTextureMode(cameraPreview.m_RenderTexture);
             ClearBackground(previewBackground.m_SolidColor
                                 ? previewBackground.m_Color
@@ -1326,6 +1334,8 @@ void CApplication::RenderFrame()
                                                                    EUiCanvasViewport::EDITOR_GAME);
         const auto renderGameTarget = [&](RenderTexture2D& target)
         {
+            quark::CLight2DRenderer::Get().Prepare(m_Editor.m_Scene, gameCamera, quark::ALL_LIGHT_2D_LAYERS, target,
+                                                   quark::ELight2DView::GAME);
             BeginTextureMode(target);
             renderGameScene(target.texture.width, target.texture.height);
             EndTextureMode();
@@ -1677,6 +1687,7 @@ void CApplication::Unload()
     m_SceneRenderer.Unload();
     m_GamePixelPerfect.Unload();
     m_PostProcess.Unload();
+    quark::CLight2DRenderer::Get().Unload();
     for (RenderTexture2D* pTarget : { &m_GameSceneTarget, &m_GamePostTarget, &m_PreviewPostTarget })
     {
         quark::CPostProcessRenderer::UnloadTarget(*pTarget);

@@ -107,6 +107,8 @@ enum EComponentType
     COMPONENT_TILEMAP,
     COMPONENT_TILEMAP_COLLIDER_2D,
     COMPONENT_ANIMATOR,
+    COMPONENT_LIGHT_2D,
+    COMPONENT_SHADOW_CASTER_2D,
     COMPONENT_COUNT
 };
 
@@ -1285,6 +1287,7 @@ public:
     Color m_Color = { 255, 255, 255, 255 };
     bool m_FlipX = false;
     bool m_FlipY = false;
+    bool m_IsLit = true;
     int m_SortingLayerId = quark::DEFAULT_SORTING_LAYER_ID;
     int m_OrderInLayer = 0;
 
@@ -1474,6 +1477,81 @@ public:
     }
 };
 
+enum class ELight2DType : int
+{
+    GLOBAL = 0,
+    POINT = 1,
+    SPOT = 2
+};
+
+class CLight2DComponent : public IComponent
+{
+public:
+    ELight2DType m_Type = ELight2DType::POINT;
+    Color m_Color = { 255, 255, 255, 255 };
+    float m_Intensity = 1.0f;
+    float m_InnerRadius = 0.0f;
+    float m_OuterRadius = 3.0f;
+    float m_InnerAngle = 30.0f;
+    float m_OuterAngle = 60.0f;
+    float m_Falloff = 0.5f;
+    bool m_AffectsAllLayers = true;
+    std::vector<int> m_vLayerIds;
+    bool m_CastsShadows = true;
+    float m_ShadowStrength = 0.75f;
+    float m_ShadowSoftness = 0.3f;
+
+    CLight2DComponent() : IComponent(COMPONENT_LIGHT_2D, "Light 2D")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_LIGHT_2D;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Light 2D";
+    }
+
+    bool AffectsLayer(int layerId) const;
+    void SetLayerAffected(int layerId, bool affected);
+    void ClampSettings();
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
+enum class EShadowCaster2DSource : int
+{
+    RENDERER = 0,
+    COLLIDER = 1
+};
+
+class CShadowCaster2DComponent : public IComponent
+{
+public:
+    EShadowCaster2DSource m_Source = EShadowCaster2DSource::RENDERER;
+    bool m_SelfShadows = false;
+
+    CShadowCaster2DComponent() : IComponent(COMPONENT_SHADOW_CASTER_2D, "Shadow Caster 2D")
+    {
+    }
+
+    EComponentType GetType() const override
+    {
+        return COMPONENT_SHADOW_CASTER_2D;
+    }
+
+    std::string GetTypeName() const override
+    {
+        return "Shadow Caster 2D";
+    }
+
+    void Serialize(nlohmann::json& json) const override;
+    void Deserialize(const nlohmann::json& json) override;
+};
+
 class CTilemapComponent : public IComponent
 {
 public:
@@ -1482,6 +1560,7 @@ public:
     std::vector<quark::STileAnimation> m_vAnimations;
     Vec2 m_CellSize = { 1.0f, 1.0f };
     Color m_Color = { 255, 255, 255, 255 };
+    bool m_IsLit = true;
     int m_SortingLayerId = quark::DEFAULT_SORTING_LAYER_ID;
     int m_OrderInLayer = 0;
     quark::TTileCells m_Tiles;
@@ -2731,6 +2810,14 @@ private:
         else if constexpr (std::is_same_v<T, CAnimatorComponent>)
         {
             return COMPONENT_ANIMATOR;
+        }
+        else if constexpr (std::is_same_v<T, CLight2DComponent>)
+        {
+            return COMPONENT_LIGHT_2D;
+        }
+        else if constexpr (std::is_same_v<T, CShadowCaster2DComponent>)
+        {
+            return COMPONENT_SHADOW_CASTER_2D;
         }
         else
         {
