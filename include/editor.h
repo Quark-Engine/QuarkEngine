@@ -122,6 +122,7 @@ public:
 
     int m_SelectedAssetIndex = -1;
     std::string m_SelectedAssetName;
+    std::filesystem::path GetSelectedAssetPath() const;
     bool m_SceneDirty = false;
     bool m_PluginCommandActive = false;
     bool m_SceneRedrawRequested = false;
@@ -226,8 +227,7 @@ private:
     const std::vector<int>& HierarchyChildren(int parentId) const;
     void HierarchySelectRange(int targetIndex, bool additive);
     void HierarchyHandleItemClick(int entityIndex);
-    bool HierarchyEntityMatchesFilter(int entityIndex) const;
-    bool HierarchySubtreeMatchesFilter(int entityIndex) const;
+    void HierarchyDrawSearch();
     void HierarchyReparentPayload(int droppedIndex, int targetParentIndex);
 
     bool DrawPreferencesGeneralTab();

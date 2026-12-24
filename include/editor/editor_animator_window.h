@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+class CAssetReferences;
 class CEditor;
 class CAnimatorComponent;
 
@@ -26,6 +27,7 @@ class CAnimatorWindow
 {
 public:
     void Open(CEditor& editor, const SAnimatorSource& source);
+    void UpdateReferences(const CAssetReferences& references);
     void Draw(CEditor& editor);
     bool DrawInspector(CEditor& editor);
     bool IsFocused() const

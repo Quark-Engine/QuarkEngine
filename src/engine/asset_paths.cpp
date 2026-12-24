@@ -43,4 +43,9 @@ namespace quark
         }
         return path;
     }
+
+    void CAssetPaths::Invalidate()
+    {
+        m_ResolvedPaths.clear();
+    }
 } // quark

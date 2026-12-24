@@ -9,6 +9,7 @@
 #include "editor_animator_window.h"
 #include "editor_component_clipboard.h"
 #include "editor_component_commands.h"
+#include "editor_hierarchy_filter.h"
 #include "editor_lighting_window.h"
 #include "editor_localization_window.h"
 #include "editor_console.h"
@@ -20,6 +21,7 @@
 #include "ImGuizmo.h"
 
 #include <filesystem>
+#include <future>
 #include <string>
 #include <utility>
 #include <vector>
@@ -160,7 +162,8 @@ struct SGizmoState
 
 struct SHierarchyUiState
 {
-    char m_aSearchBuffer[128] = {};
+    char m_aSearchBuffer[256] = {};
+    CHierarchyFilter m_Filter;
     int m_SelectionAnchorIndex = -1;
     std::vector<int> m_vVisibleOrder;
     std::vector<std::vector<int>> m_vvChildrenByParent;
@@ -267,6 +270,7 @@ struct SLocalEntry
     std::string m_FileName;
     std::filesystem::path m_FullPath;
     std::string m_DisplayLabel;
+    std::string m_FolderLabel;
     bool m_IsDirectory = false;
     bool m_IsDirectoryEmpty = false;
     bool m_IsImage = false;
@@ -302,6 +306,8 @@ struct SAssetBrowserState
     bool m_CachedSelectedIsRegularFile = false;
     bool m_CachedSelectedIsTexture = false;
     std::vector<std::string> m_vCachedFileDependencies;
+    std::vector<std::filesystem::path> m_vCachedUsages;
+    std::future<std::vector<std::filesystem::path>> m_UsageFuture;
     bool m_DependencyCacheReady = false;
     int m_RenameTarget = -1;
     bool m_RenameFocusPending = false;
@@ -323,6 +329,11 @@ struct SAssetBrowserState
     int m_CachedFilter = -1;
     bool m_AssetListCacheDirty = true;
     std::vector<SLocalEntry> m_vCachedEntries;
+    std::vector<SLocalEntry> m_vScannedEntries;
+    std::filesystem::path m_ScannedFolder;
+    bool m_ScannedRecursively = false;
+    bool m_SearchWholeProject = true;
+    std::filesystem::path m_SelectedPath;
     std::vector<SAssetFolderTreeNode> m_vCachedFolderRoots;
     std::vector<std::pair<std::string, std::filesystem::path>> m_vCachedBreadcrumbs;
 

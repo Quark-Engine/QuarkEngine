@@ -52,7 +52,7 @@ namespace
 
     bool ParseMetaValue(const fs::path& texturePath, const char* pKey, std::string& value)
     {
-        std::ifstream file(texturePath.string() + ".meta");
+        std::ifstream file(std::filesystem::path(texturePath.string() + ".meta"));
         if (!file.is_open())
         {
             return false;
@@ -120,7 +120,7 @@ fs::path CTextureMetadataStore::PathFromMeta(const fs::path& path)
 
 bool CTextureMetadataStore::Save(const fs::path& texturePath, const STextureMeta& meta)
 {
-    std::ofstream file(texturePath.string() + ".meta", std::ios::trunc);
+    std::ofstream file(std::filesystem::path(texturePath.string() + ".meta"), std::ios::trunc);
     if (!file.is_open())
     {
         return false;

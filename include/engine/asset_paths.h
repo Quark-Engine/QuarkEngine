@@ -17,6 +17,7 @@ namespace quark
             return m_ProjectRoot;
         }
         std::string Resolve(const std::string& path);
+        void Invalidate();
 
     private:
         std::string m_ProjectRoot;

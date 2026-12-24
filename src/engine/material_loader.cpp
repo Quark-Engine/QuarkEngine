@@ -6,6 +6,18 @@
 
 #include <fstream>
 #include <sstream>
+
+namespace
+{
+    std::string ReadTextureName(std::istringstream& stream)
+    {
+        std::string name;
+        std::getline(stream >> std::ws, name);
+        name.erase(name.find_last_not_of(" \t\r") + 1);
+        return name;
+    }
+} // anonymous
+
 void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath, int materialSlot)
 {
     if (!pEntity || !std::filesystem::exists(mtlPath))
@@ -102,31 +114,19 @@ void LoadMaterialToEntity(CEntity* pEntity, const std::filesystem::path& mtlPath
         }
         else if (type == "map_Kd")
         {
-            if (!(stream >> textureName))
-            {
-                textureName.clear();
-            }
+            textureName = ReadTextureName(stream);
         }
         else if (type == "map_Bump" || type == "bump" || type == "norm")
         {
-            if (!(stream >> normalTextureName))
-            {
-                normalTextureName.clear();
-            }
+            normalTextureName = ReadTextureName(stream);
         }
         else if (type == "map_Pr" || type == "map_roughness")
         {
-            if (!(stream >> roughnessTextureName))
-            {
-                roughnessTextureName.clear();
-            }
+            roughnessTextureName = ReadTextureName(stream);
         }
         else if (type == "map_Pm" || type == "map_metallic")
         {
-            if (!(stream >> metallicTextureName))
-            {
-                metallicTextureName.clear();
-            }
+            metallicTextureName = ReadTextureName(stream);
         }
     }
 

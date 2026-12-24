@@ -1,11 +1,16 @@
 #include "editor/editor_assets.h"
 
 #include "application_plugin_bridge.h"
+#include "assets/asset_references.h"
 #include "editor/editor.h"
 #include "editor/editor_animation_assets.h"
+#include "editor/editor_asset_filter.h"
+#include "editor/editor_asset_mover.h"
+#include "editor/editor_asset_previews.h"
 #include "editor/editor_desktop.h"
 #include "editor/editor_entity.h"
 #include "editor/editor_prefab_stage.h"
+#include "editor/editor_theme.h"
 #include "editor/editor_utils.h"
 #include "editor/editor_viewers.h"
 #include "engine/animation_assets.h"
@@ -23,6 +28,9 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include <algorithm>
+#include <array>
+#include <chrono>
+#include <exception>
 #include <fstream>
 #include <cfloat>
 #include <cmath>
@@ -125,80 +133,31 @@ namespace
         return true;
     }
 
-    bool MatchesAssetFilter(const SLocalEntry& entry, int filter, const std::string& search)
+    EAssetFilter GetFavoriteFilter(int favorite)
     {
-        if (entry.m_IsDirectory)
-        {
-            return filter == 0 && (search.empty() || Lowercase(entry.m_FileName).find(search) != std::string::npos);
-        }
-
-        bool matchesType = false;
-        switch (filter)
-        {
-            case 0:
-                matchesType = !entry.m_IsTextureMeta;
-                break;
-            case 1:
-                matchesType = entry.m_IsImage || entry.m_IsModel;
-                break;
-            case 2:
-                matchesType = entry.m_IsMaterial;
-                break;
-            case 3:
-                matchesType = entry.m_IsTextureMeta;
-                break;
-            case 4:
-                matchesType = entry.m_IsPrefab;
-                break;
-            default:
-                matchesType = true;
-                break;
-        }
-
-        if (!matchesType)
-        {
-            return false;
-        }
-
-        return search.empty() || Lowercase(entry.m_FileName).find(search) != std::string::npos;
+        constexpr std::array<EAssetFilter, 7> A_FILTERS = { EAssetFilter::ALL,       EAssetFilter::IMAGES,
+                                                            EAssetFilter::MATERIALS, EAssetFilter::MODELS,
+                                                            EAssetFilter::PREFABS,   EAssetFilter::SCRIPTS,
+                                                            EAssetFilter::SCENES };
+        return A_FILTERS[static_cast<size_t>(std::clamp(favorite, 0, static_cast<int>(A_FILTERS.size()) - 1))];
     }
 
-    bool MatchesFavoriteFilter(const SLocalEntry& entry, int favoriteFilter, const std::string& search)
+    void OpenFolder(CEditor& editor, const fs::path& folder)
     {
-        if (entry.m_IsDirectory || entry.m_IsTextureMeta)
-        {
-            return false;
-        }
-        bool matches = false;
-        switch (favoriteFilter)
-        {
-            case 1: // All GUI / Textures
-                matches = entry.m_IsImage;
-                break;
-            case 2: // All Materials
-                matches = entry.m_IsMaterial;
-                break;
-            case 3: // All Models
-                matches = entry.m_IsModel;
-                break;
-            case 4: // All Prefabs
-                matches = entry.m_IsPrefab;
-                break;
-            case 5: // All Scripts
-                matches = entry.m_IsScript;
-                break;
-            case 6: // All Scenes
-                matches = entry.m_IsScene;
-                break;
-            default:
-                matches = true;
-                break;
-        }
-        if (!matches)
-        {
-            return false;
-        }
-        return search.empty() || Lowercase(entry.m_FileName).find(search) != std::string::npos;
+        SAssetBrowserState& browser = editor.m_Ui.m_AssetBrowser;
+        browser.m_FavoriteFilter = 0;
+        browser.m_aSearchBuffer[0] = '\0';
+        browser.m_AssetListCacheDirty = true;
+        editor.m_Preferences.m_AssetFilter = 0;
+        editor.m_CurrentAssetPath = folder;
+        editor.m_SelectedAssetIndex = -1;
+        editor.m_SelectedAssetName.clear();
+    }
+
+    void DrawPreview(const Texture& preview, float size)
+    {
+        const Rectangle source = { 0.0f, 0.0f, static_cast<float>(preview.width), -static_cast<float>(preview.height) };
+        QcImGuiImageRect(&preview, static_cast<int>(size), static_cast<int>(size), source);
     }
 
     void DrawStarIcon(ImDrawList* pDraw, ImVec2 minPt, float size)
@@ -226,6 +185,25 @@ namespace
         pDraw->AddCircle(center, radius, IM_COL32(240, 200, 50, 255), 16, 2.0f);
         pDraw->AddLine(ImVec2(center.x + radius * 0.7f, center.y + radius * 0.7f),
                        ImVec2(minPt.x + size * 0.88f, minPt.y + size * 0.88f), IM_COL32(240, 200, 50, 255), 2.2f);
+    }
+
+    bool DrawDropdownButton(const char* pId, const char* pLabel)
+    {
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float labelWidth = ImGui::CalcTextSize(pLabel).x;
+        const float arrowSize = ImGui::GetFontSize();
+        const ImVec2 size(labelWidth + arrowSize + style.ItemInnerSpacing.x + style.FramePadding.x * 2.0f,
+                          ImGui::GetTextLineHeight());
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x, 0.0f));
+        const bool clicked = ImGui::Button(pId, size);
+        ImGui::PopStyleVar();
+        const ImVec2 min = ImGui::GetItemRectMin();
+        const ImU32 color = ImGui::GetColorU32(ImGuiCol_Text);
+        ImDrawList* pDraw = ImGui::GetWindowDrawList();
+        pDraw->AddText(ImVec2(min.x + style.FramePadding.x, min.y), color, pLabel);
+        ImGui::RenderArrow(pDraw, ImVec2(min.x + style.FramePadding.x + labelWidth + style.ItemInnerSpacing.x, min.y),
+                           color, ImGuiDir_Down);
+        return clicked;
     }
 
     void DrawFolderSmallIcon(ImDrawList* pDraw, ImVec2 minPt, float size)
@@ -362,7 +340,9 @@ namespace
             flags |= ImGuiTreeNodeFlags_Selected;
         }
 
+        CThemeManager::PushSelectionColors((flags & ImGuiTreeNodeFlags_Selected) != 0);
         const bool isOpen = ImGui::TreeNodeEx(node.m_NodeId.c_str(), flags);
+        CThemeManager::PopSelectionColors();
         const bool nodeClicked = ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen();
         const ImVec2 itemMin = ImGui::GetItemRectMin();
         const ImVec2 itemMax = ImGui::GetItemRectMax();
@@ -385,31 +365,7 @@ namespace
             ImGui::GetWindowDrawList()->AddRect(itemMin, itemMax, IM_COL32(100, 200, 100, 220), 2.0f, 1.5f);
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && !drag.m_FilePath.empty())
             {
-                const fs::path dest = node.m_FolderPath / drag.m_FilePath.filename();
-                if (dest.lexically_normal() != drag.m_FilePath.lexically_normal())
-                {
-                    if (fs::exists(dest))
-                    {
-                        browser.m_DuplicatePopupOpen = true;
-                        browser.m_DuplicateName = drag.m_FilePath.filename().string();
-                    }
-                    else
-                    {
-                        std::error_code moveEc;
-                        fs::rename(drag.m_FilePath, dest, moveEc);
-                        if (!moveEc)
-                        {
-                            if (CTextureMetadataStore::IsImageFile(drag.m_FilePath) &&
-                                fs::exists(drag.m_FilePath.string() + ".meta"))
-                            {
-                                fs::rename(drag.m_FilePath.string() + ".meta", dest.string() + ".meta", moveEc);
-                            }
-                            editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
-                            browser.m_AssetListCacheDirty = true;
-                            editor.m_SelectedAssetIndex = -1;
-                        }
-                    }
-                }
+                CAssetMover::MoveToFolder(editor, drag.m_FilePath, node.m_FolderPath);
                 editor.m_Ui.m_Layout.m_FileDragging = false;
                 drag.m_FilePath.clear();
                 editor.m_Ui.m_Layout.m_DraggedFileIndex = -1;
@@ -427,12 +383,7 @@ namespace
 
         if (nodeClicked)
         {
-            browser.m_FavoriteFilter = 0;
-            editor.m_CurrentAssetPath = node.m_FolderPath;
-            browser.m_AssetListCacheDirty = true;
-            editor.m_SelectedAssetIndex = -1;
-            editor.m_SelectedAssetName.clear();
-            editor.m_Previews.InvalidateModelPreviews();
+            OpenFolder(editor, node.m_FolderPath);
         }
 
         if (isOpen)
@@ -495,31 +446,10 @@ namespace
         {
             return;
         }
-        const char* pNewName = editor.m_Ui.m_MeshEdit.m_aRenameBuffer;
         const SLocalEntry& entry = vEntries[static_cast<size_t>(index)];
         const fs::path oldPath =
             !entry.m_FullPath.empty() ? entry.m_FullPath : (editor.m_CurrentAssetPath / entry.m_FileName);
-        const fs::path newPath = oldPath.parent_path() / pNewName;
-        std::error_code error;
-        if (pNewName[0] == '\0' || oldPath == newPath || !fs::exists(oldPath, error) || fs::exists(newPath, error))
-        {
-            return;
-        }
-        fs::rename(oldPath, newPath, error);
-        if (error)
-        {
-            editor.SetStatusMessage(TextFormat("Rename failed: %s", error.message().c_str()));
-            return;
-        }
-        const fs::path oldMeta = oldPath.string() + ".meta";
-        if (fs::exists(oldMeta, error))
-        {
-            fs::rename(oldMeta, newPath.string() + ".meta", error);
-        }
-        editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
-        browser.m_AssetListCacheDirty = true;
-        editor.m_SelectedAssetIndex = -1;
-        editor.m_SelectedAssetName.clear();
+        CAssetMover::Rename(editor, oldPath, editor.m_Ui.m_MeshEdit.m_aRenameBuffer);
     }
 
     void DrawAssetRenameField(CEditor& editor, SAssetBrowserState& browser, const std::vector<SLocalEntry>& vEntries,
@@ -583,91 +513,6 @@ namespace
         }
     }
 } // anonymous
-
-static RenderTexture2D CreateModelPreview(const CModelAsset& asset, int previewSize)
-{
-    RenderTexture2D renderTexture = { 0 };
-
-    Model previewModel;
-    if (!CModelService::LoadInstance(asset, previewModel))
-    {
-        return renderTexture;
-    }
-    if (!HasValidModelData(previewModel))
-    {
-        UnloadModel(previewModel);
-        return renderTexture;
-    }
-
-    renderTexture = LoadRenderTexture(previewSize, previewSize);
-    if (renderTexture.id == 0)
-    {
-        UnloadModel(previewModel);
-        return renderTexture;
-    }
-
-    Vec3 minBound = { FLT_MAX, FLT_MAX, FLT_MAX };
-    Vec3 maxBound = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
-    bool hasVertices = false;
-
-    for (int meshIndex = 0; meshIndex < previewModel.meshCount; meshIndex++)
-    {
-        Mesh& mesh = previewModel.meshes[meshIndex];
-        if (!mesh.vertices)
-        {
-            continue;
-        }
-
-        for (int vertexIndex = 0; vertexIndex < mesh.vertexCount; vertexIndex++)
-        {
-            const float vx = mesh.vertices[vertexIndex * 3 + 0];
-            const float vy = mesh.vertices[vertexIndex * 3 + 1];
-            const float vz = mesh.vertices[vertexIndex * 3 + 2];
-
-            minBound.x = fminf(minBound.x, vx);
-            minBound.y = fminf(minBound.y, vy);
-            minBound.z = fminf(minBound.z, vz);
-            maxBound.x = fmaxf(maxBound.x, vx);
-            maxBound.y = fmaxf(maxBound.y, vy);
-            maxBound.z = fmaxf(maxBound.z, vz);
-            hasVertices = true;
-        }
-    }
-
-    Vec3 center = { 0, 0, 0 };
-    float distance = 3.0f;
-    if (hasVertices)
-    {
-        center = { (minBound.x + maxBound.x) * 0.5f, (minBound.y + maxBound.y) * 0.5f,
-                   (minBound.z + maxBound.z) * 0.5f };
-
-        const Vec3 size = { maxBound.x - minBound.x, maxBound.y - minBound.y, maxBound.z - minBound.z };
-
-        float maxSize = fmaxf(fmaxf(size.x, size.y), size.z);
-        if (maxSize < 0.1f)
-        {
-            maxSize = 1.0f;
-        }
-        distance = maxSize * 2.0f;
-    }
-
-    Camera3D camera = {};
-    camera.position = { center.x + distance * 0.6f, center.y + distance * 0.5f, center.z + distance * 0.6f };
-    camera.target = center;
-    camera.up = { 0.0f, 1.0f, 0.0f };
-    camera.fovy = 45.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
-
-    BeginTextureMode(renderTexture);
-    ClearBackground({ 32, 32, 40, 255 });
-    BeginMode3D(camera);
-    DrawModel(previewModel, { 0, 0, 0 }, 1.0f, WHITE);
-    EndMode3D();
-    EndTextureMode();
-
-    UnloadModel(previewModel);
-    return renderTexture;
-}
 
 bool ImportPathToResources(const fs::path& src, const fs::path& resourceDir)
 {
@@ -745,121 +590,65 @@ bool ImportPathToResources(const fs::path& src, const fs::path& resourceDir)
     return false;
 }
 
-static RenderTexture2D CreateMaterialPreview(CEditor& editor, const std::string& mtlPath)
+bool DrawAssetFilterCombo(const char* pId, int& filter)
 {
-    std::ifstream file(mtlPath);
-    if (!file.is_open())
+    const auto& aOptions = CAssetFilter::GetOptions();
+    const auto selected = std::find_if(aOptions.begin(), aOptions.end(),
+                                       [filter](const SAssetFilterOption& option)
+                                       {
+                                           return static_cast<int>(option.m_Filter) == filter;
+                                       });
+    if (!ImGui::BeginCombo(pId, lang.Word(selected == aOptions.end() ? "all" : selected->m_pWord),
+                           ImGuiComboFlags_HeightLargest))
     {
-        return { 0 };
+        return false;
     }
-
-    Model sphere = LoadModelFromMesh(GenMeshSphere(1.0f, 64, 64));
-
-    Color albedo = WHITE;
-    Texture2D tex = { 0 };
-    std::string texPath;
-
-    std::string line;
-    while (std::getline(file, line))
+    bool changed = false;
+    for (const SAssetFilterOption& option : aOptions)
     {
-        if (line.empty() || line[0] == '#')
+        const int value = static_cast<int>(option.m_Filter);
+        if (ImGui::Selectable(lang.Word(option.m_pWord), value == filter) && value != filter)
+        {
+            filter = value;
+            changed = true;
+        }
+    }
+    ImGui::EndCombo();
+    return changed;
+}
+
+static void DrawSearchScope(CEditor& editor, const fs::path& root)
+{
+    SAssetBrowserState& browser = editor.m_Ui.m_AssetBrowser;
+    ImGui::TextDisabled("%s", lang.Word("asset_search_in"));
+    const bool hasFolder = editor.m_CurrentAssetPath.lexically_normal() != root.lexically_normal();
+    for (const bool isWholeProject : { true, false })
+    {
+        if (!isWholeProject && !hasFolder)
         {
             continue;
         }
-
-        std::istringstream ss(line);
-        std::string type;
-        ss >> type;
-
-        if (type == "Kd")
+        const bool isSelected = !hasFolder || browser.m_SearchWholeProject == isWholeProject;
+        const std::string label =
+            isWholeProject ? browser.m_vCachedBreadcrumbs.front().first : editor.m_CurrentAssetPath.filename().string();
+        ImGui::SameLine();
+        ImGui::PushID(isWholeProject ? 1 : 0);
+        if (isSelected)
         {
-            float r = 1, g = 1, b = 1;
-            ss >> r >> g >> b;
-            albedo = { (unsigned char)(r * 255), (unsigned char)(g * 255), (unsigned char)(b * 255), 255 };
+            CThemeManager::PushAccentButton();
         }
-        else if (type == "map_Kd")
+        if (ImGui::SmallButton(label.c_str()))
         {
-            std::getline(ss >> std::ws, texPath);
+            browser.m_SearchWholeProject = isWholeProject;
         }
-    }
-
-    Material& mat = sphere.materials[0];
-
-    mat.maps[MATERIAL_MAP_DIFFUSE].color = albedo;
-
-    if (!texPath.empty())
-    {
-        const fs::path full = fs::path(mtlPath).parent_path() / fs::path(texPath);
-        const Texture2D* pTexture = editor.m_Textures.Load(full.string());
-        if (pTexture)
+        if (isSelected)
         {
-            tex = *pTexture;
-            mat.maps[MATERIAL_MAP_DIFFUSE].texture = tex;
+            CThemeManager::PopVariant();
         }
+        ImGui::PopID();
     }
-
-    RenderTexture2D rt = LoadRenderTexture(128, 128);
-    if (rt.id == 0)
-    {
-        mat.maps[MATERIAL_MAP_DIFFUSE].texture = { 0 };
-        UnloadModel(sphere);
-        return rt;
-    }
-
-    Camera3D cam = {};
-    cam.fovy = 45.0f;
-    cam.projection = CAMERA_PERSPECTIVE;
-    cam.target = { 0, 0, 0 };
-    cam.up = { 0, 1, 0 };
-    cam.position = { 2, 2, 2 };
-
-    BeginTextureMode(rt);
-    ClearBackground({ 40, 40, 45, 255 });
-    BeginMode3D(cam);
-
-    DrawModel(sphere, { 0, 0, 0 }, 1.0f, WHITE);
-    DrawModelWires(sphere, { 0, 0, 0 }, 1.0f, DARKGRAY);
-
-    EndMode3D();
-    EndTextureMode();
-
-    sphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = { 0 };
-    UnloadModel(sphere);
-    return rt;
-}
-
-static Texture GetModelPreview(CEditor& editor, const CModelAsset& asset, const std::string& cacheKey)
-{
-    if (editor.m_Previews.HasModelPreview(cacheKey))
-    {
-        return editor.m_Previews.ModelPreview(cacheKey);
-    }
-
-    const RenderTexture2D renderTexture = CreateModelPreview(asset, editor.m_Preferences.m_AssetPreviewSize);
-    if (renderTexture.id == 0)
-    {
-        return { 0 };
-    }
-
-    editor.m_Previews.StoreModelPreview(cacheKey, renderTexture);
-    return renderTexture.texture;
-}
-
-static Texture GetMaterialPreview(CEditor& editor, const std::string& mtlPath)
-{
-    if (editor.m_Previews.HasMaterialPreview(mtlPath))
-    {
-        return editor.m_Previews.MaterialPreview(mtlPath);
-    }
-
-    const RenderTexture2D renderTexture = CreateMaterialPreview(editor, mtlPath);
-    if (renderTexture.id == 0)
-    {
-        return { 0 };
-    }
-
-    editor.m_Previews.StoreMaterialPreview(mtlPath, renderTexture);
-    return renderTexture.texture;
+    ImGui::SameLine();
+    ImGui::TextDisabled("(%d)", static_cast<int>(browser.m_vCachedEntries.size()));
 }
 
 void DrawAssetsUi(CEditor& editor)
@@ -888,8 +677,7 @@ void DrawAssetsUi(CEditor& editor)
     const fs::path projectRoot = fs::path(editor.m_ProjectPath);
     const fs::path assetsRoot = projectRoot / "resources";
 
-    const std::string createButtonLabel = std::string(lang.Word("create")) + " v";
-    if (ImGui::SmallButton(createButtonLabel.c_str()))
+    if (DrawDropdownButton("##CreateAsset", lang.Word("create")))
     {
         ImGui::OpenPopup("AssetBrowserCreatePopup");
     }
@@ -954,80 +742,48 @@ void DrawAssetsUi(CEditor& editor)
     }
 
     ImGui::SameLine(0.0f, 12.0f);
-    const char* apAssetFilterNames[] = { lang.Word("all"), lang.Word("images_models"), lang.Word("materials"),
-                                         lang.Word("texture_metadata"), lang.Word("prefabs") };
     ImGui::SetNextItemWidth(140.0f);
-    if (ImGui::Combo("##asset_type_filter_browser", &editor.m_Preferences.m_AssetFilter, apAssetFilterNames,
-                     IM_ARRAYSIZE(apAssetFilterNames)))
+    if (DrawAssetFilterCombo("##asset_type_filter_browser", editor.m_Preferences.m_AssetFilter))
     {
         browser.m_FavoriteFilter = 0;
         editor.m_Preferences.Save();
     }
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##asset_search", lang.Word("search_assets"), browser.m_aSearchBuffer,
+    const bool hasSearch = browser.m_aSearchBuffer[0] != '\0';
+    const float clearButtonWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
+    ImGui::SetNextItemWidth(hasSearch ? -clearButtonWidth : -1.0f);
+    const std::string searchHint = std::string(lang.Word("search_assets")) + " (t:material)";
+    ImGui::InputTextWithHint("##asset_search", searchHint.c_str(), browser.m_aSearchBuffer,
                              IM_ARRAYSIZE(browser.m_aSearchBuffer));
+    if (hasSearch)
+    {
+        ImGui::SameLine();
+        if (ImGui::Button("X##ClearAssetSearch", ImVec2(ImGui::GetFrameHeight(), 0.0f)))
+        {
+            browser.m_aSearchBuffer[0] = '\0';
+        }
+    }
 
     ImGui::Separator();
 
-    const std::string search = Lowercase(browser.m_aSearchBuffer);
-    auto populateEntryFromDirEntry = [](const fs::directory_entry& pathEntry, SLocalEntry& outEntry) -> bool
-    {
-        std::error_code entryEc;
-        outEntry = {};
-        outEntry.m_FullPath = pathEntry.path();
-        outEntry.m_FileName = pathEntry.path().filename().string();
-        outEntry.m_IsDirectory = pathEntry.is_directory(entryEc);
-        outEntry.m_IsDirectoryEmpty = outEntry.m_IsDirectory && fs::is_empty(pathEntry.path(), entryEc);
-        outEntry.m_IsImage = CTextureMetadataStore::IsImageFile(pathEntry.path());
-        outEntry.m_IsModel = CModelService::IsModelFile(pathEntry.path());
-
-        std::string ext = pathEntry.path().extension().string();
-        if (!ext.empty() && ext[0] == '.')
-        {
-            ext.erase(ext.begin());
-        }
-        ext = Lowercase(std::move(ext));
-        outEntry.m_Extension = ext;
-        outEntry.m_IsMaterial = outEntry.m_Extension == "mtl";
-        outEntry.m_IsTextureMeta =
-            outEntry.m_Extension == "meta" && CTextureMetadataStore::IsImageFile(pathEntry.path().stem());
-        if (outEntry.m_IsTextureMeta && !fs::exists(pathEntry.path().parent_path() / pathEntry.path().stem()))
-        {
-            return false;
-        }
-        outEntry.m_IsPrefab = outEntry.m_Extension == "prefab";
-        outEntry.m_IsScript =
-            (outEntry.m_Extension == "hpp" || outEntry.m_Extension == "h" || outEntry.m_Extension == "cpp");
-        outEntry.m_IsScene = (outEntry.m_Extension == "json" || outEntry.m_Extension == "scene");
-        if (outEntry.m_Extension == "meta" && !outEntry.m_IsTextureMeta)
-        {
-            return false;
-        }
-
-        outEntry.m_DisplayLabel = outEntry.m_FileName;
-        if (!outEntry.m_IsDirectory &&
-            (outEntry.m_IsPrefab || outEntry.m_IsMaterial || outEntry.m_IsScript || outEntry.m_IsScene ||
-             outEntry.m_IsModel))
-        {
-            const std::string stem = pathEntry.path().stem().string();
-            if (!stem.empty())
-            {
-                outEntry.m_DisplayLabel = stem;
-                if (outEntry.m_Extension == "hpp" || outEntry.m_Extension == "h")
-                {
-                    outEntry.m_DisplayLabel += " (Header)";
-                }
-            }
-        }
-        return true;
-    };
+    const std::string search = browser.m_aSearchBuffer;
+    const CAssetFilter filter(browser.m_FavoriteFilter > 0
+                                  ? GetFavoriteFilter(browser.m_FavoriteFilter)
+                                  : static_cast<EAssetFilter>(editor.m_Preferences.m_AssetFilter),
+                              search);
+    const bool isSearching = filter.IsActive();
+    const std::string currentFolder = editor.m_CurrentAssetPath.lexically_normal().generic_string();
+    const bool isInPackages = currentFolder == "assets" || currentFolder.starts_with("assets/");
+    const fs::path searchRoot = isInPackages && browser.m_FavoriteFilter == 0 ? fs::path("assets") : assetsRoot;
+    const bool searchesWholeRoot = isSearching && (browser.m_FavoriteFilter > 0 || browser.m_SearchWholeProject);
+    const fs::path scanFolder = searchesWholeRoot ? searchRoot : editor.m_CurrentAssetPath;
 
     const bool projectPathChanged = (browser.m_CachedProjectPath != editor.m_ProjectPath);
     const bool currentPathChanged = (browser.m_CachedPath != editor.m_CurrentAssetPath);
     if (browser.m_AssetListCacheDirty || projectPathChanged || currentPathChanged ||
         browser.m_CachedFilter != editor.m_Preferences.m_AssetFilter ||
-        browser.m_CachedFavoriteFilter != browser.m_FavoriteFilter || browser.m_CachedSearch != search)
+        browser.m_CachedFavoriteFilter != browser.m_FavoriteFilter || browser.m_CachedSearch != search ||
+        browser.m_ScannedFolder != scanFolder || browser.m_ScannedRecursively != isSearching)
     {
         if (browser.m_AssetListCacheDirty || projectPathChanged)
         {
@@ -1081,67 +837,27 @@ void DrawAssetsUi(CEditor& editor)
             }
         }
 
-        std::vector<SLocalEntry> vDirectories;
-        std::vector<SLocalEntry> vFiles;
-        std::error_code dirError;
-
-        if (browser.m_FavoriteFilter > 0)
+        if (browser.m_AssetListCacheDirty || projectPathChanged || browser.m_ScannedFolder != scanFolder ||
+            browser.m_ScannedRecursively != isSearching)
         {
-            for (const auto& pathEntry :
-                 fs::recursive_directory_iterator(assetsRoot, fs::directory_options::skip_permission_denied, dirError))
-            {
-                if (pathEntry.path().generic_string().find("/.script_build") != std::string::npos)
-                {
-                    continue;
-                }
-                SLocalEntry entry = {};
-                if (!populateEntryFromDirEntry(pathEntry, entry))
-                {
-                    continue;
-                }
-                if (!MatchesFavoriteFilter(entry, browser.m_FavoriteFilter, search))
-                {
-                    continue;
-                }
-                vFiles.push_back(std::move(entry));
-            }
+            browser.m_vScannedEntries = CAssetFilter::Scan(scanFolder, isSearching);
+            browser.m_ScannedFolder = scanFolder;
+            browser.m_ScannedRecursively = isSearching;
         }
-        else
-        {
-            for (const auto& pathEntry : fs::directory_iterator(editor.m_CurrentAssetPath, dirError))
-            {
-                SLocalEntry entry = {};
-                if (!populateEntryFromDirEntry(pathEntry, entry))
-                {
-                    continue;
-                }
-                if (!MatchesAssetFilter(entry, editor.m_Preferences.m_AssetFilter, search))
-                {
-                    continue;
-                }
-
-                if (entry.m_IsDirectory)
-                {
-                    vDirectories.push_back(std::move(entry));
-                }
-                else
-                {
-                    vFiles.push_back(std::move(entry));
-                }
-            }
-        }
-
-        auto sortByName = [](const SLocalEntry& a, const SLocalEntry& b)
-        {
-            return Lowercase(a.m_FileName) < Lowercase(b.m_FileName);
-        };
-        std::sort(vDirectories.begin(), vDirectories.end(), sortByName);
-        std::sort(vFiles.begin(), vFiles.end(), sortByName);
-
         browser.m_vCachedEntries.clear();
-        browser.m_vCachedEntries.reserve(vDirectories.size() + vFiles.size());
-        browser.m_vCachedEntries.insert(browser.m_vCachedEntries.end(), vDirectories.begin(), vDirectories.end());
-        browser.m_vCachedEntries.insert(browser.m_vCachedEntries.end(), vFiles.begin(), vFiles.end());
+        for (const SLocalEntry& entry : browser.m_vScannedEntries)
+        {
+            if (!filter.Matches(entry))
+            {
+                continue;
+            }
+            browser.m_vCachedEntries.push_back(entry);
+            const fs::path folder = entry.m_FullPath.parent_path().lexically_relative(searchRoot);
+            if (isSearching && folder != ".")
+            {
+                browser.m_vCachedEntries.back().m_FolderLabel = folder.generic_string();
+            }
+        }
         browser.m_CachedPath = editor.m_CurrentAssetPath;
         browser.m_CachedFilter = editor.m_Preferences.m_AssetFilter;
         browser.m_CachedFavoriteFilter = browser.m_FavoriteFilter;
@@ -1151,12 +867,17 @@ void DrawAssetsUi(CEditor& editor)
 
     const std::vector<SLocalEntry>& vEntries = browser.m_vCachedEntries;
 
+    if (browser.m_SelectedPath.filename() != fs::path(editor.m_SelectedAssetName))
+    {
+        browser.m_SelectedPath.clear();
+    }
     if (!editor.m_SelectedAssetName.empty())
     {
+        const fs::path selectedPath = editor.GetSelectedAssetPath();
         const auto selectedEntry = std::find_if(vEntries.begin(), vEntries.end(),
-                                                [&editor](const SLocalEntry& entry)
+                                                [&selectedPath](const SLocalEntry& entry)
                                                 {
-                                                    return entry.m_FileName == editor.m_SelectedAssetName;
+                                                    return entry.m_FullPath == selectedPath;
                                                 });
         editor.m_SelectedAssetIndex =
             selectedEntry == vEntries.end() ? -1 : static_cast<int>(std::distance(vEntries.begin(), selectedEntry));
@@ -1193,7 +914,10 @@ void DrawAssetsUi(CEditor& editor)
             {
                 ImGui::PushID(fav.m_FilterId);
                 const bool isSelected = (browser.m_FavoriteFilter == fav.m_FilterId);
-                if (ImGui::Selectable("##fav_item", isSelected, 0, ImVec2(0.0f, 19.0f)))
+                CThemeManager::PushSelectionColors(isSelected);
+                const bool clicked = ImGui::Selectable("##fav_item", isSelected, 0, ImVec2(0.0f, 19.0f));
+                CThemeManager::PopSelectionColors();
+                if (clicked)
                 {
                     browser.m_FavoriteFilter = (browser.m_FavoriteFilter == fav.m_FilterId) ? 0 : fav.m_FilterId;
                     browser.m_AssetListCacheDirty = true;
@@ -1240,6 +964,10 @@ void DrawAssetsUi(CEditor& editor)
         ImGui::SameLine();
         ImGui::TextUnformatted(apFavTitles[std::clamp(browser.m_FavoriteFilter, 0, 6)]);
     }
+    else if (isSearching)
+    {
+        DrawSearchScope(editor, searchRoot);
+    }
     else
     {
         const auto& vBreadcrumbs = browser.m_vCachedBreadcrumbs;
@@ -1275,28 +1003,7 @@ void DrawAssetsUi(CEditor& editor)
             if (editor.m_Ui.m_Layout.m_FileDragging && ImGui::IsMouseReleased(0) &&
                 ImGui::IsMouseHoveringRect(btnMin, btnMax) && !drag.m_FilePath.empty())
             {
-                const fs::path dest = rebuilt / drag.m_FilePath.filename();
-                if (fs::exists(dest))
-                {
-                    browser.m_DuplicatePopupOpen = true;
-                    browser.m_DuplicateName = drag.m_FilePath.filename().string();
-                }
-                else
-                {
-                    std::error_code ec;
-                    fs::rename(drag.m_FilePath, dest, ec);
-                    if (!ec)
-                    {
-                        if (CTextureMetadataStore::IsImageFile(drag.m_FilePath) &&
-                            fs::exists(drag.m_FilePath.string() + ".meta"))
-                        {
-                            fs::rename(drag.m_FilePath.string() + ".meta", dest.string() + ".meta", ec);
-                        }
-                        editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
-                        browser.m_AssetListCacheDirty = true;
-                        editor.m_SelectedAssetIndex = -1;
-                    }
-                }
+                CAssetMover::MoveToFolder(editor, drag.m_FilePath, rebuilt);
                 editor.m_Ui.m_Layout.m_FileDragging = false;
                 drag.m_FilePath.clear();
                 editor.m_Ui.m_Layout.m_DraggedFileIndex = -1;
@@ -1304,12 +1011,7 @@ void DrawAssetsUi(CEditor& editor)
 
             if (clicked)
             {
-                browser.m_FavoriteFilter = 0;
-                editor.m_CurrentAssetPath = rebuilt;
-                browser.m_AssetListCacheDirty = true;
-                editor.m_SelectedAssetIndex = -1;
-                editor.m_SelectedAssetName.clear();
-                editor.m_Previews.InvalidateModelPreviews();
+                OpenFolder(editor, rebuilt);
             }
 
             if (index + 1 < static_cast<int>(vBreadcrumbs.size()))
@@ -1357,7 +1059,7 @@ void DrawAssetsUi(CEditor& editor)
             ImGui::EndDragDropTarget();
         }
 
-        const char* pText = search.empty() ? lang.Word("empty_folder") : lang.Word("no_matching_assets");
+        const char* pText = !isSearching ? lang.Word("empty_folder") : lang.Word("no_matching_assets");
         const ImVec2 ts = ImGui::CalcTextSize(pText);
         const ImVec2 wp = ImGui::GetWindowPos();
         const ImVec2 ws = ImGui::GetWindowSize();
@@ -1515,18 +1217,14 @@ void DrawAssetsUi(CEditor& editor)
                 {
                     editor.m_SelectedAssetIndex = i;
                     editor.m_SelectedAssetName = entry.m_FileName;
+                    browser.m_SelectedPath = entryFullPath;
                     editor.m_Scene.m_Selected = -1;
                     editor.m_Scene.m_vSelectedEntities.clear();
                 }
 
                 if (entry.m_IsDirectory && itemHovered && ImGui::IsMouseDoubleClicked(0))
                 {
-                    browser.m_FavoriteFilter = 0;
-                    editor.m_CurrentAssetPath = entryFullPath;
-                    browser.m_AssetListCacheDirty = true;
-                    editor.m_SelectedAssetIndex = -1;
-                    editor.m_SelectedAssetName.clear();
-                    editor.m_Previews.InvalidateModelPreviews();
+                    OpenFolder(editor, entryFullPath);
 
                     ImGui::EndGroup();
                     ImGui::PopID();
@@ -1748,7 +1446,16 @@ void DrawAssetsUi(CEditor& editor)
                     }
                     else if (entry.m_IsMaterial)
                     {
-                        DrawMaterialSphereIcon(pDrawList, iconPos, listIconSize);
+                        const Texture preview = CAssetPreviews::GetMaterial(editor, entryFullPath);
+                        if (preview.id != 0)
+                        {
+                            ImGui::SetCursorScreenPos(iconPos);
+                            DrawPreview(preview, listIconSize);
+                        }
+                        else
+                        {
+                            DrawMaterialSphereIcon(pDrawList, iconPos, listIconSize);
+                        }
                     }
                     else if (entry.m_IsScript)
                     {
@@ -1800,6 +1507,10 @@ void DrawAssetsUi(CEditor& editor)
                         pDrawList->AddText(ImVec2(iconPos.x + listIconSize + 7.0f,
                                                   pos.y + (listRowHeight - ImGui::GetTextLineHeight()) * 0.5f),
                                            ImGui::GetColorU32(ImGuiCol_Text), pDisplayLabel);
+                        pDrawList->AddText(
+                            ImVec2(iconPos.x + listIconSize + 19.0f + ImGui::CalcTextSize(pDisplayLabel).x,
+                                   pos.y + (listRowHeight - ImGui::GetTextLineHeight()) * 0.5f),
+                            ImGui::GetColorU32(ImGuiCol_TextDisabled), entry.m_FolderLabel.c_str());
                     }
                 }
                 else
@@ -1835,71 +1546,17 @@ void DrawAssetsUi(CEditor& editor)
                             QcImGuiImage(pTexture, ImVec2(ICON_SIZE, ICON_SIZE));
                         }
                     }
-                    else if (entry.m_IsModel)
+                    else if (entry.m_IsModel || entry.m_IsMaterial)
                     {
-                        const std::string full = entryFullPath.string();
-                        Texture previewTexture = { 0 };
-                        bool loadFailed = false;
-
-                        if (editor.m_Previews.HasModelPreview(full))
-                        {
-                            previewTexture = editor.m_Previews.ModelPreview(full);
-                        }
-                        else if (ImGui::IsRectVisible(pos, ImVec2(pos.x + ICON_SIZE, pos.y + ICON_SIZE)))
-                        {
-                            CModelAsset* pAsset = editor.m_Assets.FindModelByPath(entryFullPath, editor.m_ProjectPath);
-                            if (pAsset)
-                            {
-                                previewTexture = GetModelPreview(editor, *pAsset, full);
-                                if (previewTexture.id == 0)
-                                {
-                                    loadFailed = true;
-                                }
-                            }
-                            else
-                            {
-                                loadFailed = true;
-                            }
-                        }
-
-                        if (previewTexture.id != 0)
-                        {
-                            QcImGuiImage(&previewTexture, ImVec2(ICON_SIZE, ICON_SIZE));
-                        }
-                        else
-                        {
-                            ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-                            pDrawList->AddRectFilled(pos, ImVec2(pos.x + ICON_SIZE, pos.y + ICON_SIZE),
-                                                     loadFailed ? IM_COL32(80, 80, 90, 255)
-                                                                : IM_COL32(100, 100, 120, 255));
-                            if (loadFailed)
-                            {
-                                pDrawList->AddLine(ImVec2(pos.x + 10, pos.y + 10),
-                                                   ImVec2(pos.x + ICON_SIZE - 10, pos.y + ICON_SIZE - 10),
-                                                   IM_COL32(255, 100, 100, 200), 2.0f);
-                                pDrawList->AddLine(ImVec2(pos.x + ICON_SIZE - 10, pos.y + 10),
-                                                   ImVec2(pos.x + 10, pos.y + ICON_SIZE - 10),
-                                                   IM_COL32(255, 100, 100, 200), 2.0f);
-                            }
-                        }
-                    }
-                    else if (entry.m_IsMaterial)
-                    {
-                        const std::string full = entryFullPath.string();
-                        Texture preview = { 0 };
-
-                        if (editor.m_Previews.HasMaterialPreview(full))
-                        {
-                            preview = editor.m_Previews.MaterialPreview(full);
-                        }
-                        else if (ImGui::IsRectVisible(pos, ImVec2(pos.x + ICON_SIZE, pos.y + ICON_SIZE)))
-                        {
-                            preview = GetMaterialPreview(editor, full);
-                        }
-
+                        const Texture preview = entry.m_IsModel ? CAssetPreviews::GetModel(editor, entryFullPath)
+                                                                : CAssetPreviews::GetMaterial(editor, entryFullPath);
                         if (preview.id != 0)
                         {
-                            QcImGuiImage(&preview, ImVec2(ICON_SIZE, ICON_SIZE));
+                            DrawPreview(preview, ICON_SIZE);
+                        }
+                        else if (entry.m_IsModel)
+                        {
+                            DrawPrefabCubeIcon(ImGui::GetWindowDrawList(), pos, ICON_SIZE);
                         }
                         else
                         {
@@ -1958,7 +1615,7 @@ void DrawAssetsUi(CEditor& editor)
                     drag.m_FilePath = entryFullPath;
                 }
 
-                if (drag.m_FileName == entry.m_FileName && ImGui::IsMouseDown(0))
+                if (drag.m_FileName == entry.m_FileName && drag.m_FilePath == entryFullPath && ImGui::IsMouseDown(0))
                 {
                     ImVec2 mousePos = ImGui::GetMousePos();
                     ImVec2 delta = ImVec2(mousePos.x - drag.m_StartPos.x, mousePos.y - drag.m_StartPos.y);
@@ -1993,7 +1650,7 @@ void DrawAssetsUi(CEditor& editor)
                 const bool hasValidDraggedFile = editor.m_Ui.m_Layout.m_DraggedFileIndex >= 0 &&
                     editor.m_Ui.m_Layout.m_DraggedFileIndex < static_cast<int>(vEntries.size());
                 if (entry.m_IsDirectory && editor.m_Ui.m_Layout.m_FileDragging && hasValidDraggedFile &&
-                    vEntries[editor.m_Ui.m_Layout.m_DraggedFileIndex].m_FileName != entry.m_FileName)
+                    editor.m_Ui.m_Layout.m_DraggedFileIndex != i)
                 {
                     ImVec2 mousePos = ImGui::GetMousePos();
                     bool mouseOverFolder = mousePos.x >= pos.x && mousePos.x <= pos.x + size.x && mousePos.y >= pos.y &&
@@ -2034,15 +1691,12 @@ void DrawAssetsUi(CEditor& editor)
                 }
                 else if (!isListMode)
                 {
-                    std::string label = entry.m_FileName;
-                    if (label.size() > 10)
-                    {
-                        label = label.substr(0, 8) + "..";
-                    }
-                    const ImVec2 labelSize = ImGui::CalcTextSize(label.c_str());
-                    ImGui::SetCursorScreenPos(
-                        ImVec2(pos.x + (ICON_SIZE - labelSize.x) * 0.5f, pos.y + ICON_SIZE + 2.0f));
-                    ImGui::TextUnformatted(label.c_str());
+                    const ImVec2 labelSize = ImGui::CalcTextSize(entry.m_FileName.c_str());
+                    const float labelY = pos.y + ICON_SIZE + 2.0f;
+                    const float labelX = pos.x + std::max(0.0f, (ICON_SIZE - labelSize.x) * 0.5f);
+                    ImGui::RenderTextEllipsis(ImGui::GetWindowDrawList(), ImVec2(labelX, labelY),
+                                              ImVec2(pos.x + ICON_SIZE, labelY + labelSize.y), pos.x + ICON_SIZE,
+                                              entry.m_FileName.c_str(), nullptr, &labelSize);
                 }
                 ImGui::EndGroup();
 
@@ -2132,36 +1786,11 @@ void DrawAssetsUi(CEditor& editor)
                 editor.m_Ui.m_Layout.m_DraggedFileIndex != editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex &&
                 vEntries[editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex].m_IsDirectory)
             {
-                editor.SaveState();
-                const fs::path sourcePath =
-                    editor.m_CurrentAssetPath / vEntries[editor.m_Ui.m_Layout.m_DraggedFileIndex].m_FileName;
-                const fs::path destDir =
-                    editor.m_CurrentAssetPath / vEntries[editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex].m_FileName;
-                const fs::path destPath = destDir / fs::path(sourcePath).filename();
-
-                if (fs::exists(destPath))
-                {
-                    browser.m_DuplicatePopupOpen = true;
-                    browser.m_DuplicateName = sourcePath.filename().string();
-                }
-                else
-                {
-                    editor.SaveState();
-
-                    std::error_code ec;
-                    fs::rename(sourcePath, destPath, ec);
-
-                    if (!ec)
-                    {
-                        if (CTextureMetadataStore::IsImageFile(sourcePath) && fs::exists(sourcePath.string() + ".meta"))
-                        {
-                            fs::rename(sourcePath.string() + ".meta", destPath.string() + ".meta", ec);
-                        }
-                        editor.m_Assets.RequestRefresh(editor.m_ProjectPath);
-                        browser.m_AssetListCacheDirty = true;
-                        editor.m_SelectedAssetIndex = -1;
-                    }
-                }
+                const SLocalEntry& draggedEntry =
+                    vEntries[static_cast<size_t>(editor.m_Ui.m_Layout.m_DraggedFileIndex)];
+                const SLocalEntry& targetEntry =
+                    vEntries[static_cast<size_t>(editor.m_Ui.m_Layout.m_DraggedTargetFolderIndex)];
+                CAssetMover::MoveToFolder(editor, draggedEntry.m_FullPath, targetEntry.m_FullPath);
             }
             editor.m_Ui.m_Layout.m_FileDragging = false;
             editor.m_Ui.m_Layout.m_DraggedFileIndex = -1;
@@ -2471,17 +2100,42 @@ void DrawAssetsUi(CEditor& editor)
     ImGui::End();
 }
 
-static bool PathsReferToSameFile(const fs::path& lhs, const fs::path& rhs)
+static void PollAssetUsages(SAssetBrowserState& browser)
 {
-    std::error_code lhsError;
-    std::error_code rhsError;
-    const fs::path normalizedLhs = fs::weakly_canonical(lhs, lhsError);
-    const fs::path normalizedRhs = fs::weakly_canonical(rhs, rhsError);
-    if (!lhsError && !rhsError)
+    if (!browser.m_UsageFuture.valid() ||
+        browser.m_UsageFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
     {
-        return normalizedLhs == normalizedRhs;
+        return;
     }
-    return lhs.lexically_normal() == rhs.lexically_normal();
+    try
+    {
+        browser.m_vCachedUsages = browser.m_UsageFuture.get();
+    }
+    catch (const std::exception& exception)
+    {
+        TraceLog(LogLevel::Error, "ASSETS", TextFormat("Failed to find asset usages: %s", exception.what()));
+    }
+}
+
+static void DrawAssetUsages(CEditor& editor)
+{
+    SAssetBrowserState& browser = editor.m_Ui.m_AssetBrowser;
+    if (browser.m_vCachedUsages.empty())
+    {
+        return;
+    }
+    ImGui::TextUnformatted(lang.Word("asset_used_in"));
+    const fs::path projectRoot = fs::absolute(editor.m_ProjectPath).lexically_normal();
+    for (const fs::path& usage : browser.m_vCachedUsages)
+    {
+        const std::string label = usage.lexically_relative(projectRoot).generic_string();
+        if (ImGui::Selectable(label.c_str()) && label.starts_with("resources/"))
+        {
+            OpenFolder(editor, usage.parent_path());
+            editor.m_SelectedAssetName = usage.filename().string();
+            break;
+        }
+    }
 }
 
 static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
@@ -2501,6 +2155,13 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             CTextureMetadataStore::IsImageFile(texPath) && fs::exists(texPath, selEc) && !selEc;
         browser.m_vCachedFileDependencies.clear();
         browser.m_DependencyCacheReady = false;
+        browser.m_vCachedUsages.clear();
+        browser.m_UsageFuture =
+            editor.m_CpuTaskPool.Submit("Find asset usages",
+                                        [projectPath = editor.m_ProjectPath, selected]()
+                                        {
+                                            return CAssetReferences::FindUsages(projectPath, selected);
+                                        });
     }
 
     const std::string& selectedRelative = browser.m_CachedDependencyRelativePath;
@@ -2655,43 +2316,8 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
             }
         }
     }
-    else if (!browser.m_DependencyCacheReady && isTexture)
-    {
-        std::error_code scanError;
-        for (const fs::directory_entry& entry :
-             fs::recursive_directory_iterator(resourceDir, fs::directory_options::skip_permission_denied, scanError))
-        {
-            std::error_code entryError;
-            if (!entry.is_regular_file(entryError) || entryError ||
-                Lowercase(entry.path().extension().string()) != ".mtl")
-            {
-                continue;
-            }
-
-            std::ifstream materialFile(entry.path());
-            std::string line;
-            while (std::getline(materialFile, line))
-            {
-                std::istringstream stream(line);
-                std::string type;
-                stream >> type;
-                if (type != "map_Kd")
-                {
-                    continue;
-                }
-
-                std::string textureName;
-                std::getline(stream >> std::ws, textureName);
-                if (!textureName.empty() &&
-                    PathsReferToSameFile(entry.path().parent_path() / fs::path(textureName), selected))
-                {
-                    browser.m_vCachedFileDependencies.push_back(std::string(lang.Word("used_by_material")) + " " +
-                                                                entry.path().string());
-                }
-            }
-        }
-    }
     browser.m_DependencyCacheReady = true;
+    PollAssetUsages(browser);
 
     ImGui::Separator();
     ImGui::TextUnformatted(lang.Word("dependencies"));
@@ -2708,7 +2334,9 @@ static void DrawAssetDependencies(CEditor& editor, const fs::path& selected)
         }
         ImGui::PopID();
     }
-    if (browser.m_vCachedFileDependencies.empty() && vEntityReferences.empty())
+    DrawAssetUsages(editor);
+    if (browser.m_vCachedFileDependencies.empty() && vEntityReferences.empty() && browser.m_vCachedUsages.empty() &&
+        !browser.m_UsageFuture.valid())
     {
         ImGui::TextDisabled("%s", lang.Word("no_references_found"));
     }
@@ -2808,7 +2436,7 @@ void DrawSelectedTextureInspector(CEditor& editor)
     }
 
     SAssetBrowserState& browser = editor.m_Ui.m_AssetBrowser;
-    fs::path selected = editor.m_CurrentAssetPath / editor.m_SelectedAssetName;
+    fs::path selected = editor.GetSelectedAssetPath();
     bool isDirectory = false;
     if (editor.m_SelectedAssetIndex >= 0 &&
         editor.m_SelectedAssetIndex < static_cast<int>(browser.m_vCachedEntries.size()))
@@ -2892,6 +2520,14 @@ void DrawSelectedTextureInspector(CEditor& editor)
         quark::CSpriteSystem::Get().Invalidate();
         editor.RequestSceneRedraw();
     }
+}
+
+fs::path CEditor::GetSelectedAssetPath() const
+{
+    const fs::path& selectedPath = m_Ui.m_AssetBrowser.m_SelectedPath;
+    return !m_SelectedAssetName.empty() && selectedPath.filename() == fs::path(m_SelectedAssetName)
+        ? selectedPath
+        : m_CurrentAssetPath / m_SelectedAssetName;
 }
 
 void CEditor::DrawAssetsUi()

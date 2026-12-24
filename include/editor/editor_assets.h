@@ -10,6 +10,7 @@ namespace fs = std::filesystem;
 
 void DrawAssetsUi(CEditor& editor);
 void DrawSelectedTextureInspector(CEditor& editor);
+bool DrawAssetFilterCombo(const char* pId, int& filter);
 
 bool ImportPathToResources(const fs::path& src, const fs::path& resourceDir);
 

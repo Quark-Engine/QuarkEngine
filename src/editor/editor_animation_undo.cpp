@@ -1,5 +1,6 @@
 #include "editor/editor_animation_undo.h"
 
+#include "assets/asset_references.h"
 #include "editor/editor.h"
 #include "engine/animation_assets.h"
 
@@ -87,6 +88,29 @@ bool CAnimationUndo::Redo(CEditor& editor)
     Restore(editor, edit, edit.m_After);
     m_vUndo.push_back(std::move(edit));
     return true;
+}
+
+void CAnimationUndo::UpdateReferences(const CAssetReferences& references)
+{
+    UpdateReferences(m_vUndo, references);
+    UpdateReferences(m_vRedo, references);
+}
+
+void CAnimationUndo::UpdateReferences(std::vector<SAnimationEdit>& vEdits, const CAssetReferences& references)
+{
+    for (SAnimationEdit& edit : vEdits)
+    {
+        references.UpdateReference(edit.m_Source.m_ControllerPath);
+        references.UpdateReference(edit.m_ClipPath);
+        for (nlohmann::json* pJson : { &edit.m_Before, &edit.m_After })
+        {
+            std::string document = pJson->dump();
+            if (references.UpdateDocument(document))
+            {
+                *pJson = nlohmann::json::parse(document);
+            }
+        }
+    }
 }
 
 void CAnimationUndo::Clear()

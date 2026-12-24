@@ -4,6 +4,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 class CPreviewCache
 {
@@ -15,6 +16,8 @@ public:
     CPreviewCache& operator=(const CPreviewCache&) = delete;
 
     void Unload();
+
+    bool BeginPreview(const std::string& cacheKey, int frame);
 
     bool HasModelPreview(const std::string& cacheKey) const;
     Texture ModelPreview(const std::string& cacheKey) const;
@@ -48,6 +51,9 @@ private:
 
     std::unordered_map<std::string, RenderTexture2D> m_ModelPreviews;
     std::unordered_map<std::string, RenderTexture2D> m_MaterialPreviews;
+
+    std::unordered_set<std::string> m_StartedPreviews;
+    int m_LastPreviewFrame = -1;
 
     Texture m_IconFile = { 0 };
     Texture m_IconFolder = { 0 };

@@ -642,6 +642,10 @@ if(BUILD_ENGINE)
         src/editor/editor_multi_edit.cpp
         src/editor/editor_component_clipboard.cpp
         src/editor/editor_component_commands.cpp
+        src/editor/editor_hierarchy_filter.cpp
+        src/editor/editor_asset_mover.cpp
+        src/editor/editor_asset_filter.cpp
+        src/editor/editor_asset_previews.cpp
         src/editor/editor_particle_preview.cpp
         src/editor/editor_profiler_window.cpp
         src/editor/editor_animation_assets.cpp
@@ -682,6 +686,7 @@ if(BUILD_ENGINE)
         src/camera.cpp
         src/command_line.cpp
         src/assets/asset_library.cpp
+        src/assets/asset_references.cpp
         src/assets/preview_cache.cpp
         src/assets/texture_cache.cpp
         src/engine/scene_package.cpp
@@ -1097,6 +1102,9 @@ if(QUARK_BUILD_TESTS)
         tests/test_profiler.cpp
         tests/test_animation_clipboard.cpp
         tests/test_component_clipboard.cpp
+        tests/test_hierarchy_filter.cpp
+        tests/test_asset_references.cpp
+        tests/test_asset_filter.cpp
         tests/test_pathfinding.cpp
         tests/test_project_templates.cpp
         tests/test_ui_controls.cpp
@@ -1106,6 +1114,7 @@ if(QUARK_BUILD_TESTS)
         src/engine/project_templates.cpp
         src/engine/scene_runtime.cpp
         src/assets/asset_library.cpp
+        src/assets/asset_references.cpp
         src/project.cpp
         src/scene.cpp
         src/engine/material_loader.cpp
@@ -1115,6 +1124,8 @@ if(QUARK_BUILD_TESTS)
         src/editor/editor_utils.cpp
         src/editor/editor_animation_clipboard.cpp
         src/editor/editor_component_clipboard.cpp
+        src/editor/editor_hierarchy_filter.cpp
+        src/editor/editor_asset_filter.cpp
         tests/test_physics2d.cpp
         tests/test_sprites.cpp
         tests/test_tilemap.cpp

@@ -1,5 +1,6 @@
 #include "editor/editor_animation_window.h"
 
+#include "assets/asset_references.h"
 #include "component.h"
 #include "editor/editor.h"
 #include "editor/editor_animation_undo.h"
@@ -275,6 +276,12 @@ void CAnimationWindow::OpenClipAsset(CEditor& editor, const std::string& path)
     Open(editor, SAnimatorSource{}, path);
 }
 
+void CAnimationWindow::UpdateReferences(const CAssetReferences& references)
+{
+    references.UpdateReference(m_Source.m_ControllerPath);
+    references.UpdateReference(m_Motion);
+}
+
 void CAnimationWindow::Draw(CEditor& editor)
 {
     m_Focused = false;
@@ -331,7 +338,7 @@ bool CAnimationWindow::DrawAssetInspector(CEditor& editor)
     {
         return false;
     }
-    const std::filesystem::path path = editor.m_CurrentAssetPath / editor.m_SelectedAssetName;
+    const std::filesystem::path path = editor.GetSelectedAssetPath();
     const std::string projectPath = animation_editor::ToProjectPath(editor, path);
     if (quark::CAnimationAssets::IsControllerPath(projectPath))
     {

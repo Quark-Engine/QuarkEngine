@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+class CAssetReferences;
 class CEditor;
 class CEntity;
 
@@ -24,6 +25,7 @@ class CAnimationWindow
 public:
     void Open(CEditor& editor, const SAnimatorSource& source, const std::string& motion);
     void OpenClipAsset(CEditor& editor, const std::string& path);
+    void UpdateReferences(const CAssetReferences& references);
     void Draw(CEditor& editor);
     bool DrawAssetInspector(CEditor& editor);
     bool IsFocused() const

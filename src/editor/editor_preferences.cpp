@@ -1,5 +1,6 @@
 #include "editor/editor_preferences.h"
 #include "QuarkCore/QuarkCore.hpp"
+#include "editor/editor_asset_filter.h"
 #include "nlohmann/json.hpp"
 #include <algorithm>
 #include <cmath>
@@ -375,7 +376,7 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     preferences.m_BloomStrength = std::clamp(preferences.m_BloomStrength, 0.0f, 1.5f);
     preferences.m_UndoHistoryLimit = std::clamp(preferences.m_UndoHistoryLimit, 10, 500);
     preferences.m_AssetPreviewSize = std::clamp(preferences.m_AssetPreviewSize, 32, 128);
-    preferences.m_AssetFilter = std::clamp(preferences.m_AssetFilter, 0, 4);
+    preferences.m_AssetFilter = std::clamp(preferences.m_AssetFilter, 0, static_cast<int>(EAssetFilter::COUNT) - 1);
     preferences.m_AutosaveIntervalMinutes = std::clamp(preferences.m_AutosaveIntervalMinutes, 1, 60);
     preferences.m_GizmoTranslationSnap = std::clamp(preferences.m_GizmoTranslationSnap, 0.01f, 10.0f);
     preferences.m_GizmoRotationSnap = std::clamp(preferences.m_GizmoRotationSnap, 1.0f, 90.0f);

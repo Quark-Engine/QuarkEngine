@@ -1060,22 +1060,7 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
         m_Scene.SelectEntity(m_Scene.m_Selected, false);
     }
 
-    const bool hasSearch = hierarchy.m_aSearchBuffer[0] != '\0';
-    const float clearBtnWidth = hasSearch
-        ? (ImGui::CalcTextSize("X").x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x)
-        : 0.0f;
-    ImGui::SetNextItemWidth(std::max(60.0f, ImGui::GetContentRegionAvail().x - clearBtnWidth));
-    ImGui::InputTextWithHint("##HierarchySearch", lang.Word("hierarchy_search_hint"), hierarchy.m_aSearchBuffer,
-                             IM_ARRAYSIZE(hierarchy.m_aSearchBuffer));
-    if (hasSearch)
-    {
-        ImGui::SameLine();
-        if (ImGui::Button("X##ClearHierarchySearch"))
-        {
-            hierarchy.m_aSearchBuffer[0] = '\0';
-        }
-    }
-
+    HierarchyDrawSearch();
     if (m_Scene.m_vSelectedEntities.size() > 1)
     {
         ImGui::TextDisabled("%d %s", static_cast<int>(m_Scene.m_vSelectedEntities.size()), lang.Word("selected_count"));
@@ -1084,6 +1069,7 @@ void CEditor::DrawHierarchyPanel(SPluginContext* pPluginCtx)
 
     hierarchy.m_vVisibleOrder.clear();
     BuildEntityChildIndex(m_Scene, hierarchy.m_vvChildrenByParent);
+    hierarchy.m_Filter.Update(hierarchy.m_aSearchBuffer, m_Scene);
     HierarchyDrawEntityTree(-1);
 
     const ImVec2 hierarchySpace = ImGui::GetContentRegionAvail();
@@ -1358,99 +1344,58 @@ void CEditor::HierarchyHandleItemClick(int entityIndex)
     }
 }
 
-bool CEditor::HierarchyEntityMatchesFilter(int entityIndex) const
+void CEditor::HierarchyDrawSearch()
 {
-    const char* pRaw = m_Ui.m_Hierarchy.m_aSearchBuffer;
-    if (!pRaw || pRaw[0] == '\0')
+    SHierarchyUiState& hierarchy = m_Ui.m_Hierarchy;
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const bool hasSearch = hierarchy.m_aSearchBuffer[0] != '\0';
+    const float filterButtonWidth = ImGui::GetFrameHeight() + style.ItemSpacing.x;
+    const float clearButtonWidth =
+        hasSearch ? ImGui::CalcTextSize("X").x + style.FramePadding.x * 2.0f + style.ItemSpacing.x : 0.0f;
+    ImGui::SetNextItemWidth(std::max(60.0f, ImGui::GetContentRegionAvail().x - filterButtonWidth - clearButtonWidth));
+    ImGui::InputTextWithHint("##HierarchySearch", lang.Word("hierarchy_search_hint"), hierarchy.m_aSearchBuffer,
+                             IM_ARRAYSIZE(hierarchy.m_aSearchBuffer));
+    if (hasSearch)
     {
-        return true;
-    }
-    if (entityIndex < 0 || entityIndex >= static_cast<int>(m_Scene.m_vEntities.size()))
-    {
-        return false;
-    }
-
-    auto toLowerCopy = [](const std::string& input) -> std::string
-    {
-        std::string out = input;
-        std::transform(out.begin(), out.end(), out.begin(),
-                       [](unsigned char c)
-                       {
-                           return static_cast<char>(std::tolower(c));
-                       });
-        return out;
-    };
-
-    std::string query = toLowerCopy(pRaw);
-    while (!query.empty() && std::isspace(static_cast<unsigned char>(query.front())))
-    {
-        query.erase(query.begin());
-    }
-    while (!query.empty() && std::isspace(static_cast<unsigned char>(query.back())))
-    {
-        query.pop_back();
-    }
-    if (query.empty())
-    {
-        return true;
-    }
-
-    bool tagOnly = false;
-    if (query.rfind("tag:", 0) == 0)
-    {
-        tagOnly = true;
-        query = query.substr(4);
-    }
-    else if (query.rfind("t:", 0) == 0)
-    {
-        tagOnly = true;
-        query = query.substr(2);
-    }
-
-    while (!query.empty() && std::isspace(static_cast<unsigned char>(query.front())))
-    {
-        query.erase(query.begin());
-    }
-    if (query.empty())
-    {
-        return true;
-    }
-
-    const CEntity& entity = m_Scene.m_vEntities[entityIndex];
-    if (!tagOnly)
-    {
-        if (toLowerCopy(entity.m_Name).find(query) != std::string::npos)
+        ImGui::SameLine();
+        if (ImGui::Button("X##ClearHierarchySearch"))
         {
-            return true;
+            hierarchy.m_aSearchBuffer[0] = '\0';
         }
     }
 
-    for (const std::string& tag : entity.m_vTags)
+    ImGui::SameLine();
+    if (ImGui::ArrowButton("##HierarchyComponentFilter", ImGuiDir_Down))
     {
-        if (toLowerCopy(tag).find(query) != std::string::npos)
+        ImGui::OpenPopup("##HierarchyComponentFilterPopup");
+    }
+    ImGui::SetItemTooltip("%s", lang.Word("filter_by_component"));
+
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), ImVec2(FLT_MAX, ImGui::GetTextLineHeight() * 24.0f));
+    if (ImGui::BeginPopup("##HierarchyComponentFilterPopup"))
+    {
+        const std::string query = hierarchy.m_aSearchBuffer;
+        const auto fnSelect = [&hierarchy, &query](const std::string& componentName)
         {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-bool CEditor::HierarchySubtreeMatchesFilter(int entityIndex) const
-{
-    if (HierarchyEntityMatchesFilter(entityIndex))
-    {
-        return true;
-    }
-
-    for (int childIndex : HierarchyChildren(entityIndex))
-    {
-        if (HierarchySubtreeMatchesFilter(childIndex))
+            const std::string changed = CHierarchyFilter::SetComponent(query, componentName);
+            std::snprintf(hierarchy.m_aSearchBuffer, sizeof(hierarchy.m_aSearchBuffer), "%s", changed.c_str());
+        };
+        if (ImGui::MenuItem(lang.Word("all"), nullptr, !CHierarchyFilter::HasComponent(query, "")))
         {
-            return true;
+            fnSelect("");
         }
+        ImGui::Separator();
+        for (const SHierarchyComponentUsage& usage : CHierarchyFilter::CollectComponents(m_Scene))
+        {
+            const std::string entityCount = std::to_string(usage.m_EntityCount);
+            if (ImGui::MenuItem(usage.m_Name.c_str(), entityCount.c_str(),
+                                CHierarchyFilter::HasComponent(query, usage.m_Name)))
+            {
+                fnSelect(usage.m_Name);
+            }
+        }
+        ImGui::EndPopup();
     }
-    return false;
 }
 
 const std::vector<int>& CEditor::HierarchyChildren(int parentId) const
@@ -1575,7 +1520,10 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
         return;
     }
 
-    if (ImGui::Selectable(entity.m_Name.c_str(), selected))
+    CThemeManager::PushSelectionColors(selected);
+    const bool clicked = ImGui::Selectable(entity.m_Name.c_str(), selected);
+    CThemeManager::PopSelectionColors();
+    if (clicked)
     {
         HierarchyHandleItemClick(entityIndex);
     }
@@ -1674,19 +1622,19 @@ void CEditor::HierarchyDrawEntityItem(int entityIndex, bool dimText)
 
 void CEditor::HierarchyDrawEntityTree(int parentId)
 {
-    const bool filterActive = m_Ui.m_Hierarchy.m_aSearchBuffer[0] != '\0';
+    const CHierarchyFilter& filter = m_Ui.m_Hierarchy.m_Filter;
     for (int childIndex : HierarchyChildren(parentId))
     {
         if (childIndex >= static_cast<int>(m_Scene.m_vEntities.size()))
         {
             continue;
         }
-        if (filterActive && !HierarchySubtreeMatchesFilter(childIndex))
+        if (!filter.IsVisible(childIndex))
         {
             continue;
         }
 
-        const bool directMatch = !filterActive || HierarchyEntityMatchesFilter(childIndex);
+        const bool directMatch = filter.Matches(childIndex);
         m_Ui.m_Hierarchy.m_vVisibleOrder.push_back(childIndex);
 
         CEntity& child = m_Scene.m_vEntities[childIndex];
@@ -1699,7 +1647,7 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
             {
                 flags |= ImGuiTreeNodeFlags_Selected;
             }
-            if (filterActive)
+            if (filter.IsActive())
             {
                 ImGui::SetNextItemOpen(true, ImGuiCond_Always);
             }
@@ -1718,7 +1666,9 @@ void CEditor::HierarchyDrawEntityTree(int parentId)
             }
             const bool renaming = m_Ui.m_MeshEdit.m_RenamingIndex == childIndex;
             const std::string nodeLabel = renaming ? std::string("##GroupRename") : child.m_Name;
+            CThemeManager::PushSelectionColors(m_Scene.IsSelected(childIndex));
             const bool open = ImGui::TreeNodeEx(nodeLabel.c_str(), flags);
+            CThemeManager::PopSelectionColors();
             if (pushedTextColor)
             {
                 ImGui::PopStyleColor();
@@ -3091,11 +3041,8 @@ bool CEditor::DrawPreferencesInterfaceTab()
     changed |= ImGui::Checkbox(lang.Word("show_selection_visualization"), &m_Preferences.m_ShowSelectionVisualization);
     changed |= ImGui::SliderInt(lang.Word("asset_preview_size"), &m_Preferences.m_AssetPreviewSize, 32, 128);
 
-    const char* apAssetFilterNames[] = { lang.Word("all"), lang.Word("images_models"), lang.Word("materials"),
-                                         lang.Word("texture_metadata"), lang.Word("prefabs") };
     ImGui::TextUnformatted(lang.Word("asset_type_filter"));
-    changed |= ImGui::Combo("##asset_type_filter", &m_Preferences.m_AssetFilter, apAssetFilterNames,
-                            IM_ARRAYSIZE(apAssetFilterNames));
+    changed |= DrawAssetFilterCombo("##asset_type_filter", m_Preferences.m_AssetFilter);
 
     float aSelectionColor[3] = { m_Preferences.m_SelectionRed / 255.0f, m_Preferences.m_SelectionGreen / 255.0f,
                                  m_Preferences.m_SelectionBlue / 255.0f };

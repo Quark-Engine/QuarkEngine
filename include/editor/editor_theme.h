@@ -21,6 +21,8 @@ public:
     static bool PushVariant(const std::string& component, const std::string& variant, bool disabled = false);
     static void PushAccentButton();
     static void PopVariant();
+    static void PushSelectionColors(bool selected);
+    static void PopSelectionColors();
     static float GetAppliedFontScale();
     static void ProcessPendingFonts();
     static std::vector<SEditorTheme> GetAvailableThemes();

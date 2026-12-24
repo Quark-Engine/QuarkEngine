@@ -38,6 +38,16 @@ void CPreviewCache::Unload()
     m_IconFullFolder = { 0 };
 }
 
+bool CPreviewCache::BeginPreview(const std::string& cacheKey, int frame)
+{
+    if (frame == m_LastPreviewFrame || !m_StartedPreviews.insert(cacheKey).second)
+    {
+        return false;
+    }
+    m_LastPreviewFrame = frame;
+    return true;
+}
+
 bool CPreviewCache::HasModelPreview(const std::string& cacheKey) const
 {
     const auto it = m_ModelPreviews.find(cacheKey);
@@ -60,12 +70,18 @@ void CPreviewCache::StoreModelPreview(const std::string& cacheKey, RenderTexture
     {
         return;
     }
-    m_ModelPreviews[cacheKey] = renderTexture;
+    RenderTexture2D& preview = m_ModelPreviews[cacheKey];
+    if (preview.id != 0)
+    {
+        UnloadRenderTexture(preview);
+    }
+    preview = renderTexture;
 }
 
 void CPreviewCache::InvalidateModelPreviews()
 {
     UnloadAll(m_ModelPreviews);
+    m_StartedPreviews.clear();
 }
 
 bool CPreviewCache::HasMaterialPreview(const std::string& materialPath) const
@@ -90,12 +106,18 @@ void CPreviewCache::StoreMaterialPreview(const std::string& materialPath, Render
     {
         return;
     }
-    m_MaterialPreviews[materialPath] = renderTexture;
+    RenderTexture2D& preview = m_MaterialPreviews[materialPath];
+    if (preview.id != 0)
+    {
+        UnloadRenderTexture(preview);
+    }
+    preview = renderTexture;
 }
 
 void CPreviewCache::InvalidateMaterialPreviews()
 {
     UnloadAll(m_MaterialPreviews);
+    m_StartedPreviews.clear();
 }
 
 void CPreviewCache::EnsureIcons()

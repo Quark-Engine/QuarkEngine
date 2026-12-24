@@ -1404,6 +1404,21 @@ bool CThemeManager::PushVariant(const std::string& component, const std::string&
     return true;
 }
 
+void CThemeManager::PushSelectionColors(bool selected)
+{
+    ImVec4 selectionColor = ImGui::GetStyleColorVec4(ImGuiCol_HeaderActive);
+    selectionColor.w = 0.45f;
+    ImGui::PushStyleColor(ImGuiCol_Header, selectionColor);
+    selectionColor.w = 0.6f;
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered,
+                          selected ? selectionColor : ImGui::GetStyleColorVec4(ImGuiCol_HeaderHovered));
+}
+
+void CThemeManager::PopSelectionColors()
+{
+    ImGui::PopStyleColor(2);
+}
+
 void CThemeManager::PushAccentButton()
 {
     if (PushVariant("button", "primary"))

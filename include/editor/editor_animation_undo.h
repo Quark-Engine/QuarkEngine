@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+class CAssetReferences;
 class CEditor;
 
 enum class EAnimationEditTarget
@@ -42,12 +43,14 @@ public:
     {
         return !m_vRedo.empty();
     }
+    void UpdateReferences(const CAssetReferences& references);
     void Clear();
 
 private:
     static nlohmann::json Capture(CEditor& editor, const SAnimationEdit& edit);
     static void Restore(CEditor& editor, const SAnimationEdit& edit, const nlohmann::json& json);
     static bool SameTarget(const SAnimationEdit& left, const SAnimationEdit& right);
+    static void UpdateReferences(std::vector<SAnimationEdit>& vEdits, const CAssetReferences& references);
     void Begin(CEditor& editor, const SAnimationEdit& edit);
 
     std::vector<SAnimationEdit> m_vUndo;

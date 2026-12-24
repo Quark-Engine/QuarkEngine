@@ -1,5 +1,6 @@
 #include "editor/editor_animator_window.h"
 
+#include "assets/asset_references.h"
 #include "component.h"
 #include "editor/editor.h"
 #include "editor/editor_animation_undo.h"
@@ -171,7 +172,7 @@ namespace
         {
             return "";
         }
-        const std::filesystem::path path = editor.m_CurrentAssetPath / editor.m_SelectedAssetName;
+        const std::filesystem::path path = editor.GetSelectedAssetPath();
         return quark::CAnimationAssets::IsClipPath(path.string()) ? animation_editor::ToProjectPath(editor, path) : "";
     }
 } // anonymous
@@ -190,6 +191,11 @@ void CAnimatorWindow::Open(CEditor& editor, const SAnimatorSource& source)
     m_Visible = true;
     m_FocusPending = true;
     editor.RequestSceneRedraw();
+}
+
+void CAnimatorWindow::UpdateReferences(const CAssetReferences& references)
+{
+    references.UpdateReference(m_Source.m_ControllerPath);
 }
 
 void CAnimatorWindow::Draw(CEditor& editor)
