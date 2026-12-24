@@ -447,7 +447,4 @@ namespace
     SPlugin s_Plugin{ "DeveloperTools", "1.0.0", OnLoad, OnUnload, OnUpdate, OnDrawUI };
 } // anonymous
 
-PLUGIN_EXPORT SPlugin* GetPlugin()
-{
-    return &s_Plugin;
-}
+QUARK_PLUGIN(s_Plugin)

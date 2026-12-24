@@ -26,7 +26,29 @@
 #endif
 
 #include <filesystem>
+#include <iterator>
+#include <string>
 #include <utility>
+
+#ifdef _WIN32
+namespace
+{
+    std::string DescribeError(DWORD errorCode, const std::filesystem::path& path)
+    {
+        wchar_t aMessage[512] = {};
+        const DWORD length = FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
+                                            errorCode, 0, aMessage, static_cast<DWORD>(std::size(aMessage)), nullptr);
+        const std::u8string text = std::filesystem::path(std::wstring(aMessage, length)).u8string();
+        std::string message(text.begin(), text.end());
+        message.erase(message.find_last_not_of(" \r\n") + 1);
+        if (const size_t position = message.find("%1"); position != std::string::npos)
+        {
+            message.replace(position, 2, path.filename().string());
+        }
+        return message.empty() ? "Windows error " + std::to_string(errorCode) : message;
+    }
+} // anonymous
+#endif
 
 CDynamicLibrary::~CDynamicLibrary()
 {
@@ -62,13 +84,14 @@ bool CDynamicLibrary::Open(const std::string& path)
 
 #ifdef _WIN32
     std::filesystem::path fsPath(path);
+    DWORD previousMode = 0;
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS, &previousMode);
     m_pHandle = LoadLibraryW(fsPath.wstring().c_str());
+    const DWORD errorCode = m_pHandle ? ERROR_SUCCESS : GetLastError();
+    SetThreadErrorMode(previousMode, nullptr);
     if (!m_pHandle)
     {
-        const DWORD errorCode = GetLastError();
-        char aMessage[256] = {};
-        FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM, nullptr, errorCode, 0, aMessage, sizeof(aMessage), nullptr);
-        m_Error = aMessage;
+        m_Error = DescribeError(errorCode, fsPath);
         return false;
     }
 #else

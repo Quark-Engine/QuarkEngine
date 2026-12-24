@@ -78,6 +78,29 @@ namespace
 {
     constexpr int SORTING_LAYERS_TAB = 4;
 
+    std::string GetPluginError(const SFailedPlugin& plugin)
+    {
+        switch (plugin.m_Status)
+        {
+            case EPluginLoadStatus::LIBRARY_ERROR:
+                return TextFormat(lang.Word("plugin_load_failed_n"), plugin.m_Details.c_str());
+            case EPluginLoadStatus::NO_ENTRY_POINT:
+                return lang.Word("plugin_not_a_plugin");
+            case EPluginLoadStatus::API_TOO_NEW:
+                return TextFormat(lang.Word("plugin_api_too_new_nn"), plugin.m_Details.c_str(),
+                                  quark::plugin_api::FormatVersion(PLUGIN_API_VERSION).c_str());
+            default:
+                return lang.Word("plugin_api_outdated");
+        }
+    }
+
+    void DrawPluginError(const SFailedPlugin& plugin)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.65f, 0.3f, 1.0f));
+        ImGui::TextWrapped("%s", GetPluginError(plugin).c_str());
+        ImGui::PopStyleColor();
+    }
+
     void DrawRigidbodyBadge(const CEntity* pEntity, const CViewportState& viewport)
     {
         const CRigidbodyComponent* pBody = pEntity ? pEntity->GetRigidbodyComponent() : nullptr;
@@ -2739,6 +2762,11 @@ bool CEditor::DrawPreferencesPluginsTab(SPluginContext* pPluginCtx)
         addPluginRow(normalizedPath, findDisabledPlugin(normalizedPath) == m_Preferences.m_vDisabledPlugins.end());
     }
 
+    for (const SFailedPlugin& plugin : m_pPluginManager->GetFailedPlugins())
+    {
+        addPluginRow(plugin.m_FilePath, true);
+    }
+
     for (const std::string& path : m_Preferences.m_vDisabledPlugins)
     {
         const std::string normalizedPath = normalizePluginPath(path);
@@ -2809,6 +2837,13 @@ bool CEditor::DrawPreferencesPluginsTab(SPluginContext* pPluginCtx)
                 ImGui::TextUnformatted(fileName.c_str());
             }
             ImGui::TextDisabled("%s", pluginPath.c_str());
+            for (const SFailedPlugin& plugin : m_pPluginManager->GetFailedPlugins())
+            {
+                if (normalizePluginPath(plugin.m_FilePath) == pluginPath)
+                {
+                    DrawPluginError(plugin);
+                }
+            }
             ImGui::EndGroup();
         }
 
@@ -2846,6 +2881,7 @@ bool CEditor::DrawPreferencesPluginsTab(SPluginContext* pPluginCtx)
             {
                 m_Preferences.m_vDisabledPlugins.push_back(pluginPath);
             }
+            m_pPluginManager->ForgetFailedPlugin(pluginPath);
 
             if (isLoaded)
             {

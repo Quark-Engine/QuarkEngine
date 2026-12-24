@@ -23,6 +23,7 @@ quark_stage_headers("${QUARK_CORE_DIR}/external/OpenAL/include" "${QUARK_SDK_INC
 quark_stage_headers("${QUARK_SOURCE_DIR}/quark-libs/imgui/include" "${QUARK_SDK_INCLUDE_DIR}")
 
 file(COPY "${QUARK_SOURCE_DIR}/quark-libs/script-imgui" DESTINATION "${QUARK_SDK_DIR}")
+file(COPY "${QUARK_SOURCE_DIR}/plugins/ExamplePlugin" DESTINATION "${QUARK_SDK_DIR}/plugins")
 
 file(COPY "${QUARK_CORE_DIR}/external/Vulkan/include/vulkan" "${QUARK_CORE_DIR}/external/Vulkan/include/vk_video"
     DESTINATION "${QUARK_SDK_INCLUDE_DIR}"

@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.16)
+project(ExamplePlugin LANGUAGES CXX)
+
+set(QUARK_SDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." CACHE PATH "Quark Engine SDK: toolchain/SDK or the source folder")
+if(NOT EXISTS "${QUARK_SDK_DIR}/include/plugins/plugin.h")
+    message(FATAL_ERROR "plugins/plugin.h was not found in ${QUARK_SDK_DIR}/include. Set QUARK_SDK_DIR.")
+endif()
+
+add_library(ExamplePlugin SHARED plugin.cpp)
+target_compile_features(ExamplePlugin PRIVATE cxx_std_20)
+target_include_directories(ExamplePlugin PRIVATE "${QUARK_SDK_DIR}/include")
+set_target_properties(ExamplePlugin PROPERTIES PREFIX "")
+if(MINGW)
+    target_link_options(ExamplePlugin PRIVATE -static)
+endif()

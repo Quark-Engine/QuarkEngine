@@ -22,6 +22,30 @@
 #define PLUGIN_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
 
+/**
+ * @brief Major part of the plugin API version.
+ *
+ * Raised when plugins built with older headers can no longer be loaded, for
+ * example when a field of SPluginContext is moved, removed, or changed. The
+ * host rejects plugins with a different major version.
+ */
+constexpr int PLUGIN_API_VERSION_MAJOR = 1;
+
+/**
+ * @brief Minor part of the plugin API version.
+ *
+ * Raised when something is added to the end of SPluginContext or to an
+ * enumeration. The host accepts plugins with the same or a smaller minor
+ * version.
+ */
+constexpr int PLUGIN_API_VERSION_MINOR = 0;
+
+/** @brief Multiplier of the major part inside PLUGIN_API_VERSION. */
+constexpr int PLUGIN_API_VERSION_SCALE = 1000;
+
+/** @brief Plugin API version described by this header, as one number. */
+constexpr int PLUGIN_API_VERSION = PLUGIN_API_VERSION_MAJOR * PLUGIN_API_VERSION_SCALE + PLUGIN_API_VERSION_MINOR;
+
 struct SPluginContext;
 class CScene;
 class CAssetLibrary;
@@ -4035,9 +4059,19 @@ struct SPlugin
 };
 
 /**
- * @brief Plugin-library entry point — the only symbol the host resolves.
+ * @brief Reports the plugin API version the library was built with.
  *
- * The host resolves and calls this after loading the shared library, before
+ * The host calls this before GetPlugin() and does not load a library that has
+ * no such symbol or reports an incompatible version. QUARK_PLUGIN() defines it.
+ *
+ * @return PLUGIN_API_VERSION of the header used to build the plugin.
+ */
+PLUGIN_EXPORT int GetPluginApiVersion();
+
+/**
+ * @brief Plugin-library entry point. QUARK_PLUGIN() defines it.
+ *
+ * The host resolves and calls this after checking GetPluginApiVersion(), before
  * invoking any lifecycle callback. Return a fully initialized descriptor whose
  * storage and strings remain valid for the full loaded-library lifetime.
  * Returning nullptr causes plugin loading to fail.
@@ -4047,5 +4081,24 @@ struct SPlugin
  *         must be valid and non-null.
  */
 PLUGIN_EXPORT SPlugin* GetPlugin();
+
+/**
+ * @def QUARK_PLUGIN
+ * @brief Exports a plugin descriptor together with its API version.
+ *
+ * Use it once per library, at file scope, with an SPlugin object that has
+ * static storage duration.
+ *
+ * @param plugin Name of the SPlugin object.
+ */
+#define QUARK_PLUGIN(plugin)                \
+    PLUGIN_EXPORT int GetPluginApiVersion() \
+    {                                       \
+        return PLUGIN_API_VERSION;          \
+    }                                       \
+    PLUGIN_EXPORT SPlugin* GetPlugin()      \
+    {                                       \
+        return &plugin;                     \
+    }
 
 #endif // __PLUGIN_H__

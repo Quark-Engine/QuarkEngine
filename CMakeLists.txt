@@ -722,6 +722,7 @@ if(BUILD_ENGINE)
         src/engine/project_templates.cpp
         src/project.cpp
         src/qcImGui.cpp
+        src/plugins/plugin_api.cpp
         src/plugins/plugin_manager.cpp
         src/scene.cpp
         src/tex.cpp
@@ -1125,12 +1126,14 @@ if(QUARK_BUILD_TESTS)
         tests/test_asset_references.cpp
         tests/test_asset_filter.cpp
         tests/test_pathfinding.cpp
+        tests/test_plugin_api.cpp
         tests/test_project_templates.cpp
         tests/test_ui_controls.cpp
         tests/test_ui_navigation.cpp
         tests/test_scene_files.cpp
         src/engine/scene_package.cpp
         src/engine/project_templates.cpp
+        src/plugins/plugin_api.cpp
         src/engine/scene_runtime.cpp
         src/assets/asset_library.cpp
         src/assets/asset_references.cpp
@@ -1355,11 +1358,19 @@ if(BUILD_PLUGIN)
         plugins/SceneDiagnostics/plugin.cpp
     )
 
+    add_library(ExamplePlugin SHARED
+        plugins/ExamplePlugin/plugin.cpp
+    )
+
     target_include_directories(MyPlugin PRIVATE
         ${CMAKE_SOURCE_DIR}/include
     )
 
     target_include_directories(SceneDiagnostics PRIVATE
+        ${CMAKE_SOURCE_DIR}/include
+    )
+
+    target_include_directories(ExamplePlugin PRIVATE
         ${CMAKE_SOURCE_DIR}/include
     )
 
@@ -1375,7 +1386,7 @@ if(BUILD_PLUGIN)
         ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>/plugins
     )
 
-    set_target_properties(SceneDiagnostics PROPERTIES
+    set_target_properties(SceneDiagnostics ExamplePlugin PROPERTIES
         PREFIX ""
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>/plugins
         LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>/plugins

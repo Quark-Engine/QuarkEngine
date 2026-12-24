@@ -53,7 +53,4 @@ void OnDrawUI(SPluginContext* pCtx)
 
 static SPlugin s_Info{ "MyPlugin", "0.1", OnLoad, OnUnload, OnUpdate, OnDrawUI };
 
-PLUGIN_EXPORT SPlugin* GetPlugin()
-{
-    return &s_Info;
-}
+QUARK_PLUGIN(s_Info)

@@ -14,29 +14,72 @@ namespace
     }
 } // anonymous
 
+void CPluginManager::Reject(const std::string& filepath, EPluginLoadStatus status, const std::string& details,
+                            const std::string& reason)
+{
+    m_vFailedPlugins.push_back({ filepath, status, details });
+    TraceLog(LogLevel::Error, "PLUGIN", ("Failed to load '" + filepath + "': " + reason).c_str());
+}
+
+void CPluginManager::ForgetFailedPlugin(const std::string& filepath)
+{
+    const std::string path = NormalizePluginPath(filepath);
+    std::erase_if(m_vFailedPlugins,
+                  [&path](const SFailedPlugin& plugin)
+                  {
+                      return NormalizePluginPath(plugin.m_FilePath) == path;
+                  });
+}
+
 void CPluginManager::LoadOne(const std::string& filepath, SPluginContext* pCtx)
 {
+    ForgetFailedPlugin(filepath);
     CDynamicLibrary library;
     if (!library.Open(filepath))
     {
-        TraceLog(LogLevel::Error, "PLUGIN",
-                 TextFormat("Failed to load '%s': %s", filepath.c_str(), library.GetError().c_str()));
+        Reject(filepath, EPluginLoadStatus::LIBRARY_ERROR, library.GetError(), library.GetError());
         return;
     }
 
     using FGetPluginFunc = SPlugin* (*)();
-    FGetPluginFunc pfnGetPlugin = reinterpret_cast<FGetPluginFunc>(library.GetSymbol("GetPlugin"));
-
+    using FGetApiVersionFunc = int (*)();
+    const FGetPluginFunc pfnGetPlugin = reinterpret_cast<FGetPluginFunc>(library.GetSymbol("GetPlugin"));
+    const FGetApiVersionFunc pfnGetApiVersion =
+        reinterpret_cast<FGetApiVersionFunc>(library.GetSymbol("GetPluginApiVersion"));
     if (!pfnGetPlugin)
     {
-        TraceLog(LogLevel::Error, "PLUGIN",
-                 TextFormat("Failed to load '%s': missing 'GetPlugin' entry point", filepath.c_str()));
+        Reject(filepath, EPluginLoadStatus::NO_ENTRY_POINT, "", "missing 'GetPlugin' entry point");
+        return;
+    }
+
+    const std::string hostVersion = quark::plugin_api::FormatVersion(PLUGIN_API_VERSION);
+    if (!pfnGetApiVersion)
+    {
+        Reject(
+            filepath, EPluginLoadStatus::API_MISSING, "",
+            "it does not report a plugin API version, so it was built for an older version of the engine. Rebuild it "
+            "with the plugins/plugin.h of this version (plugin API " +
+                hostVersion + ") and QUARK_PLUGIN");
+        return;
+    }
+
+    const int apiVersion = pfnGetApiVersion();
+    const std::string pluginVersion = quark::plugin_api::FormatVersion(apiVersion);
+    const EPluginLoadStatus status = quark::plugin_api::CheckVersion(apiVersion);
+    if (status != EPluginLoadStatus::LOADED)
+    {
+        Reject(filepath, status, pluginVersion,
+               "it was built for plugin API " + pluginVersion + ", this version of the engine has " + hostVersion +
+                   (status == EPluginLoadStatus::API_TOO_NEW
+                        ? ". Update the engine or get a build of the plugin for this version"
+                        : ". Rebuild it with the plugins/plugin.h of this version"));
         return;
     }
 
     SPlugin* pPlugin = pfnGetPlugin();
     if (!pPlugin)
     {
+        Reject(filepath, EPluginLoadStatus::NO_ENTRY_POINT, "", "'GetPlugin' returned no plugin");
         return;
     }
 
@@ -160,6 +203,7 @@ void CPluginManager::UnloadAll()
     m_vEventCallbacks.clear();
     m_vUiCallbacks.clear();
     m_vPlugins.clear();
+    m_vFailedPlugins.clear();
 }
 
 void CPluginManager::RemoveCallbacksForPlugin(SPlugin* pPlugin)
