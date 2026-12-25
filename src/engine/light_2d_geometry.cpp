@@ -19,6 +19,9 @@ namespace quark
         constexpr float MIN_CROSS = 1e-7f;
         constexpr float MIN_AXIS_LENGTH = 1e-5f;
         constexpr int CIRCLE_SEGMENTS = 32;
+        constexpr float FRAME_STEPS_PER_OCTAVE = 8.0f;
+        constexpr float MAX_DIRECTIONAL_SPREAD = 2.0f;
+        constexpr int DIRECTIONAL_BANDS = 12;
 
         std::vector<Vec2> Clip(const std::vector<Vec2>& vPolygon, const Vec2& origin, const Vec2& direction)
         {
@@ -110,8 +113,12 @@ namespace quark
 
     float SShadow2D::GetSpread(const Vec2& point) const
     {
-        const float distanceRatio = m_Slope.x * point.x + m_Slope.y * point.y;
-        return std::clamp((distanceRatio - 1.0f) / lights_2d::MAX_SHADOW_SPREAD, 0.0f, 1.0f);
+        return std::clamp(physics2d::Dot(m_Slope, point) - m_Offset, 0.0f, 1.0f);
+    }
+
+    float SShadow2D::GetOpacity(const Vec2& point) const
+    {
+        return 1.0f - std::clamp((physics2d::Dot(m_Slope, point) - m_Offset) * m_FadeRate, 0.0f, 1.0f);
     }
 
     namespace lights_2d
@@ -127,6 +134,38 @@ namespace quark
                 frame.m_Up = { world.m[4] / length, world.m[5] / length };
                 frame.m_Right = { frame.m_Up.y, -frame.m_Up.x };
             }
+            return frame;
+        }
+
+        SLightFrame2D MakeViewFrame(const std::vector<Vec2>& vPoints, float depth, int texels)
+        {
+            SLightFrame2D frame;
+            frame.m_Center.z = depth;
+            if (vPoints.empty())
+            {
+                return frame;
+            }
+            Vec2 low = vPoints.front();
+            Vec2 high = vPoints.front();
+            for (const Vec2& point : vPoints)
+            {
+                low = { std::min(low.x, point.x), std::min(low.y, point.y) };
+                high = { std::max(high.x, point.x), std::max(high.y, point.y) };
+            }
+            const float extent = std::max({ high.x - low.x, high.y - low.y, MIN_RADIUS }) * 0.5f;
+            const float steps = std::ceil(std::log2(extent) * FRAME_STEPS_PER_OCTAVE + 0.5f);
+            frame.m_Radius = std::exp2(steps / FRAME_STEPS_PER_OCTAVE);
+            const float texelSize = frame.m_Radius * 2.0f / static_cast<float>(std::max(texels, 1));
+            frame.m_Center.x = std::round((low.x + high.x) * 0.5f / texelSize) * texelSize;
+            frame.m_Center.y = std::round((low.y + high.y) * 0.5f / texelSize) * texelSize;
+            return frame;
+        }
+
+        SLightFrame2D MakeDirectionalFrame(const SLightFrame2D& light, const SLightFrame2D& view)
+        {
+            SLightFrame2D frame = light;
+            frame.m_Center = view.m_Center;
+            frame.m_Radius = view.m_Radius * std::sqrt(2.0f);
             return frame;
         }
 
@@ -258,7 +297,10 @@ namespace quark
             SShadow2D shadow;
             shadow.m_vNear = Clip(vPolygon, farOrigin, second - first);
             shadow.m_vFar = Clip(vPolygon, farOrigin, first - second);
-            shadow.m_Slope = Vec2{ second.y - first.y, first.x - second.x } * (1.0f / std::fabs(cross));
+            shadow.m_Slope =
+                Vec2{ second.y - first.y, first.x - second.x } * (1.0f / (std::fabs(cross) * MAX_SHADOW_SPREAD));
+            shadow.m_Offset = 1.0f / MAX_SHADOW_SPREAD;
+            shadow.m_Depth = std::fabs(cross) / std::hypot(second.x - first.x, second.y - first.y);
             return shadow;
         }
 
@@ -274,6 +316,69 @@ namespace quark
                 return {};
             }
             return BuildShadow(start, end);
+        }
+
+        float GetDirectionalSpreadDistance(float length)
+        {
+            return std::min(length, MAX_DIRECTIONAL_SPREAD);
+        }
+
+        void AppendDirectionalShadow(const Vec2& start, const Vec2& end, float length, const std::vector<Vec2>& vView,
+                                     std::vector<SShadow2D>& vOutShadows)
+        {
+            const Vec2& left = start.x <= end.x ? start : end;
+            const Vec2& right = start.x <= end.x ? end : start;
+            const float width = right.x - left.x;
+            const float spreadDistance = GetDirectionalSpreadDistance(length);
+            if (width < MIN_CROSS || spreadDistance <= 0.0f)
+            {
+                return;
+            }
+            const Vec2 along = right - left;
+            const Vec2 back = left - right;
+            std::vector<Vec2> vRemaining = Clip(vView, left, { 0.0f, -1.0f });
+            vRemaining = Clip(vRemaining, right, { 0.0f, 1.0f });
+            vRemaining = Clip(vRemaining, left, along);
+
+            SShadow2D shadow;
+            shadow.m_Slope = Vec2{ -along.y / width, 1.0f } * (1.0f / spreadDistance);
+            shadow.m_Offset = physics2d::Dot(shadow.m_Slope, left);
+            shadow.m_FadeRate = spreadDistance / length;
+            for (int band = 0; band < DIRECTIONAL_BANDS && vRemaining.size() >= 3; ++band)
+            {
+                const float bandEnd = length * static_cast<float>(band + 1) / static_cast<float>(DIRECTIONAL_BANDS);
+                const Vec2 bandOrigin = { left.x, left.y + bandEnd };
+                shadow.m_vNear = Clip(vRemaining, bandOrigin, back);
+                shadow.m_Depth = static_cast<float>(band);
+                if (!shadow.IsEmpty())
+                {
+                    vOutShadows.push_back(shadow);
+                }
+                vRemaining = Clip(vRemaining, bandOrigin, along);
+            }
+        }
+
+        void AppendDirectionalEdgeShadow(const SLightFrame2D& frame, const SLightFrame2D& view, const SEdge2D& edge,
+                                         float length, bool selfShadows, std::vector<SShadow2D>& vOutShadows)
+        {
+            const Vec2 start = frame.ToLocal(edge.m_Start);
+            const Vec2 end = frame.ToLocal(edge.m_End);
+            const float localLength = length / frame.m_Radius;
+            const bool isOutside = std::max(start.x, end.x) < -1.0f || std::min(start.x, end.x) > 1.0f ||
+                std::max(start.y, end.y) + localLength < -1.0f || std::min(start.y, end.y) > 1.0f;
+            const bool facesLight = start.x < end.x;
+            if (isOutside || (facesLight && !selfShadows))
+            {
+                return;
+            }
+            std::vector<Vec2> vView;
+            for (const Vec2& corner :
+                 { Vec2{ -1.0f, -1.0f }, Vec2{ 1.0f, -1.0f }, Vec2{ 1.0f, 1.0f }, Vec2{ -1.0f, 1.0f } })
+            {
+                const Vec3 world = view.ToWorld(corner);
+                vView.push_back(frame.ToLocal({ world.x, world.y }));
+            }
+            AppendDirectionalShadow(start, end, localLength, vView, vOutShadows);
         }
     } // lights_2d
 } // quark

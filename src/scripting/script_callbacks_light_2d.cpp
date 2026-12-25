@@ -33,6 +33,8 @@ namespace quark::script
                     return &light.m_ShadowStrength;
                 case ELight2DProperty::SHADOW_SOFTNESS:
                     return &light.m_ShadowSoftness;
+                case ELight2DProperty::SHADOW_LENGTH:
+                    return &light.m_ShadowLength;
                 default:
                     return nullptr;
             }
@@ -64,7 +66,7 @@ namespace quark::script
             else if (target == ELight2DProperty::KIND)
             {
                 pLight->m_Type = static_cast<ELight2DType>(
-                    std::clamp(static_cast<int>(value), 0, static_cast<int>(ELight2DType::SPOT)));
+                    std::clamp(static_cast<int>(value), 0, static_cast<int>(ELight2DType::DIRECTIONAL)));
             }
             else if (target == ELight2DProperty::CASTS_SHADOWS)
             {

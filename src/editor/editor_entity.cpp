@@ -170,11 +170,17 @@ CEntity CEntityFactory::Sprite(CScene& scene, const std::string& sprite, int par
 
 CEntity CEntityFactory::Light2D(CScene& scene, ELight2DType type, int parentIndex)
 {
-    constexpr std::array<const char*, 3> A_NAMES = { "Global Light 2D", "Point Light 2D", "Spot Light 2D" };
+    constexpr std::array<const char*, 4> A_NAMES = { "Global Light 2D", "Point Light 2D", "Spot Light 2D",
+                                                     "Directional Light 2D" };
+    constexpr float DIRECTIONAL_ANGLE = -150.0f;
     CEntity entity = Empty(scene, parentIndex);
     entity.m_Name = scene.MakeUniqueName(A_NAMES[static_cast<size_t>(type)]);
     auto pLight = std::make_shared<CLight2DComponent>();
     pLight->m_Type = type;
+    if (type == ELight2DType::DIRECTIONAL)
+    {
+        entity.GetTransformComponent()->m_Rotation = { 0.0f, 0.0f, DIRECTIONAL_ANGLE };
+    }
     entity.GetComponents()->AddComponent(std::move(pLight));
     return entity;
 }

@@ -362,6 +362,96 @@ void CAnimatorComponent::ResetRuntime()
     m_BodyDrop = 0.0f;
 }
 
+void CAnimatorComponent::SaveState(nlohmann::json& outState) const
+{
+    nlohmann::json layers = nlohmann::json::array();
+    for (const quark::SAnimatorLayerRuntime& layer : m_Runtime.m_vLayers)
+    {
+        layers.push_back({ { "state", layer.m_State },
+                           { "time", layer.m_Time },
+                           { "previous_time", layer.m_PreviousTime },
+                           { "length", layer.m_Length },
+                           { "next_state", layer.m_NextState },
+                           { "next_time", layer.m_NextTime },
+                           { "previous_next_time", layer.m_PreviousNextTime },
+                           { "next_length", layer.m_NextLength },
+                           { "transition", layer.m_Transition },
+                           { "transition_time", layer.m_TransitionTime },
+                           { "transition_duration", layer.m_TransitionDuration },
+                           { "weight", layer.m_Weight } });
+    }
+    nlohmann::json defaults = nlohmann::json::array();
+    for (size_t i = 0; i < m_vBindings.size(); ++i)
+    {
+        if (m_vHasDefaults[i])
+        {
+            defaults.push_back({ { "path", m_vBindings[i].m_Path },
+                                 { "property", static_cast<int>(m_vBindings[i].m_Property) },
+                                 { "value", m_vDefaults[i] } });
+        }
+    }
+    outState = { { "started", m_Runtime.m_Started },
+                 { "parameters", m_Runtime.m_vParameters },
+                 { "layers", std::move(layers) },
+                 { "defaults", std::move(defaults) } };
+    if (m_HasDefaultSprite)
+    {
+        outState["default_sprite"] = m_DefaultSprite;
+        outState["default_sprite_index"] = m_DefaultSpriteIndex;
+    }
+}
+
+void CAnimatorComponent::LoadState(const nlohmann::json& state)
+{
+    using namespace quark::json_fields;
+    ResetRuntime();
+    Read(state, "started", m_Runtime.m_Started);
+    if (const auto it = state.find("parameters"); it != state.end() && it->is_array())
+    {
+        for (const nlohmann::json& parameter : *it)
+        {
+            m_Runtime.m_vParameters.push_back(parameter.is_number() ? parameter.get<float>() : 0.0f);
+        }
+    }
+    if (const auto it = state.find("layers"); it != state.end() && it->is_array())
+    {
+        for (const nlohmann::json& json : *it)
+        {
+            quark::SAnimatorLayerRuntime layer;
+            Read(json, "state", layer.m_State);
+            Read(json, "time", layer.m_Time);
+            Read(json, "previous_time", layer.m_PreviousTime);
+            Read(json, "length", layer.m_Length);
+            Read(json, "next_state", layer.m_NextState);
+            Read(json, "next_time", layer.m_NextTime);
+            Read(json, "previous_next_time", layer.m_PreviousNextTime);
+            Read(json, "next_length", layer.m_NextLength);
+            Read(json, "transition", layer.m_Transition);
+            Read(json, "transition_time", layer.m_TransitionTime);
+            Read(json, "transition_duration", layer.m_TransitionDuration);
+            Read(json, "weight", layer.m_Weight);
+            m_Runtime.m_vLayers.push_back(layer);
+        }
+    }
+    if (const auto it = state.find("defaults"); it != state.end() && it->is_array())
+    {
+        for (const nlohmann::json& json : *it)
+        {
+            quark::SAnimatorBinding binding;
+            float value = 0.0f;
+            Read(json, "path", binding.m_Path);
+            ReadEnum(json, "property", quark::EAnimationProperty::LIGHT_2D_ENABLED, binding.m_Property);
+            Read(json, "value", value);
+            m_vBindings.push_back(std::move(binding));
+            m_vDefaults.push_back(value);
+            m_vHasDefaults.push_back(true);
+        }
+    }
+    m_HasDefaultSprite = state.contains("default_sprite");
+    Read(state, "default_sprite", m_DefaultSprite);
+    Read(state, "default_sprite_index", m_DefaultSpriteIndex);
+}
+
 void CAnimatorComponent::Serialize(nlohmann::json& json) const
 {
     json["controller"] = m_ControllerPath;

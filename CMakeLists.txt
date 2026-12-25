@@ -197,6 +197,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/animation_clip.cpp
     src/engine/animator.cpp
     src/engine/animator_component.cpp
+    src/engine/component_state.cpp
     src/engine/tilemap_component.cpp
     src/engine/tilemap_geometry.cpp
     src/engine/tile_edge_cache.cpp
@@ -241,12 +242,14 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_callbacks_particle.cpp
     src/scripting/script_callbacks_physics.cpp
     src/scripting/script_callbacks_render.cpp
+    src/scripting/script_callbacks_save.cpp
     src/scripting/script_callbacks_scene.cpp
     src/scripting/script_callbacks_light_2d.cpp
     src/scripting/script_callbacks_sprite.cpp
     src/scripting/script_callbacks_ui.cpp
     src/scripting/script_camera_view.cpp
     src/scripting/script_engine_scenes.cpp
+    src/scripting/script_engine_saves.cpp
     src/scripting/script_entity_wrappers.cpp
     src/scripting/script_events.cpp
     src/scripting/script_field_accessors.cpp
@@ -263,6 +266,8 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_tween.cpp
     src/engine/console_commands.cpp
     src/scripting/player_prefs.cpp
+    src/scripting/save_data_json.cpp
+    src/scripting/save_store.cpp
     src/engine/bundled_devkit.cpp
     src/engine/scene_debug_draw.cpp
 )
@@ -533,6 +538,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/animation_clip.cpp
         src/engine/animator.cpp
         src/engine/animator_component.cpp
+        src/engine/component_state.cpp
         src/engine/tilemap_component.cpp
         src/engine/tilemap_geometry.cpp
         src/engine/tile_edge_cache.cpp
@@ -568,12 +574,14 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_callbacks_particle.cpp
         src/scripting/script_callbacks_physics.cpp
         src/scripting/script_callbacks_render.cpp
+        src/scripting/script_callbacks_save.cpp
         src/scripting/script_callbacks_scene.cpp
         src/scripting/script_callbacks_light_2d.cpp
         src/scripting/script_callbacks_sprite.cpp
         src/scripting/script_callbacks_ui.cpp
         src/scripting/script_camera_view.cpp
         src/scripting/script_engine_scenes.cpp
+        src/scripting/script_engine_saves.cpp
         src/scripting/script_entity_wrappers.cpp
         src/scripting/script_events.cpp
         src/scripting/script_field_accessors.cpp
@@ -590,6 +598,8 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_tween.cpp
         src/engine/console_commands.cpp
         src/scripting/player_prefs.cpp
+        src/scripting/save_data_json.cpp
+        src/scripting/save_store.cpp
         src/engine/bundled_devkit.cpp
         src/shared_model_cache.cpp
         src/engine/component_properties.cpp
@@ -1110,6 +1120,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_transform.cpp
         tests/test_hierarchy.cpp
         tests/test_light_registry.cpp
+        tests/test_save_game.cpp
         tests/test_scene_document.cpp
         tests/test_direct_texture.cpp
         tests/test_cpu_task_pool.cpp

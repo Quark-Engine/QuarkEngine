@@ -11,6 +11,8 @@
 namespace quark::script
 {
     using FScriptFieldSetter = bool (*)(IScript* pScript, const char* pField, const void* pValue);
+    using FScriptFieldSaver = void (*)(const IScript* pScript, CSaveData& data);
+    using FScriptFieldLoader = void (*)(IScript* pScript, const CSaveData& data);
 
     enum class EScriptFieldType
     {
@@ -48,6 +50,7 @@ namespace quark::script
 
         IScript* m_pInstance = nullptr;
         std::unique_ptr<CScriptEntity> m_pScriptEntity;
+        bool m_IsStarted = false;
 
         CScriptComponent();
         ~CScriptComponent() override;

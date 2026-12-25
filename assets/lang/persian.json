@@ -1219,5 +1219,6 @@
     "shadow_source":  "شکل سایه",
     "shadow_source_collider":  "برخورددهنده",
     "light_2d_no_global_hint":  "صحنه نور سراسری ندارد، بنابراین هر چیزی بیرون از نورهای دوبعدی تاریک است.",
-    "shadow_caster_no_shape":  "این شیء شکلی ندارد که سایه بیندازد."
+    "shadow_caster_no_shape":  "این شیء شکلی ندارد که سایه بیندازد.",
+    "shadow_length":  "طول سایه"
 }

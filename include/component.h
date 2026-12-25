@@ -1481,7 +1481,8 @@ enum class ELight2DType : int
 {
     GLOBAL = 0,
     POINT = 1,
-    SPOT = 2
+    SPOT = 2,
+    DIRECTIONAL = 3
 };
 
 class CLight2DComponent : public IComponent
@@ -1500,6 +1501,7 @@ public:
     bool m_CastsShadows = true;
     float m_ShadowStrength = 0.75f;
     float m_ShadowSoftness = 0.3f;
+    float m_ShadowLength = 5.0f;
 
     CLight2DComponent() : IComponent(COMPONENT_LIGHT_2D, "Light 2D")
     {
@@ -1673,6 +1675,8 @@ public:
     const quark::SAvatar* FindAvatar(CScene& scene, int entityIndex) const;
     void RestoreDefaults(CScene& scene, int entityIndex);
     void ResetRuntime();
+    void SaveState(nlohmann::json& outState) const;
+    void LoadState(const nlohmann::json& state);
     void Serialize(nlohmann::json& json) const override;
     void Deserialize(const nlohmann::json& json) override;
 

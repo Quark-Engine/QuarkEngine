@@ -1219,5 +1219,6 @@
     "shadow_source":  "Schaduwvorm",
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Er is geen globaal licht in de scène, dus alles buiten de 2D-lichten is donker.",
-    "shadow_caster_no_shape":  "Dit object heeft geen vorm die een schaduw werpt."
+    "shadow_caster_no_shape":  "Dit object heeft geen vorm die een schaduw werpt.",
+    "shadow_length":  "Schaduwlengte"
 }

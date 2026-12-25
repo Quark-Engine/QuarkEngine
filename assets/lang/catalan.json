@@ -1219,5 +1219,6 @@
     "shadow_source":  "Forma de l'ombra",
     "shadow_source_collider":  "Col·lisionador",
     "light_2d_no_global_hint":  "No hi ha cap llum global a l'escena, així que tot el que queda fora de les llums 2D és fosc.",
-    "shadow_caster_no_shape":  "Aquest objecte no té cap forma que projecti ombra."
+    "shadow_caster_no_shape":  "Aquest objecte no té cap forma que projecti ombra.",
+    "shadow_length":  "Longitud de l'ombra"
 }

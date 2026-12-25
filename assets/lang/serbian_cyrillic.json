@@ -1219,5 +1219,6 @@
     "shadow_source":  "Облик сенке",
     "shadow_source_collider":  "Колајдер",
     "light_2d_no_global_hint":  "На сцени нема глобалног светла, па је све изван 2D светала тамно.",
-    "shadow_caster_no_shape":  "Овај објекат нема облик који баца сенку."
+    "shadow_caster_no_shape":  "Овај објекат нема облик који баца сенку.",
+    "shadow_length":  "Дужина сенке"
 }

@@ -1260,5 +1260,6 @@
     "shadow_source": "Shadow Shape",
     "shadow_source_collider": "Collider",
     "light_2d_no_global_hint": "The scene has no global light, so everything outside the 2D lights is dark.",
-    "shadow_caster_no_shape": "This object has no shape that casts a shadow."
+    "shadow_caster_no_shape": "This object has no shape that casts a shadow.",
+    "shadow_length": "Shadow Length"
 }

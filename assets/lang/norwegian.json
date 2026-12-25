@@ -1219,5 +1219,6 @@
     "shadow_source":  "Skyggens form",
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Scenen har ikke noe globalt lys, så alt utenfor 2D-lysene er mørkt.",
-    "shadow_caster_no_shape":  "Dette objektet har ingen form som kaster skygge."
+    "shadow_caster_no_shape":  "Dette objektet har ingen form som kaster skygge.",
+    "shadow_length":  "Skyggelengde"
 }

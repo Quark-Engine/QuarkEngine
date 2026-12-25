@@ -12,6 +12,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -213,6 +214,17 @@ namespace quark::script
     bool CScriptBuilder::Build(const std::string& projectPath, const std::string& gameName, std::string& errorMessage,
                                const FProgressCallback& progressCallback, bool releaseBuild)
     {
+        static std::mutex s_BuildMutex;
+        std::unique_lock<std::mutex> lock(s_BuildMutex, std::try_to_lock);
+        if (!lock.owns_lock())
+        {
+            if (progressCallback)
+            {
+                progressCallback("Waiting for the current script build to finish...");
+            }
+            lock.lock();
+        }
+
         const fs::path projectRoot(projectPath);
         std::error_code ec;
 

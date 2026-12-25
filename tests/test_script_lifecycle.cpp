@@ -484,6 +484,8 @@ TEST(ScriptLifecycle, HeaderParserReadsOnlyPublicMembers)
         CHECK(code.find("Walker.cpp\"") != std::string::npos);
         CHECK(code.find("SetField_Walker") != std::string::npos);
         CHECK(code.find("script.m_Power") != std::string::npos);
+        CHECK(code.find("SaveFields_Walker") != std::string::npos);
+        CHECK(code.find("LoadField(data, \"m_Power\", script.m_Power)") != std::string::npos);
         CHECK(code.find("script.m_Speed") == std::string::npos);
     }
     std::error_code error;

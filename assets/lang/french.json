@@ -1219,5 +1219,6 @@
     "shadow_source":  "Forme de l'ombre",
     "shadow_source_collider":  "Collisionneur",
     "light_2d_no_global_hint":  "La scène n'a pas de lumière globale : tout ce qui est hors des lumières 2D reste sombre.",
-    "shadow_caster_no_shape":  "Cet objet n'a pas de forme qui projette une ombre."
+    "shadow_caster_no_shape":  "Cet objet n'a pas de forme qui projette une ombre.",
+    "shadow_length":  "Longueur de l'ombre"
 }

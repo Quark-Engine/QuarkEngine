@@ -3342,7 +3342,8 @@ void CEditor::DrawCreate2DObjectMenu(int parentIndex)
     {
         const std::pair<const char*, ELight2DType> aTypes[] = { { "global", ELight2DType::GLOBAL },
                                                                 { "point", ELight2DType::POINT },
-                                                                { "spot", ELight2DType::SPOT } };
+                                                                { "spot", ELight2DType::SPOT },
+                                                                { "directional", ELight2DType::DIRECTIONAL } };
         for (const auto& [pKey, type] : aTypes)
         {
             if (ImGui::MenuItem(lang.Word(pKey)))

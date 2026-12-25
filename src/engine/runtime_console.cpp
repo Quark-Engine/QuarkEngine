@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
+#include <vector>
 
 namespace
 {
@@ -195,6 +197,37 @@ void CRuntimeConsole::RegisterBuiltinCommands()
             else
             {
                 console.Print("Scene not found: " + vArgs[0]);
+            }
+        },
+        this);
+    commands.RegisterCommand(
+        "save", "Saves the game: save <slot>",
+        [](const quark::TConsoleArgs& vArgs)
+        {
+            const bool isAccepted = !vArgs.empty() &&
+                quark::script::CScriptEngine::Get().RequestSaveGame(vArgs[0], "Saved from the console");
+            quark::CConsoleCommands::Get().Print(isAccepted ? "Saving " + vArgs[0] : "Usage: save <slot>");
+        },
+        this);
+    commands.RegisterCommand(
+        "load", "Loads a save, or lists the saves: load [slot]",
+        [](const quark::TConsoleArgs& vArgs)
+        {
+            quark::script::CScriptEngine& engine = quark::script::CScriptEngine::Get();
+            quark::CConsoleCommands& console = quark::CConsoleCommands::Get();
+            if (!vArgs.empty())
+            {
+                console.Print((engine.RequestLoadGame(vArgs[0]) ? "Loading " : "Cannot load ") + vArgs[0]);
+                return;
+            }
+            const std::vector<SSaveSlot> vSlots = engine.GetSaveStore().GetSlots();
+            for (const SSaveSlot& slot : vSlots)
+            {
+                console.Print(slot.m_Name + "  " + slot.m_SceneName + "  " + slot.m_Description);
+            }
+            if (vSlots.empty())
+            {
+                console.Print("There are no saves");
             }
         },
         this);

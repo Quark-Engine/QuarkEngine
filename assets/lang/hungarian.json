@@ -1219,5 +1219,6 @@
     "shadow_source":  "Árnyék alakja",
     "shadow_source_collider":  "Ütköző",
     "light_2d_no_global_hint":  "A jelenetben nincs globális fény, ezért a 2D fényeken kívül minden sötét.",
-    "shadow_caster_no_shape":  "Ennek az objektumnak nincs árnyékot vető alakja."
+    "shadow_caster_no_shape":  "Ennek az objektumnak nincs árnyékot vető alakja.",
+    "shadow_length":  "Árnyék hossza"
 }

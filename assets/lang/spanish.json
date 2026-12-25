@@ -1219,5 +1219,6 @@
     "shadow_source":  "Forma de la sombra",
     "shadow_source_collider":  "Colisionador",
     "light_2d_no_global_hint":  "La escena no tiene luz global, así que todo lo que queda fuera de las luces 2D está oscuro.",
-    "shadow_caster_no_shape":  "Este objeto no tiene una forma que proyecte sombra."
+    "shadow_caster_no_shape":  "Este objeto no tiene una forma que proyecte sombra.",
+    "shadow_length":  "Longitud de la sombra"
 }

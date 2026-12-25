@@ -1219,5 +1219,6 @@
     "shadow_source":  "그림자 모양",
     "shadow_source_collider":  "콜라이더",
     "light_2d_no_global_hint":  "씬에 전역 조명이 없어 2D 조명 바깥은 모두 어둡습니다.",
-    "shadow_caster_no_shape":  "이 오브젝트에는 그림자를 드리울 모양이 없습니다."
+    "shadow_caster_no_shape":  "이 오브젝트에는 그림자를 드리울 모양이 없습니다.",
+    "shadow_length":  "그림자 길이"
 }

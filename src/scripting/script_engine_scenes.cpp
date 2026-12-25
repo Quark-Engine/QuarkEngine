@@ -202,13 +202,22 @@ namespace quark::script
             return false;
         }
         request.m_Path = resolved;
+        return QueueSceneRequest(std::move(request));
+    }
+
+    bool CScriptEngine::QueueSceneRequest(SSceneRequest request)
+    {
         if (!m_InUpdatePlay && !m_pCurrentScript)
         {
             return ExecuteSceneRequest(*m_pActiveScene, request);
         }
-        if (request.m_Type == ESceneRequestType::LOAD_SINGLE)
+        if (request.m_Type == ESceneRequestType::LOAD_SINGLE || request.m_Type == ESceneRequestType::LOAD_GAME)
         {
-            m_vPendingSceneRequests.clear();
+            std::erase_if(m_vPendingSceneRequests,
+                          [](const SSceneRequest& pending)
+                          {
+                              return pending.m_Type != ESceneRequestType::SAVE_GAME;
+                          });
         }
         m_vPendingSceneRequests.push_back(std::move(request));
         return true;
@@ -422,6 +431,14 @@ namespace quark::script
         if (request.m_Type == ESceneRequestType::UNLOAD)
         {
             return UnloadAdditiveScene(scene, MakeSceneDisplayPath(request.m_Path));
+        }
+        if (request.m_Type == ESceneRequestType::SAVE_GAME)
+        {
+            return SaveGameNow(scene, request);
+        }
+        if (request.m_Type == ESceneRequestType::LOAD_GAME)
+        {
+            return LoadGameNow(scene, request.m_Path);
         }
         CScene loadedScene;
         loadedScene.m_pComponentRegistry = scene.m_pComponentRegistry;
@@ -679,9 +696,16 @@ namespace quark::script
         m_UiClicks.RemapEntities(oldIdToNewId);
         m_EntityWrappers.Refresh(scene);
 
-        StartEntityScripts(scene, 0, newSceneEntityCount);
-
         UpdateActiveSceneIdentity(resolvedScenePath);
+        if (m_pLoadingGame)
+        {
+            RestoreGameState(scene);
+        }
+        StartEntityScripts(scene, 0, newSceneEntityCount);
+        if (m_pLoadingGame)
+        {
+            RestoreGameScripts(scene);
+        }
         m_FixedAccumulator = 0.0f;
         FlushPendingDestroys(scene);
         scene.BumpTransformRevision();

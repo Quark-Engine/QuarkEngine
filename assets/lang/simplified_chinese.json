@@ -1219,5 +1219,6 @@
     "shadow_source":  "阴影形状",
     "shadow_source_collider":  "碰撞体",
     "light_2d_no_global_hint":  "场景中没有全局光，因此 2D 光源以外的地方都是黑暗的。",
-    "shadow_caster_no_shape":  "此对象没有可投射阴影的形状。"
+    "shadow_caster_no_shape":  "此对象没有可投射阴影的形状。",
+    "shadow_length":  "阴影长度"
 }

@@ -1219,5 +1219,6 @@
     "shadow_source":  "Schattenform",
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Die Szene hat kein globales Licht, daher ist alles außerhalb der 2D-Lichter dunkel.",
-    "shadow_caster_no_shape":  "Dieses Objekt hat keine Form, die einen Schatten wirft."
+    "shadow_caster_no_shape":  "Dieses Objekt hat keine Form, die einen Schatten wirft.",
+    "shadow_length":  "Schattenlänge"
 }

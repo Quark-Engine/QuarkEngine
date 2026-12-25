@@ -1,5 +1,8 @@
 #include "scripting/script_persistent_data.h"
 
+#include "engine/json_fields.h"
+#include "nlohmann/json.hpp"
+
 #include <string>
 
 namespace quark::script
@@ -72,5 +75,31 @@ namespace quark::script
         m_Ints.erase(key);
         m_Floats.erase(key);
         m_Bools.erase(key);
+    }
+
+    nlohmann::json CScriptPersistentData::ToJson() const
+    {
+        return { { "strings", m_Strings }, { "ints", m_Ints }, { "floats", m_Floats }, { "bools", m_Bools } };
+    }
+
+    void CScriptPersistentData::FromJson(const nlohmann::json& json)
+    {
+        Clear();
+        const auto fnReadGroup = [&json](const char* pGroup, auto& outValues)
+        {
+            const auto group = json.find(pGroup);
+            if (group == json.end() || !group->is_object())
+            {
+                return;
+            }
+            for (const auto& [key, value] : group->items())
+            {
+                quark::json_fields::Read(*group, key.c_str(), outValues[key]);
+            }
+        };
+        fnReadGroup("strings", m_Strings);
+        fnReadGroup("ints", m_Ints);
+        fnReadGroup("floats", m_Floats);
+        fnReadGroup("bools", m_Bools);
     }
 } // quark::script

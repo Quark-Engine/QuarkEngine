@@ -926,6 +926,9 @@ TEST(SdkApi, Light2DFollowsScripts)
     CHECK(Light2D::GetIntensity(pLamp) == 2.0f);
     CHECK(Light2D::GetInnerRadius(pLamp) == 6.0f);
     CHECK(Light2D::GetColor(pLamp).b == 3);
+    Light2D::SetKind(pLamp, ELight2DKind::DIRECTIONAL);
+    Light2D::SetShadowLength(pLamp, 8.0f);
+    CHECK(Light2D::GetKind(pLamp) == ELight2DKind::DIRECTIONAL && Light2D::GetShadowLength(pLamp) == 8.0f);
     CHECK(!Light2D::IsCastingShadows(pLamp) && !Light2D::IsEnabled(pLamp));
     CHECK(Light2D::IsLayerAffected(pLamp, "Default"));
     Light2D::SetLayerAffected(pLamp, "Default", false);

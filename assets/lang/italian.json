@@ -1219,5 +1219,6 @@
     "shadow_source":  "Forma dell'ombra",
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Nella scena non c'è una luce globale, quindi tutto ciò che è fuori dalle luci 2D è scuro.",
-    "shadow_caster_no_shape":  "Questo oggetto non ha una forma che proietta ombra."
+    "shadow_caster_no_shape":  "Questo oggetto non ha una forma che proietta ombra.",
+    "shadow_length":  "Lunghezza ombra"
 }

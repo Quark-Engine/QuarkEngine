@@ -40,6 +40,7 @@ void CLight2DComponent::ClampSettings()
     m_Falloff = std::clamp(m_Falloff, 0.0f, 1.0f);
     m_ShadowStrength = std::clamp(m_ShadowStrength, 0.0f, 1.0f);
     m_ShadowSoftness = std::clamp(m_ShadowSoftness, 0.0f, 1.0f);
+    m_ShadowLength = std::clamp(m_ShadowLength, 0.0f, MAX_RADIUS);
 }
 
 void CLight2DComponent::Serialize(nlohmann::json& json) const
@@ -64,6 +65,7 @@ void CLight2DComponent::Serialize(nlohmann::json& json) const
     json["cast_shadows"] = m_CastsShadows;
     json["shadow_strength"] = m_ShadowStrength;
     json["shadow_softness"] = m_ShadowSoftness;
+    json["shadow_length"] = m_ShadowLength;
 }
 
 void CLight2DComponent::Deserialize(const nlohmann::json& json)
@@ -71,7 +73,7 @@ void CLight2DComponent::Deserialize(const nlohmann::json& json)
     using namespace quark::json_fields;
     int type = static_cast<int>(m_Type);
     Read(json, "light_type", type);
-    m_Type = static_cast<ELight2DType>(std::clamp(type, 0, static_cast<int>(ELight2DType::SPOT)));
+    m_Type = static_cast<ELight2DType>(std::clamp(type, 0, static_cast<int>(ELight2DType::DIRECTIONAL)));
     Read(json, "color", m_Color);
     Read(json, "intensity", m_Intensity);
     Read(json, "inner_radius", m_InnerRadius);
@@ -94,5 +96,6 @@ void CLight2DComponent::Deserialize(const nlohmann::json& json)
     Read(json, "cast_shadows", m_CastsShadows);
     Read(json, "shadow_strength", m_ShadowStrength);
     Read(json, "shadow_softness", m_ShadowSoftness);
+    Read(json, "shadow_length", m_ShadowLength);
     ClampSettings();
 }

@@ -1219,5 +1219,6 @@
     "shadow_source":  "شكل الظل",
     "shadow_source_collider":  "المصادم",
     "light_2d_no_global_hint":  "لا يوجد ضوء عام في المشهد، لذلك يبقى كل ما هو خارج الأضواء ثنائية الأبعاد مظلمًا.",
-    "shadow_caster_no_shape":  "لا يوجد على هذا الكائن شكل يلقي ظلًا."
+    "shadow_caster_no_shape":  "لا يوجد على هذا الكائن شكل يلقي ظلًا.",
+    "shadow_length":  "طول الظل"
 }

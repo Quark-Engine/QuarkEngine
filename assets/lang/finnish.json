@@ -1219,5 +1219,6 @@
     "shadow_source":  "Varjon muoto",
     "shadow_source_collider":  "Törmäin",
     "light_2d_no_global_hint":  "Kohtauksessa ei ole globaalia valoa, joten kaikki 2D-valojen ulkopuolella on pimeää.",
-    "shadow_caster_no_shape":  "Tällä objektilla ei ole muotoa, joka heittäisi varjon."
+    "shadow_caster_no_shape":  "Tällä objektilla ei ole muotoa, joka heittäisi varjon.",
+    "shadow_length":  "Varjon pituus"
 }

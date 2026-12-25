@@ -5,6 +5,7 @@
 #include "engine/asset_paths.h"
 #include "engine/audio_system.h"
 #include "engine/console_commands.h"
+#include "engine/json_fields.h"
 #include "engine/localization.h"
 #include "engine/particle_system.h"
 #include "engine/physics2d_world.h"
@@ -102,6 +103,7 @@ namespace quark::script
         RegisterAnimatorCallbacks();
         RegisterAnimatorIkCallbacks();
         RegisterAudioCallbacks();
+        RegisterSaveCallbacks();
     }
 
     CScriptEngine& CScriptEngine::Get()
@@ -347,6 +349,10 @@ namespace quark::script
             std::make_unique<CScriptEntity>(&entity, pPosition, pRotation, pScale, pHasOverride);
         pInstance->m_Entity = pScriptComp->m_pScriptEntity.get();
         ApplyScriptFields(*pScriptComp);
+        if (m_pLoadingGame)
+        {
+            LoadScriptFields(entity);
+        }
         CScriptCallGuard::Run(pInstance, "OnCreate",
                               [&]()
                               {
@@ -355,13 +361,23 @@ namespace quark::script
         return true;
     }
 
-    void CScriptEngine::StartEntityScript(const CEntity& entity)
+    void CScriptEngine::StartEntityScript(CEntity& entity)
     {
-        const CScriptComponent* pScriptComp = entity.GetScriptComponent();
-        if (!pScriptComp || !pScriptComp->m_pInstance || !pScriptComp->m_Enabled)
+        CScriptComponent* pScriptComp = entity.GetScriptComponent();
+        if (!pScriptComp || !pScriptComp->m_pInstance)
         {
             return;
         }
+        bool wasStarted = false;
+        if (m_pLoadingGame)
+        {
+            quark::json_fields::Read(FindSavedState(entity.m_Id), "started", wasStarted);
+        }
+        if (!pScriptComp->m_Enabled && !wasStarted)
+        {
+            return;
+        }
+        pScriptComp->m_IsStarted = true;
         IScript* pInstance = pScriptComp->m_pInstance;
         CScriptCallGuard::Run(pInstance, "OnStart",
                               [&]()
@@ -375,7 +391,7 @@ namespace quark::script
         for (size_t i = firstIndex; i < lastIndex && i < scene.m_vEntities.size(); ++i)
         {
             CTransformComponent* pTransform = scene.m_vEntities[i].GetTransformComponent();
-            if (pTransform && scene.m_vEntities[i].GetScriptComponent())
+            if (pTransform && scene.m_vEntities[i].GetScriptComponent() && !m_pLoadingGame)
             {
                 pTransform->ClearLocalMatrixOverride();
             }
@@ -426,12 +442,16 @@ namespace quark::script
         CScriptRegistry::Get().Destroy(scriptName, pScript);
     }
 
-    void CScriptEngine::ApplyScriptFields(CScriptComponent& scriptComponent)
+    void* CScriptEngine::FindScriptSymbol(const std::string& name)
     {
         CDynamicLibrary* pDll = m_pActiveDll ? m_pActiveDll : &m_Dll;
-        const std::string symbol = "SetField_" + scriptComponent.m_ScriptName;
+        return pDll->IsOpen() ? pDll->GetSymbol(name.c_str()) : nullptr;
+    }
+
+    void CScriptEngine::ApplyScriptFields(CScriptComponent& scriptComponent)
+    {
         const auto pfnSetField =
-            pDll->IsOpen() ? reinterpret_cast<FScriptFieldSetter>(pDll->GetSymbol(symbol.c_str())) : nullptr;
+            reinterpret_cast<FScriptFieldSetter>(FindScriptSymbol("SetField_" + scriptComponent.m_ScriptName));
         for (const std::string& field : scriptComponent.ApplyFieldsToInstance(pfnSetField))
         {
             if (m_WarnedUnlistedFields.insert(scriptComponent.m_ScriptName + "::" + field).second)

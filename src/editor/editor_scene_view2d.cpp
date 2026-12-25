@@ -32,6 +32,9 @@ namespace
     constexpr int LIGHT_SEGMENTS = 48;
     constexpr Color LIGHT_COLOR = { 255, 220, 110, 255 };
     constexpr Color INNER_LIGHT_COLOR = { 255, 220, 110, 130 };
+    constexpr float DIRECTION_RADIUS_PIXELS = 26.0f;
+    constexpr float DIRECTION_LENGTH_PIXELS = 64.0f;
+    constexpr float DIRECTION_HEAD_PIXELS = 8.0f;
     constexpr float FRAME_MARGIN = 1.2f;
     constexpr float MIN_FRAME_SIZE = 2.0f;
     constexpr float EMPTY_SCENE_SIZE = 12.0f;
@@ -376,13 +379,37 @@ namespace
         return vPoints;
     }
 
-    void DrawLightShape(const CLight2DComponent& light, const Mat4& world)
+    void DrawLightDirection(quark::SLightFrame2D frame, float unitsPerPixel)
+    {
+        frame.m_Radius = unitsPerPixel;
+        DrawClosedLine(MakeLightArc(frame, DIRECTION_RADIUS_PIXELS * unitsPerPixel, quark::lights_2d::MAX_ANGLE, false),
+                       LIGHT_COLOR);
+        for (const float side : { -1.0f, 0.0f, 1.0f })
+        {
+            const float x = side * DIRECTION_RADIUS_PIXELS * 0.7f;
+            const float start = std::sqrt(DIRECTION_RADIUS_PIXELS * DIRECTION_RADIUS_PIXELS - x * x);
+            const float end = DIRECTION_RADIUS_PIXELS + DIRECTION_LENGTH_PIXELS;
+            const Vec3 tip = frame.ToWorld({ x, end });
+            DrawLine3D(frame.ToWorld({ x, start }), tip, LIGHT_COLOR);
+            DrawLine3D(tip, frame.ToWorld({ x - DIRECTION_HEAD_PIXELS * 0.6f, end - DIRECTION_HEAD_PIXELS }),
+                       LIGHT_COLOR);
+            DrawLine3D(tip, frame.ToWorld({ x + DIRECTION_HEAD_PIXELS * 0.6f, end - DIRECTION_HEAD_PIXELS }),
+                       LIGHT_COLOR);
+        }
+    }
+
+    void DrawLightShape(const CLight2DComponent& light, const Mat4& world, float unitsPerPixel)
     {
         if (!light.m_Enabled || light.m_Type == ELight2DType::GLOBAL)
         {
             return;
         }
         const quark::SLightFrame2D frame = quark::lights_2d::MakeFrame(light, world);
+        if (light.m_Type == ELight2DType::DIRECTIONAL)
+        {
+            DrawLightDirection(frame, unitsPerPixel);
+            return;
+        }
         const bool isSpot = light.m_Type == ELight2DType::SPOT && light.m_OuterAngle < quark::lights_2d::MAX_ANGLE;
         const float outerAngle = isSpot ? light.m_OuterAngle : quark::lights_2d::MAX_ANGLE;
         DrawClosedLine(MakeLightArc(frame, light.m_OuterRadius, outerAngle, isSpot), LIGHT_COLOR);
@@ -558,7 +585,7 @@ void CSceneView2D::DrawSelection(const CEditor& editor)
         DrawTilemapSelection(editor, i, world, selectionColor);
         if (const CLight2DComponent* pLight = entity.Get<CLight2DComponent>())
         {
-            DrawLightShape(*pLight, world);
+            DrawLightShape(*pLight, world, 1.0f / editor.m_Scene2DZoom);
         }
         const CCollider2DComponent* apColliders[] = { entity.Get<CBoxCollider2DComponent>(),
                                                       entity.Get<CCircleCollider2DComponent>() };

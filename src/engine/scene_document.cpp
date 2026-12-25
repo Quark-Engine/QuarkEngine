@@ -94,7 +94,7 @@ namespace quark
         }
     } // anonymous
 
-    std::string CSceneDocument::Serialize(const CScene& scene, int indent)
+    nlohmann::json CSceneDocument::ToJson(const CScene& scene)
     {
         nlohmann::json entities = nlohmann::json::array();
         for (const CEntity& entity : scene.m_vEntities)
@@ -105,7 +105,12 @@ namespace quark
         j["entities"] = std::move(entities);
         j["render_settings"] = RenderSettingsToJson(scene.m_Fog);
         j["version"] = QUARK_ENGINE_VERSION;
-        return j.dump(indent);
+        return j;
+    }
+
+    std::string CSceneDocument::Serialize(const CScene& scene, int indent)
+    {
+        return ToJson(scene).dump(indent);
     }
 
     std::string CSceneDocument::SerializeEntity(const CEntity& entity, int indent)

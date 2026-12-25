@@ -255,6 +255,13 @@ bool CEditor::BeginPlayMode()
         return false;
     }
 
+    if (m_BuildInProgress)
+    {
+        m_PendingPlayStart = true;
+        SetStatusMessage(CLanguageManager::Get().Word("building_game"));
+        return false;
+    }
+
     m_Ui.m_AnimatorPreview.Stop(*this);
     m_Ui.m_AnimationUndo.Flush(*this);
     m_PlayModeSnapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
@@ -1007,7 +1014,7 @@ void CEditor::PollScriptHotReload()
     {
         m_PendingPlayStart = false;
     }
-    else if (m_PendingPlayStart && !m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress)
+    else if (m_PendingPlayStart && !m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress && !m_BuildInProgress)
     {
         m_PendingPlayStart = false;
         BeginPlayMode();

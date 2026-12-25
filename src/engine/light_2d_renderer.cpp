@@ -24,7 +24,10 @@ namespace quark
         constexpr int PERSPECTIVE_CELLS = 16;
         constexpr float MAX_LIGHT_SCALE = 8.0f;
         constexpr float MAX_LIGHT_SIZE = 0.125f;
+        constexpr float MAX_LIGHT_SPREAD = 0.25f;
         constexpr float FULL_CIRCLE = 4.0f;
+        constexpr float DIRECTIONAL = 8.0f;
+        constexpr float MAX_VIEW_DISTANCE = 4.0f;
         constexpr float NEAR_DISTANCE = 0.05f;
         constexpr float FACING_TOLERANCE = 0.0001f;
 
@@ -78,12 +81,18 @@ namespace quark
             return layers;
         }
 
-        SColoredVertex2D MakeShadowVertex(const Vec2& position, float spread)
+        SColoredVertex2D MakeShadowVertex(const Vec2& position, float spread, float opacity)
         {
-            const unsigned char value = static_cast<unsigned char>(std::lround(127.5f + 127.5f * spread));
-            return { position, { 0.5f, 0.5f }, { value, value, value, 255 } };
+            const unsigned char blocker = static_cast<unsigned char>(std::lround(127.5f + 127.5f * spread));
+            const unsigned char strength = static_cast<unsigned char>(std::lround(255.0f * opacity));
+            return { position, { 0.5f, 0.5f }, { blocker, strength, 0, 255 } };
         }
     } // anonymous
+
+    bool CLight2DRenderer::SVisibleLight::IsDirectional() const
+    {
+        return m_pLight->m_Type == ELight2DType::DIRECTIONAL;
+    }
 
     CLight2DRenderer& CLight2DRenderer::Get()
     {
@@ -122,6 +131,7 @@ namespace quark
             }
             targets.m_vLightMaps.clear();
             CPostProcessRenderer::UnloadTarget(targets.m_ShadowMap);
+            CPostProcessRenderer::UnloadTarget(targets.m_DirectionalShadowMap);
         }
         if (m_White.id != 0)
         {
@@ -191,8 +201,14 @@ namespace quark
             SVisibleLight light;
             light.m_pLight = pLight;
             light.m_Frame = lights_2d::MakeFrame(*pLight, ComposeWorld(scene, i));
+            light.m_ShadowFrame = light.m_Frame;
             light.m_Brightness = brightness;
-            if (Project(light, camera, width, height))
+            if (light.IsDirectional())
+            {
+                CoverView(light, camera, width, height);
+                vLights.push_back(std::move(light));
+            }
+            else if (Project(light, camera, width, height))
             {
                 vLights.push_back(std::move(light));
             }
@@ -200,8 +216,8 @@ namespace quark
 
         SViewTargets& targets = m_aViews[static_cast<size_t>(view)];
         BuildShadows(scene, visibleLayers, vLights);
-        DrawShadowMap(targets, vLights);
-        const Texture2D shadowMap = targets.m_ShadowMap.id != 0 ? targets.m_ShadowMap.texture : m_White;
+        DrawShadowMap(targets.m_ShadowMap, vLights, false);
+        DrawShadowMap(targets.m_DirectionalShadowMap, vLights, true);
 
         std::map<std::vector<bool>, SLightMap3D> groups;
         for (const int layerId : layers)
@@ -262,7 +278,7 @@ namespace quark
             RenderTexture2D& target = targets.m_vLightMaps[targetIndex];
             if (CPostProcessRenderer::EnsureTarget(target, width, height))
             {
-                DrawLightMap(target, shadowMap, ambient, vGroupLights, lightMap.m_Scale);
+                DrawLightMap(target, ambient, vGroupLights, lightMap.m_Scale);
                 lightMap.m_Texture = target.texture;
             }
             groups.emplace(std::move(vAffecting), lightMap);
@@ -332,6 +348,51 @@ namespace quark
             light.m_ScreenMin.x <= static_cast<float>(width) && light.m_ScreenMin.y <= static_cast<float>(height);
     }
 
+    void CLight2DRenderer::CoverView(SVisibleLight& light, const Camera3D& camera, int width, int height)
+    {
+        const Vec3 forward = (camera.target - camera.position).normalized();
+        const bool isFacing = std::fabs(forward.x) < FACING_TOLERANCE && std::fabs(forward.y) < FACING_TOLERANCE;
+        const int cells = isFacing ? 1 : PERSPECTIVE_CELLS;
+        const float planeDistance = std::fabs(light.m_Frame.m_Center.z - camera.position.z);
+        const float maxDistance = std::max(planeDistance, NEAR_DISTANCE) * MAX_VIEW_DISTANCE;
+        const Vec2 size = { static_cast<float>(width), static_cast<float>(height) };
+        std::vector<Vec2> vScreen;
+        std::vector<Vec2> vPoints;
+        for (int y = 0; y <= cells; ++y)
+        {
+            for (int x = 0; x <= cells; ++x)
+            {
+                const Vec2 screen = { size.x * static_cast<float>(x) / static_cast<float>(cells),
+                                      size.y * static_cast<float>(y) / static_cast<float>(cells) };
+                const Ray ray = GetScreenToWorldRayEx(screen, camera, width, height);
+                const float offset = light.m_Frame.m_Center.z - ray.position.z;
+                const bool hitsPlane = offset * ray.direction.z > 0.0f;
+                const float distance = hitsPlane ? std::min(offset / ray.direction.z, maxDistance) : maxDistance;
+                const Vec3 point = ray.position + ray.direction * distance;
+                vScreen.push_back(screen);
+                vPoints.push_back({ point.x, point.y });
+            }
+        }
+        const SLightFrame2D view = lights_2d::MakeViewFrame(vPoints, light.m_Frame.m_Center.z, SHADOW_MAP_SIZE);
+        light.m_ShadowFrame = lights_2d::MakeDirectionalFrame(light.m_Frame, view);
+        light.m_Frame = view;
+        light.m_ScreenMax = size;
+        for (int y = 0; y < cells; ++y)
+        {
+            for (int x = 0; x < cells; ++x)
+            {
+                const int first = y * (cells + 1) + x;
+                const int below = first + cells + 1;
+                for (const int index : { first, below, below + 1, first, below + 1, first + 1 })
+                {
+                    const Vec2 local = light.m_Frame.ToLocal(vPoints[static_cast<size_t>(index)]);
+                    const Vec2 texCoord = { local.x * 0.5f + 0.5f, 0.5f - local.y * 0.5f };
+                    light.m_vVertices.push_back({ vScreen[static_cast<size_t>(index)], texCoord, WHITE });
+                }
+            }
+        }
+    }
+
     void CLight2DRenderer::BuildShadows(const CScene& scene, std::uint32_t visibleLayers,
                                         std::vector<SVisibleLight>& vLights)
     {
@@ -371,7 +432,8 @@ namespace quark
                 continue;
             }
             const Vec3& center = light.m_Frame.m_Center;
-            const float radius = light.m_Frame.m_Radius;
+            const float shadowLength = light.m_pLight->m_ShadowLength;
+            const float radius = light.m_ShadowFrame.m_Radius + (light.IsDirectional() ? shadowLength : 0.0f);
             for (const SCaster& caster : vCasters)
             {
                 if (caster.m_Min.x > center.x + radius || caster.m_Max.x < center.x - radius ||
@@ -381,6 +443,12 @@ namespace quark
                 }
                 for (const SEdge2D& edge : caster.m_vEdges)
                 {
+                    if (light.IsDirectional())
+                    {
+                        lights_2d::AppendDirectionalEdgeShadow(light.m_ShadowFrame, light.m_Frame, edge, shadowLength,
+                                                               caster.m_SelfShadows, light.m_vShadows);
+                        continue;
+                    }
                     SShadow2D shadow = lights_2d::BuildEdgeShadow(light.m_Frame, edge, caster.m_SelfShadows);
                     if (!shadow.IsEmpty())
                     {
@@ -391,36 +459,43 @@ namespace quark
         }
     }
 
-    void CLight2DRenderer::DrawShadowMap(SViewTargets& targets, std::vector<SVisibleLight>& vLights)
+    void CLight2DRenderer::DrawShadowMap(RenderTexture2D& target, std::vector<SVisibleLight>& vLights, bool directional)
     {
-        const int shadowed = static_cast<int>(std::count_if(vLights.begin(), vLights.end(),
-                                                            [](const SVisibleLight& light)
-                                                            {
-                                                                return !light.m_vShadows.empty();
-                                                            }));
-        if (shadowed == 0 || !CPostProcessRenderer::EnsureTarget(targets.m_ShadowMap, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE))
+        const auto isDrawn = [directional](const SVisibleLight& light)
+        {
+            return light.IsDirectional() == directional && !light.m_vShadows.empty();
+        };
+        const int shadowed = static_cast<int>(std::count_if(vLights.begin(), vLights.end(), isDrawn));
+        if (shadowed == 0 || !CPostProcessRenderer::EnsureTarget(target, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE))
         {
             return;
         }
         const int tilesPerSide = std::clamp(static_cast<int>(std::ceil(std::sqrt(static_cast<float>(shadowed)))),
-                                            MIN_SHADOW_TILES_PER_SIDE, MAX_SHADOW_TILES_PER_SIDE);
+                                            directional ? 1 : MIN_SHADOW_TILES_PER_SIDE, MAX_SHADOW_TILES_PER_SIDE);
         const float tileScale = 1.0f / static_cast<float>(tilesPerSide);
         int tile = 0;
         std::vector<SColoredVertex2D> vVertices;
         for (SVisibleLight& light : vLights)
         {
-            if (light.m_vShadows.empty() || tile >= tilesPerSide * tilesPerSide)
+            if (!isDrawn(light) || tile >= tilesPerSide * tilesPerSide)
             {
                 continue;
             }
             const Vec2 origin = { static_cast<float>(tile % tilesPerSide) * tileScale,
                                   static_cast<float>(tile / tilesPerSide) * tileScale };
             ++tile;
+            const float localLength = light.m_pLight->m_ShadowLength / light.m_ShadowFrame.m_Radius;
+            const float maxBlur = directional
+                ? MAX_LIGHT_SPREAD * lights_2d::GetDirectionalSpreadDistance(localLength) * 0.5f *
+                    light.m_ShadowFrame.m_Radius / light.m_Frame.m_Radius
+                : MAX_LIGHT_SIZE * lights_2d::MAX_SHADOW_SPREAD;
+            light.m_ShadowMap = target.texture;
             light.m_ShadowTile = { origin.x, origin.y, tileScale,
-                                   std::clamp(light.m_pLight->m_ShadowSoftness, 0.0f, 1.0f) * MAX_LIGHT_SIZE *
-                                       lights_2d::MAX_SHADOW_SPREAD };
-            const auto toPixels = [&origin, tileScale](const Vec2& local)
+                                   std::clamp(light.m_pLight->m_ShadowSoftness, 0.0f, 1.0f) * maxBlur };
+            const auto toPixels = [&light, &origin, tileScale, directional](const Vec2& point)
             {
+                const Vec3 world = light.m_ShadowFrame.ToWorld(point);
+                const Vec2 local = directional ? light.m_Frame.ToLocal({ world.x, world.y }) : point;
                 return Vec2{ origin.x + (local.x * 0.5f + 0.5f) * tileScale,
                              origin.y + (0.5f - local.y * 0.5f) * tileScale } *
                     static_cast<float>(SHADOW_MAP_SIZE);
@@ -428,8 +503,7 @@ namespace quark
             std::stable_sort(light.m_vShadows.begin(), light.m_vShadows.end(),
                              [](const SShadow2D& first, const SShadow2D& second)
                              {
-                                 return std::hypot(first.m_Slope.x, first.m_Slope.y) <
-                                     std::hypot(second.m_Slope.x, second.m_Slope.y);
+                                 return first.m_Depth > second.m_Depth;
                              });
             for (const SShadow2D& shadow : light.m_vShadows)
             {
@@ -438,7 +512,7 @@ namespace quark
                     const auto append = [&](const Vec2& point)
                     {
                         const float spread = pPolygon == &shadow.m_vFar ? 1.0f : shadow.GetSpread(point);
-                        vVertices.push_back(MakeShadowVertex(toPixels(point), spread));
+                        vVertices.push_back(MakeShadowVertex(toPixels(point), spread, shadow.GetOpacity(point)));
                     };
                     for (size_t i = 2; i < pPolygon->size(); ++i)
                     {
@@ -449,13 +523,13 @@ namespace quark
                 }
             }
         }
-        BeginTextureMode(targets.m_ShadowMap);
+        BeginTextureMode(target);
         ClearBackground(BLACK);
         DrawTexturedTriangles(m_White, vVertices.data(), static_cast<int>(vVertices.size()));
         EndTextureMode();
     }
 
-    void CLight2DRenderer::DrawLightMap(const RenderTexture2D& target, const Texture2D& shadowMap, const Vec3& ambient,
+    void CLight2DRenderer::DrawLightMap(const RenderTexture2D& target, const Vec3& ambient,
                                         const std::vector<const SVisibleLight*>& vLights, float scale)
     {
         const auto toByte = [scale](float value)
@@ -474,13 +548,16 @@ namespace quark
             const Vec4 shape = { std::clamp(light.m_InnerRadius / pLight->m_Frame.m_Radius, 0.0f, 1.0f),
                                  std::exp2(std::clamp(light.m_Falloff, 0.0f, 1.0f) * 4.0f - 2.0f),
                                  light.m_InnerAngle * 0.5f * DEG2RAD,
-                                 isSpot ? light.m_OuterAngle * 0.5f * DEG2RAD : FULL_CIRCLE };
+                                 pLight->IsDirectional() ? DIRECTIONAL
+                                     : isSpot            ? light.m_OuterAngle * 0.5f * DEG2RAD
+                                                         : FULL_CIRCLE };
             BeginShaderMode(m_Shader);
             SetShaderValue(m_Shader, m_ColorLoc,
                            Vec4{ color.x, color.y, color.z, hasShadow ? light.m_ShadowStrength : 0.0f });
             SetShaderValue(m_Shader, m_ShapeLoc, shape);
             SetShaderValue(m_Shader, m_ShadowTileLoc, pLight->m_ShadowTile);
-            DrawTexturedTriangles(shadowMap, pLight->m_vVertices.data(), static_cast<int>(pLight->m_vVertices.size()));
+            DrawTexturedTriangles(hasShadow ? pLight->m_ShadowMap : m_White, pLight->m_vVertices.data(),
+                                  static_cast<int>(pLight->m_vVertices.size()));
             EndShaderMode();
         }
         EndBlendMode();

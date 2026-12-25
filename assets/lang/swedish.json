@@ -1219,5 +1219,6 @@
     "shadow_source":  "Skuggans form",
     "shadow_source_collider":  "Kolliderare",
     "light_2d_no_global_hint":  "Scenen har inget globalt ljus, så allt utanför 2D-ljusen är mörkt.",
-    "shadow_caster_no_shape":  "Det här objektet har ingen form som kastar skugga."
+    "shadow_caster_no_shape":  "Det här objektet har ingen form som kastar skugga.",
+    "shadow_length":  "Skugglängd"
 }

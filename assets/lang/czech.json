@@ -1219,5 +1219,6 @@
     "shadow_source":  "Tvar stínu",
     "shadow_source_collider":  "Kolizní tvar",
     "light_2d_no_global_hint":  "Ve scéně není globální světlo, takže vše mimo 2D světla je tmavé.",
-    "shadow_caster_no_shape":  "Tento objekt nemá tvar, který by vrhal stín."
+    "shadow_caster_no_shape":  "Tento objekt nemá tvar, který by vrhal stín.",
+    "shadow_length":  "Délka stínu"
 }

@@ -121,16 +121,6 @@ namespace quark::script
         {
             pMat->m_Color = color;
         }
-        if (CMeshComponent* pMesh = m_pEntity->GetMeshComponent())
-        {
-            for (int i = 0; i < pMesh->m_Model.materialCount; ++i)
-            {
-                if (pMesh->m_Model.materials && pMesh->m_Model.materials[i].maps)
-                {
-                    pMesh->m_Model.materials[i].maps[MATERIAL_MAP_DIFFUSE].color = color;
-                }
-            }
-        }
     }
 
     Color CScriptEntity::GetLightColor() const

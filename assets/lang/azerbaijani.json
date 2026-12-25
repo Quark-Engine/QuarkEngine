@@ -1219,5 +1219,6 @@
     "shadow_source":  "Kölgənin forması",
     "shadow_source_collider":  "Kollayder",
     "light_2d_no_global_hint":  "Səhnədə qlobal işıq yoxdur, buna görə 2D işıqlardan kənarda hər şey qaranlıqdır.",
-    "shadow_caster_no_shape":  "Bu obyektdə kölgə salan forma yoxdur."
+    "shadow_caster_no_shape":  "Bu obyektdə kölgə salan forma yoxdur.",
+    "shadow_length":  "Kölgənin uzunluğu"
 }

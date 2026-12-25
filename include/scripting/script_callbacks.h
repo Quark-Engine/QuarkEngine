@@ -18,6 +18,7 @@ namespace quark::script
     void RegisterAnimatorCallbacks();
     void RegisterAnimatorIkCallbacks();
     void RegisterAudioCallbacks();
+    void RegisterSaveCallbacks();
 } // quark::script
 
 #endif // __SCRIPTING_SCRIPT_CALLBACKS_H__

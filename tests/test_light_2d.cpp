@@ -127,6 +127,116 @@ TEST(Light2D, ShadowSpreadGrowsWithDistance)
     }
 }
 
+TEST(Light2D, DirectionalShadowIsParallel)
+{
+    SLightFrame2D frame;
+    frame.m_Radius = 10.0f;
+    const auto isShadowed = [&frame](const Vec2& point, float length, bool selfShadows)
+    {
+        const std::vector<SEdge2D> vEdges = MakeBoxEdges({ 2.0f, 0.0f }, 1.0f);
+        return std::any_of(vEdges.begin(), vEdges.end(),
+                           [&](const SEdge2D& edge)
+                           {
+                               std::vector<quark::SShadow2D> vShadows;
+                               quark::lights_2d::AppendDirectionalEdgeShadow(frame, frame, edge, length, selfShadows,
+                                                                             vShadows);
+                               return std::any_of(vShadows.begin(), vShadows.end(),
+                                                  [&](const quark::SShadow2D& shadow)
+                                                  {
+                                                      return Contains(shadow.m_vNear, frame.ToLocal(point));
+                                                  });
+                           });
+    };
+    CHECK(!isShadowed({ 2.0f, -2.0f }, 4.0f, false));
+    CHECK(!isShadowed({ 2.0f, 0.0f }, 4.0f, false));
+    CHECK(isShadowed({ 1.1f, 1.5f }, 4.0f, false));
+    CHECK(isShadowed({ 2.9f, 4.9f }, 4.0f, false));
+    CHECK(!isShadowed({ 3.1f, 4.9f }, 4.0f, false));
+    CHECK(!isShadowed({ 2.0f, 5.1f }, 4.0f, false));
+    CHECK(isShadowed({ 2.0f, 9.9f }, 1000.0f, false));
+    CHECK(!isShadowed({ 2.0f, 1.5f }, 0.0f, false));
+    CHECK(isShadowed({ 2.0f, 0.0f }, 4.0f, true));
+    CHECK(isShadowed({ 2.0f, 4.9f }, 4.0f, true));
+    CHECK(!isShadowed({ 2.0f, -1.1f }, 4.0f, true));
+}
+
+TEST(Light2D, DirectionalShadowSpreadFollowsEdge)
+{
+    const std::vector<Vec2> vView = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
+    std::vector<quark::SShadow2D> vShadows;
+    quark::lights_2d::AppendDirectionalShadow({ 0.4f, 0.2f }, { -0.4f, -0.2f }, 0.5f, vView, vShadows);
+    CHECK(!vShadows.empty());
+    const quark::SShadow2D& shadow = vShadows.front();
+    CHECK_NEAR(shadow.GetSpread({ 0.0f, 0.0f }), 0.0f, 0.001f);
+    CHECK_NEAR(shadow.GetSpread({ 0.2f, 0.35f }), 0.5f, 0.001f);
+    CHECK_NEAR(shadow.GetSpread({ -0.2f, 0.4f }), 1.0f, 0.001f);
+    CHECK(shadow.m_vNear.size() >= 3);
+    vShadows.clear();
+    const float upright = 0.3f;
+    quark::lights_2d::AppendDirectionalShadow({ upright, 0.0f }, { upright, 0.5f }, 1.0f, vView, vShadows);
+    CHECK(vShadows.empty());
+}
+
+TEST(Light2D, DirectionalShadowFadesToItsEnd)
+{
+    const std::vector<Vec2> vView = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
+    std::vector<quark::SShadow2D> vShadows;
+    quark::lights_2d::AppendDirectionalShadow({ 0.4f, 0.0f }, { -0.4f, 0.0f }, 0.8f, vView, vShadows);
+    CHECK(vShadows.size() > 1);
+    float depth = -1.0f;
+    float covered = 0.0f;
+    for (const quark::SShadow2D& shadow : vShadows)
+    {
+        CHECK(shadow.m_Depth > depth);
+        depth = shadow.m_Depth;
+        for (const Vec2& point : shadow.m_vNear)
+        {
+            CHECK_NEAR(shadow.GetOpacity(point), 1.0f - point.y / 0.8f, 0.001f);
+            covered = std::max(covered, point.y);
+        }
+    }
+    CHECK_NEAR(covered, 0.8f, 0.001f);
+    CHECK_NEAR(vShadows.front().GetOpacity({ 0.0f, 0.0f }), 1.0f, 0.001f);
+    CHECK_NEAR(quark::lights_2d::BuildShadow({ 0.2f, -0.1f }, { 0.2f, 0.1f }).GetOpacity({ 0.9f, 0.0f }), 1.0f, 0.001f);
+}
+
+TEST(Light2D, DirectionalFrameCoversViewWithoutSwimming)
+{
+    SLightFrame2D light;
+    light.m_Right = { 0.8f, 0.6f };
+    light.m_Up = { -0.6f, 0.8f };
+    constexpr int TEXELS = 2048;
+    float radius = 0.0f;
+    for (int step = 0; step < 50; ++step)
+    {
+        const Vec2 center = { static_cast<float>(step) * 0.0137f + 40.0f, static_cast<float>(step) * -0.0071f };
+        std::vector<Vec2> vPoints;
+        for (const Vec2& corner :
+             { Vec2{ -8.0f, -4.5f }, Vec2{ 8.0f, -4.5f }, Vec2{ 8.0f, 4.5f }, Vec2{ -8.0f, 4.5f } })
+        {
+            vPoints.push_back(center + corner);
+        }
+        const SLightFrame2D frame = quark::lights_2d::MakeViewFrame(vPoints, 0.0f, TEXELS);
+        const SLightFrame2D shadowFrame = quark::lights_2d::MakeDirectionalFrame(light, frame);
+        for (const Vec2& corner :
+             { Vec2{ -1.0f, -1.0f }, Vec2{ 1.0f, -1.0f }, Vec2{ 1.0f, 1.0f }, Vec2{ -1.0f, 1.0f } })
+        {
+            const Vec3 world = frame.ToWorld(corner);
+            const Vec2 local = shadowFrame.ToLocal({ world.x, world.y });
+            CHECK(std::fabs(local.x) <= 1.0001f && std::fabs(local.y) <= 1.0001f);
+        }
+        for (const Vec2& point : vPoints)
+        {
+            const Vec2 local = frame.ToLocal(point);
+            CHECK(std::fabs(local.x) <= 1.0f && std::fabs(local.y) <= 1.0f);
+        }
+        CHECK(step == 0 || frame.m_Radius == radius);
+        radius = frame.m_Radius;
+        const float texel = frame.ToLocal({ 0.0f, 0.0f }).x * static_cast<float>(TEXELS) * 0.5f;
+        CHECK_NEAR(texel, std::round(texel), 0.02f);
+    }
+}
+
 TEST(Light2D, FrameFollowsRotation)
 {
     CLight2DComponent light;
@@ -243,6 +353,7 @@ TEST(Light2D, SerializationRoundTrip)
     light.m_CastsShadows = false;
     light.m_ShadowStrength = 0.4f;
     light.m_ShadowSoftness = 0.9f;
+    light.m_ShadowLength = 12.0f;
     nlohmann::json json;
     light.Serialize(json);
     CLight2DComponent restored;
@@ -255,8 +366,9 @@ TEST(Light2D, SerializationRoundTrip)
     CHECK(!restored.m_AffectsAllLayers && restored.AffectsLayer(0) && !restored.AffectsLayer(1));
     CHECK(!restored.m_CastsShadows);
     CHECK_NEAR(restored.m_ShadowSoftness, 0.9f, 0.0001f);
+    CHECK(restored.m_ShadowLength == 12.0f);
     restored.Deserialize({ { "light_type", 99 }, { "outer_radius", -5.0f }, { "layers", "broken" } });
-    CHECK(restored.m_Type == ELight2DType::SPOT);
+    CHECK(restored.m_Type == ELight2DType::DIRECTIONAL);
     CHECK(restored.m_OuterRadius > 0.0f);
 
     CShadowCaster2DComponent caster;

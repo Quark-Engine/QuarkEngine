@@ -1219,5 +1219,6 @@
     "shadow_source":  "Forma da sombra",
     "shadow_source_collider":  "Colisor",
     "light_2d_no_global_hint":  "A cena não tem luz global, por isso tudo fora das luzes 2D fica escuro.",
-    "shadow_caster_no_shape":  "Este objeto não tem uma forma que projete sombra."
+    "shadow_caster_no_shape":  "Este objeto não tem uma forma que projete sombra.",
+    "shadow_length":  "Comprimento da sombra"
 }

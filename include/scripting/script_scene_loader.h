@@ -39,6 +39,9 @@ namespace quark::script
         static bool Load(const std::string& path, const FRestoreEntity& restoreEntity, CScene& outScene,
                          std::string& outError);
 
+        static bool Load(SParsedSceneDocument document, const FRestoreEntity& restoreEntity, CScene& outScene,
+                         std::string& outError);
+
         std::uint64_t Start(const std::string& path, ESceneLoadMode mode, CComponentFactoryRegistry* pRegistry);
         ESceneLoadState GetState(std::uint64_t operationId, float& outProgress) const;
         void SetActivationAllowed(std::uint64_t operationId, bool allowed);

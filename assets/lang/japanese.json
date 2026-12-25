@@ -1219,5 +1219,6 @@
     "shadow_source":  "影の形",
     "shadow_source_collider":  "コライダー",
     "light_2d_no_global_hint":  "シーンにグローバルライトがないため、2Dライトの外側はすべて暗くなります。",
-    "shadow_caster_no_shape":  "このオブジェクトには影を落とす形がありません。"
+    "shadow_caster_no_shape":  "このオブジェクトには影を落とす形がありません。",
+    "shadow_length":  "影の長さ"
 }

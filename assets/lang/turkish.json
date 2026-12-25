@@ -1219,5 +1219,6 @@
     "shadow_source":  "Gölge şekli",
     "shadow_source_collider":  "Çarpıştırıcı",
     "light_2d_no_global_hint":  "Sahnede genel ışık yok, bu yüzden 2D ışıkların dışında kalan her yer karanlık.",
-    "shadow_caster_no_shape":  "Bu nesnenin gölge düşüren bir şekli yok."
+    "shadow_caster_no_shape":  "Bu nesnenin gölge düşüren bir şekli yok.",
+    "shadow_length":  "Gölge uzunluğu"
 }

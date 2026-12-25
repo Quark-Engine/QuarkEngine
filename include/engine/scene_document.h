@@ -43,6 +43,8 @@ namespace quark
     class CSceneDocument
     {
     public:
+        static nlohmann::json ToJson(const CScene& scene);
+
         static std::string Serialize(const CScene& scene, int indent = 4);
 
         static SParsedSceneDocument Parse(const std::string& document);

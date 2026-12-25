@@ -1219,5 +1219,6 @@
     "shadow_source":  "Tvar tieňa",
     "shadow_source_collider":  "Kolízny tvar",
     "light_2d_no_global_hint":  "V scéne nie je globálne svetlo, takže všetko mimo 2D svetiel je tmavé.",
-    "shadow_caster_no_shape":  "Tento objekt nemá tvar, ktorý by vrhal tieň."
+    "shadow_caster_no_shape":  "Tento objekt nemá tvar, ktorý by vrhal tieň.",
+    "shadow_length":  "Dĺžka tieňa"
 }

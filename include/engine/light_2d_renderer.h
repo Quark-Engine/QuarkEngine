@@ -45,24 +45,30 @@ namespace quark
         {
             const CLight2DComponent* m_pLight = nullptr;
             SLightFrame2D m_Frame;
+            SLightFrame2D m_ShadowFrame;
             std::vector<SColoredVertex2D> m_vVertices;
             std::vector<SShadow2D> m_vShadows;
             Vec2 m_ScreenMin = { 0.0f, 0.0f };
             Vec2 m_ScreenMax = { 0.0f, 0.0f };
             Vec4 m_ShadowTile = { 0.0f, 0.0f, 0.0f, 0.0f };
+            Texture2D m_ShadowMap = {};
             float m_Brightness = 0.0f;
+
+            bool IsDirectional() const;
         };
 
         struct SViewTargets
         {
             std::vector<RenderTexture2D> m_vLightMaps;
             RenderTexture2D m_ShadowMap = {};
+            RenderTexture2D m_DirectionalShadowMap = {};
         };
 
         static bool Project(SVisibleLight& light, const Camera3D& camera, int width, int height);
+        static void CoverView(SVisibleLight& light, const Camera3D& camera, int width, int height);
         void BuildShadows(const CScene& scene, std::uint32_t visibleLayers, std::vector<SVisibleLight>& vLights);
-        void DrawShadowMap(SViewTargets& targets, std::vector<SVisibleLight>& vLights);
-        void DrawLightMap(const RenderTexture2D& target, const Texture2D& shadowMap, const Vec3& ambient,
+        void DrawShadowMap(RenderTexture2D& target, std::vector<SVisibleLight>& vLights, bool directional);
+        void DrawLightMap(const RenderTexture2D& target, const Vec3& ambient,
                           const std::vector<const SVisibleLight*>& vLights, float scale);
 
         Shader m_Shader = {};

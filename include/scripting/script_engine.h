@@ -6,8 +6,10 @@
 #include "engine/physics_world.h"
 #include "engine/scene_debug_draw.h"
 #include "input_map.h"
+#include "nlohmann/json.hpp"
 #include "scene.h"
 #include "scripting/player_prefs.h"
+#include "scripting/save_store.h"
 #include "scripting/script_call_guard.h"
 #include "scripting/script_clock.h"
 #include "scripting/script_component.h"
@@ -46,7 +48,7 @@ namespace quark::script
         IScript* CreateScript(const std::string& scriptName);
         void DestroyScript(const std::string& scriptName, IScript* pScript);
         bool CreateEntityScript(CEntity& entity);
-        void StartEntityScript(const CEntity& entity);
+        void StartEntityScript(CEntity& entity);
         void StartEntityScripts(CScene& scene, size_t firstIndex, size_t lastIndex);
         void ApplyScriptFields(CScriptComponent& scriptComponent);
 
@@ -89,6 +91,15 @@ namespace quark::script
         bool RequestLoadSceneAdditive(const std::string& scenePath);
         bool RequestUnloadScene(const std::string& scenePath);
         const char* GetLoadedScenePath(int index) const;
+
+        bool RequestSaveGame(const std::string& slot, const std::string& description);
+        bool RequestLoadGame(const std::string& slot);
+        CSaveStore GetSaveStore() const;
+
+        bool IsLoadingSave() const
+        {
+            return m_pLoadingGame != nullptr;
+        }
 
         CScriptSceneLoader& GetSceneLoader()
         {
@@ -354,12 +365,15 @@ namespace quark::script
             LOAD_SINGLE,
             LOAD_ADDITIVE,
             UNLOAD,
+            SAVE_GAME,
+            LOAD_GAME,
         };
 
         struct SSceneRequest
         {
             ESceneRequestType m_Type = ESceneRequestType::LOAD_SINGLE;
             std::string m_Path;
+            std::string m_Description;
         };
 
         struct SAdditiveScene
@@ -369,6 +383,16 @@ namespace quark::script
         };
 
         bool SubmitSceneRequest(SSceneRequest request);
+        bool QueueSceneRequest(SSceneRequest request);
+        bool SaveGameNow(CScene& scene, const SSceneRequest& request);
+        bool LoadGameNow(CScene& scene, const std::string& slot);
+        nlohmann::json CaptureGame(CScene& scene);
+        const nlohmann::json& FindSavedState(int entityId) const;
+        void RestoreGameState(CScene& scene);
+        void RestoreGameScripts(CScene& scene);
+        void SaveScriptFields(const CScriptComponent& script, CSaveData& data);
+        void LoadScriptFields(CEntity& entity);
+        void* FindScriptSymbol(const std::string& name);
         bool ExecuteSceneRequest(CScene& scene, const SSceneRequest& request);
         void ReplaceScene(CScene& scene, CScene& loadedScene, const std::string& resolvedScenePath);
         void AppendScene(CScene& scene, CScene& loadedScene, const std::string& resolvedScenePath);
@@ -407,6 +431,7 @@ namespace quark::script
         std::vector<SParsedScriptInfo> m_vAvailableScripts;
         std::vector<int> m_vPendingDestroyIds;
         std::vector<SSceneRequest> m_vPendingSceneRequests;
+        const nlohmann::json* m_pLoadingGame = nullptr;
         std::unordered_set<int> m_DontDestroyEntityIds;
         CScriptPersistentData m_PersistentData;
         CScriptLog m_Log;

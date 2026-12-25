@@ -58,11 +58,30 @@ namespace quark::script
     bool CScriptSceneLoader::Load(const std::string& path, const FRestoreEntity& restoreEntity, CScene& outScene,
                                   std::string& outError)
     {
-        SOperation operation;
-        operation.m_Result.m_Scene.m_pComponentRegistry = outScene.m_pComponentRegistry;
         try
         {
-            operation.m_Document = ReadSceneFile(path);
+            return Load(ReadSceneFile(path), restoreEntity, outScene, outError);
+        }
+        catch (const std::exception& exception)
+        {
+            outError = exception.what();
+            return false;
+        }
+    }
+
+    bool CScriptSceneLoader::Load(SParsedSceneDocument document, const FRestoreEntity& restoreEntity, CScene& outScene,
+                                  std::string& outError)
+    {
+        if (!document.m_IsValid)
+        {
+            outError = "the file is damaged";
+            return false;
+        }
+        SOperation operation;
+        operation.m_Result.m_Scene.m_pComponentRegistry = outScene.m_pComponentRegistry;
+        operation.m_Document = std::move(document);
+        try
+        {
             PrepareEntities(operation, restoreEntity, std::numeric_limits<double>::max());
         }
         catch (const std::exception& exception)

@@ -1219,5 +1219,6 @@
     "shadow_source":  "Varju kuju",
     "shadow_source_collider":  "Põrkekeha",
     "light_2d_no_global_hint":  "Stseenis pole globaalset valgust, seega on kõik väljaspool 2D-valguseid pime.",
-    "shadow_caster_no_shape":  "Sellel objektil pole kuju, mis varju heidaks."
+    "shadow_caster_no_shape":  "Sellel objektil pole kuju, mis varju heidaks.",
+    "shadow_length":  "Varju pikkus"
 }

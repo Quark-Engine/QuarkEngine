@@ -128,13 +128,15 @@ namespace
         ImGui::EndCombo();
     }
 
-    bool HasGlobalLight(const CScene& scene)
+    bool HasSceneWideLight(const CScene& scene)
     {
         return std::any_of(scene.m_vEntities.begin(), scene.m_vEntities.end(),
                            [](const CEntity& entity)
                            {
                                const CLight2DComponent* pLight = entity.Get<CLight2DComponent>();
-                               return pLight && pLight->m_Enabled && pLight->m_Type == ELight2DType::GLOBAL;
+                               return pLight && pLight->m_Enabled &&
+                                   (pLight->m_Type == ELight2DType::GLOBAL ||
+                                    pLight->m_Type == ELight2DType::DIRECTIONAL);
                            });
     }
 
@@ -204,12 +206,13 @@ void CComponentUIHelper::DrawLight2DComponent(CEditor& editor, CEntity& entity, 
         return;
     }
     using namespace quark::lights_2d;
-    const char* const apTypes[] = { lang.Word("global"), lang.Word("point"), lang.Word("spot") };
+    const char* const apTypes[] = { lang.Word("global"), lang.Word("point"), lang.Word("spot"),
+                                    lang.Word("directional") };
     SPropertyGrid grid{ &editor, &entity };
     PropertyEnum(grid, lang.Word("light_type"), pLight->m_Type, apTypes, IM_ARRAYSIZE(apTypes));
     PropertyColor(grid, lang.Word("color"), pLight->m_Color);
     PropertyFloat(grid, lang.Word("intensity"), pLight->m_Intensity, 0.01f, 0.0f, MAX_INTENSITY);
-    if (pLight->m_Type != ELight2DType::GLOBAL)
+    if (pLight->m_Type == ELight2DType::POINT || pLight->m_Type == ELight2DType::SPOT)
     {
         PropertyPair(grid, lang.Word("radius"), pLight->m_InnerRadius, pLight->m_OuterRadius, 0.02f,
                      lang.Word("light_2d_inner"), lang.Word("light_2d_outer"));
@@ -229,10 +232,14 @@ void CComponentUIHelper::DrawLight2DComponent(CEditor& editor, CEntity& entity, 
         {
             PropertySlider(grid, lang.Word("shadow_strength"), pLight->m_ShadowStrength, 0.0f, 1.0f, 1);
             PropertySlider(grid, lang.Word("shadow_softness"), pLight->m_ShadowSoftness, 0.0f, 1.0f, 1);
+            if (pLight->m_Type == ELight2DType::DIRECTIONAL)
+            {
+                PropertyFloat(grid, lang.Word("shadow_length"), pLight->m_ShadowLength, 0.05f, 0.0f, MAX_RADIUS, 1);
+            }
         }
     }
     ImGui::EndTable();
-    if (!HasGlobalLight(editor.m_Scene))
+    if (!HasSceneWideLight(editor.m_Scene))
     {
         WrappedHint(lang.Word("light_2d_no_global_hint"));
     }

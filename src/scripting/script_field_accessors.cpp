@@ -49,6 +49,8 @@ namespace quark::script
 
         std::string MakeFieldAccessor(const SParsedScriptInfo& script)
         {
+            std::string saveFields;
+            std::string loadFields;
             std::string code = "\nextern \"C\" QUARK_SCRIPT_API bool SetField_" + script.m_ClassName +
                 "(::quark::script::IScript* pScript, const char* pField, const void* pValue)\n{\n    ::" +
                 script.m_ClassName + "& script = *static_cast<::" + script.m_ClassName +
@@ -63,8 +65,18 @@ namespace quark::script
                 code += "    if (field == \"" + field.m_Name + "\")\n    {\n" +
                     "        return ::quark::script::detail::AssignField(script." + field.m_Name +
                     ", *static_cast<const " + FieldValueType(field.m_Type) + "*>(pValue));\n    }\n";
+                const std::string arguments = "(data, \"" + field.m_Name + "\", script." + field.m_Name + ");\n";
+                saveFields += "    ::quark::script::detail::SaveField" + arguments;
+                loadFields += "    ::quark::script::detail::LoadField" + arguments;
             }
-            return code + "    return false;\n}\n";
+            return code + "    return false;\n}\n\nextern \"C\" QUARK_SCRIPT_API void SaveFields_" +
+                script.m_ClassName +
+                "(const ::quark::script::IScript* pScript, ::quark::script::CSaveData& data)\n{\n    const ::" +
+                script.m_ClassName + "& script = *static_cast<const ::" + script.m_ClassName + "*>(pScript);\n" +
+                saveFields + "}\n\nextern \"C\" QUARK_SCRIPT_API void LoadFields_" + script.m_ClassName +
+                "(::quark::script::IScript* pScript, const ::quark::script::CSaveData& data)\n{\n    ::" +
+                script.m_ClassName + "& script = *static_cast<::" + script.m_ClassName + "*>(pScript);\n" + loadFields +
+                "}\n";
         }
     } // anonymous
 

@@ -1219,5 +1219,6 @@
     "shadow_source":  "Oblik sjene",
     "shadow_source_collider":  "Kolajder",
     "light_2d_no_global_hint":  "U sceni nema globalnog svjetla, pa je sve izvan 2D svjetala tamno.",
-    "shadow_caster_no_shape":  "Na ovom objektu nema oblika koji baca sjenu."
+    "shadow_caster_no_shape":  "Na ovom objektu nema oblika koji baca sjenu.",
+    "shadow_length":  "Dužina sjene"
 }
