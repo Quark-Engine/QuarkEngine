@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Δεν ήταν δυνατή η εγγραφή του αρχείου καταγραφής",
     "select_in_hierarchy":  "Επιλογή στην ιεραρχία",
     "runtime_console_key":  "Πλήκτρο κονσόλας",
+    "runtime_console_builtin":  "Ενσωματωμένες εντολές",
     "post_processing":  "Μετεπεξεργασία",
     "tone_mapping":  "Αντιστοίχιση τόνων",
     "neutral":  "Ουδέτερο",

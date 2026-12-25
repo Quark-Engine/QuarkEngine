@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Kunne ikke skrive loggfilen",
     "select_in_hierarchy":  "Velg i hierarki",
     "runtime_console_key":  "Konsolltast",
+    "runtime_console_builtin":  "Innebygde kommandoer",
     "post_processing":  "Etterbehandling",
     "tone_mapping":  "Tonetilordning",
     "neutral":  "Nøytral",

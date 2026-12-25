@@ -1123,6 +1123,7 @@
     "log_export_failed":  "A naplófájl nem írható",
     "select_in_hierarchy":  "Kijelölés a hierarchiában",
     "runtime_console_key":  "Konzol billentyű",
+    "runtime_console_builtin":  "Beépített parancsok",
     "post_processing":  "Utófeldolgozás",
     "tone_mapping":  "Tónusleképezés",
     "neutral":  "Semleges",

@@ -1123,6 +1123,7 @@
     "log_export_failed":  "No s'ha pogut escriure el fitxer de registre",
     "select_in_hierarchy":  "Selecciona a la jerarquia",
     "runtime_console_key":  "Tecla de la consola",
+    "runtime_console_builtin":  "Ordres integrades",
     "post_processing":  "Postprocessament",
     "tone_mapping":  "Mapatge de tons",
     "neutral":  "Neutre",

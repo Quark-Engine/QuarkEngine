@@ -1030,6 +1030,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
         { "renderer_backend", buildSettings.m_RendererBackend },
         { "console_enabled", buildSettings.m_ConsoleEnabled },
         { "console_key", buildSettings.m_ConsoleKey },
+        { "console_builtin_commands", buildSettings.m_BuiltinCommandsEnabled },
         { "imgui_enabled", buildSettings.m_ImGuiEnabled },
         { "physics_gravity", { buildSettings.m_Gravity.x, buildSettings.m_Gravity.y, buildSettings.m_Gravity.z } },
         { "physics_fixed_timestep", std::clamp(buildSettings.m_FixedTimestep, 0.002f, 0.1f) },

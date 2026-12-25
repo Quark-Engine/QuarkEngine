@@ -126,7 +126,7 @@ namespace
 
 CRuntimeConsole* CRuntimeConsole::ms_pInstance = nullptr;
 
-void CRuntimeConsole::Initialize()
+void CRuntimeConsole::Initialize(bool builtinCommandsEnabled)
 {
     m_Width = std::min(560, GetScreenWidth());
     m_Height = std::min(300, GetScreenHeight());
@@ -139,7 +139,11 @@ void CRuntimeConsole::Initialize()
         {
             AddLine(text);
         });
-    RegisterBuiltinCommands();
+    RegisterClearCommand();
+    if (builtinCommandsEnabled)
+    {
+        RegisterBuiltinCommands();
+    }
 }
 
 void CRuntimeConsole::Unload()
@@ -159,10 +163,9 @@ void CRuntimeConsole::SetStatsSource(FRuntimeConsoleStatsSource source)
     m_StatsSource = std::move(source);
 }
 
-void CRuntimeConsole::RegisterBuiltinCommands()
+void CRuntimeConsole::RegisterClearCommand()
 {
-    quark::CConsoleCommands& commands = quark::CConsoleCommands::Get();
-    commands.RegisterCommand(
+    quark::CConsoleCommands::Get().RegisterCommand(
         "clear", "Clears the console",
         [this](const quark::TConsoleArgs&)
         {
@@ -171,6 +174,11 @@ void CRuntimeConsole::RegisterBuiltinCommands()
             m_ScrollLines = 0;
         },
         this);
+}
+
+void CRuntimeConsole::RegisterBuiltinCommands()
+{
+    quark::CConsoleCommands& commands = quark::CConsoleCommands::Get();
     commands.RegisterCommand(
         "fps", "Shows the frame rate and frame time",
         [](const quark::TConsoleArgs&)

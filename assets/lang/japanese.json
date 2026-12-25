@@ -1123,6 +1123,7 @@
     "log_export_failed":  "ログファイルを書き込めませんでした",
     "select_in_hierarchy":  "ヒエラルキーで選択",
     "runtime_console_key":  "コンソールキー",
+    "runtime_console_builtin":  "組み込みコマンド",
     "post_processing":  "ポストプロセス",
     "tone_mapping":  "トーンマッピング",
     "neutral":  "ニュートラル",

@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Nie można zapisać pliku logu",
     "select_in_hierarchy":  "Zaznacz w hierarchii",
     "runtime_console_key":  "Klawisz konsoli",
+    "runtime_console_builtin":  "Wbudowane polecenia",
     "post_processing":  "Przetwarzanie końcowe",
     "tone_mapping":  "Mapowanie tonów",
     "neutral":  "Neutralne",

@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Не удалось записать файл лога",
     "select_in_hierarchy":  "Выделить в иерархии",
     "runtime_console_key":  "Клавиша консоли",
+    "runtime_console_builtin":  "Встроенные команды",
     "post_processing":  "Постобработка",
     "tone_mapping":  "Тональная компрессия",
     "neutral":  "Нейтральная",

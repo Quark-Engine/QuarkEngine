@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Impossible d'écrire le fichier journal",
     "select_in_hierarchy":  "Sélectionner dans la hiérarchie",
     "runtime_console_key":  "Touche de la console",
+    "runtime_console_builtin":  "Commandes intégrées",
     "post_processing":  "Post-traitement",
     "tone_mapping":  "Mappage des tons",
     "neutral":  "Neutre",

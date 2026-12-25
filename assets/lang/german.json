@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Logdatei konnte nicht geschrieben werden",
     "select_in_hierarchy":  "In Hierarchie auswählen",
     "runtime_console_key":  "Konsolentaste",
+    "runtime_console_builtin":  "Eingebaute Befehle",
     "post_processing":  "Nachbearbeitung",
     "tone_mapping":  "Tonemapping",
     "neutral":  "Neutral",

@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Не ўдалося запісаць файл лога",
     "select_in_hierarchy":  "Вылучыць у іерархіі",
     "runtime_console_key":  "Клавіша кансолі",
+    "runtime_console_builtin":  "Убудаваныя каманды",
     "post_processing":  "Постапрацоўка",
     "tone_mapping":  "Танальная кампрэсія",
     "neutral":  "Нейтральная",

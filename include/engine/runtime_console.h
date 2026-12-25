@@ -22,7 +22,7 @@ using FRuntimeConsoleStatsSource = std::function<SRuntimeConsoleStats()>;
 class CRuntimeConsole
 {
 public:
-    void Initialize();
+    void Initialize(bool builtinCommandsEnabled);
     void Unload();
     void Toggle();
     void Update();
@@ -35,6 +35,7 @@ private:
     static void TraceLogCallback(LogLevel logLevel, const char* pMessage);
     void AddLine(const std::string& line);
     void ExecuteInput();
+    void RegisterClearCommand();
     void RegisterBuiltinCommands();
     void CompleteInput();
     void RecallHistory(int direction);

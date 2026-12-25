@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Файлът на лога не може да бъде записан",
     "select_in_hierarchy":  "Избери в йерархията",
     "runtime_console_key":  "Клавиш за конзолата",
+    "runtime_console_builtin":  "Вградени команди",
     "post_processing":  "Последваща обработка",
     "tone_mapping":  "Тонално съпоставяне",
     "neutral":  "Неутрално",

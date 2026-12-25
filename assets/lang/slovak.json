@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Súbor logu sa nepodarilo zapísať",
     "select_in_hierarchy":  "Vybrať v hierarchii",
     "runtime_console_key":  "Kláves konzoly",
+    "runtime_console_builtin":  "Vstavané príkazy",
     "post_processing":  "Postprocessing",
     "tone_mapping":  "Mapovanie tónov",
     "neutral":  "Neutrálne",

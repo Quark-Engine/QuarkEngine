@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Soubor logu nelze zapsat",
     "select_in_hierarchy":  "Vybrat v hierarchii",
     "runtime_console_key":  "Klávesa konzole",
+    "runtime_console_builtin":  "Vestavěné příkazy",
     "post_processing":  "Postprocessing",
     "tone_mapping":  "Mapování tónů",
     "neutral":  "Neutrální",

@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Não foi possível escrever o ficheiro de registo",
     "select_in_hierarchy":  "Selecionar na hierarquia",
     "runtime_console_key":  "Tecla da consola",
+    "runtime_console_builtin":  "Comandos incorporados",
     "post_processing":  "Pós-processamento",
     "tone_mapping":  "Mapeamento de tons",
     "neutral":  "Neutro",

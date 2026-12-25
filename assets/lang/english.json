@@ -1164,6 +1164,7 @@
     "log_export_failed": "Could not write the log file",
     "select_in_hierarchy": "Select in Hierarchy",
     "runtime_console_key": "Console Key",
+    "runtime_console_builtin": "Built-in Commands",
     "post_processing": "Post Processing",
     "tone_mapping": "Tone Mapping",
     "neutral": "Neutral",

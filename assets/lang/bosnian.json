@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Nije moguće zapisati datoteku zapisnika",
     "select_in_hierarchy":  "Odaberi u hijerarhiji",
     "runtime_console_key":  "Tipka konzole",
+    "runtime_console_builtin":  "Ugrađene naredbe",
     "post_processing":  "Naknadna obrada",
     "tone_mapping":  "Mapiranje tonova",
     "neutral":  "Neutralno",

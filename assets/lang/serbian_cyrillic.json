@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Није могуће уписати датотеку дневника",
     "select_in_hierarchy":  "Изабери у хијерархији",
     "runtime_console_key":  "Тастер конзоле",
+    "runtime_console_builtin":  "Уграђене команде",
     "post_processing":  "Накнадна обрада",
     "tone_mapping":  "Мапирање тонова",
     "neutral":  "Неутрално",

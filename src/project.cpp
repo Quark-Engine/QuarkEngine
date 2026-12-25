@@ -399,6 +399,7 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     Read(manifest, "graphics_backend", settings.m_RendererBackend);
     Read(manifest, "runtime_console_enabled", settings.m_ConsoleEnabled);
     Read(manifest, "runtime_console_key", settings.m_ConsoleKey);
+    Read(manifest, "runtime_console_builtin_commands", settings.m_BuiltinCommandsEnabled);
     Read(manifest, "runtime_imgui_enabled", settings.m_ImGuiEnabled);
     std::vector<SInputAction> vActions = ReadInputActions(manifest.value("input_actions", Json::array()));
     if (!vActions.empty())
@@ -459,6 +460,7 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     manifest["graphics_backend"] = saved.m_RendererBackend;
     manifest["runtime_console_enabled"] = saved.m_ConsoleEnabled;
     manifest["runtime_console_key"] = saved.m_ConsoleKey;
+    manifest["runtime_console_builtin_commands"] = saved.m_BuiltinCommandsEnabled;
     manifest["runtime_imgui_enabled"] = saved.m_ImGuiEnabled;
     manifest["input_actions"] = WriteInputActions(saved.m_vInputActions);
 

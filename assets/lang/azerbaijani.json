@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Jurnal faylı yazıla bilmədi",
     "select_in_hierarchy":  "İerarxiyada seç",
     "runtime_console_key":  "Konsol düyməsi",
+    "runtime_console_builtin":  "Daxili əmrlər",
     "post_processing":  "Son emal",
     "tone_mapping":  "Ton uyğunlaşdırması",
     "neutral":  "Neytral",

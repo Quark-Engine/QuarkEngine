@@ -1123,6 +1123,7 @@
     "log_export_failed":  "تعذرت كتابة ملف السجل",
     "select_in_hierarchy":  "تحديد في التسلسل الهرمي",
     "runtime_console_key":  "مفتاح وحدة التحكم",
+    "runtime_console_builtin":  "الأوامر المدمجة",
     "post_processing":  "المعالجة اللاحقة",
     "tone_mapping":  "تعيين درجات اللون",
     "neutral":  "محايد",

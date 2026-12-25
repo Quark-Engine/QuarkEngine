@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Fișierul jurnal nu a putut fi scris",
     "select_in_hierarchy":  "Selectează în ierarhie",
     "runtime_console_key":  "Tasta consolei",
+    "runtime_console_builtin":  "Comenzi integrate",
     "post_processing":  "Postprocesare",
     "tone_mapping":  "Mapare tonală",
     "neutral":  "Neutru",

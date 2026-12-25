@@ -1123,6 +1123,7 @@
     "log_export_failed":  "Det gick inte att skriva loggfilen",
     "select_in_hierarchy":  "Markera i hierarkin",
     "runtime_console_key":  "Konsoltangent",
+    "runtime_console_builtin":  "Inbyggda kommandon",
     "post_processing":  "Efterbehandling",
     "tone_mapping":  "Tonmappning",
     "neutral":  "Neutral",

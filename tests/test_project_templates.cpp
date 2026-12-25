@@ -255,6 +255,8 @@ TEST(ProjectService, BuildSettingsSurviveSaving)
     settings.m_WindowWidth = 10;
     settings.m_VsyncEnabled = true;
     settings.m_ConsoleKey = 77;
+    CHECK(settings.m_BuiltinCommandsEnabled);
+    settings.m_BuiltinCommandsEnabled = false;
     settings.m_vInputActions = { { "Fly", { { EInputBindingType::MOUSE_BUTTON, 1, 0 } } } };
     CHECK(CProjectService::SaveBuildSettings(directory.GetPath().string(), settings));
     SProjectBuildSettings loaded;
@@ -264,6 +266,7 @@ TEST(ProjectService, BuildSettingsSurviveSaving)
     CHECK(loaded.m_WindowWidth == 320);
     CHECK(loaded.m_VsyncEnabled);
     CHECK(loaded.m_ConsoleKey == 77);
+    CHECK(!loaded.m_BuiltinCommandsEnabled);
     CHECK(loaded.m_vInputActions.size() == 1);
     CHECK(loaded.m_vInputActions[0].m_vBindings[0].m_Type == EInputBindingType::MOUSE_BUTTON);
 

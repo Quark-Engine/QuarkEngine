@@ -3693,6 +3693,11 @@ void CEditor::DrawProjectSettingsModal()
             {
                 m_BuildSettings.m_ConsoleKey = aConsoleKeys[keyIndex];
             }
+            ImGui::Checkbox(lang.Word("runtime_console_builtin"), &m_BuildSettings.m_BuiltinCommandsEnabled);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+            {
+                ImGui::SetTooltip("%s", "scene, save, load, timescale, vsync, stats, fps, quit");
+            }
             ImGui::EndDisabled();
         }
         ImGui::Spacing();

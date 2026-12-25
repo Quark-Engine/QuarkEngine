@@ -264,6 +264,7 @@ extern "C"
         preferences.LoadFromPath(settingsPath / "settings.json");
         int projectBackend = preferences.m_RendererBackend;
         bool consoleEnabled = true;
+        bool builtinCommandsEnabled = true;
         int consoleKey = KEY_GRAVE;
         bool imguiEnabled = true;
         if (runtimeSettings.contains("project_settings") && runtimeSettings["project_settings"].is_object())
@@ -276,6 +277,10 @@ extern "C"
             if (proj.contains("console_enabled") && proj["console_enabled"].is_boolean())
             {
                 consoleEnabled = proj["console_enabled"].get<bool>();
+            }
+            if (proj.contains("console_builtin_commands") && proj["console_builtin_commands"].is_boolean())
+            {
+                builtinCommandsEnabled = proj["console_builtin_commands"].get<bool>();
             }
             if (proj.contains("console_key") && proj["console_key"].is_number_integer())
             {
@@ -379,7 +384,7 @@ extern "C"
         }
         InitWindow(windowWidth, windowHeight, windowTitle.c_str(), rendererType);
         CRuntimeConsole runtimeConsole;
-        runtimeConsole.Initialize();
+        runtimeConsole.Initialize(builtinCommandsEnabled);
         SetWindowResizable(resizableWindow);
         SetExitKey(KEY_NULL);
 #ifdef _WIN32

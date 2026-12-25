@@ -1123,6 +1123,7 @@
     "log_export_failed":  "无法写入日志文件",
     "select_in_hierarchy":  "在层级中选择",
     "runtime_console_key":  "控制台按键",
+    "runtime_console_builtin":  "内置命令",
     "post_processing":  "后处理",
     "tone_mapping":  "色调映射",
     "neutral":  "中性",
