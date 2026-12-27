@@ -255,6 +255,13 @@ float shadow_factor(int index, float3 fragPosition, float3 normal, float3 lightD
     float baseBias = max(shadowBias, 0.0005);
 
     bool pointLight = lights[index].type == LIGHT_POINT;
+    bool directional = lights[index].type == LIGHT_DIRECTIONAL;
+    float texelWorldSize = 2.0 * texelSize.x / lightProjections[index][0][0];
+    if (directional)
+    {
+        float filterRadius = (shadowFilterQuality <= 0) ? 1.0 : ((shadowFilterQuality == 1) ? 2.65 : 3.75);
+        fragPosition += normal * texelWorldSize * filterRadius * sqrt(max(1.0 - NdotL * NdotL, 0.0));
+    }
     float4 lightClip = pointLight
         ? PointShadowClip(index, fragPosition, 1.0 / texelSize)
         : mul(lightProjections[index], mul(lightViews[index], float4(fragPosition, 1.0)));
@@ -272,10 +279,17 @@ float shadow_factor(int index, float3 fragPosition, float3 normal, float3 lightD
         return 0.0;
     }
 
-    float currentDepth = lightClip.w;
+    float currentDepth = directional
+        ? -mul(lightViews[index], float4(fragPosition, 1.0)).z
+        : lightClip.w;
     float slopeFactor = 1.0 - NdotL;
     float baseDepthBias = currentDepth * baseBias * (1.2 + 3.5 * slopeFactor) + 0.012;
     float tapSlopeBias = currentDepth * baseBias * (0.9 + 2.5 * slopeFactor) + 0.005;
+    if (directional)
+    {
+        baseDepthBias = shadowBias + texelWorldSize * 0.25;
+        tapSlopeBias = 0.0;
+    }
     int2 mapSize = int2(round(1.0 / texelSize));
 
     float shadow = 0.0;

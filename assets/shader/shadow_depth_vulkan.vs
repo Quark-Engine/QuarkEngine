@@ -42,6 +42,10 @@ vec4 ApplyPointShadowFace(vec4 clip)
         clip.xy = clip.xy / POINT_SHADOW_GRID + ((2.0 * cell + 1.0) / POINT_SHADOW_GRID - 1.0) * clip.w;
         vPointFace = 1.0;
     }
+    else if (face == 6)
+    {
+        vPointFace = 2.0;
+    }
     return clip;
 }
 

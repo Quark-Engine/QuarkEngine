@@ -3,6 +3,7 @@
 
 #include "QuarkCore/QuarkCore.hpp"
 #include "QuarkCore/QuarkLights.hpp"
+#include "engine/directional_shadow.h"
 #include "engine/post_process_settings.h"
 
 #include <array>
@@ -88,6 +89,8 @@ public:
 
     void Update(CScene& scene, CLightRegistry& lights, bool shadowsEnabled, float shadowBias, int shadowFilterQuality);
 
+    void UpdateDirectionalShadows(CScene& scene, const Camera3D& camera, float aspectRatio, quark::EShadowView view);
+
     void PrepareFrameCache(CScene& scene);
     void SetTaskPool(CTaskPool& taskPool)
     {
@@ -143,6 +146,14 @@ private:
         SRenderBatchStats m_Stats{};
         std::uint64_t m_OrderSignature = 0;
         bool m_HasTransparent = false;
+    };
+
+    struct SDirectionalShadow
+    {
+        RenderTexture2D m_Map{};
+        Mat4 m_View;
+        Mat4 m_Projection;
+        std::uint64_t m_Signature = 0;
     };
 
     struct SBloomTargetSet
@@ -206,6 +217,8 @@ private:
     std::array<int, QC_MAX_LIGHTS> m_aLightEnabledLocations{};
 
     std::array<RenderTexture2D, QC_MAX_LIGHTS> m_aShadowMaps{};
+    std::array<Texture2D, QC_MAX_LIGHTS> m_aBoundShadowTextures{};
+    std::array<std::array<SDirectionalShadow, QC_MAX_LIGHTS>, quark::SHADOW_VIEW_COUNT> m_aaDirectionalShadows{};
     std::array<Camera3D, QC_MAX_LIGHTS> m_aShadowCameras{};
     std::array<Mat4, QC_MAX_LIGHTS> m_aCachedLightViews{};
     std::array<Mat4, QC_MAX_LIGHTS> m_aCachedLightProjections{};
@@ -215,6 +228,7 @@ private:
     std::uint64_t m_GeometryRevision = 0;
     std::uint64_t m_LastGeometryRevision = 0;
     BoundingBox m_LastSceneBounds = { { -5.0f, -5.0f, -5.0f }, { 5.0f, 5.0f, 5.0f } };
+    std::vector<BoundingBox> m_vShadowCasterBounds;
     bool m_ShadowCacheValid = false;
     bool m_ShadowBindingsAssigned = false;
     std::vector<SSceneEntityFrameData> m_vFrameData;

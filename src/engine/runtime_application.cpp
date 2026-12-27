@@ -634,6 +634,7 @@ extern "C"
                 quark::CPostProcessRenderer::EnsureTarget(runtimeTarget, screenWidth, screenHeight);
             renderer.SetToneMapping(cameraState.m_PostProcess.GetToneMapping());
 
+            renderer.UpdateDirectionalShadows(scene, camera, runtimeAspect, quark::EShadowView::GAME);
             if (hasCamera)
             {
                 quark::CLight2DRenderer::Get().Prepare(scene, camera, quark::ALL_LIGHT_2D_LAYERS, screenWidth,

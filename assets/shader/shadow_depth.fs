@@ -1,6 +1,7 @@
 #version 330
 
 #define SHADOW_DEPTH_RANGE 1000.0
+#define SHADOW_NEAR_PLANE 0.1
 
 in vec3 vFaceClip;
 in float vPointFace;
@@ -17,10 +18,14 @@ vec3 packDepth24(float value)
 
 void main()
 {
-    if (vPointFace > 0.5 && (abs(vFaceClip.x) > vFaceClip.z || abs(vFaceClip.y) > vFaceClip.z))
+    bool directional = vPointFace > 1.5;
+    if (vPointFace > 0.5 && !directional && (abs(vFaceClip.x) > vFaceClip.z || abs(vFaceClip.y) > vFaceClip.z))
     {
         discard;
     }
-    float linearDepth = (1.0 / gl_FragCoord.w) / SHADOW_DEPTH_RANGE;
+    float viewDepth = directional
+        ? mix(SHADOW_NEAR_PLANE, SHADOW_DEPTH_RANGE, gl_FragCoord.z)
+        : 1.0 / gl_FragCoord.w;
+    float linearDepth = viewDepth / SHADOW_DEPTH_RANGE;
     finalColor = vec4(packDepth24(linearDepth), 1.0);
 }

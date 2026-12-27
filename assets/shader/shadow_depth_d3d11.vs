@@ -57,6 +57,10 @@ VSOutput main(VSInput input)
         clip.xy = clip.xy / POINT_SHADOW_GRID + ((2.0 * cell + 1.0) / POINT_SHADOW_GRID - 1.0) * clip.w;
         output.pointFace = 1.0;
     }
+    else if (face == 6)
+    {
+        output.pointFace = 2.0;
+    }
     output.position = clip;
     output.vNormal  = normalize(mul((float3x3)activeNormal, input.aNormal.xyz));
     return output;

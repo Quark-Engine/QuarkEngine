@@ -208,6 +208,14 @@ float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightD
     float baseBias = max(shadowBias, 0.0005);
 
     bool pointLight = lights[lightIndex].type == LIGHT_POINT;
+    bool directional = lights[lightIndex].type == LIGHT_DIRECTIONAL;
+    ivec2 mapSize = textureSize(shadowMaps[lightIndex], 0);
+    float texelWorldSize = 2.0 / (lightProjections[lightIndex][0][0] * float(max(mapSize.x, 1)));
+    if (directional)
+    {
+        float filterRadius = (shadowFilterQuality <= 0) ? 1.0 : ((shadowFilterQuality == 1) ? 2.65 : 3.75);
+        worldPosition += normal * texelWorldSize * filterRadius * sqrt(max(1.0 - NdotL * NdotL, 0.0));
+    }
     vec4 lightSpacePosition = pointLight
         ? PointShadowClip(lightIndex, worldPosition, vec2(textureSize(shadowMaps[lightIndex], 0)))
         : lightProjections[lightIndex] * lightViews[lightIndex] * vec4(worldPosition, 1.0);
@@ -220,11 +228,17 @@ float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightD
         projected.y < 0.0 || projected.y > 1.0)
         return 0.0;
 
-    float currentDepth = lightSpacePosition.w;
+    float currentDepth = directional
+        ? -(lightViews[lightIndex] * vec4(worldPosition, 1.0)).z
+        : lightSpacePosition.w;
     float slopeFactor = 1.0 - NdotL;
     float baseDepthBias = currentDepth * baseBias * (1.2 + 3.5 * slopeFactor) + 0.012;
     float tapSlopeBias = currentDepth * baseBias * (0.9 + 2.5 * slopeFactor) + 0.005;
-    ivec2 mapSize = textureSize(shadowMaps[lightIndex], 0);
+    if (directional)
+    {
+        baseDepthBias = shadowBias + texelWorldSize * 0.25;
+        tapSlopeBias = 0.0;
+    }
     vec2 texelSize = 1.0 / max(vec2(mapSize), vec2(1.0));
 
     float shadow = 0.0;

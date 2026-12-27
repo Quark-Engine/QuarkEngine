@@ -1,5 +1,6 @@
 #include "application_scene_renderer.h"
 
+#include "engine/directional_shadow.h"
 #include "engine/frustum.h"
 
 #include "component.h"
@@ -252,7 +253,7 @@ namespace
         shadowCamera.projection = CAMERA_PERSPECTIVE;
 
         const int lightType = lightComp.m_Light.m_Light.type;
-        if (lightType == LIGHT_TYPE_DIRECTIONAL || lightType == LIGHT_TYPE_SPOT)
+        if (lightType == LIGHT_TYPE_SPOT)
         {
             shadowCamera.target = lightComp.m_Light.m_Target;
             if ((shadowCamera.position - shadowCamera.target).length() <= 0.000001f)
@@ -267,26 +268,7 @@ namespace
             const Vec3 lookDir = (shadowCamera.target - shadowCamera.position).normalized();
             shadowCamera.up = (std::fabs(lookDir.y) > 0.98f) ? Vec3{ 0.0f, 0.0f, -1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
 
-            if (lightType == LIGHT_TYPE_SPOT)
-            {
-                shadowCamera.fovy = std::clamp(lightComp.m_Light.m_SpotAngle * 2.1f, 55.0f, 110.0f);
-            }
-            else
-            {
-                shadowCamera.fovy = 65.0f;
-                const Vec3 lightRight = lookDir.cross(shadowCamera.up).normalized();
-                const Vec3 lightUp = lightRight.cross(lookDir).normalized();
-                const float focusDist = std::max((shadowCamera.target - shadowCamera.position).length(), 4.0f);
-                const float worldSpan = 2.0f * focusDist * std::tan(shadowCamera.fovy * 0.5f * DEG2RAD);
-                const float texelSize = std::max(worldSpan / 1024.0f, 0.001f);
-                const float projRight = shadowCamera.target.dot(lightRight);
-                const float projUp = shadowCamera.target.dot(lightUp);
-                const float snappedRight = std::floor(projRight / texelSize + 0.5f) * texelSize;
-                const float snappedUp = std::floor(projUp / texelSize + 0.5f) * texelSize;
-                const Vec3 snapDelta = lightRight * (snappedRight - projRight) + lightUp * (snappedUp - projUp);
-                shadowCamera.position = shadowCamera.position + snapDelta;
-                shadowCamera.target = shadowCamera.target + snapDelta;
-            }
+            shadowCamera.fovy = std::clamp(lightComp.m_Light.m_SpotAngle * 2.1f, 55.0f, 110.0f);
             return;
         }
 
@@ -457,6 +439,7 @@ namespace
 
     static constexpr int POINT_SHADOW_FACE_COUNT = 6;
     static constexpr int POINT_SHADOW_FACE_CODE = 10;
+    static constexpr int DIRECTIONAL_SHADOW_CODE = POINT_SHADOW_FACE_CODE + POINT_SHADOW_FACE_COUNT;
 
     Camera3D BuildPointShadowFaceCamera(const Vec3& lightPosition, int face)
     {
@@ -669,7 +652,50 @@ namespace
         }
     }
 
-    void AssignShadowMaps(CScene& scene, const std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
+    void RenderDirectionalShadowMap(const CScene& scene, const std::vector<SSceneEntityFrameData>& vFrameData,
+                                    Shader shadowShader, const RenderTexture2D& shadowMap, const Camera3D& shadowCamera,
+                                    Mat4& outView, Mat4& outProjection)
+    {
+        std::array<MaterialMap, MATERIAL_MAP_BRDF + 1> aMaps = {};
+        aMaps[MATERIAL_MAP_ALBEDO].color = Color{ static_cast<unsigned char>(DIRECTIONAL_SHADOW_CODE), 0, 0, 255 };
+        Material material = {};
+        material.shader = &shadowShader;
+        material.maps = aMaps.data();
+        std::unordered_map<std::uint64_t, SShadowBatch> shadowBatches;
+        const std::vector<SShadowCaster> vCasters = CollectShadowCasters(scene, vFrameData, shadowBatches);
+
+        BeginTextureMode(shadowMap);
+        ClearBackground(WHITE);
+        BeginMode3D(shadowCamera);
+        BeginShaderMode(shadowShader);
+        DrawShadowCasters(vCasters, vFrameData, shadowCamera, material, shadowBatches);
+        for (int i = 0; i < 16; ++i)
+        {
+            outView.m[i] = GetMatrixModelview()[i];
+            outProjection.m[i] = GetMatrixProjection()[i];
+        }
+        EndShaderMode();
+        EndMode3D();
+        EndTextureMode();
+    }
+
+    void BindShadowMaps(Model& model, const std::array<Texture2D, QC_MAX_LIGHTS>& aShadowTextures)
+    {
+        for (int materialIndex = 0; materialIndex < model.materialCount; ++materialIndex)
+        {
+            Material& material = model.materials[materialIndex];
+            if (!material.maps)
+            {
+                continue;
+            }
+            for (int shadowIndex = 0; shadowIndex < QC_MAX_LIGHTS; ++shadowIndex)
+            {
+                material.maps[MATERIAL_MAP_HEIGHT + shadowIndex].texture = aShadowTextures[shadowIndex];
+            }
+        }
+    }
+
+    void AssignShadowMaps(CScene& scene, const std::array<Texture2D, QC_MAX_LIGHTS>& aShadowTextures,
                           Shader lightingShader)
     {
         for (auto& entity : scene.m_vEntities)
@@ -681,18 +707,7 @@ namespace
             }
 
             SetModelShader(pMesh->m_Model, lightingShader);
-            for (int materialIndex = 0; materialIndex < pMesh->m_Model.materialCount; ++materialIndex)
-            {
-                Material& material = pMesh->m_Model.materials[materialIndex];
-                if (!material.maps)
-                {
-                    continue;
-                }
-                for (int shadowIndex = 0; shadowIndex < QC_MAX_LIGHTS; ++shadowIndex)
-                {
-                    material.maps[MATERIAL_MAP_HEIGHT + shadowIndex].texture = aShadowMaps[shadowIndex].texture;
-                }
-            }
+            BindShadowMaps(pMesh->m_Model, aShadowTextures);
             pMesh->m_ShaderAssigned = true;
         }
     }
@@ -768,6 +783,7 @@ void CSceneRenderer::Initialize(int shadowMapSize, bool shadowsEnabled, float sh
     for (int i = 0; i < QC_MAX_LIGHTS; ++i)
     {
         m_aShadowMaps[i] = LoadRenderTexture(shadowMapSize, shadowMapSize);
+        m_aBoundShadowTextures[i] = m_aShadowMaps[i].texture;
         m_aShadowCameras[i] = CreateCamera3D();
         m_aShadowCameras[i].fovy = 55.0f;
         m_aCachedLightViews[i] = Mat4::identity();
@@ -952,6 +968,16 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsE
     if (m_GeometryRevision != m_LastGeometryRevision)
     {
         m_LastSceneBounds = ComputeSceneBounds(scene, m_vFrameData);
+        std::vector<BoundingBox> vBounds;
+        vBounds.reserve(m_vFrameData.size());
+        for (const SSceneEntityFrameData& frameData : m_vFrameData)
+        {
+            if (frameData.m_HasMesh)
+            {
+                vBounds.push_back(frameData.m_WorldBounds);
+            }
+        }
+        m_vShadowCasterBounds = quark::SelectShadowCasters(vBounds);
         m_LastGeometryRevision = m_GeometryRevision;
     }
     const BoundingBox& sceneBounds = m_LastSceneBounds;
@@ -988,7 +1014,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsE
         {
             const CLightComponent* pLight = entity.GetLightComponent();
             if (!pLight || !pLight->m_Enabled || !pLight->m_Created || pLight->m_Light.m_Id < 0 ||
-                pLight->m_Light.m_Id >= QC_MAX_LIGHTS)
+                pLight->m_Light.m_Id >= QC_MAX_LIGHTS || pLight->m_Light.m_Light.type == LIGHT_TYPE_DIRECTIONAL)
             {
                 continue;
             }
@@ -1035,10 +1061,72 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsE
 
     if (!m_ShadowBindingsAssigned)
     {
-        AssignShadowMaps(scene, m_aShadowMaps, m_LightingShader);
+        AssignShadowMaps(scene, m_aBoundShadowTextures, m_LightingShader);
         m_ShadowBindingsAssigned = true;
     }
     m_Timings.m_UpdateMs = ElapsedMilliseconds(updateStart);
+}
+
+void CSceneRenderer::UpdateDirectionalShadows(CScene& scene, const Camera3D& camera, float aspectRatio,
+                                              quark::EShadowView view)
+{
+    if (!m_ShadowCacheValid)
+    {
+        return;
+    }
+
+    const quark::SProfilerScope shadowScope("Shadow Maps", quark::EProfilerCategory::RENDERING);
+    const auto shadowStart = std::chrono::steady_clock::now();
+    std::array<SDirectionalShadow, QC_MAX_LIGHTS>& aShadows = m_aaDirectionalShadows[static_cast<std::size_t>(view)];
+    std::array<Texture2D, QC_MAX_LIGHTS> aTextures = {};
+    for (int slot = 0; slot < QC_MAX_LIGHTS; ++slot)
+    {
+        aTextures[slot] = m_aShadowMaps[slot].texture;
+    }
+
+    for (const CEntity& entity : scene.m_vEntities)
+    {
+        const CLightComponent* pLight = entity.GetLightComponent();
+        if (!pLight || !pLight->m_Enabled || !pLight->m_Created || pLight->m_Light.m_Id < 0 ||
+            pLight->m_Light.m_Id >= QC_MAX_LIGHTS || pLight->m_Light.m_Light.type != LIGHT_TYPE_DIRECTIONAL)
+        {
+            continue;
+        }
+
+        const int slot = pLight->m_Light.m_Id;
+        const int mapSize = m_aShadowMaps[slot].texture.width;
+        SDirectionalShadow& shadow = aShadows[slot];
+        if (shadow.m_Map.id == 0)
+        {
+            shadow.m_Map = LoadRenderTexture(mapSize, mapSize);
+        }
+        const Camera3D shadowCamera = quark::FitDirectionalShadowCamera(
+            pLight->m_Light.m_Target - pLight->m_Light.m_Position, camera, aspectRatio, m_vShadowCasterBounds, mapSize);
+        std::uint64_t signature = CombineHash(1469598103934665603ull, &m_GeometryRevision, sizeof(m_GeometryRevision));
+        signature = CombineHash(signature, &shadowCamera.position, sizeof(shadowCamera.position));
+        signature = CombineHash(signature, &shadowCamera.target, sizeof(shadowCamera.target));
+        signature = CombineHash(signature, &shadowCamera.fovy, sizeof(shadowCamera.fovy));
+        if (signature != shadow.m_Signature)
+        {
+            RenderDirectionalShadowMap(scene, m_vFrameData, m_ShadowShader, shadow.m_Map, shadowCamera, shadow.m_View,
+                                       shadow.m_Projection);
+            shadow.m_Signature = signature;
+        }
+        aTextures[slot] = shadow.m_Map.texture;
+        SetShaderValueMatrix(m_LightingShader, m_aLightViewLocations[slot], shadow.m_View.m);
+        SetShaderValueMatrix(m_LightingShader, m_aLightProjectionLocations[slot], shadow.m_Projection.m);
+    }
+
+    const auto fnSameTexture = [](const Texture2D& left, const Texture2D& right)
+    {
+        return left.id == right.id;
+    };
+    if (!std::equal(aTextures.begin(), aTextures.end(), m_aBoundShadowTextures.begin(), fnSameTexture))
+    {
+        m_aBoundShadowTextures = aTextures;
+        AssignShadowMaps(scene, m_aBoundShadowTextures, m_LightingShader);
+    }
+    m_Timings.m_ShadowPassMs += ElapsedMilliseconds(shadowStart);
 }
 
 void CSceneRenderer::WriteVulkanGlobals(CScene& scene, bool shadowsEnabled, int shadowFilterQuality)
@@ -1098,18 +1186,7 @@ void CSceneRenderer::EnsureLightingShader(CMeshComponent* pMesh)
     if (!pMesh->m_ShaderAssigned || shaderMissing)
     {
         SetModelShader(pMesh->m_Model, m_LightingShader);
-        for (int materialIndex = 0; materialIndex < pMesh->m_Model.materialCount; ++materialIndex)
-        {
-            Material& material = pMesh->m_Model.materials[materialIndex];
-            if (!material.maps)
-            {
-                continue;
-            }
-            for (int shadowIndex = 0; shadowIndex < QC_MAX_LIGHTS; ++shadowIndex)
-            {
-                material.maps[MATERIAL_MAP_HEIGHT + shadowIndex].texture = m_aShadowMaps[shadowIndex].texture;
-            }
-        }
+        BindShadowMaps(pMesh->m_Model, m_aBoundShadowTextures);
     }
     pMesh->m_ShaderAssigned = true;
 }
@@ -1960,6 +2037,17 @@ void CSceneRenderer::UnloadShadowMaps()
         {
             UnloadRenderTexture(shadowMap);
             shadowMap = RenderTexture2D{};
+        }
+    }
+    for (auto& aShadows : m_aaDirectionalShadows)
+    {
+        for (SDirectionalShadow& shadow : aShadows)
+        {
+            if (shadow.m_Map.id != 0)
+            {
+                UnloadRenderTexture(shadow.m_Map);
+            }
+            shadow = SDirectionalShadow{};
         }
     }
 }

@@ -857,6 +857,10 @@ void CApplication::RenderFrame()
             quark::ui::CCanvasSystem::Get().PrepareScreenSpaceCanvases(m_Editor.m_Scene, m_Editor.m_Ui.m_Viewport,
                                                                        EUiCanvasViewport::EDITOR_SCENE);
         }
+        const ImVec2& sceneViewSize = m_Editor.m_Ui.m_Viewport.m_WindowSize;
+        m_SceneRenderer.UpdateDirectionalShadows(m_Editor.m_Scene, renderCamera,
+                                                 sceneViewSize.y > 0.0f ? sceneViewSize.x / sceneViewSize.y : 1.0f,
+                                                 quark::EShadowView::SCENE);
         quark::CLight2DRenderer::Get().Prepare(m_Editor.m_Scene, renderCamera,
                                                m_Editor.m_Preferences.m_SceneVisibleLayers,
                                                m_Editor.m_Ui.m_Viewport.m_RenderTexture, quark::ELight2DView::SCENE);
@@ -1262,6 +1266,8 @@ void CApplication::RenderFrame()
         if (cameraPreview.m_RenderTexture.id > 0 && IsRenderTextureValid(cameraPreview.m_RenderTexture))
         {
             cameraPreview.m_WindowSize = ImVec2(static_cast<float>(textureWidth), static_cast<float>(textureHeight));
+            m_SceneRenderer.UpdateDirectionalShadows(m_Editor.m_Scene, previewCamera, previewAspect,
+                                                     quark::EShadowView::PREVIEW);
             quark::CLight2DRenderer::Get().Prepare(m_Editor.m_Scene, previewCamera, quark::ALL_LIGHT_2D_LAYERS,
                                                    cameraPreview.m_RenderTexture, quark::ELight2DView::PREVIEW);
             BeginTextureMode(cameraPreview.m_RenderTexture);
@@ -1334,6 +1340,10 @@ void CApplication::RenderFrame()
                                                                    EUiCanvasViewport::EDITOR_GAME);
         const auto renderGameTarget = [&](RenderTexture2D& target)
         {
+            m_SceneRenderer.UpdateDirectionalShadows(m_Editor.m_Scene, gameCamera,
+                                                     static_cast<float>(target.texture.width) /
+                                                         static_cast<float>(std::max(target.texture.height, 1)),
+                                                     quark::EShadowView::GAME);
             quark::CLight2DRenderer::Get().Prepare(m_Editor.m_Scene, gameCamera, quark::ALL_LIGHT_2D_LAYERS, target,
                                                    quark::ELight2DView::GAME);
             BeginTextureMode(target);

@@ -1,4 +1,5 @@
 #define SHADOW_DEPTH_RANGE 1000.0
+#define SHADOW_NEAR_PLANE 0.1
 
 struct PSInput
 {
@@ -18,10 +19,14 @@ float3 packDepth24(float value)
 
 float4 main(PSInput input) : SV_TARGET
 {
-    if (input.pointFace > 0.5 && (abs(input.faceClip.x) > input.faceClip.z || abs(input.faceClip.y) > input.faceClip.z))
+    bool directional = input.pointFace > 1.5;
+    if (input.pointFace > 0.5 && !directional && (abs(input.faceClip.x) > input.faceClip.z || abs(input.faceClip.y) > input.faceClip.z))
     {
         discard;
     }
-    float linearDepth = input.position.w / SHADOW_DEPTH_RANGE;
+    float viewDepth = directional
+        ? lerp(SHADOW_NEAR_PLANE, SHADOW_DEPTH_RANGE, input.position.z)
+        : input.position.w;
+    float linearDepth = viewDepth / SHADOW_DEPTH_RANGE;
     return float4(packDepth24(linearDepth), 1.0);
 }
