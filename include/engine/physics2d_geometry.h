@@ -72,6 +72,9 @@ namespace quark::physics2d
     SShape MakeWorldQuad(const std::array<Vec3, 4>& aCorners);
     SShape MoveShape(const SShape& shape, const Vec2& pivot, const Vec2& translation, float angle);
     SBounds ComputeBounds(const SShape& shape);
+    SBounds MergeBounds(const SBounds& first, const SBounds& second);
+    SBounds SweepBounds(const SBounds& bounds, const Vec2& translation, float margin);
+    bool BoundsOverlap(const SBounds& first, const SBounds& second);
     SMassData ComputeMass(const SShape& shape);
     SManifold Collide(const SShape& first, const SShape& second, float margin);
     bool Overlaps(const SShape& first, const SShape& second);

@@ -871,6 +871,27 @@ namespace quark::physics
             return pCol && pCol->m_Enabled && pCol->m_ColliderType == COLLIDER_MESH && !pCol->m_Convex;
         }
 
+        bool FollowsBody(const CScene& scene, int entityIndex)
+        {
+            const int entityCount = static_cast<int>(scene.m_vEntities.size());
+            int current = entityIndex;
+            for (int depth = 0; depth < entityCount && current >= 0 && current < entityCount; ++depth)
+            {
+                const CEntity& entity = scene.m_vEntities[static_cast<size_t>(current)];
+                const CRigidbodyComponent* pBody = entity.GetRigidbodyComponent();
+                if (pBody && pBody->m_Enabled)
+                {
+                    return true;
+                }
+                if (entity.m_ParentId == current)
+                {
+                    return false;
+                }
+                current = entity.m_ParentId;
+            }
+            return false;
+        }
+
         Vec3 ComputeInverseInertia(const CEntity& entity, const CRigidbodyComponent* pBody)
         {
             if (!pBody || !pBody->m_Enabled || pBody->m_IsKinematic || IsNonConvexMeshEntity(entity))
@@ -1071,6 +1092,7 @@ namespace quark::physics
         m_PreviousCollisions.clear();
         m_PreviousTriggers.clear();
         m_vWorldColliders.clear();
+        m_ColliderMeshes.Clear();
     }
 
     void CPhysicsWorld::RemapEntityIds(const std::unordered_map<int, int>& oldIdToNewId)
@@ -1095,10 +1117,11 @@ namespace quark::physics
         m_PreviousCollisions = remapPairs(m_PreviousCollisions);
         m_PreviousTriggers = remapPairs(m_PreviousTriggers);
         m_vWorldColliders.clear();
+        m_ColliderMeshes.Clear();
     }
 
     CPhysicsWorld::SWorldCollider CPhysicsWorld::BuildWorldCollider(const CScene& scene, int entityIndex,
-                                                                    const CCollisionComponent& collider)
+                                                                    const CCollisionComponent& collider) const
     {
         SWorldCollider wc;
         wc.m_EntityIndex = entityIndex;
@@ -1159,131 +1182,14 @@ namespace quark::physics
         }
         else if (collider.m_ColliderType == COLLIDER_MESH)
         {
-            const CEntity& entity = scene.m_vEntities[static_cast<size_t>(entityIndex)];
-            const CMeshComponent* pMeshComp = entity.GetMeshComponent();
-            Vec3 bMin{ FLT_MAX, FLT_MAX, FLT_MAX };
-            Vec3 bMax{ -FLT_MAX, -FLT_MAX, -FLT_MAX };
-
-            auto appendTriangle = [&](const Vec3& w0, const Vec3& w1, const Vec3& w2)
-            {
-                const Vec3 e1 = w1 - w0;
-                const Vec3 e2 = w2 - w0;
-                Vec3 n = e1.cross(e2);
-                const float nLen = n.length();
-                if (nLen <= PHYSICS_EPSILON)
-                {
-                    return;
-                }
-                n = n * (1.0f / nLen);
-
-                STriangle tri;
-                tri.m_V0 = w0;
-                tri.m_V1 = w1;
-                tri.m_V2 = w2;
-                tri.m_Normal = n;
-                tri.m_Bounds.min = { std::min({ w0.x, w1.x, w2.x }), std::min({ w0.y, w1.y, w2.y }),
-                                     std::min({ w0.z, w1.z, w2.z }) };
-                tri.m_Bounds.max = { std::max({ w0.x, w1.x, w2.x }), std::max({ w0.y, w1.y, w2.y }),
-                                     std::max({ w0.z, w1.z, w2.z }) };
-                wc.m_vTriangles.push_back(tri);
-
-                bMin.x = std::min(bMin.x, tri.m_Bounds.min.x);
-                bMin.y = std::min(bMin.y, tri.m_Bounds.min.y);
-                bMin.z = std::min(bMin.z, tri.m_Bounds.min.z);
-                bMax.x = std::max(bMax.x, tri.m_Bounds.max.x);
-                bMax.y = std::max(bMax.y, tri.m_Bounds.max.y);
-                bMax.z = std::max(bMax.z, tri.m_Bounds.max.z);
-            };
-
-            const Vec3 centerOffset = Vec3(world * collider.m_Center) - Vec3(world * Vec3{ 0.0f, 0.0f, 0.0f });
-            if (pMeshComp && pMeshComp->m_Model.meshCount > 0 && pMeshComp->m_Model.meshes)
-            {
-                const Mat4 meshWorld = world * pMeshComp->m_Model.transform;
-                for (int m = 0; m < pMeshComp->m_Model.meshCount; ++m)
-                {
-                    const Mesh& mesh = pMeshComp->m_Model.meshes[m];
-                    if (!mesh.vertices || mesh.vertexCount <= 0)
-                    {
-                        continue;
-                    }
-                    const auto readVertex = [&](int idx) -> Vec3
-                    {
-                        const Vec3 local{ mesh.vertices[idx * 3 + 0], mesh.vertices[idx * 3 + 1],
-                                          mesh.vertices[idx * 3 + 2] };
-                        return Vec3(meshWorld * local) + centerOffset;
-                    };
-                    if (mesh.indices && mesh.triangleCount > 0)
-                    {
-                        wc.m_vTriangles.reserve(wc.m_vTriangles.size() + static_cast<size_t>(mesh.triangleCount));
-                        for (int t = 0; t < mesh.triangleCount; ++t)
-                        {
-                            const int i0 = mesh.indices[t * 3 + 0];
-                            const int i1 = mesh.indices[t * 3 + 1];
-                            const int i2 = mesh.indices[t * 3 + 2];
-                            if (i0 < mesh.vertexCount && i1 < mesh.vertexCount && i2 < mesh.vertexCount)
-                            {
-                                appendTriangle(readVertex(i0), readVertex(i1), readVertex(i2));
-                            }
-                        }
-                    }
-                    else if (mesh.vertexCount >= 3)
-                    {
-                        const int triCount = mesh.vertexCount / 3;
-                        wc.m_vTriangles.reserve(wc.m_vTriangles.size() + static_cast<size_t>(triCount));
-                        for (int t = 0; t < triCount; ++t)
-                        {
-                            appendTriangle(readVertex(t * 3 + 0), readVertex(t * 3 + 1), readVertex(t * 3 + 2));
-                        }
-                    }
-                }
-            }
-            else if (pMeshComp && pMeshComp->m_IsEditableMesh && !pMeshComp->m_EditableMesh.m_vVertices.empty() &&
-                     !pMeshComp->m_EditableMesh.m_vTriangles.empty())
-            {
-                const auto& vVerts = pMeshComp->m_EditableMesh.m_vVertices;
-                const auto& vTris = pMeshComp->m_EditableMesh.m_vTriangles;
-                wc.m_vTriangles.reserve(vTris.size());
-                for (const SEditableTriangle& tri : vTris)
-                {
-                    if (tri.m_A >= 0 && tri.m_B >= 0 && tri.m_C >= 0 && static_cast<size_t>(tri.m_A) < vVerts.size() &&
-                        static_cast<size_t>(tri.m_B) < vVerts.size() && static_cast<size_t>(tri.m_C) < vVerts.size())
-                    {
-                        appendTriangle(Vec3(world * vVerts[static_cast<size_t>(tri.m_A)].m_Position) + centerOffset,
-                                       Vec3(world * vVerts[static_cast<size_t>(tri.m_B)].m_Position) + centerOffset,
-                                       Vec3(world * vVerts[static_cast<size_t>(tri.m_C)].m_Position) + centerOffset);
-                    }
-                }
-            }
-
-            if (!wc.m_vTriangles.empty())
+            wc.m_pMesh = m_ColliderMeshes.GetMesh(scene.m_vEntities[static_cast<size_t>(entityIndex)], world, collider);
+            if (wc.m_pMesh)
             {
                 wc.m_Type = COLLIDER_MESH;
-                wc.m_BoxMin = bMin;
-                wc.m_BoxMax = bMax;
-                wc.m_BroadphaseBounds = { bMin, bMax };
-                wc.m_Center = (bMin + bMax) * 0.5f;
-
-                if (wc.m_Convex)
-                {
-                    wc.m_vConvexVertices.reserve(wc.m_vTriangles.size() * 3);
-                    auto addUniqueVertex = [&](const Vec3& pt)
-                    {
-                        for (const Vec3& existing : wc.m_vConvexVertices)
-                        {
-                            if ((existing - pt).lengthSquared() <= 1e-8f)
-                            {
-                                return;
-                            }
-                        }
-                        wc.m_vConvexVertices.push_back(pt);
-                    };
-                    for (const STriangle& tri : wc.m_vTriangles)
-                    {
-                        addUniqueVertex(tri.m_V0);
-                        addUniqueVertex(tri.m_V1);
-                        addUniqueVertex(tri.m_V2);
-                    }
-                }
+                wc.m_BoxMin = wc.m_pMesh->m_Bounds.min;
+                wc.m_BoxMax = wc.m_pMesh->m_Bounds.max;
+                wc.m_BroadphaseBounds = wc.m_pMesh->m_Bounds;
+                wc.m_Center = (wc.m_BoxMin + wc.m_BoxMax) * 0.5f;
             }
             else
             {
@@ -1428,8 +1334,9 @@ namespace quark::physics
         }
 
         auto testConvexHullVsPoints = [](const std::vector<Vec3>& vPtsA, const Vec3& centerA,
-                                         const std::vector<STriangle>& vTrisA, const std::vector<Vec3>& vPtsB,
-                                         const Vec3& centerB, const std::vector<STriangle>& vTrisB) -> SContactManifold
+                                         const std::vector<SColliderTriangle>& vTrisA, const std::vector<Vec3>& vPtsB,
+                                         const Vec3& centerB,
+                                         const std::vector<SColliderTriangle>& vTrisB) -> SContactManifold
         {
             SContactManifold manifold;
             if (vPtsA.empty() || vPtsB.empty())
@@ -1486,14 +1393,14 @@ namespace quark::physics
                     return manifold;
                 }
             }
-            for (const STriangle& tri : vTrisA)
+            for (const SColliderTriangle& tri : vTrisA)
             {
                 if (!testAxis(tri.m_Normal))
                 {
                     return manifold;
                 }
             }
-            for (const STriangle& tri : vTrisB)
+            for (const SColliderTriangle& tri : vTrisB)
             {
                 if (!testAxis(tri.m_Normal))
                 {
@@ -1537,13 +1444,13 @@ namespace quark::physics
         auto testSphereVsMesh = [](const SWorldCollider& sphere, const SWorldCollider& mesh) -> SContactManifold
         {
             SContactManifold best;
-            if (mesh.m_Convex && !mesh.m_vConvexVertices.empty())
+            if (mesh.m_Convex && !mesh.m_pMesh->m_vConvexVertices.empty())
             {
                 float minOverlap = FLT_MAX;
                 Vec3 bestAxis = { 0.0f, 1.0f, 0.0f };
-                Vec3 closestVert = mesh.m_vConvexVertices[0];
+                Vec3 closestVert = mesh.m_pMesh->m_vConvexVertices[0];
                 float closestVertDistSq = FLT_MAX;
-                for (const Vec3& v : mesh.m_vConvexVertices)
+                for (const Vec3& v : mesh.m_pMesh->m_vConvexVertices)
                 {
                     const float dSq = (v - sphere.m_Center).lengthSquared();
                     if (dSq < closestVertDistSq)
@@ -1566,7 +1473,7 @@ namespace quark::physics
                     const float sMax = sCenter + sphere.m_Radius;
                     float mMin = 0.0f;
                     float mMax = 0.0f;
-                    ProjectPointsOntoAxis(mesh.m_vConvexVertices, axis, mMin, mMax);
+                    ProjectPointsOntoAxis(mesh.m_pMesh->m_vConvexVertices, axis, mMin, mMax);
                     const float overlap = std::min(sMax, mMax) - std::max(sMin, mMin);
                     if (overlap <= 0.0f)
                     {
@@ -1588,7 +1495,7 @@ namespace quark::physics
                         return best;
                     }
                 }
-                for (const STriangle& tri : mesh.m_vTriangles)
+                for (const SColliderTriangle& tri : mesh.m_pMesh->m_vTriangles)
                 {
                     if (!testAxis(tri.m_Normal))
                     {
@@ -1616,7 +1523,7 @@ namespace quark::physics
             }
 
             const float radiusSq = sphere.m_Radius * sphere.m_Radius;
-            for (const STriangle& tri : mesh.m_vTriangles)
+            for (const SColliderTriangle& tri : mesh.m_pMesh->m_vTriangles)
             {
                 if (!OverlapsAabb(sphere.m_BroadphaseBounds, tri.m_Bounds))
                 {
@@ -1646,7 +1553,7 @@ namespace quark::physics
 
         auto testCapsuleVsMesh = [&](const SWorldCollider& capsule, const SWorldCollider& mesh) -> SContactManifold
         {
-            if (mesh.m_Convex && !mesh.m_vConvexVertices.empty())
+            if (mesh.m_Convex && !mesh.m_pMesh->m_vConvexVertices.empty())
             {
                 const Vec3 mid = (capsule.m_SegmentA + capsule.m_SegmentB) * 0.5f;
                 SWorldCollider sA = capsule;
@@ -1674,7 +1581,7 @@ namespace quark::physics
 
             SContactManifold best;
             const float radiusSq = capsule.m_Radius * capsule.m_Radius;
-            for (const STriangle& tri : mesh.m_vTriangles)
+            for (const SColliderTriangle& tri : mesh.m_pMesh->m_vTriangles)
             {
                 if (!OverlapsAabb(capsule.m_BroadphaseBounds, tri.m_Bounds))
                 {
@@ -1732,7 +1639,7 @@ namespace quark::physics
 
         auto testBoxVsMesh = [&](const SWorldCollider& box, const SWorldCollider& mesh) -> SContactManifold
         {
-            if (mesh.m_Convex && !mesh.m_vConvexVertices.empty())
+            if (mesh.m_Convex && !mesh.m_pMesh->m_vConvexVertices.empty())
             {
                 const std::vector<Vec3> vBoxCorners = { { box.m_BoxMin.x, box.m_BoxMin.y, box.m_BoxMin.z },
                                                         { box.m_BoxMax.x, box.m_BoxMin.y, box.m_BoxMin.z },
@@ -1742,13 +1649,13 @@ namespace quark::physics
                                                         { box.m_BoxMax.x, box.m_BoxMin.y, box.m_BoxMax.z },
                                                         { box.m_BoxMin.x, box.m_BoxMax.y, box.m_BoxMax.z },
                                                         { box.m_BoxMax.x, box.m_BoxMax.y, box.m_BoxMax.z } };
-                const std::vector<STriangle> vNoTris;
-                return testConvexHullVsPoints(vBoxCorners, box.m_Center, vNoTris, mesh.m_vConvexVertices, mesh.m_Center,
-                                              mesh.m_vTriangles);
+                const std::vector<SColliderTriangle> vNoTris;
+                return testConvexHullVsPoints(vBoxCorners, box.m_Center, vNoTris, mesh.m_pMesh->m_vConvexVertices,
+                                              mesh.m_Center, mesh.m_pMesh->m_vTriangles);
             }
 
             SContactManifold best;
-            for (const STriangle& tri : mesh.m_vTriangles)
+            for (const SColliderTriangle& tri : mesh.m_pMesh->m_vTriangles)
             {
                 if (!OverlapsAabb(box.m_BroadphaseBounds, tri.m_Bounds))
                 {
@@ -1798,23 +1705,23 @@ namespace quark::physics
         {
             if (a.m_Convex && b.m_Convex)
             {
-                return testConvexHullVsPoints(a.m_vConvexVertices, a.m_Center, a.m_vTriangles, b.m_vConvexVertices,
-                                              b.m_Center, b.m_vTriangles);
+                return testConvexHullVsPoints(a.m_pMesh->m_vConvexVertices, a.m_Center, a.m_pMesh->m_vTriangles,
+                                              b.m_pMesh->m_vConvexVertices, b.m_Center, b.m_pMesh->m_vTriangles);
             }
             if (a.m_Convex && !b.m_Convex)
             {
                 SContactManifold best;
-                for (const STriangle& tri : b.m_vTriangles)
+                for (const SColliderTriangle& tri : b.m_pMesh->m_vTriangles)
                 {
                     if (!OverlapsAabb(a.m_BroadphaseBounds, tri.m_Bounds))
                     {
                         continue;
                     }
                     const std::vector<Vec3> vTriPts = { tri.m_V0, tri.m_V1, tri.m_V2 };
-                    const std::vector<STriangle> vOneTri = { tri };
+                    const std::vector<SColliderTriangle> vOneTri = { tri };
                     const Vec3 triCenter = (tri.m_V0 + tri.m_V1 + tri.m_V2) * (1.0f / 3.0f);
-                    const SContactManifold m = testConvexHullVsPoints(a.m_vConvexVertices, a.m_Center, a.m_vTriangles,
-                                                                      vTriPts, triCenter, vOneTri);
+                    const SContactManifold m = testConvexHullVsPoints(
+                        a.m_pMesh->m_vConvexVertices, a.m_Center, a.m_pMesh->m_vTriangles, vTriPts, triCenter, vOneTri);
                     if (m.m_HasContact && (!best.m_HasContact || m.m_Penetration > best.m_Penetration))
                     {
                         best = m;
@@ -1825,17 +1732,17 @@ namespace quark::physics
             if (!a.m_Convex && b.m_Convex)
             {
                 SContactManifold best;
-                for (const STriangle& tri : a.m_vTriangles)
+                for (const SColliderTriangle& tri : a.m_pMesh->m_vTriangles)
                 {
                     if (!OverlapsAabb(b.m_BroadphaseBounds, tri.m_Bounds))
                     {
                         continue;
                     }
                     const std::vector<Vec3> vTriPts = { tri.m_V0, tri.m_V1, tri.m_V2 };
-                    const std::vector<STriangle> vOneTri = { tri };
+                    const std::vector<SColliderTriangle> vOneTri = { tri };
                     const Vec3 triCenter = (tri.m_V0 + tri.m_V1 + tri.m_V2) * (1.0f / 3.0f);
-                    SContactManifold m = testConvexHullVsPoints(b.m_vConvexVertices, b.m_Center, b.m_vTriangles,
-                                                                vTriPts, triCenter, vOneTri);
+                    SContactManifold m = testConvexHullVsPoints(b.m_pMesh->m_vConvexVertices, b.m_Center,
+                                                                b.m_pMesh->m_vTriangles, vTriPts, triCenter, vOneTri);
                     if (m.m_HasContact && (!best.m_HasContact || m.m_Penetration > best.m_Penetration))
                     {
                         m.m_Normal = m.m_Normal * -1.0f;
@@ -1940,6 +1847,52 @@ namespace quark::physics
         if (anyVisualChanged)
         {
             scene.BumpTransformRevision();
+        }
+    }
+
+    CPhysicsWorld::SWorldCollider CPhysicsWorld::BuildStepCollider(const CScene& scene, int entityIndex) const
+    {
+        const CEntity& entity = scene.m_vEntities[static_cast<size_t>(entityIndex)];
+        const CRigidbodyComponent* pBody = entity.GetRigidbodyComponent();
+        SWorldCollider collider = BuildWorldCollider(scene, entityIndex, *entity.GetCollisionComponent());
+        collider.m_HasBody = pBody && pBody->m_Enabled;
+        collider.m_FollowsBody = FollowsBody(scene, entityIndex);
+        return collider;
+    }
+
+    void CPhysicsWorld::BuildStepColliders(const CScene& scene)
+    {
+        m_vWorldColliders.clear();
+        m_vBodyColliders.clear();
+        const auto isActive = [](const CEntity& entity)
+        {
+            const CCollisionComponent* pCollider = entity.GetCollisionComponent();
+            return pCollider && pCollider->m_Enabled && entity.GetTransformComponent();
+        };
+        const bool hasBodies = std::any_of(scene.m_vEntities.begin(), scene.m_vEntities.end(),
+                                           [&isActive](const CEntity& entity)
+                                           {
+                                               const CRigidbodyComponent* pBody = entity.GetRigidbodyComponent();
+                                               return pBody && pBody->m_Enabled && isActive(entity);
+                                           });
+        if (!hasBodies)
+        {
+            return;
+        }
+
+        const int entityCount = static_cast<int>(scene.m_vEntities.size());
+        m_vWorldColliders.reserve(static_cast<size_t>(entityCount));
+        for (int i = 0; i < entityCount; ++i)
+        {
+            if (!isActive(scene.m_vEntities[static_cast<size_t>(i)]))
+            {
+                continue;
+            }
+            m_vWorldColliders.push_back(BuildStepCollider(scene, i));
+            if (m_vWorldColliders.back().m_HasBody)
+            {
+                m_vBodyColliders.push_back(m_vWorldColliders.size() - 1);
+            }
         }
     }
 
@@ -2131,24 +2084,34 @@ namespace quark::physics
                 }
             }
 
-            m_vWorldColliders.clear();
-            m_vWorldColliders.reserve(static_cast<size_t>(entityCount));
-            for (int i = 0; i < entityCount; ++i)
+            if (sub == 0)
             {
-                const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
-                const CCollisionComponent* pCollider = entity.GetCollisionComponent();
-                if (!pCollider || !pCollider->m_Enabled || !entity.GetTransformComponent())
+                BuildStepColliders(scene);
+            }
+            else
+            {
+                for (SWorldCollider& collider : m_vWorldColliders)
                 {
-                    continue;
+                    if (collider.m_FollowsBody)
+                    {
+                        collider = BuildStepCollider(scene, collider.m_EntityIndex);
+                    }
                 }
-                m_vWorldColliders.push_back(BuildWorldCollider(scene, i, *pCollider));
             }
 
             const size_t colliderCount = m_vWorldColliders.size();
+            size_t nextBody = 0;
             for (size_t i = 0; i < colliderCount; ++i)
             {
-                for (size_t j = i + 1; j < colliderCount; ++j)
+                while (nextBody < m_vBodyColliders.size() && m_vBodyColliders[nextBody] <= i)
                 {
+                    ++nextBody;
+                }
+                const bool hasBody = m_vWorldColliders[i].m_HasBody;
+                const size_t candidateCount = hasBody ? colliderCount - i - 1 : m_vBodyColliders.size() - nextBody;
+                for (size_t candidate = 0; candidate < candidateCount; ++candidate)
+                {
+                    const size_t j = hasBody ? i + 1 + candidate : m_vBodyColliders[nextBody + candidate];
                     SWorldCollider& colA = m_vWorldColliders[i];
                     SWorldCollider& colB = m_vWorldColliders[j];
 
@@ -2164,12 +2127,6 @@ namespace quark::physics
                     CRigidbodyComponent* pBodyB = entityB.GetRigidbodyComponent();
 
                     const bool isTriggerPair = colA.m_IsTrigger || colB.m_IsTrigger;
-                    const bool hasAnyBody = (pBodyA && pBodyA->m_Enabled) || (pBodyB && pBodyB->m_Enabled);
-                    if (!hasAnyBody)
-                    {
-                        continue;
-                    }
-
                     const SContactManifold manifold = TestColliders(colA, colB);
                     if (!manifold.m_HasContact)
                     {
@@ -2233,14 +2190,14 @@ namespace quark::physics
                         {
                             const Vec3 deltaA = FilterFrozenAxes(manifold.m_Normal * (-corrMag * invMassA), pBodyA);
                             ApplyWorldDeltaToEntity(scene, colA.m_EntityIndex, deltaA);
-                            colA = BuildWorldCollider(scene, colA.m_EntityIndex, *entityA.GetCollisionComponent());
+                            colA = BuildStepCollider(scene, colA.m_EntityIndex);
                             anyTransformMoved = true;
                         }
                         if (invMassB > 0.0f)
                         {
                             const Vec3 deltaB = FilterFrozenAxes(manifold.m_Normal * (corrMag * invMassB), pBodyB);
                             ApplyWorldDeltaToEntity(scene, colB.m_EntityIndex, deltaB);
-                            colB = BuildWorldCollider(scene, colB.m_EntityIndex, *entityB.GetCollisionComponent());
+                            colB = BuildStepCollider(scene, colB.m_EntityIndex);
                             anyTransformMoved = true;
                         }
                     }
@@ -2536,6 +2493,7 @@ namespace quark::physics
             }
         }
 
+        m_ColliderMeshes.EndStep();
         m_PreviousCollisions = std::move(stepCollisions);
         m_PreviousTriggers = std::move(stepTriggers);
 
@@ -2645,7 +2603,7 @@ namespace quark::physics
                 hit = IntersectRayCapsule(origin, normDir, bestDist, wc.m_SegmentA, wc.m_SegmentB, wc.m_Radius, t,
                                           normal);
             }
-            else if (wc.m_Type == COLLIDER_MESH && !wc.m_vTriangles.empty())
+            else if (wc.m_Type == COLLIDER_MESH)
             {
                 float boxT = 0.0f;
                 Vec3 boxNormal{};
@@ -2654,7 +2612,7 @@ namespace quark::physics
                 {
                     float bestTriT = bestDist;
                     Vec3 bestTriNormal{};
-                    for (const STriangle& tri : wc.m_vTriangles)
+                    for (const SColliderTriangle& tri : wc.m_pMesh->m_vTriangles)
                     {
                         float triT = 0.0f;
                         Vec3 triNormal{};

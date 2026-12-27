@@ -2,6 +2,7 @@
 #define __ENGINE_TILEMAP_RENDER_CACHE_H__
 
 #include "QuarkCore/QuarkCore.hpp"
+#include "engine/frustum.h"
 #include "engine/tilemap_geometry.h"
 #include "engine/tilemap_rules.h"
 
@@ -21,13 +22,16 @@ namespace quark
         using FDrawBatch = void (*)(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices,
                                     void* pUser);
 
-        void Draw(const CTilemapComponent& tilemap, double time, FDrawBatch pfnDrawBatch, void* pUser);
+        void Draw(const CTilemapComponent& tilemap, const Mat4& world, const SFrustum& frustum, double time,
+                  FDrawBatch pfnDrawBatch, void* pUser);
         void EndFrame();
         void Unload();
         std::size_t GetRebuiltChunkCount() const
         {
             return m_RebuiltChunks;
         }
+        static bool IsChunkVisible(const STileCoord& chunk, const Vec2& cellSize, const Mat4& world,
+                                   const SFrustum& frustum);
 
     private:
         struct SAnimatedCell

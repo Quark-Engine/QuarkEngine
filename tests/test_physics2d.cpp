@@ -358,6 +358,7 @@ TEST(physics2d, queries)
 {
     using namespace quark::physics2d;
     CScene scene;
+    CPhysicsWorld2D world;
     const int nearBox = AddEntity(scene, { 3.0f, 0.0f, 0.0f });
     AddBox(scene, nearBox, { 1.0f, 1.0f });
     const int farCircle = AddEntity(scene, { 6.0f, 0.0f, 0.0f });
@@ -365,7 +366,7 @@ TEST(physics2d, queries)
     const int trigger = AddEntity(scene, { 1.0f, 0.0f, 0.0f });
     AddBox(scene, trigger, { 0.5f, 0.5f }).m_IsTrigger = true;
     const SShape point = MakeCircle({ 0.0f, 0.0f }, 0.0f);
-    const std::vector<SQueryHit> vHits = CPhysicsWorld2D::Query(scene, point, { 10.0f, 0.0f }, {});
+    const std::vector<SQueryHit> vHits = world.Query(scene, point, { 10.0f, 0.0f }, {});
     CHECK(vHits.size() == 2);
     if (vHits.size() == 2)
     {
@@ -377,11 +378,11 @@ TEST(physics2d, queries)
     }
     SQueryFilter withTriggers;
     withTriggers.m_IncludeTriggers = true;
-    CHECK(CPhysicsWorld2D::Query(scene, point, { 10.0f, 0.0f }, withTriggers).size() == 3);
+    CHECK(world.Query(scene, point, { 10.0f, 0.0f }, withTriggers).size() == 3);
     SQueryFilter ignoring;
     ignoring.m_IgnoreEntityId = nearBox;
-    CHECK(CPhysicsWorld2D::Query(scene, point, { 10.0f, 0.0f }, ignoring).size() == 1);
-    CHECK(CPhysicsWorld2D::Query(scene, MakeCircle({ 3.2f, 0.0f }, 0.1f), { 0.0f, 0.0f }, {}).size() == 1);
+    CHECK(world.Query(scene, point, { 10.0f, 0.0f }, ignoring).size() == 1);
+    CHECK(world.Query(scene, MakeCircle({ 3.2f, 0.0f }, 0.1f), { 0.0f, 0.0f }, {}).size() == 1);
 }
 
 TEST(physics2d, components_round_trip)

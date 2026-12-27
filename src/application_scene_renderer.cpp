@@ -27,6 +27,7 @@ namespace
 {
     constexpr float WIREFRAME_PERSPECTIVE_SCALE = 0.998f;
     constexpr float WIREFRAME_ORTHO_OFFSET = 0.01f;
+    constexpr float SORTED_CULLING_MARGIN = 1.02f;
 
     float ElapsedMilliseconds(const std::chrono::steady_clock::time_point& start)
     {
@@ -475,8 +476,51 @@ namespace
         return camera;
     }
 
-    void DrawShadowCasters(CScene& scene, const std::vector<SSceneEntityFrameData>& vFrameData,
-                           const Camera3D& shadowCamera, const Material& shadowMaterial,
+    struct SShadowCaster
+    {
+        int m_EntityIndex = -1;
+        const CMeshComponent* m_pMesh = nullptr;
+        bool m_Mirrored = false;
+        std::vector<SShadowBatch*> m_vBatches;
+    };
+
+    std::vector<SShadowCaster> CollectShadowCasters(const CScene& scene,
+                                                    const std::vector<SSceneEntityFrameData>& vFrameData,
+                                                    std::unordered_map<std::uint64_t, SShadowBatch>& shadowBatches)
+    {
+        std::vector<SShadowCaster> vCasters;
+        vCasters.reserve(scene.m_vEntities.size());
+        for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
+        {
+            const CEntity& entity = scene.m_vEntities[entityIndex];
+            const CMeshComponent* pMesh = entity.GetMeshComponent();
+            if (!pMesh || !pMesh->m_Enabled || !entity.GetTransformComponent() || pMesh->m_Model.meshCount <= 0 ||
+                !pMesh->m_Model.meshes)
+            {
+                continue;
+            }
+
+            SShadowCaster caster;
+            caster.m_EntityIndex = entityIndex;
+            caster.m_pMesh = pMesh;
+            caster.m_Mirrored = quark::HasNegativeDeterminant(vFrameData[entityIndex].m_MeshWorldTransform);
+            if (!caster.m_Mirrored && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(entity) &&
+                !quark::skeletal_animation::IsSkinned(pMesh->m_Model))
+            {
+                caster.m_vBatches.reserve(static_cast<std::size_t>(pMesh->m_Model.meshCount));
+                for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
+                {
+                    caster.m_vBatches.push_back(&shadowBatches[ShadowGeometryKey(*pMesh, meshIndex)]);
+                }
+            }
+            vCasters.push_back(std::move(caster));
+        }
+        return vCasters;
+    }
+
+    void DrawShadowCasters(const std::vector<SShadowCaster>& vCasters,
+                           const std::vector<SSceneEntityFrameData>& vFrameData, const Camera3D& shadowCamera,
+                           const Material& shadowMaterial,
                            std::unordered_map<std::uint64_t, SShadowBatch>& shadowBatches)
     {
         const quark::SFrustum shadowFrustum = quark::BuildCameraFrustum(shadowCamera, 1.0f, 0.05f, 1000.0f);
@@ -485,47 +529,37 @@ namespace
             (void)key;
             batch.m_vTransforms.clear();
         }
-        for (int sourceIndex = 0; sourceIndex < static_cast<int>(scene.m_vEntities.size()); ++sourceIndex)
+        for (const SShadowCaster& caster : vCasters)
         {
-            auto& source = scene.m_vEntities[sourceIndex];
-            CMeshComponent* pMesh = source.GetMeshComponent();
-            CTransformComponent* pSourceTransform = source.GetTransformComponent();
-            if (!pMesh || !pMesh->m_Enabled || !pSourceTransform || pMesh->m_Model.meshCount <= 0 ||
-                !pMesh->m_Model.meshes)
-            {
-                continue;
-            }
-            if (sourceIndex < static_cast<int>(vFrameData.size()) && vFrameData[sourceIndex].m_HasMesh &&
-                !quark::IntersectsAabb(shadowFrustum, vFrameData[sourceIndex].m_WorldBounds))
+            const SSceneEntityFrameData& frameData = vFrameData[caster.m_EntityIndex];
+            if (frameData.m_HasMesh && !quark::IntersectsAabb(shadowFrustum, frameData.m_WorldBounds))
             {
                 continue;
             }
 
-            const Mat4& entityTransform = vFrameData[sourceIndex].m_MeshWorldTransform;
-            const bool mirroredTransform = quark::HasNegativeDeterminant(entityTransform);
-            if (!mirroredTransform && !pMesh->m_MeshTrianglesDetached && !CMeshOverrideService::Has(source) &&
-                !quark::skeletal_animation::IsSkinned(pMesh->m_Model))
+            const Model& model = caster.m_pMesh->m_Model;
+            if (!caster.m_vBatches.empty())
             {
-                for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
+                for (int meshIndex = 0; meshIndex < model.meshCount; ++meshIndex)
                 {
-                    SShadowBatch& batch = shadowBatches[ShadowGeometryKey(*pMesh, meshIndex)];
+                    SShadowBatch& batch = *caster.m_vBatches[meshIndex];
                     if (batch.m_vTransforms.empty())
                     {
-                        batch.m_pMesh = &pMesh->m_Model.meshes[meshIndex];
+                        batch.m_pMesh = &model.meshes[meshIndex];
                     }
-                    batch.m_vTransforms.push_back(entityTransform);
+                    batch.m_vTransforms.push_back(frameData.m_MeshWorldTransform);
                 }
                 continue;
             }
-            if (mirroredTransform)
+            if (caster.m_Mirrored)
             {
                 DisableBackfaceCulling();
             }
-            for (int meshIndex = 0; meshIndex < pMesh->m_Model.meshCount; ++meshIndex)
+            for (int meshIndex = 0; meshIndex < model.meshCount; ++meshIndex)
             {
-                DrawMesh(pMesh->m_Model.meshes[meshIndex], shadowMaterial, entityTransform);
+                DrawMesh(model.meshes[meshIndex], shadowMaterial, frameData.m_MeshWorldTransform);
             }
-            if (mirroredTransform)
+            if (caster.m_Mirrored)
             {
                 EnableBackfaceCulling();
             }
@@ -560,6 +594,11 @@ namespace
         std::array<MaterialMap, MATERIAL_MAP_BRDF + 1> aPointShadowMaps = {};
         pointShadowMaterial.maps = aPointShadowMaps.data();
         std::unordered_map<std::uint64_t, SShadowBatch> shadowBatches;
+        std::vector<SShadowCaster> vCasters;
+        if (std::find(aRenderSlots.begin(), aRenderSlots.end(), true) != aRenderSlots.end())
+        {
+            vCasters = CollectShadowCasters(scene, vFrameData, shadowBatches);
+        }
 
         for (auto& entity : scene.m_vEntities)
         {
@@ -595,7 +634,7 @@ namespace
                         Color{ static_cast<unsigned char>(POINT_SHADOW_FACE_CODE + face), 0, 0, 255 };
                     BeginMode3D(faceCamera);
                     BeginShaderMode(shadowShader);
-                    DrawShadowCasters(scene, vFrameData, faceCamera, pointShadowMaterial, shadowBatches);
+                    DrawShadowCasters(vCasters, vFrameData, faceCamera, pointShadowMaterial, shadowBatches);
                     for (int i = 0; i < 16; ++i)
                     {
                         lightProjection.m[i] = GetMatrixProjection()[i];
@@ -612,7 +651,7 @@ namespace
                                               aShadowCameras[slot]);
                 BeginMode3D(aShadowCameras[slot]);
                 BeginShaderMode(shadowShader);
-                DrawShadowCasters(scene, vFrameData, aShadowCameras[slot], shadowMaterial, shadowBatches);
+                DrawShadowCasters(vCasters, vFrameData, aShadowCameras[slot], shadowMaterial, shadowBatches);
                 for (int i = 0; i < 16; ++i)
                 {
                     lightView.m[i] = GetMatrixModelview()[i];
@@ -1676,7 +1715,11 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
 
     EndLightingPass();
     UploadFog({});
-    quark::CSortedRenderer::Get().Render(scene, camera, visibleLayers, fog);
+    Camera3D sortedCullingCamera = camera;
+    sortedCullingCamera.fovy *= SORTED_CULLING_MARGIN;
+    const quark::SFrustum sortedFrustum =
+        frustumCullingEnabled ? quark::BuildCameraFrustum(sortedCullingCamera, aspectRatio) : quark::SFrustum{};
+    quark::CSortedRenderer::Get().Render(scene, camera, visibleLayers, fog, sortedFrustum);
 
     if (drawEditorOverlays && pPreferences)
     {

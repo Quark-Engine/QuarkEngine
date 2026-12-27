@@ -17,7 +17,17 @@ namespace quark
         }
     } // anonymous
 
-    void CTilemapRenderCache::Draw(const CTilemapComponent& tilemap, double time, FDrawBatch pfnDrawBatch, void* pUser)
+    bool CTilemapRenderCache::IsChunkVisible(const STileCoord& chunk, const Vec2& cellSize, const Mat4& world,
+                                             const SFrustum& frustum)
+    {
+        const int minX = chunk.m_X * tilemaps::CHUNK_SIZE;
+        const int minY = chunk.m_Y * tilemaps::CHUNK_SIZE;
+        const tilemaps::SCellRect cells = { minX, minY, minX + tilemaps::CHUNK_SIZE, minY + tilemaps::CHUNK_SIZE };
+        return IntersectsAabb(frustum, BoundsOfCorners(tilemaps::RectCorners(cells, cellSize, { 0.0f, 0.0f }, world)));
+    }
+
+    void CTilemapRenderCache::Draw(const CTilemapComponent& tilemap, const Mat4& world, const SFrustum& frustum,
+                                   double time, FDrawBatch pfnDrawBatch, void* pUser)
     {
         SEntry& entry = m_Entries[&tilemap];
         entry.m_LastUsedFrame = m_Frame;
@@ -38,18 +48,26 @@ namespace quark
             entry.m_Revision = tilemap.GetRevision();
         }
 
+        std::vector<const SChunk*> vVisibleChunks;
+        for (const auto& [coord, chunk] : entry.m_Chunks)
+        {
+            if (IsChunkVisible(coord, tilemap.m_CellSize, world, frustum))
+            {
+                vVisibleChunks.push_back(&chunk);
+            }
+        }
         std::vector<ColoredVertex3D> vBatch;
         for (std::size_t tileset = 0; tileset < entry.m_vTextures.size(); ++tileset)
         {
             vBatch.clear();
-            for (const auto& [_, chunk] : entry.m_Chunks)
+            for (const SChunk* pChunk : vVisibleChunks)
             {
-                if (tileset < chunk.m_vVerticesByTileset.size())
+                if (tileset < pChunk->m_vVerticesByTileset.size())
                 {
-                    const std::vector<ColoredVertex3D>& vVertices = chunk.m_vVerticesByTileset[tileset];
+                    const std::vector<ColoredVertex3D>& vVertices = pChunk->m_vVerticesByTileset[tileset];
                     vBatch.insert(vBatch.end(), vVertices.begin(), vVertices.end());
                 }
-                for (const SAnimatedCell& animated : chunk.m_vAnimatedCells)
+                for (const SAnimatedCell& animated : pChunk->m_vAnimatedCells)
                 {
                     if (animated.m_Sprite.m_Tileset == static_cast<int>(tileset))
                     {

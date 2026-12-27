@@ -403,6 +403,11 @@ float4 main(PSInput input) : SV_TARGET
                 attenuation = sqrt(clamp(1.0 - dist / range, 0.0, 1.0));
             }
 
+            if (attenuation <= 0.0)
+            {
+                continue;
+            }
+
             float directLight = max(dot(normal, lightDir), 0.0);
             float shadow = (shadowsEnabled == 1 && directLight > 0.0001)
                 ? shadow_factor(i, input.fragPosition, normalize(input.fragNormal), lightDir, input.position.xy)

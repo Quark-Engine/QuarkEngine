@@ -2,6 +2,7 @@
 #define __ENGINE_SORTED_RENDERER_H__
 
 #include "QuarkCore/QuarkCore.hpp"
+#include "engine/frustum.h"
 #include "engine/tilemap_render_cache.h"
 
 #include <cstdint>
@@ -36,7 +37,8 @@ namespace quark
         static std::vector<SSortedItem> Collect(const CScene& scene, const Camera3D& camera,
                                                 std::uint32_t visibleLayers);
 
-        void Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers, const SFog3D& fog);
+        void Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers, const SFog3D& fog,
+                    const SFrustum& frustum);
 
     private:
         static void DrawBatch(const Texture2D& texture, const std::vector<ColoredVertex3D>& vVertices, void* pUser);

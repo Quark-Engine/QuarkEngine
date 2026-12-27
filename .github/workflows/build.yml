@@ -131,6 +131,7 @@ jobs:
           cp -P "$src"/*.dylib*  dist/ 2>/dev/null || true
           cp -r "$src/assets"    dist/assets 2>/dev/null || true
           cp -r "$src/toolchain" dist/toolchain
+          cp -r "$src/plugins"   dist/plugins
           test -f dist/toolchain/SDK/include/QuarkEngine/SDK.h
 
       - name: Upload artifact (Windows)

@@ -366,6 +366,11 @@ void main()
             attenuation = sqrt(clamp(1.0 - dist / range, 0.0, 1.0));
         }
 
+        if (attenuation <= 0.0)
+        {
+            continue;
+        }
+
         float directLight = max(dot(normal, lightDir), 0.0);
         float shadow = (shadowsEnabled && directLight > 0.0001)
             ? shadow_factor(i, fragPosition, normalize(fragNormal), lightDir, shadowFilterQuality) : 0.0;

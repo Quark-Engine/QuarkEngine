@@ -167,12 +167,14 @@ namespace quark::physics2d
     {
         m_vBodies.clear();
         m_vColliders.clear();
+        m_vTileLayers.clear();
+        m_TileColliders.Clear();
         m_vContacts.clear();
         m_vTriggerOverlaps.clear();
         m_ImpulseCache.clear();
         m_PreviousEvents.clear();
         m_PreviousBounds.clear();
-        m_SleepContacts.clear();
+        m_ContactHashes.clear();
     }
 
     void CPhysicsWorld2D::RemapEntityIds(const std::unordered_map<int, int>& oldIdToNewId)
@@ -274,7 +276,9 @@ namespace quark::physics2d
         {
             return;
         }
-        m_vColliders = CollectColliders(scene, vBodyByEntity);
+        m_vTileLayers.clear();
+        const std::vector<SCollider> vColliders = CollectColliders(scene, vBodyByEntity, m_vTileLayers);
+        m_vColliders = InsertTiles(vColliders, m_vTileLayers, FindActiveRegions(vColliders));
         ComputeMasses();
         ApplyMoveTargets(fixedDeltaTime);
         BuildContacts(FindPairs());
@@ -286,6 +290,7 @@ namespace quark::physics2d
         StoreImpulses();
         WriteBack(scene, fixedDeltaTime);
         EmitEvents(vOutEvents);
+        m_TileColliders.EndStep();
     }
 
     std::vector<int> CPhysicsWorld2D::BuildBodies(CScene& scene)
@@ -327,9 +332,25 @@ namespace quark::physics2d
         return vBodyByEntity;
     }
 
+    bool CPhysicsWorld2D::IsStaticBody(int bodyIndex) const
+    {
+        return bodyIndex == 0 || Body(bodyIndex).m_pComponent->m_BodyType == ERigidbody2DType::STATIC;
+    }
+
+    CPhysicsWorld2D::SCollider CPhysicsWorld2D::MakeTileCollider(const STileLayer& layer, int piece)
+    {
+        const STilePiece& tilePiece = layer.m_pEntry->m_vPieces[static_cast<size_t>(piece)];
+        SCollider collider = layer.m_Collider;
+        collider.m_Key = -1 - (collider.m_EntityId * TILE_PIECES_PER_ENTITY + piece % TILE_PIECES_PER_ENTITY);
+        collider.m_Shape = tilePiece.m_Shape;
+        collider.m_Bounds = tilePiece.m_Bounds;
+        return collider;
+    }
+
     void CPhysicsWorld2D::AppendTilemapColliders(const CScene& scene, int entityIndex,
                                                  const std::vector<int>& vBodyByEntity,
-                                                 std::vector<SCollider>& vOutColliders)
+                                                 std::vector<SCollider>& vOutColliders,
+                                                 std::vector<STileLayer>& vOutLayers)
     {
         const CEntity& entity = scene.m_vEntities[static_cast<size_t>(entityIndex)];
         const CTilemapCollider2DComponent* pCollider = entity.Get<CTilemapCollider2DComponent>();
@@ -338,31 +359,69 @@ namespace quark::physics2d
         {
             return;
         }
-        const Mat4 world = ComposeWorld(scene, entityIndex);
-        const int body = FindBody(scene, entityIndex, vBodyByEntity);
-        int piece = 0;
-        for (const tilemaps::SCellRect& rect : tilemaps::MergeCells(pTilemap->m_Tiles))
+        STileLayer layer;
+        layer.m_Collider.m_pComponent = pCollider;
+        layer.m_Collider.m_EntityId = entity.m_Id;
+        layer.m_Collider.m_Layer = entity.m_Layer;
+        layer.m_Collider.m_Body = FindBody(scene, entityIndex, vBodyByEntity);
+        layer.m_Collider.m_IsStaticTile = IsStaticBody(layer.m_Collider.m_Body);
+        layer.m_pEntry =
+            &m_TileColliders.GetEntry(entity.m_Id, *pTilemap, pCollider->m_Offset, ComposeWorld(scene, entityIndex));
+        layer.m_Collider.m_HasChanged = m_TileColliders.HasChanged(*layer.m_pEntry);
+        layer.m_InsertIndex = vOutColliders.size();
+        if (layer.m_Collider.m_IsStaticTile)
         {
-            SCollider collider;
-            collider.m_Shape =
-                MakeWorldQuad(tilemaps::RectCorners(rect, pTilemap->m_CellSize, pCollider->m_Offset, world));
-            if (collider.m_Shape.m_PointCount == 0)
-            {
-                continue;
-            }
-            collider.m_pComponent = pCollider;
-            collider.m_Key = -1 - (entity.m_Id * TILE_PIECES_PER_ENTITY + piece % TILE_PIECES_PER_ENTITY);
-            collider.m_EntityId = entity.m_Id;
-            collider.m_Layer = entity.m_Layer;
-            collider.m_Body = body;
-            collider.m_Bounds = ComputeBounds(collider.m_Shape);
-            vOutColliders.push_back(collider);
-            ++piece;
+            vOutLayers.push_back(layer);
+            return;
+        }
+        for (int piece = 0; piece < static_cast<int>(layer.m_pEntry->m_vPieces.size()); ++piece)
+        {
+            vOutColliders.push_back(MakeTileCollider(layer, piece));
         }
     }
 
+    std::vector<SBounds> CPhysicsWorld2D::FindActiveRegions(const std::vector<SCollider>& vColliders) const
+    {
+        std::vector<SBounds> vRegions;
+        for (const SCollider& collider : vColliders)
+        {
+            if (!IsStaticBody(collider.m_Body))
+            {
+                vRegions.push_back(SweepBounds(collider.m_Bounds, { 0.0f, 0.0f }, 2.0f * CONTACT_MARGIN));
+            }
+        }
+        return vRegions;
+    }
+
+    std::vector<CPhysicsWorld2D::SCollider> CPhysicsWorld2D::InsertTiles(const std::vector<SCollider>& vColliders,
+                                                                         const std::vector<STileLayer>& vLayers,
+                                                                         const std::vector<SBounds>& vRegions)
+    {
+        std::vector<SCollider> vResult;
+        vResult.reserve(vColliders.size());
+        size_t copied = 0;
+        const auto copyUntil = [&](size_t end)
+        {
+            for (; copied < end; ++copied)
+            {
+                vResult.push_back(vColliders[copied]);
+            }
+        };
+        for (const STileLayer& layer : vLayers)
+        {
+            copyUntil(layer.m_InsertIndex);
+            for (const int piece : layer.m_pEntry->FindPieces(vRegions))
+            {
+                vResult.push_back(MakeTileCollider(layer, piece));
+            }
+        }
+        copyUntil(vColliders.size());
+        return vResult;
+    }
+
     std::vector<CPhysicsWorld2D::SCollider> CPhysicsWorld2D::CollectColliders(const CScene& scene,
-                                                                              const std::vector<int>& vBodyByEntity)
+                                                                              const std::vector<int>& vBodyByEntity,
+                                                                              std::vector<STileLayer>& vOutLayers)
     {
         std::vector<SCollider> vColliders;
         for (int i = 0; i < static_cast<int>(scene.m_vEntities.size()); ++i)
@@ -391,7 +450,7 @@ namespace quark::physics2d
                 collider.m_Bounds = ComputeBounds(collider.m_Shape);
                 vColliders.push_back(collider);
             }
-            AppendTilemapColliders(scene, i, vBodyByEntity, vColliders);
+            AppendTilemapColliders(scene, i, vBodyByEntity, vColliders, vOutLayers);
         }
         return vColliders;
     }
@@ -568,7 +627,8 @@ namespace quark::physics2d
             const SCollider& collider = m_vColliders[i];
             SBody& body = Body(collider.m_Body);
             const auto it = m_PreviousBounds.find(collider.m_Key);
-            const bool hasMoved = it != m_PreviousBounds.end() && BoundsDiffer(it->second, collider.m_Bounds);
+            const bool hasMoved =
+                it != m_PreviousBounds.end() ? BoundsDiffer(it->second, collider.m_Bounds) : collider.m_HasChanged;
             vMoved[i] =
                 hasMoved || (!body.m_IsDynamic && (Length(body.m_Velocity) > 0.0f || body.m_AngularVelocity != 0.0f));
             body.m_ShouldWake = body.m_ShouldWake || hasMoved;
@@ -586,24 +646,27 @@ namespace quark::physics2d
             bodyA.m_ShouldWake = bodyA.m_ShouldWake || vMoved[static_cast<size_t>(contact.m_ColliderB)];
             bodyB.m_ShouldWake = bodyB.m_ShouldWake || vMoved[static_cast<size_t>(contact.m_ColliderA)];
         }
-        std::unordered_map<int, std::uint64_t> sleepContacts;
+        std::unordered_map<int, std::uint64_t> contactHashes;
         for (size_t index = 1; index < m_vBodies.size(); ++index)
         {
             SBody& body = m_vBodies[index];
-            if (!body.m_IsDynamic || body.m_IsAwake)
+            if (!body.m_IsDynamic)
             {
                 continue;
             }
-            const auto it = m_SleepContacts.find(body.m_EntityId);
-            if (body.m_ShouldWake || (it != m_SleepContacts.end() && it->second != vContactHashes[index]))
+            contactHashes[body.m_EntityId] = vContactHashes[index];
+            if (body.m_IsAwake)
+            {
+                continue;
+            }
+            const auto it = m_ContactHashes.find(body.m_EntityId);
+            if (body.m_ShouldWake || (it != m_ContactHashes.end() && it->second != vContactHashes[index]))
             {
                 body.m_pComponent->WakeUp();
                 body.m_IsAwake = true;
-                continue;
             }
-            sleepContacts[body.m_EntityId] = vContactHashes[index];
         }
-        m_SleepContacts = std::move(sleepContacts);
+        m_ContactHashes = std::move(contactHashes);
     }
 
     void CPhysicsWorld2D::BuildIslands()
@@ -852,7 +915,24 @@ namespace quark::physics2d
         }
     }
 
-    CPhysicsWorld2D::SSweepHit CPhysicsWorld2D::SweepBody(int bodyIndex, const Vec2& offset, const Vec2& movement)
+    void CPhysicsWorld2D::SweepAgainst(const SShape& shape, const Vec2& movement, const SBounds& sweptBounds,
+                                       const SCollider& target, SSweepHit& inOutHit) const
+    {
+        const SBody& body = Body(target.m_Body);
+        const SShape targetShape = MoveShape(target.m_Shape, body.m_Center, body.m_DeltaPosition, body.m_DeltaAngle);
+        if (!BoundsOverlap(ComputeBounds(targetShape), sweptBounds))
+        {
+            return;
+        }
+        const SShapeCast cast = CastShape(shape, movement, targetShape);
+        const float depth = -Dot(movement, cast.m_Normal) * (1.0f - cast.m_Fraction);
+        if (cast.m_Hit && !cast.m_StartsInside && depth > SLOP && cast.m_Fraction < inOutHit.m_Fraction)
+        {
+            inOutHit = { true, cast.m_Fraction, cast.m_Normal };
+        }
+    }
+
+    CPhysicsWorld2D::SSweepHit CPhysicsWorld2D::SweepBody(int bodyIndex, const Vec2& offset, const Vec2& movement) const
     {
         SSweepHit result;
         const SBody& body = Body(bodyIndex);
@@ -863,20 +943,23 @@ namespace quark::physics2d
                 continue;
             }
             const SShape shape = MoveShape(collider.m_Shape, body.m_Center, offset, body.m_DeltaAngle);
+            const SBounds sweptBounds = SweepBounds(ComputeBounds(shape), movement, CONTACT_MARGIN);
             for (const SCollider& target : m_vColliders)
             {
-                if (target.m_pComponent->m_IsTrigger || !ShouldCollide(collider, target))
+                if (!target.m_IsStaticTile && !target.m_pComponent->m_IsTrigger && ShouldCollide(collider, target))
+                {
+                    SweepAgainst(shape, movement, sweptBounds, target, result);
+                }
+            }
+            for (const STileLayer& layer : m_vTileLayers)
+            {
+                if (layer.m_Collider.m_pComponent->m_IsTrigger || !ShouldCollide(collider, layer.m_Collider))
                 {
                     continue;
                 }
-                const SBody& targetBody = Body(target.m_Body);
-                const SShapeCast cast = CastShape(shape, movement,
-                                                  MoveShape(target.m_Shape, targetBody.m_Center,
-                                                            targetBody.m_DeltaPosition, targetBody.m_DeltaAngle));
-                const float depth = -Dot(movement, cast.m_Normal) * (1.0f - cast.m_Fraction);
-                if (cast.m_Hit && !cast.m_StartsInside && depth > SLOP && cast.m_Fraction < result.m_Fraction)
+                for (const int piece : layer.m_pEntry->FindPieces({ sweptBounds }))
                 {
-                    result = { true, cast.m_Fraction, cast.m_Normal };
+                    SweepAgainst(shape, movement, sweptBounds, MakeTileCollider(layer, piece), result);
                 }
             }
         }
@@ -1086,9 +1169,12 @@ namespace quark::physics2d
         {
             return vHits;
         }
-        for (const SCollider& collider : CollectColliders(scene, {}))
+        const SBounds sweptBounds = SweepBounds(ComputeBounds(shape), translation, CONTACT_MARGIN);
+        std::vector<STileLayer> vLayers;
+        const std::vector<SCollider> vColliders = CollectColliders(scene, {}, vLayers);
+        for (const SCollider& collider : InsertTiles(vColliders, vLayers, { sweptBounds }))
         {
-            if (collider.m_EntityId == filter.m_IgnoreEntityId ||
+            if (!BoundsOverlap(collider.m_Bounds, sweptBounds) || collider.m_EntityId == filter.m_IgnoreEntityId ||
                 (collider.m_pComponent->m_IsTrigger && !filter.m_IncludeTriggers) ||
                 (physics::SPhysicsLayerSettings::IsValidLayer(collider.m_Layer) &&
                  (filter.m_LayerMask >> collider.m_Layer & 1u) == 0))

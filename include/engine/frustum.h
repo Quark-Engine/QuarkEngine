@@ -124,6 +124,19 @@ namespace quark
         }
         return true;
     }
+
+    inline BoundingBox BoundsOfCorners(const std::array<Vec3, 4>& aCorners)
+    {
+        BoundingBox bounds = { aCorners[0], aCorners[0] };
+        for (const Vec3& corner : aCorners)
+        {
+            bounds.min = { std::min(bounds.min.x, corner.x), std::min(bounds.min.y, corner.y),
+                           std::min(bounds.min.z, corner.z) };
+            bounds.max = { std::max(bounds.max.x, corner.x), std::max(bounds.max.y, corner.y),
+                           std::max(bounds.max.z, corner.z) };
+        }
+        return bounds;
+    }
 } // quark
 
 #endif // __ENGINE_FRUSTUM_H__

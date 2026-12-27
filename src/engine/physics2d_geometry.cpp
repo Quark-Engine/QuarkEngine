@@ -324,6 +324,25 @@ namespace quark::physics2d
         return { bounds.m_Min - radius, bounds.m_Max + radius };
     }
 
+    SBounds MergeBounds(const SBounds& first, const SBounds& second)
+    {
+        return { { std::min(first.m_Min.x, second.m_Min.x), std::min(first.m_Min.y, second.m_Min.y) },
+                 { std::max(first.m_Max.x, second.m_Max.x), std::max(first.m_Max.y, second.m_Max.y) } };
+    }
+
+    SBounds SweepBounds(const SBounds& bounds, const Vec2& translation, float margin)
+    {
+        const Vec2 extent = { margin, margin };
+        const SBounds swept = MergeBounds(bounds, { bounds.m_Min + translation, bounds.m_Max + translation });
+        return { swept.m_Min - extent, swept.m_Max + extent };
+    }
+
+    bool BoundsOverlap(const SBounds& first, const SBounds& second)
+    {
+        return first.m_Min.x <= second.m_Max.x && second.m_Min.x <= first.m_Max.x && first.m_Min.y <= second.m_Max.y &&
+            second.m_Min.y <= first.m_Max.y;
+    }
+
     SMassData ComputeMass(const SShape& shape)
     {
         SMassData mass;

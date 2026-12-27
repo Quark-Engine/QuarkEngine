@@ -200,6 +200,8 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/component_state.cpp
     src/engine/tilemap_component.cpp
     src/engine/tilemap_geometry.cpp
+    src/engine/tile_collider_cache.cpp
+    src/engine/collider_mesh_cache.cpp
     src/engine/tile_edge_cache.cpp
     src/engine/tilemap_render_cache.cpp
     src/engine/tilemap_rules.cpp
@@ -541,6 +543,8 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/component_state.cpp
         src/engine/tilemap_component.cpp
         src/engine/tilemap_geometry.cpp
+        src/engine/tile_collider_cache.cpp
+        src/engine/collider_mesh_cache.cpp
         src/engine/tile_edge_cache.cpp
         src/engine/tilemap_render_cache.cpp
         src/engine/tilemap_rules.cpp

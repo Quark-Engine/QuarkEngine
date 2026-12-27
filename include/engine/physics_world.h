@@ -2,10 +2,13 @@
 #define __ENGINE_PHYSICS_WORLD_H__
 
 #include "QuarkCore/QuarkCore.hpp"
+#include "engine/collider_mesh_cache.h"
 #include "engine/physics_layers.h"
 #include "scene.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -104,15 +107,6 @@ namespace quark::physics
         }
 
     private:
-        struct STriangle
-        {
-            Vec3 m_V0 = { 0.0f, 0.0f, 0.0f };
-            Vec3 m_V1 = { 0.0f, 0.0f, 0.0f };
-            Vec3 m_V2 = { 0.0f, 0.0f, 0.0f };
-            Vec3 m_Normal = { 0.0f, 1.0f, 0.0f };
-            BoundingBox m_Bounds{};
-        };
-
         struct SWorldCollider
         {
             int m_EntityIndex = -1;
@@ -121,6 +115,8 @@ namespace quark::physics
             EColliderType m_Type = COLLIDER_BOX;
             bool m_IsTrigger = false;
             bool m_Convex = false;
+            bool m_HasBody = false;
+            bool m_FollowsBody = false;
             Vec3 m_Center = { 0.0f, 0.0f, 0.0f };
             Vec3 m_BoxMin = { 0.0f, 0.0f, 0.0f };
             Vec3 m_BoxMax = { 0.0f, 0.0f, 0.0f };
@@ -131,16 +127,17 @@ namespace quark::physics
             Vec3 m_SegmentB = { 0.0f, 0.0f, 0.0f };
             float m_Radius = 0.5f;
             BoundingBox m_BroadphaseBounds{};
-            std::vector<STriangle> m_vTriangles;
-            std::vector<Vec3> m_vConvexVertices;
+            std::shared_ptr<const SColliderMesh> m_pMesh;
         };
 
         bool RaycastInternal(const CScene& scene, const Vec3& origin, const Vec3& direction, float maxDistance,
                              SPhysicsRaycastHit& outHit, bool includeTriggers, int ignoreEntityId, bool staticOnly,
                              std::uint32_t layerMask) const;
 
-        static SWorldCollider BuildWorldCollider(const CScene& scene, int entityIndex,
-                                                 const CCollisionComponent& collider);
+        SWorldCollider BuildWorldCollider(const CScene& scene, int entityIndex,
+                                          const CCollisionComponent& collider) const;
+        SWorldCollider BuildStepCollider(const CScene& scene, int entityIndex) const;
+        void BuildStepColliders(const CScene& scene);
         static bool OverlapsAabb(const BoundingBox& a, const BoundingBox& b);
         std::uint32_t LayerCollisionMask(int layer) const
         {
@@ -155,6 +152,8 @@ namespace quark::physics
         std::unordered_set<std::uint64_t> m_PreviousCollisions;
         std::unordered_set<std::uint64_t> m_PreviousTriggers;
         std::vector<SWorldCollider> m_vWorldColliders;
+        std::vector<std::size_t> m_vBodyColliders;
+        mutable CColliderMeshCache m_ColliderMeshes;
     };
 } // quark::physics
 

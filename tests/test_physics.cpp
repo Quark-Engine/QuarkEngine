@@ -1417,3 +1417,73 @@ TEST(Physics, ScriptLayerApiUsesProjectLayers)
     engine.StopPlay(scene);
     engine.SetPhysicsLayers({});
 }
+
+TEST(Physics, MeshColliderFollowsVertexEditsAndTransform)
+{
+    CScene scene;
+    auto& ground = AddPhysicsEntity(scene, 0, "Ground", { 0.0f, 0.0f, 0.0f });
+    CMeshComponent* pMesh = ground.GetMeshComponent();
+    pMesh->m_IsEditableMesh = true;
+    pMesh->m_EditableMesh.m_vVertices = {
+        { { -2.0f, 0.0f, -2.0f } }, { { 2.0f, 0.0f, -2.0f } }, { { 2.0f, 0.0f, 2.0f } }, { { -2.0f, 0.0f, 2.0f } }
+    };
+    pMesh->m_EditableMesh.m_vTriangles = { { 0, 2, 1 }, { 0, 3, 2 } };
+    auto pCollider = std::make_shared<CCollisionComponent>();
+    pCollider->m_ColliderType = COLLIDER_MESH;
+    ground.GetComponents()->AddComponent(pCollider);
+
+    quark::physics::CPhysicsWorld world;
+    quark::physics::SPhysicsRaycastHit hit;
+    const auto castDown = [&]()
+    {
+        return world.Raycast(scene, { 0.5f, 5.0f, 0.2f }, { 0.0f, -1.0f, 0.0f }, 20.0f, hit);
+    };
+    CHECK(castDown());
+    CHECK_NEAR(hit.m_Point.y, 0.0f, 0.001f);
+    CHECK(castDown());
+    CHECK_NEAR(hit.m_Point.y, 0.0f, 0.001f);
+
+    for (SEditableVertex& vertex : pMesh->m_EditableMesh.m_vVertices)
+    {
+        vertex.m_Position.y = 1.5f;
+    }
+    CHECK(castDown());
+    CHECK_NEAR(hit.m_Point.y, 1.5f, 0.001f);
+
+    ground.GetTransformComponent()->m_Position.y = 1.0f;
+    CHECK(castDown());
+    CHECK_NEAR(hit.m_Point.y, 2.5f, 0.001f);
+
+    pMesh->m_EditableMesh.m_vTriangles.clear();
+    pCollider->m_Size = { 0.5f, 1.0f, 0.5f };
+    CHECK(!castDown());
+}
+
+TEST(Physics, ColliderCarriedByBodyMovesDuringSubsteps)
+{
+    CScene scene;
+    AddBoxEntity(scene, "Floor", { 0.0f, 0.0f, 0.0f }, { 10.0f, 1.0f, 10.0f });
+    auto& carrier = AddPhysicsEntity(scene, 1, "Carrier", { 0.0f, 3.0f, 0.0f });
+    auto pBody = std::make_shared<CRigidbodyComponent>();
+    pBody->m_UseGravity = false;
+    pBody->m_Velocity = { 0.0f, -10.0f, 0.0f };
+    carrier.GetComponents()->AddComponent(pBody);
+    AddBoxEntity(scene, "Sensor", { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f }, true);
+    scene.m_vEntities[2].m_ParentId = 1;
+    auto pSensorBody = std::make_shared<CRigidbodyComponent>();
+    pSensorBody->m_IsKinematic = true;
+    scene.m_vEntities[2].GetComponents()->AddComponent(pSensorBody);
+
+    quark::physics::CPhysicsWorld world;
+    std::vector<quark::physics::SPhysicsEvent> vEvents;
+    bool hasEntered = false;
+    for (int step = 0; step < 20; ++step)
+    {
+        world.Step(scene, 0.02f, vEvents);
+        for (const quark::physics::SPhysicsEvent& event : vEvents)
+        {
+            hasEntered = hasEntered || event.m_Type == quark::physics::EPhysicsEventType::TRIGGER_ENTER;
+        }
+    }
+    CHECK(hasEntered);
+}

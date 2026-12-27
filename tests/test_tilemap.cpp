@@ -1,10 +1,13 @@
 #include "test_harness.h"
 
 #include "component.h"
+#include "engine/frustum.h"
 #include "engine/physics2d_geometry.h"
 #include "engine/physics2d_world.h"
 #include "engine/sorted_renderer.h"
+#include "engine/tile_collider_cache.h"
 #include "engine/tilemap_geometry.h"
+#include "engine/tilemap_render_cache.h"
 #include "engine/tilemap_rules.h"
 #include "entity.h"
 #include "scene.h"
@@ -344,9 +347,93 @@ TEST(tilemap, collider_holds_dynamic_body)
           Entity(scene, box).Get<CRigidbody2DComponent>()->m_IsSleeping);
 }
 
+TEST(tilemap, sleeping_body_falls_when_tiles_below_are_erased)
+{
+    CScene scene;
+    CPhysicsWorld2D world;
+    const int ground = AddEntity(scene, { 0.0f, 0.0f, 0.0f });
+    CTilemapComponent& tilemap = AddTilemap(scene, ground);
+    for (int x = 0; x < 100; ++x)
+    {
+        tilemap.SetTile({ x, x % 2 }, Plain(0));
+    }
+    Entity(scene, ground).GetComponents()->AddComponent(std::make_shared<CTilemapCollider2DComponent>());
+    const int box = AddEntity(scene, { 50.5f, 1.6f, 0.0f });
+    Entity(scene, box).GetComponents()->AddComponent(std::make_shared<CCircleCollider2DComponent>());
+    Entity(scene, box).GetComponents()->AddComponent(std::make_shared<CRigidbody2DComponent>());
+    const CRigidbody2DComponent& body = *Entity(scene, box).Get<CRigidbody2DComponent>();
+    for (int step = 0; step < 500 && !body.m_IsSleeping; ++step)
+    {
+        Simulate(world, scene, 0.02f);
+    }
+    CHECK(body.m_IsSleeping);
+    const float restHeight = Entity(scene, box).GetTransformComponent()->m_Position.y;
+    for (int x = 45; x < 56; ++x)
+    {
+        tilemap.EraseTile({ x, x % 2 });
+    }
+    Simulate(world, scene, 0.5f);
+    CHECK(Entity(scene, box).GetTransformComponent()->m_Position.y < restHeight - 0.5f);
+}
+
+TEST(tilemap, collider_cache_reuses_and_finds_pieces)
+{
+    using namespace quark::physics2d;
+    CTilemapComponent tilemap;
+    tilemap.m_vTilesets = { "Square" };
+    for (int x = 0; x < 400; x += 2)
+    {
+        tilemap.SetTile({ x, x % 7 }, Plain(0));
+    }
+    CTileColliderCache cache;
+    const Mat4 world = Mat4Identity();
+    const CTileColliderCache::SEntry& entry = cache.GetEntry(1, tilemap, { 0.0f, 0.0f }, world);
+    CHECK(entry.m_vPieces.size() == 200);
+    CHECK(!cache.HasChanged(entry));
+    CHECK(entry.FindPieces({}).empty());
+    const SBounds region = { { 99.5f, -1.0f }, { 104.5f, 10.0f } };
+    CHECK(entry.FindPieces({ region }).size() == 3);
+    CHECK(entry.FindPieces({ region, region }).size() == 3);
+    const STilePiece* pPieces = entry.m_vPieces.data();
+    CHECK(cache.GetEntry(1, tilemap, { 0.0f, 0.0f }, world).m_vPieces.data() == pPieces);
+    tilemap.EraseTile({ 100, 100 % 7 });
+    CHECK(cache.HasChanged(cache.GetEntry(1, tilemap, { 0.0f, 0.0f }, world)));
+    CHECK(entry.FindPieces({ region }).size() == 2);
+    cache.EndStep();
+    CHECK(!cache.HasChanged(entry));
+    CHECK(cache.GetEntry(1, tilemap, { 5.0f, 0.0f }, world).FindPieces({ region }).size() == 3);
+    for (int step = 0; step < 200; ++step)
+    {
+        cache.EndStep();
+    }
+    CHECK(cache.GetSize() == 0);
+}
+
+TEST(tilemap, chunks_outside_the_view_are_culled)
+{
+    using quark::CTilemapRenderCache;
+    Camera3D camera = {};
+    camera.position = { 8.0f, 8.0f, 10.0f };
+    camera.target = { 8.0f, 8.0f, 0.0f };
+    camera.up = { 0.0f, 1.0f, 0.0f };
+    camera.fovy = 10.0f;
+    camera.projection = CAMERA_ORTHOGRAPHIC;
+    const quark::SFrustum frustum = quark::BuildCameraFrustum(camera, 1.0f);
+    const Vec2 cellSize = { 1.0f, 1.0f };
+    const Mat4 identity = Mat4Identity();
+    CHECK(CTilemapRenderCache::IsChunkVisible({ 0, 0 }, cellSize, identity, frustum));
+    CHECK(!CTilemapRenderCache::IsChunkVisible({ 1, 0 }, cellSize, identity, frustum));
+    CHECK(!CTilemapRenderCache::IsChunkVisible({ 0, -1 }, cellSize, identity, frustum));
+    CHECK(CTilemapRenderCache::IsChunkVisible({ 1, 0 }, { 0.5f, 0.5f }, identity, frustum));
+    CHECK(CTilemapRenderCache::IsChunkVisible({ 1, 0 }, cellSize, MatrixTranslate(-16.0f, 0.0f, 0.0f), frustum));
+    CHECK(!CTilemapRenderCache::IsChunkVisible({ 0, 0 }, cellSize, MatrixTranslate(-16.0f, 0.0f, 0.0f), frustum));
+    CHECK(CTilemapRenderCache::IsChunkVisible({ 9, 9 }, cellSize, identity, quark::SFrustum{}));
+}
+
 TEST(tilemap, collider_follows_offset_and_disable)
 {
     CScene scene;
+    CPhysicsWorld2D world;
     const int ground = AddEntity(scene, { 0.0f, 0.0f, 0.0f });
     CTilemapComponent& tilemap = AddTilemap(scene, ground);
     tilemap.SetTile({ 0, 0 }, Plain(0));
@@ -354,12 +441,12 @@ TEST(tilemap, collider_follows_offset_and_disable)
     pCollider->m_Offset = { 0.0f, 2.0f };
     Entity(scene, ground).GetComponents()->AddComponent(pCollider);
     const auto point = quark::physics2d::MakeCircle({ 0.5f, 5.0f }, 0.0f);
-    const auto vHits = CPhysicsWorld2D::Query(scene, point, { 0.0f, -10.0f }, {});
+    const auto vHits = world.Query(scene, point, { 0.0f, -10.0f }, {});
     CHECK(vHits.size() == 1);
     CHECK(!vHits.empty() && vHits[0].m_EntityId == Entity(scene, ground).m_Id);
     CHECK(!vHits.empty() && std::fabs(vHits[0].m_Point.y - 3.0f) < 0.01f);
     pCollider->m_Enabled = false;
-    CHECK(CPhysicsWorld2D::Query(scene, point, { 0.0f, -10.0f }, {}).empty());
+    CHECK(world.Query(scene, point, { 0.0f, -10.0f }, {}).empty());
 }
 
 TEST(tilemap, sorted_renderer_collects_tilemaps)

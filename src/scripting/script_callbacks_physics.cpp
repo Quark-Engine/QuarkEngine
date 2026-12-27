@@ -44,9 +44,9 @@ namespace quark::script
                 return 0;
             }
             const Vec2 translation = isCast ? pQuery->m_Direction * (pQuery->m_Distance / length) : Vec2{ 0.0f, 0.0f };
-            const std::vector<SQueryHit> vHits =
-                CPhysicsWorld2D::Query(*pScene, shape, translation,
-                                       { pQuery->m_IncludeTriggers, pQuery->m_IgnoreEntityId, pQuery->m_LayerMask });
+            const std::vector<SQueryHit> vHits = CScriptEngine::Get().GetPhysicsWorld2D().Query(
+                *pScene, shape, translation,
+                { pQuery->m_IncludeTriggers, pQuery->m_IgnoreEntityId, pQuery->m_LayerMask });
             for (int i = 0; pOutHits && i < std::min(maxHits, static_cast<int>(vHits.size())); ++i)
             {
                 const SQueryHit& hit = vHits[static_cast<size_t>(i)];

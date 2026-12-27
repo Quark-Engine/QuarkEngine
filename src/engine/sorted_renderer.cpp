@@ -12,6 +12,7 @@
 #include "scene.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 #include <tuple>
@@ -123,7 +124,7 @@ namespace quark
     }
 
     void CSortedRenderer::Render(const CScene& scene, const Camera3D& camera, std::uint32_t visibleLayers,
-                                 const SFog3D& fog)
+                                 const SFog3D& fog, const SFrustum& frustum)
     {
         m_Fog = fog;
         CSpriteSystem::Get().ApplyPendingReload();
@@ -145,7 +146,8 @@ namespace quark
                     : SLightMap3D{};
                 PushMatrix();
                 MultMatrix(item.m_World);
-                m_TilemapCache.Draw(*item.m_pTilemap, GetTime(), &CSortedRenderer::DrawBatch, this);
+                m_TilemapCache.Draw(*item.m_pTilemap, item.m_World, frustum, GetTime(), &CSortedRenderer::DrawBatch,
+                                    this);
                 PopMatrix();
                 continue;
             }
@@ -154,17 +156,22 @@ namespace quark
             {
                 continue;
             }
-            const SLightMap3D lightMap = item.m_pSprite->m_IsLit
-                ? CLight2DRenderer::Get().GetLightMap(item.m_pSprite->m_SortingLayerId)
-                : SLightMap3D{};
+            const CSpriteRendererComponent& component = *item.m_pSprite;
+            const std::array<Vec3, 4> aCorners =
+                sprites::WorldCorners(sprite, component.m_FlipX, component.m_FlipY, item.m_World);
+            if (!IntersectsAabb(frustum, BoundsOfCorners(aCorners)))
+            {
+                continue;
+            }
+            const SLightMap3D lightMap =
+                component.m_IsLit ? CLight2DRenderer::Get().GetLightMap(component.m_SortingLayerId) : SLightMap3D{};
             if (sprite.m_Texture.id != batchTexture.id || lightMap.m_Texture.id != m_LightMap.m_Texture.id)
             {
                 FlushSprites(batchTexture);
                 batchTexture = sprite.m_Texture;
                 m_LightMap = lightMap;
             }
-            sprites::AppendQuad(sprite, item.m_pSprite->m_FlipX, item.m_pSprite->m_FlipY, item.m_pSprite->m_Color,
-                                item.m_World, m_vVertices);
+            sprites::AppendQuad(sprite, aCorners, component.m_FlipX, component.m_FlipY, component.m_Color, m_vVertices);
         }
         FlushSprites(batchTexture);
         m_TilemapCache.EndFrame();

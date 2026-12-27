@@ -5,8 +5,10 @@
 #include "engine/physics2d_geometry.h"
 #include "engine/physics_layers.h"
 #include "engine/physics_world.h"
+#include "engine/tile_collider_cache.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <unordered_map>
 #include <utility>
@@ -49,14 +51,13 @@ namespace quark::physics2d
     class CPhysicsWorld2D
     {
     public:
-        static std::vector<SQueryHit> Query(const CScene& scene, const SShape& shape, const Vec2& translation,
-                                            const SQueryFilter& filter);
-
         void Reset();
         void RemapEntityIds(const std::unordered_map<int, int>& oldIdToNewId);
         void SyncBeforeFixedSteps(CScene& scene);
         void Step(CScene& scene, float fixedDeltaTime, std::vector<SPhysicsEvent>& vOutEvents);
         void ApplyInterpolation(CScene& scene, float alpha, float remainderTime);
+        std::vector<SQueryHit> Query(const CScene& scene, const SShape& shape, const Vec2& translation,
+                                     const SQueryFilter& filter);
 
         void SetGravity(const Vec2& gravity)
         {
@@ -109,6 +110,15 @@ namespace quark::physics2d
             int m_Body = 0;
             SShape m_Shape;
             SBounds m_Bounds;
+            bool m_IsStaticTile = false;
+            bool m_HasChanged = false;
+        };
+
+        struct STileLayer
+        {
+            SCollider m_Collider;
+            const CTileColliderCache::SEntry* m_pEntry = nullptr;
+            std::size_t m_InsertIndex = 0;
         };
 
         struct SContactPoint
@@ -147,9 +157,17 @@ namespace quark::physics2d
             int m_Count = 0;
         };
 
-        static std::vector<SCollider> CollectColliders(const CScene& scene, const std::vector<int>& vBodyByEntity);
-        static void AppendTilemapColliders(const CScene& scene, int entityIndex, const std::vector<int>& vBodyByEntity,
-                                           std::vector<SCollider>& vOutColliders);
+        static SCollider MakeTileCollider(const STileLayer& layer, int piece);
+        static std::vector<SCollider> InsertTiles(const std::vector<SCollider>& vColliders,
+                                                  const std::vector<STileLayer>& vLayers,
+                                                  const std::vector<SBounds>& vRegions);
+
+        std::vector<SCollider> CollectColliders(const CScene& scene, const std::vector<int>& vBodyByEntity,
+                                                std::vector<STileLayer>& vOutLayers);
+        void AppendTilemapColliders(const CScene& scene, int entityIndex, const std::vector<int>& vBodyByEntity,
+                                    std::vector<SCollider>& vOutColliders, std::vector<STileLayer>& vOutLayers);
+        bool IsStaticBody(int bodyIndex) const;
+        std::vector<SBounds> FindActiveRegions(const std::vector<SCollider>& vColliders) const;
 
         std::vector<int> BuildBodies(CScene& scene);
         void ComputeMasses();
@@ -164,7 +182,9 @@ namespace quark::physics2d
         void WarmStart();
         void SolveContacts(float substep, bool useBias);
         void ApplyRestitution();
-        SSweepHit SweepBody(int bodyIndex, const Vec2& offset, const Vec2& movement);
+        void SweepAgainst(const SShape& shape, const Vec2& movement, const SBounds& sweptBounds,
+                          const SCollider& target, SSweepHit& inOutHit) const;
+        SSweepHit SweepBody(int bodyIndex, const Vec2& offset, const Vec2& movement) const;
         void SweepContinuousBodies();
         void StoreImpulses();
         void WriteBack(CScene& scene, float deltaTime);
@@ -190,12 +210,14 @@ namespace quark::physics2d
         physics::SPhysicsLayerSettings m_LayerSettings;
         std::vector<SBody> m_vBodies;
         std::vector<SCollider> m_vColliders;
+        std::vector<STileLayer> m_vTileLayers;
+        CTileColliderCache m_TileColliders;
         std::vector<SContact> m_vContacts;
         std::vector<SPhysicsEvent> m_vTriggerOverlaps;
         std::unordered_map<std::uint64_t, SImpulseCache> m_ImpulseCache;
         std::unordered_map<std::uint64_t, SPhysicsEvent> m_PreviousEvents;
         std::unordered_map<int, SBounds> m_PreviousBounds;
-        std::unordered_map<int, std::uint64_t> m_SleepContacts;
+        std::unordered_map<int, std::uint64_t> m_ContactHashes;
     };
 } // quark::physics2d
 
