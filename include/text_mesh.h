@@ -27,7 +27,7 @@ public:
     Model Generate(const std::string& text, float size, float thickness, float letterSpacing,
                    const std::string& fontPath) const;
 
-    static std::vector<std::pair<std::string, std::string>> GetSystemFonts();
+    static std::vector<std::pair<std::string, std::string>> GetSystemFonts(const std::string& projectPath = "");
 
     static std::string GetDefaultFontPath();
 

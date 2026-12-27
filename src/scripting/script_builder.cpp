@@ -52,17 +52,18 @@ namespace quark::script
 {
     namespace
     {
-        const char* GetScriptCompilerAbi()
+        std::string GetScriptCompilerAbi()
         {
 #if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
-            return "mingw";
+            const std::string compiler = "mingw";
 #elif defined(_WIN32) && defined(_MSC_VER)
-            return "msvc";
+            const std::string compiler = "msvc";
 #elif defined(__APPLE__)
-            return "apple-clang";
+            const std::string compiler = "apple-clang";
 #else
-            return "native";
+            const std::string compiler = "native";
 #endif
+            return compiler + "-sdk" + std::to_string(SDK_VERSION);
         }
 
         bool SourceIncludesImGui(const fs::path& path)
@@ -95,40 +96,44 @@ namespace quark::script
             return "\"" + path.generic_string() + "\"";
         }
 
-#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
-        void ResetCacheForOtherCompiler(const fs::path& cmakeBuild, const fs::path& compiler)
+        std::string ReadCacheValue(const fs::path& cachePath, const std::string& name)
         {
-            std::ifstream cacheFile(cmakeBuild / "CMakeCache.txt");
-            if (!cacheFile)
-            {
-                return;
-            }
-            const std::string prefix = "CMAKE_CXX_COMPILER:";
+            std::ifstream cacheFile(cachePath);
+            const std::string prefix = name + ":";
             std::string line;
             while (std::getline(cacheFile, line))
             {
-                if (line.rfind(prefix, 0) != 0)
+                const size_t valueStart = line.find('=');
+                if (line.rfind(prefix, 0) != 0 || valueStart == std::string::npos)
                 {
                     continue;
                 }
-                const size_t valueStart = line.find('=');
-                std::string cachedCompiler =
-                    valueStart == std::string::npos ? std::string() : line.substr(valueStart + 1);
-                while (!cachedCompiler.empty() && (cachedCompiler.back() == '\r' || cachedCompiler.back() == ' '))
-                {
-                    cachedCompiler.pop_back();
-                }
-                cacheFile.close();
-                if (cachedCompiler != compiler.generic_string())
-                {
-                    std::error_code ec;
-                    fs::remove(cmakeBuild / "CMakeCache.txt", ec);
-                    fs::remove_all(cmakeBuild / "CMakeFiles", ec);
-                }
+                return line.substr(valueStart + 1, line.find_last_not_of(" \r") - valueStart);
+            }
+            return {};
+        }
+
+        void ResetOutdatedCache(const fs::path& cmakeBuild, const fs::path& sourceDir, const fs::path& compiler)
+        {
+            const fs::path cachePath = cmakeBuild / "CMakeCache.txt";
+            std::error_code ec;
+            if (!fs::is_regular_file(cachePath, ec))
+            {
                 return;
             }
+            const std::string cachedCompiler = ReadCacheValue(cachePath, "CMAKE_CXX_COMPILER");
+            const bool sameCompiler =
+                compiler.empty() || cachedCompiler.empty() || cachedCompiler == compiler.generic_string();
+            const bool sameSource =
+                fs::equivalent(ReadCacheValue(cachePath, "CMAKE_HOME_DIRECTORY"), sourceDir, ec) && !ec;
+            const bool sameBuild =
+                fs::equivalent(ReadCacheValue(cachePath, "CMAKE_CACHEFILE_DIR"), cmakeBuild, ec) && !ec;
+            if (!sameCompiler || !sameSource || !sameBuild)
+            {
+                fs::remove(cachePath, ec);
+                fs::remove_all(cmakeBuild / "CMakeFiles", ec);
+            }
         }
-#endif
 
         fs::path FindFirstExistingFile(const fs::path& directory, const std::vector<std::string>& vFileNames)
         {
@@ -181,25 +186,7 @@ namespace quark::script
 
     bool CScriptBuilder::HasSources(const std::string& projectPath)
     {
-        std::error_code ec;
-        for (fs::recursive_directory_iterator
-                 iterator(fs::path(projectPath), fs::directory_options::skip_permission_denied, ec),
-             end;
-             !ec && iterator != end; iterator.increment(ec))
-        {
-            const fs::directory_entry& entry = *iterator;
-            if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
-            {
-                iterator.disable_recursion_pending();
-                continue;
-            }
-            if (!ec && entry.is_regular_file(ec) && entry.path().extension() == ".cpp")
-            {
-                return true;
-            }
-            ec.clear();
-        }
-        return false;
+        return !CScriptProjectLayout::FindSources(projectPath).empty();
     }
 
     void CScriptBuilder::UpdateIdeProject(const std::string& projectPath)
@@ -239,42 +226,23 @@ namespace quark::script
         bool usesImGui = false;
         fs::file_time_type newestScriptInputTime{};
         bool hasScriptInputTime = false;
-        for (fs::recursive_directory_iterator iterator(projectRoot, fs::directory_options::skip_permission_denied, ec),
-             end;
-             !ec && iterator != end; iterator.increment(ec))
+        for (const fs::path& path : CScriptProjectLayout::FindScriptFiles(projectRoot))
         {
-            const fs::directory_entry& entry = *iterator;
-            if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
+            if (path.extension() == ".cpp")
             {
-                iterator.disable_recursion_pending();
-                continue;
+                vScriptSources.push_back(path);
             }
-            if (ec || !entry.is_regular_file(ec))
+            if (!usesImGui && SourceIncludesImGui(path))
             {
-                ec.clear();
-                continue;
+                usesImGui = true;
             }
-
-            const fs::path p = entry.path();
-            const std::string ext = p.extension().string();
-            if (ext == ".cpp")
+            const fs::file_time_type writeTime = fs::last_write_time(path, ec);
+            if (!ec && (!hasScriptInputTime || writeTime > newestScriptInputTime))
             {
-                vScriptSources.push_back(p);
+                newestScriptInputTime = writeTime;
+                hasScriptInputTime = true;
             }
-            if (ext == ".cpp" || ext == ".hpp" || ext == ".h")
-            {
-                if (!usesImGui && SourceIncludesImGui(p))
-                {
-                    usesImGui = true;
-                }
-                const fs::file_time_type writeTime = entry.last_write_time(ec);
-                if (!ec && (!hasScriptInputTime || writeTime > newestScriptInputTime))
-                {
-                    newestScriptInputTime = writeTime;
-                    hasScriptInputTime = true;
-                }
-                ec.clear();
-            }
+            ec.clear();
         }
 
         if (vScriptSources.empty())
@@ -387,6 +355,18 @@ namespace quark::script
         if (bridgeOut.is_open())
         {
             bridgeOut << "#include \"QuarkEngine/SDK.h\"\n\n";
+            bridgeOut << "#if defined(__MINGW32__) && defined(__GLIBCXX__)\n";
+            bridgeOut << "namespace __gnu_cxx\n{\n";
+            bridgeOut << "    void __freeres() noexcept;\n";
+            bridgeOut << "} // __gnu_cxx\n\n";
+            bridgeOut << "namespace\n{\n";
+            bridgeOut << "    struct SRuntimeCleanup\n    {\n";
+            bridgeOut << "        ~SRuntimeCleanup()\n        {\n";
+            bridgeOut << "            __gnu_cxx::__freeres();\n";
+            bridgeOut << "        }\n    };\n\n";
+            bridgeOut << "    SRuntimeCleanup g_RuntimeCleanup;\n";
+            bridgeOut << "} // anonymous\n";
+            bridgeOut << "#endif\n\n";
             bridgeOut << "namespace quark::script\n{\n";
             bridgeOut << "    SInputCallbacks g_InputCallbacks;\n";
             bridgeOut << "    STimeCallbacks g_TimeCallbacks;\n";
@@ -668,7 +648,7 @@ namespace quark::script
             errorMessage = "The bundled MinGW toolchain archive is missing ar.exe or ranlib.exe";
             return false;
         }
-        ResetCacheForOtherCompiler(cmakeBuild, toolchainCompiler);
+        ResetOutdatedCache(cmakeBuild, buildDir, toolchainCompiler);
         configureCmd = cmakeCommand + " -G Ninja -S " + QuotePath(buildDir) + " -B " + QuotePath(cmakeBuild) +
             " -DCMAKE_BUILD_TYPE=" + buildConfig + " -DCMAKE_AR=" + QuotePath(toolchainAr) +
             " -DCMAKE_RANLIB=" + QuotePath(toolchainRanlib) + " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainNinja) +
@@ -676,6 +656,7 @@ namespace quark::script
             " -DCMAKE_CXX_COMPILER=" + QuotePath(toolchainCompiler) +
             " -DCMAKE_RC_COMPILER=" + QuotePath(toolchainWindres);
 #else
+        ResetOutdatedCache(cmakeBuild, buildDir, {});
         configureCmd = "cmake -S " + QuotePath(buildDir) + " -B " + QuotePath(cmakeBuild);
 #endif
 

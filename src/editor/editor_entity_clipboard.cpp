@@ -18,7 +18,12 @@ namespace
             return;
         }
         SEntityClipboardItem item;
-        item.m_Entity = scene.m_vEntities[static_cast<size_t>(sourceIndex)];
+        const CEntity& source = scene.m_vEntities[static_cast<size_t>(sourceIndex)];
+        item.m_Entity = source;
+        if (scene.m_pComponentRegistry)
+        {
+            item.m_Entity.GetComponents()->CloneCustomComponents(*source.m_pComponents, *scene.m_pComponentRegistry);
+        }
         item.m_SourceIndex = sourceIndex;
         item.m_LocalParent = localParent;
         vClipboard.push_back(std::move(item));
@@ -82,7 +87,7 @@ void CEntityClipboard::Paste(CEditor& editor)
         }
         DispatchPluginEvent(PLUGIN_EVENT_ENTITY_CREATED, createdIndex);
     }
-    CSceneEntityCommands::RemapClonedReferences(scene, vAllCreated, sourceToClone);
+    CSceneEntityCommands::FinishCloning(editor, vAllCreated, sourceToClone);
     scene.MarkHierarchyDirty();
     scene.m_vSelectedEntities = vCreatedRoots;
     scene.m_Selected = vCreatedRoots.back();

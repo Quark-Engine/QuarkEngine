@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,40 @@ namespace quark::ui
     namespace
     {
         constexpr int MAX_MASK_STENCIL_DEPTH = 8;
+
+        bool Overlaps(const Rectangle& first, const Rectangle& second)
+        {
+            return first.x < second.x + second.width && second.x < first.x + first.width &&
+                first.y < second.y + second.height && second.y < first.y + first.height;
+        }
+
+        bool Contains(const Rectangle& outer, const Rectangle& inner)
+        {
+            return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width &&
+                inner.y + inner.height <= outer.y + outer.height;
+        }
+
+        Rectangle ComputeGraphicBounds(const CEntity& entity, const Mat4& transform, const Rectangle& rect,
+                                       float canvasHeight, const Vec2& origin)
+        {
+            constexpr float EDGE = 1.0f;
+            std::vector<SEffectPass> vPasses;
+            CollectEffectPasses(entity, WHITE, vPasses);
+            vPasses.push_back({ { 0.0f, 0.0f }, WHITE });
+            Vec2 minimum = { std::numeric_limits<float>::max(), std::numeric_limits<float>::max() };
+            Vec2 maximum = { std::numeric_limits<float>::lowest(), std::numeric_limits<float>::lowest() };
+            for (const SEffectPass& pass : vPasses)
+            {
+                const Rectangle bounds = TransformCanvasRectToScreenBounds(
+                    transform * Mat4::translation(pass.m_Offset.x, pass.m_Offset.y, 0.0f), rect, canvasHeight, origin.x,
+                    origin.y);
+                minimum = { std::min(minimum.x, bounds.x), std::min(minimum.y, bounds.y) };
+                maximum = { std::max(maximum.x, bounds.x + bounds.width),
+                            std::max(maximum.y, bounds.y + bounds.height) };
+            }
+            return { minimum.x - EDGE, minimum.y - EDGE, maximum.x - minimum.x + EDGE * 2.0f,
+                     maximum.y - minimum.y + EDGE * 2.0f };
+        }
     } // anonymous
 
     void CCanvasSystem::EnsureQuadModel(CCanvasComponent& canvas)
@@ -87,6 +122,7 @@ namespace quark::ui
                                              float canvasWidth, float canvasHeight, float originX, float originY,
                                              float scaleX, float scaleY)
     {
+        const SSceneHierarchyScope hierarchyScope(scene);
         SCanvasDrawContext context;
         context.m_pCanvas = &canvas;
         context.m_CanvasSize = { canvasWidth, canvasHeight };
@@ -273,9 +309,14 @@ namespace quark::ui
             ComputeElementCanvasTransform(scene, entityIndex, context.m_CanvasSize);
         const float renderedCanvasHeight = context.m_CanvasSize.y * context.m_Scale.y;
         const bool scissorValid = hasClip && clipRect.width > 0.0f && clipRect.height > 0.0f;
+        const Rectangle graphicBounds = hasClip
+            ? ComputeGraphicBounds(entity, elementTransform, rect, renderedCanvasHeight, context.m_Origin)
+            : Rectangle{};
+        const bool outsideClip = hasClip && !Overlaps(graphicBounds, clipRect);
+        const bool insideClip = hasClip && !m_SoftClipActive && Contains(clipRect, graphicBounds);
         const auto beginClip = [&](bool maskable)
         {
-            if (!hasClip || !maskable)
+            if (!hasClip || !maskable || insideClip)
             {
                 return false;
             }
@@ -333,7 +374,7 @@ namespace quark::ui
             }
         };
 
-        if (CPanelComponent* pPanel = entity.GetPanelComponent(); pPanel && pPanel->m_Enabled)
+        if (CPanelComponent* pPanel = entity.GetPanelComponent(); pPanel && pPanel->m_Enabled && !outsideClip)
         {
             const Texture2D* pTexture = nullptr;
             SImageDrawDesc desc;
@@ -357,7 +398,8 @@ namespace quark::ui
             }
         }
 
-        if (CImageComponent* pImage = entity.GetImageComponent(); pImage && pImage->m_Enabled)
+        if (CImageComponent* pImage = entity.GetImageComponent();
+            pImage && pImage->m_Enabled && !(outsideClip && pImage->m_Maskable))
         {
             const std::string& spritePath = pImage->m_Runtime.m_OverrideSprite.empty()
                 ? pImage->m_SourceTexture
@@ -405,8 +447,10 @@ namespace quark::ui
             }
         }
 
-        const bool controlClipped = beginClip(true);
-        if (auto* pScroll = entity.GetScrollViewComponent())
+        CScrollViewComponent* pScroll = entity.GetScrollViewComponent();
+        CProgressBarComponent* pProgress = entity.GetProgressBarComponent();
+        const bool controlClipped = !outsideClip && (pScroll || pProgress) && beginClip(true);
+        if (pScroll && !outsideClip)
         {
             if (pScroll->m_Enabled)
             {
@@ -454,7 +498,7 @@ namespace quark::ui
             }
         }
 
-        if (auto* pProgress = entity.GetProgressBarComponent())
+        if (pProgress && !outsideClip)
         {
             if (pProgress->m_Enabled)
             {

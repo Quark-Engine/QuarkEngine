@@ -100,6 +100,12 @@ namespace quark
             CMeshOverrideService::Apply(entity);
             RestoreEntityMaterial(entity, assets);
         }
+        else if (assets.GetTextMesh() && CModelService::GenerateTextModel(entity, *assets.GetTextMesh()))
+        {
+            CEntityTextureService::StoreUV(&entity);
+            CEntityTextureService::StoreMaterialTextures(&entity);
+            RestoreEntityMaterial(entity, assets);
+        }
         else if (!pMesh->m_pAsset)
         {
             return;

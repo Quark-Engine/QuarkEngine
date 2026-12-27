@@ -4,19 +4,22 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <string_view>
 
 namespace quark
 {
     bool CBitmapFont::IsBitmapFontPath(const std::string& path)
     {
-        std::string extension = std::filesystem::path(path).extension().string();
-        for (char& character : extension)
-        {
-            character = static_cast<char>(std::tolower(static_cast<unsigned char>(character)));
-        }
-        return extension == ".json";
+        constexpr std::string_view EXTENSION = ".json";
+        return path.size() > EXTENSION.size() &&
+            std::equal(EXTENSION.begin(), EXTENSION.end(), path.end() - static_cast<std::ptrdiff_t>(EXTENSION.size()),
+                       [](char expected, char character)
+                       {
+                           return expected == std::tolower(static_cast<unsigned char>(character));
+                       });
     }
 
     bool CBitmapFont::Load(const std::string& metaPath)

@@ -6,6 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -54,6 +55,23 @@ TEST(ScriptProject, TemplateDoesNotReplaceAnExistingScript)
     CHECK(!quark::script::CScriptTemplate::Create(root / "scripts", "Player", error));
     CHECK(!error.empty());
     CHECK(ReadText(root / "scripts" / "Player.cpp") == "mine");
+    std::filesystem::remove_all(root);
+}
+
+TEST(ScriptProject, FindsScriptFilesOutsideOfBuildFolders)
+{
+    const std::filesystem::path root = MakeProject("quark_script_files_test");
+    for (const char* pFile : { "scripts/Player.cpp", "scripts/Player.hpp", "resources/deep/Enemy.h", "Build/Game/a.cpp",
+                               ".script_build/b.cpp", "resources/readme.txt" })
+    {
+        WriteText(root / pFile, "x");
+    }
+    std::vector<std::filesystem::path> vFiles = quark::script::CScriptProjectLayout::FindScriptFiles(root);
+    std::sort(vFiles.begin(), vFiles.end());
+    CHECK(vFiles.size() == 3);
+    CHECK(quark::script::CScriptProjectLayout::FindSources(root) ==
+          std::vector<std::filesystem::path>({ root / "scripts" / "Player.cpp" }));
+    CHECK(quark::script::CScriptProjectLayout::FindScriptFiles({}).empty());
     std::filesystem::remove_all(root);
 }
 

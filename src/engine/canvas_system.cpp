@@ -378,7 +378,9 @@ namespace quark::ui
             ? Vec2{ localRect.width * pRectTransform->m_Pivot.x, localRect.height * pRectTransform->m_Pivot.y }
             : Vec2{ 0.0f, 0.0f };
         Mat4 rotation = Mat4::identity();
-        if (pRectTransform)
+        if (pRectTransform &&
+            (pRectTransform->m_RotationX != 0.0f || pRectTransform->m_RotationY != 0.0f ||
+             pRectTransform->m_Rotation2D != 0.0f))
         {
             rotation = Mat4::rotationY(pRectTransform->m_RotationY * DEG2RAD) *
                 Mat4::rotationX(pRectTransform->m_RotationX * DEG2RAD) *

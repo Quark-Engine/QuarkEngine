@@ -341,6 +341,7 @@ namespace quark::script
         }
 
         std::unordered_map<int, int> oldIdToNewId;
+        std::vector<int> vNewIndices(scene.m_vEntities.size(), -1);
         std::vector<CEntity> vKept;
         vKept.reserve(scene.m_vEntities.size() - vEraseIndices.size());
         for (size_t index = 0; index < scene.m_vEntities.size(); ++index)
@@ -350,7 +351,8 @@ namespace quark::script
                 quark::ReleaseEntityResources(scene.m_vEntities[index]);
                 continue;
             }
-            oldIdToNewId[scene.m_vEntities[index].m_Id] = static_cast<int>(vKept.size());
+            vNewIndices[index] = static_cast<int>(vKept.size());
+            oldIdToNewId[scene.m_vEntities[index].m_Id] = vNewIndices[index];
             vKept.push_back(std::move(scene.m_vEntities[index]));
         }
         scene.m_vEntities = std::move(vKept);
@@ -395,8 +397,7 @@ namespace quark::script
         m_EntityWrappers.Remap(oldIdToNewId);
         m_UiClicks.RemapEntities(oldIdToNewId);
         m_EntityWrappers.Refresh(scene);
-        scene.m_Selected = -1;
-        scene.m_vSelectedEntities.clear();
+        scene.RemapSelection(vNewIndices);
         scene.BumpTransformRevision();
     }
 

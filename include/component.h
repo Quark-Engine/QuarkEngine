@@ -3153,6 +3153,7 @@ public:
     void Deserialize(const nlohmann::json& json, const CComponentFactoryRegistry& factories);
 
     void CloneInto(const CComponentManager& source);
+    void CloneCustomComponents(const CComponentManager& source, const CComponentFactoryRegistry& factories);
     static std::shared_ptr<IComponent> CloneComponent(const IComponent& component);
 
     static bool CanReferenceEntities(EComponentType type)

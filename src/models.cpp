@@ -4,6 +4,7 @@
 #include "text_mesh.h"
 #include "editor/editor_utils.h"
 #include "engine/loading_progress.h"
+#include "engine/ui_font_cache.h"
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -493,6 +494,23 @@ bool CModelService::LoadInstance(const CModelAsset& asset, Model& model)
     return model.meshCount > 0 && model.meshes != nullptr;
 }
 
+bool CModelService::GenerateTextModel(CEntity& entity, const CFreetypeTextMesh& textMesh)
+{
+    CMeshComponent* pMesh = entity.GetMeshComponent();
+    const auto pText = entity.GetComponents()->GetComponentOfType<CText3DComponent>();
+    if (!pMesh || !pText)
+    {
+        return false;
+    }
+    const std::string fontPath = pText->m_FontPath.empty()
+        ? CFreetypeTextMesh::GetDefaultFontPath()
+        : quark::ui::CUiFontCache::Get().ResolvePath(pText->m_FontPath);
+    pMesh->m_Model =
+        textMesh.Generate(pText->m_Text, pText->m_Size, pText->m_Thickness, pText->m_LetterSpacing, fontPath);
+    pMesh->m_OwnsModelInstance = true;
+    return true;
+}
+
 void CModelService::UpdateModel(CEntity* pEntity, const CFreetypeTextMesh& textMesh)
 {
     if (!pEntity)
@@ -510,13 +528,8 @@ void CModelService::UpdateModel(CEntity* pEntity, const CFreetypeTextMesh& textM
     CEntityTextureService::RestoreModelTextures(pEntity);
     pMesh->ReleaseOwnedResources();
 
-    if (auto* pText3D = pEntity->GetComponents()->GetComponentOfType<CText3DComponent>().get())
+    if (GenerateTextModel(*pEntity, textMesh))
     {
-        std::string fontPath =
-            pText3D->m_FontPath.empty() ? CFreetypeTextMesh::GetDefaultFontPath() : pText3D->m_FontPath;
-        pMesh->m_Model = textMesh.Generate(pText3D->m_Text, pText3D->m_Size, pText3D->m_Thickness,
-                                           pText3D->m_LetterSpacing, fontPath);
-        pMesh->m_OwnsModelInstance = true;
         return;
     }
 

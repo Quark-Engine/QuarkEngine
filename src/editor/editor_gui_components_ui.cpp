@@ -364,11 +364,7 @@ namespace
     {
         CEditor& editor = *grid.m_pEditor;
         SFontPickerState& fonts = editor.m_Ui.m_FontPicker;
-        if (!fonts.m_Scanned)
-        {
-            fonts.m_vFonts = CFreetypeTextMesh::GetSystemFonts();
-            fonts.m_Scanned = true;
-        }
+        fonts.Refresh(editor.m_ProjectPath);
         const auto equalsIgnoreCase = [](const std::string& first, const std::string& second)
         {
             return first.size() == second.size() &&

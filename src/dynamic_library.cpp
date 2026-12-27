@@ -123,6 +123,16 @@ void CDynamicLibrary::Close()
     m_pHandle = nullptr;
 }
 
+void CDynamicLibrary::KeepLoaded(const char* pModuleName)
+{
+#ifdef _WIN32
+    HMODULE pModule = nullptr;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_PIN, pModuleName, &pModule);
+#else
+    (void)pModuleName;
+#endif
+}
+
 bool CDynamicLibrary::IsOpen() const
 {
     return m_pHandle != nullptr;

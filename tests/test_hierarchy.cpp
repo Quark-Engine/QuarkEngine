@@ -41,6 +41,43 @@ TEST(GetEntityChildren, finds_direct_children_only)
     ExpectIndices(GetEntityChildren(sceneUnderTest, 3), {});
 }
 
+TEST(FindEntityIndexById, follows_changes_of_the_scene)
+{
+    CScene sceneUnderTest;
+    Add(sceneUnderTest, "a", -1);
+    Add(sceneUnderTest, "b", -1);
+    Add(sceneUnderTest, "c", -1);
+    sceneUnderTest.m_vEntities[2].m_Id = 50;
+    CHECK(sceneUnderTest.FindEntityIndexById(1) == 1);
+    CHECK(sceneUnderTest.FindEntityIndexById(50) == 2);
+    CHECK(sceneUnderTest.FindEntityIndexById(2) == -1);
+    CHECK(sceneUnderTest.FindEntityIndexById(-1) == -1);
+
+    sceneUnderTest.m_vEntities.erase(sceneUnderTest.m_vEntities.begin());
+    CHECK(sceneUnderTest.FindEntityIndexById(0) == -1);
+    CHECK(sceneUnderTest.FindEntityIndexById(1) == 0);
+    CHECK(sceneUnderTest.FindEntityIndexById(50) == 1);
+
+    sceneUnderTest.m_vEntities[1].m_Id = 70;
+    CHECK(sceneUnderTest.FindEntityIndexById(50) == -1);
+    CHECK(sceneUnderTest.FindEntityIndexById(70) == 1);
+}
+
+TEST(SceneHierarchyScope, refreshes_children_after_the_scope)
+{
+    CScene sceneUnderTest;
+    Add(sceneUnderTest, "root", -1);
+    Add(sceneUnderTest, "a", 0);
+    {
+        const SSceneHierarchyScope scope(sceneUnderTest);
+        CHECK(sceneUnderTest.GetChildrenIndices(0).size() == 1);
+        Add(sceneUnderTest, "b", 0);
+        CHECK(sceneUnderTest.GetChildrenIndices(0).size() == 2);
+    }
+    sceneUnderTest.m_vEntities[1].m_ParentId = -1;
+    CHECK(sceneUnderTest.GetChildrenIndices(0).size() == 1);
+}
+
 TEST(GetEntityChildren, roots_are_children_of_minus_one)
 {
     CScene sceneUnderTest;
@@ -89,6 +126,27 @@ TEST(EraseEntityAndDescendants, removes_the_subtree_and_preserves_unrelated_enti
     CHECK(sceneUnderTest.m_vEntities[0].m_ParentId == -1);
     CHECK(sceneUnderTest.m_Selected == -1);
     CHECK(sceneUnderTest.m_vSelectedEntities.empty());
+}
+
+TEST(EraseEntityAndDescendants, keeps_other_entities_selected)
+{
+    CScene sceneUnderTest;
+    Add(sceneUnderTest, "bullet", -1);
+    Add(sceneUnderTest, "trail", 0);
+    Add(sceneUnderTest, "player", -1);
+    Add(sceneUnderTest, "enemy", -1);
+    sceneUnderTest.SelectEntity(2, false);
+    sceneUnderTest.SelectEntity(1, true);
+
+    EraseEntityAndDescendants(sceneUnderTest, 0);
+
+    CHECK(sceneUnderTest.m_vSelectedEntities == std::vector<int>({ 0 }));
+    CHECK(sceneUnderTest.m_Selected == 0);
+    CHECK(sceneUnderTest.GetSelected()->m_Name == "player");
+
+    EraseEntityAndDescendants(sceneUnderTest, 0);
+    CHECK(sceneUnderTest.m_vSelectedEntities.empty());
+    CHECK(sceneUnderTest.m_Selected == -1);
 }
 
 TEST(IsEntityGroup, reflects_the_flag)

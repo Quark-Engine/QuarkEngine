@@ -1,10 +1,12 @@
 #include "scripting/script_project_layout.h"
 
 #include "engine/bundled_devkit.h"
+#include "engine/directory_scanner.h"
 
 #include <algorithm>
 #include <iterator>
 #include <system_error>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -18,25 +20,28 @@ namespace quark::script
         return std::find(std::begin(IGNORED_NAMES), std::end(IGNORED_NAMES), name) != std::end(IGNORED_NAMES);
     }
 
+    std::vector<fs::path> CScriptProjectLayout::FindScriptFiles(const fs::path& projectRoot)
+    {
+        std::vector<fs::path> vFiles;
+        for (quark::SScannedEntry& entry : quark::CDirectoryScanner::Scan(projectRoot, IsIgnoredDirectory))
+        {
+            const fs::path extension = entry.m_Path.extension();
+            if (!entry.m_IsDirectory && (extension == ".cpp" || extension == ".hpp" || extension == ".h"))
+            {
+                vFiles.push_back(std::move(entry.m_Path));
+            }
+        }
+        return vFiles;
+    }
+
     std::vector<fs::path> CScriptProjectLayout::FindSources(const fs::path& projectRoot)
     {
         std::vector<fs::path> vSources;
-        std::error_code ec;
-        for (fs::recursive_directory_iterator iterator(projectRoot, fs::directory_options::skip_permission_denied, ec),
-             end;
-             !ec && iterator != end; iterator.increment(ec))
+        for (fs::path& path : FindScriptFiles(projectRoot))
         {
-            std::error_code entryError;
-            if (iterator->is_directory(entryError))
+            if (path.extension() == ".cpp")
             {
-                if (IsIgnoredDirectory(iterator->path()))
-                {
-                    iterator.disable_recursion_pending();
-                }
-            }
-            else if (iterator->is_regular_file(entryError) && iterator->path().extension() == ".cpp")
-            {
-                vSources.push_back(iterator->path());
+                vSources.push_back(std::move(path));
             }
         }
         std::sort(vSources.begin(), vSources.end());

@@ -5,6 +5,7 @@
 #include "tex.h"
 #include "text_mesh.h"
 #include "engine/cpu_task_pool.h"
+#include "engine/directory_scanner.h"
 #include "engine/loading_progress.h"
 #include "engine/scene_runtime.h"
 #include "engine/skeletal_animation.h"
@@ -16,87 +17,42 @@
 #include <exception>
 #include <fstream>
 #include <sstream>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 namespace fs = std::filesystem;
 
 namespace
 {
-    std::vector<fs::directory_entry> CollectResourceEntries(const fs::path& resourceDir)
+    std::vector<quark::SScannedEntry> CollectResourceFiles(const fs::path& resourceDir)
     {
-        std::vector<fs::directory_entry> vResult;
-        std::error_code ec;
-        fs::recursive_directory_iterator it(resourceDir, fs::directory_options::skip_permission_denied, ec);
-        if (ec)
-        {
-            return vResult;
-        }
-
-        for (const auto& entry : it)
-        {
-            vResult.push_back(entry);
-        }
-
-        std::sort(vResult.begin(), vResult.end(),
-                  [](const fs::directory_entry& lhs, const fs::directory_entry& rhs)
-                  {
-                      std::error_code lhsEc;
-                      std::error_code rhsEc;
-                      const bool lhsIsDir = lhs.is_directory(lhsEc) && !lhsEc;
-                      const bool rhsIsDir = rhs.is_directory(rhsEc) && !rhsEc;
-
-                      if (lhsIsDir != rhsIsDir)
+        std::vector<quark::SScannedEntry> vResult = quark::CDirectoryScanner::Scan(resourceDir);
+        std::erase_if(vResult,
+                      [](const quark::SScannedEntry& entry)
                       {
-                          return lhsIsDir;
-                      }
-                      return lhs.path().generic_string() < rhs.path().generic_string();
+                          return entry.m_IsDirectory;
+                      });
+        std::sort(vResult.begin(), vResult.end(),
+                  [](const quark::SScannedEntry& lhs, const quark::SScannedEntry& rhs)
+                  {
+                      return lhs.m_RelativePath < rhs.m_RelativePath;
                   });
-
-        return vResult;
-    }
-
-    std::vector<fs::path> CollectResourceFiles(const fs::path& resourceDir)
-    {
-        std::vector<fs::path> vResult;
-        for (const auto& entry : CollectResourceEntries(resourceDir))
-        {
-            std::error_code ec;
-            if (!entry.is_regular_file(ec) || ec)
-            {
-                continue;
-            }
-
-            vResult.push_back(entry.path());
-        }
-
         return vResult;
     }
 
     std::vector<fs::path> CollectModelPaths(const fs::path& resourceDir)
     {
         std::vector<fs::path> vResult;
-        std::error_code ec;
-        fs::recursive_directory_iterator it(resourceDir, fs::directory_options::skip_permission_denied, ec);
-        if (ec)
+        for (quark::SScannedEntry& entry : quark::CDirectoryScanner::Scan(resourceDir))
         {
-            return vResult;
-        }
-
-        for (const auto& entry : it)
-        {
-            if (!entry.is_regular_file(ec) || ec)
+            if (!entry.m_IsDirectory && CModelService::IsModelFile(entry.m_Path))
             {
-                ec.clear();
-                continue;
-            }
-
-            if (CModelService::IsModelFile(entry.path()))
-            {
-                vResult.push_back(entry.path());
+                vResult.push_back(std::move(entry.m_Path));
             }
         }
-
         return vResult;
     }
 
@@ -188,39 +144,17 @@ namespace
     std::string BuildResourceSignature(const fs::path& resourceDir)
     {
         std::vector<std::string> vEntries;
-        std::error_code ec;
-        fs::recursive_directory_iterator it(resourceDir, fs::directory_options::skip_permission_denied, ec);
-        if (ec)
+        for (quark::SScannedEntry& entry : quark::CDirectoryScanner::Scan(resourceDir))
         {
-            return {};
-        }
-
-        for (const auto& entry : it)
-        {
-            std::error_code entryEc;
-            const fs::path relative = fs::relative(entry.path(), resourceDir, entryEc);
-            if (entryEc)
-            {
-                continue;
-            }
-
-            std::string row = relative.generic_string();
-            if (entry.is_regular_file(entryEc) && !entryEc)
-            {
-                std::error_code sizeEc;
-                std::error_code timeEc;
-                row += "|f|";
-                const uintmax_t size = fs::file_size(entry.path(), sizeEc);
-                row += sizeEc ? "0" : std::to_string(size);
-                row += "|";
-                const auto writeTime = fs::last_write_time(entry.path(), timeEc);
-                row += timeEc ? "0" : std::to_string(static_cast<long long>(writeTime.time_since_epoch().count()));
-            }
-            else
+            std::string row = std::move(entry.m_RelativePath);
+            if (entry.m_IsDirectory)
             {
                 row += "|d";
             }
-
+            else
+            {
+                row += "|f|" + std::to_string(entry.m_Size) + "|" + std::to_string(entry.m_WriteTime);
+            }
             vEntries.push_back(std::move(row));
         }
 
@@ -246,17 +180,10 @@ namespace
         }
 
         SResourceScanResult scan;
-        const std::vector<fs::directory_entry> vEntries = CollectResourceEntries(resourceDir);
-
-        for (const fs::directory_entry& entry : vEntries)
+        for (const quark::SScannedEntry& entry : CollectResourceFiles(resourceDir))
         {
             std::error_code ec;
-            if (!entry.is_regular_file(ec) || ec)
-            {
-                continue;
-            }
-
-            const fs::path path = entry.path();
+            const fs::path& path = entry.m_Path;
             if (CModelService::IsModelFile(path))
             {
                 scan.m_vModelPaths.push_back(path);
@@ -267,12 +194,7 @@ namespace
             }
 
             SScannedTexture texture;
-            texture.m_Name = fs::relative(path, resourceDir, ec).generic_string();
-            if (ec)
-            {
-                texture.m_Name = path.filename().generic_string();
-                ec.clear();
-            }
+            texture.m_Name = entry.m_RelativePath;
             const fs::path metadataPath(path.string() + ".meta");
             if (!fs::exists(metadataPath, ec))
             {
@@ -583,15 +505,16 @@ void CAssetLibrary::LoadTexturesFromDisk(const std::string& projectPath)
     m_TextureFingerprints.clear();
     m_vTextures.push_back({ "None", { 0 } });
 
-    for (const auto& path : CollectResourceFiles(resourceDir))
+    for (const quark::SScannedEntry& entry : CollectResourceFiles(resourceDir))
     {
+        const fs::path& path = entry.m_Path;
         if (!CTextureMetadataStore::IsImageFile(path))
         {
             continue;
         }
 
         CTextureMetadataStore::Ensure(path);
-        const std::string name = fs::relative(path, resourceDir).generic_string();
+        const std::string& name = entry.m_RelativePath;
         m_vTextures.push_back({ name, { 0 }, path.string(), false });
         m_TextureFingerprints[name] = BuildFileFingerprint(path);
     }
@@ -669,14 +592,15 @@ void CAssetLibrary::RefreshTextures(const std::string& projectPath, CScene* pSce
     std::unordered_map<std::string, std::string> nextFingerprints;
     vNextOptions.push_back({ "None", { 0 } });
 
-    for (const auto& path : CollectResourceFiles(resourceDir))
+    for (const quark::SScannedEntry& entry : CollectResourceFiles(resourceDir))
     {
+        const fs::path& path = entry.m_Path;
         if (!CTextureMetadataStore::IsImageFile(path))
         {
             continue;
         }
 
-        const std::string textureName = fs::relative(path, resourceDir).generic_string();
+        const std::string& textureName = entry.m_RelativePath;
         CTextureMetadataStore::Ensure(path);
         const std::string fingerprint = BuildFileFingerprint(path);
         auto oldIt = oldByName.find(textureName);

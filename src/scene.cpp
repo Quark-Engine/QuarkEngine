@@ -14,6 +14,24 @@ CEntity* CScene::GetSelected()
     return &m_vEntities[m_Selected];
 }
 
+void CScene::RemapSelection(const std::vector<int>& vNewIndices)
+{
+    const auto fnRemap = [&vNewIndices](int index)
+    {
+        return index >= 0 && index < static_cast<int>(vNewIndices.size()) ? vNewIndices[index] : -1;
+    };
+    for (int& index : m_vSelectedEntities)
+    {
+        index = fnRemap(index);
+    }
+    std::erase(m_vSelectedEntities, -1);
+    m_Selected = fnRemap(m_Selected);
+    if (m_Selected < 0 && !m_vSelectedEntities.empty())
+    {
+        m_Selected = m_vSelectedEntities.back();
+    }
+}
+
 bool CScene::IsSelected(int entityIndex) const
 {
     return std::find(m_vSelectedEntities.begin(), m_vSelectedEntities.end(), entityIndex) != m_vSelectedEntities.end();

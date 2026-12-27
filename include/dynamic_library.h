@@ -25,6 +25,7 @@ public:
 
     bool Open(const std::string& path);
     void Close();
+    static void KeepLoaded(const char* pModuleName);
 
     bool IsOpen() const;
     LibHandle GetHandle() const;

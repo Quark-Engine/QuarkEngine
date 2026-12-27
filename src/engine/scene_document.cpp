@@ -158,7 +158,12 @@ namespace quark
                 {
                     break;
                 }
-                const auto& components = entity.value("components", nlohmann::json::array());
+                const auto componentsIt = entity.find("components");
+                if (componentsIt == entity.end())
+                {
+                    continue;
+                }
+                const auto& components = *componentsIt;
                 if (!components.is_array())
                 {
                     parsed.m_IsValid = false;

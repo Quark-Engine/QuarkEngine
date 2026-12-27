@@ -1,5 +1,7 @@
 #include "engine/ui_font_cache.h"
 
+#include "engine/asset_paths.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -8,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <string_view>
 #include <system_error>
 
 namespace quark::ui
@@ -46,6 +49,20 @@ namespace quark::ui
                 ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
             }
             return out;
+        }
+
+        std::string FindResourcePath(const std::string& path)
+        {
+            constexpr std::string_view RESOURCES = "/resources/";
+            const std::string normalized = std::filesystem::path(path).generic_string();
+            const size_t position = normalized.rfind(RESOURCES);
+            return position == std::string::npos ? normalized : normalized.substr(position + RESOURCES.size());
+        }
+
+        std::string FindFileName(const std::string& path)
+        {
+            const size_t position = path.find_last_of("/\\");
+            return position == std::string::npos ? path : path.substr(position + 1);
         }
 
         std::string FindStyledSiblingFontPath(const std::string& basePath, EUiTextFontStyle style, bool& outFoundBold,
@@ -209,8 +226,20 @@ namespace quark::ui
             return requestedFont;
         }
 
+        const std::string projectFont = CAssetPaths::Get().Resolve(FindResourcePath(requestedFont));
+        if (std::filesystem::is_regular_file(projectFont, ec))
+        {
+            return projectFont;
+        }
+
         if (!m_SearchDirectory.empty())
         {
+            const std::filesystem::path packagedFont =
+                std::filesystem::path(m_SearchDirectory) / FindFileName(requestedFont);
+            if (std::filesystem::is_regular_file(packagedFont, ec))
+            {
+                return packagedFont.string();
+            }
             const std::filesystem::path runtimeCandidate = std::filesystem::path(m_SearchDirectory) / requestedFont;
             if (std::filesystem::exists(runtimeCandidate, ec) && !ec)
             {
@@ -269,6 +298,11 @@ namespace quark::ui
 
     const CUiFontCache::SResolvedFont& CUiFontCache::Resolve(const std::string& font, EUiTextFontStyle style)
     {
+        if (m_ResolvedProject != CAssetPaths::Get().GetProjectRoot())
+        {
+            m_ResolvedProject = CAssetPaths::Get().GetProjectRoot();
+            m_ResolvedFonts.clear();
+        }
         const std::string key = font + "#" + std::to_string(static_cast<int>(style));
         const auto it = m_ResolvedFonts.find(key);
         if (it != m_ResolvedFonts.end())

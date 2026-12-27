@@ -133,6 +133,16 @@ void EraseEntitiesAndDescendants(CScene& scene, const std::vector<int>& vEntityI
         return;
     }
 
+    std::vector<int> vNewIndices(vMarked.size(), -1);
+    int remainingCount = 0;
+    for (size_t index = 0; index < vMarked.size(); ++index)
+    {
+        if (!vMarked[index])
+        {
+            vNewIndices[index] = remainingCount++;
+        }
+    }
+
     std::sort(vIndices.begin(), vIndices.end(), std::greater<int>());
 
     for (int index : vIndices)
@@ -164,8 +174,7 @@ void EraseEntitiesAndDescendants(CScene& scene, const std::vector<int>& vEntityI
         }
     }
 
-    scene.m_Selected = -1;
-    scene.m_vSelectedEntities.clear();
+    scene.RemapSelection(vNewIndices);
     scene.MarkHierarchyDirty();
 }
 

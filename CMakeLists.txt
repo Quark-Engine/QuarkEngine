@@ -169,6 +169,7 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/post_process_renderer.cpp
     src/engine/post_process_settings.cpp
     src/engine/fog_settings.cpp
+    src/engine/directory_scanner.cpp
     src/engine/scene_files.cpp
     src/engine/audio_system.cpp
     src/engine/particle_component.cpp
@@ -220,6 +221,7 @@ add_library(QuarkEngineRuntime SHARED
     src/scene.cpp
     src/tex.cpp
     src/text_mesh.cpp
+    src/engine/glyph_triangulator.cpp
     src/editor/editor_preferences.cpp
     src/editor/editor_utils.cpp
     src/engine/ui_clip.cpp
@@ -733,6 +735,7 @@ if(BUILD_ENGINE)
         src/camera.cpp
         src/command_line.cpp
         src/assets/asset_library.cpp
+        src/engine/directory_scanner.cpp
         src/assets/asset_references.cpp
         src/assets/preview_cache.cpp
         src/assets/texture_cache.cpp
@@ -755,6 +758,7 @@ if(BUILD_ENGINE)
         src/scene.cpp
         src/tex.cpp
         src/text_mesh.cpp
+        src/engine/glyph_triangulator.cpp
     )
 
     add_executable(${PROJECT_NAME} ${SOURCE_FILES} ${EDITOR_FILES})
@@ -1161,11 +1165,14 @@ if(QUARK_BUILD_TESTS)
         tests/test_ui_controls.cpp
         tests/test_ui_navigation.cpp
         tests/test_scene_files.cpp
+        tests/test_directory_scanner.cpp
+        tests/test_glyph_triangulator.cpp
         src/engine/scene_package.cpp
         src/engine/project_templates.cpp
         src/plugins/plugin_api.cpp
         src/engine/scene_runtime.cpp
         src/assets/asset_library.cpp
+        src/engine/directory_scanner.cpp
         src/assets/asset_references.cpp
         src/project.cpp
         src/scene.cpp
@@ -1173,6 +1180,7 @@ if(QUARK_BUILD_TESTS)
         src/models.cpp
         src/tex.cpp
         src/text_mesh.cpp
+        src/engine/glyph_triangulator.cpp
         src/editor/editor_utils.cpp
         src/editor/editor_animation_clipboard.cpp
         src/editor/editor_component_clipboard.cpp

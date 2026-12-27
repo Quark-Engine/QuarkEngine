@@ -713,11 +713,9 @@ void CComponentUIHelper::Draw3dTextComponent(CEditor& editor, CEntity& entity, C
         }
     };
 
-    if (!fonts.m_Scanned)
+    if (fonts.Refresh(editor.m_ProjectPath) || fonts.m_vFontNames.size() != fonts.m_vFonts.size())
     {
-        fonts.m_vFonts = CFreetypeTextMesh::GetSystemFonts();
         rebuildFontNamePtrs();
-        fonts.m_Scanned = true;
     }
 
     if (!pText->m_FontPath.empty())

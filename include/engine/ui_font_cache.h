@@ -24,6 +24,11 @@ namespace quark::ui
         static float SnapFontSize(float fontSize);
 
         void SetSearchDirectory(const std::string& directory);
+        const std::string& GetSearchDirectory() const
+        {
+            return m_SearchDirectory;
+        }
+        std::string ResolvePath(const std::string& requestedFont);
         SUiFontFace Acquire(const std::string& font, EUiTextFontStyle style, float fontSize);
         Color GetMaterialTint(const std::string& materialPath);
         void RequireGlyphs(const std::string& text);
@@ -43,13 +48,13 @@ namespace quark::ui
         const std::vector<int>& GetCodepoints();
         void AddCodepointRange(int first, int last);
         const std::string& GetDefaultPath();
-        std::string ResolvePath(const std::string& requestedFont);
         const SResolvedFont& Resolve(const std::string& font, EUiTextFontStyle style);
         const Font* Load(const std::string& path, int atlasSize);
         void UnloadFonts();
 
         std::string m_SearchDirectory;
         std::string m_DefaultPath;
+        std::string m_ResolvedProject;
         std::unordered_map<std::string, Font> m_Fonts;
         std::unordered_map<std::string, SResolvedFont> m_ResolvedFonts;
         std::unordered_map<std::string, Color> m_MaterialTints;

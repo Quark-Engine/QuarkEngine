@@ -3,6 +3,8 @@
 #include "engine/loading_progress.h"
 #include <filesystem>
 #include <iostream>
+#include <string>
+#include <system_error>
 #include <imgui.h>
 namespace fs = std::filesystem;
 
@@ -11,6 +13,41 @@ namespace
     std::string NormalizePluginPath(const std::string& path)
     {
         return fs::path(path).lexically_normal().string();
+    }
+
+    bool IsPluginLibrary(const fs::path& path)
+    {
+#ifdef _WIN32
+        return path.extension() == ".dll";
+#elif __APPLE__
+        return path.extension() == ".dylib";
+#else
+        return path.extension() == ".so";
+#endif
+    }
+
+    fs::path FindPluginLibrary(const fs::directory_entry& entry)
+    {
+        std::error_code error;
+        if (entry.is_regular_file(error))
+        {
+            return IsPluginLibrary(entry.path()) ? entry.path() : fs::path();
+        }
+        if (!entry.is_directory(error))
+        {
+            return {};
+        }
+
+        const fs::directory_iterator end;
+        fs::directory_iterator iterator(entry.path(), error);
+        for (; !error && iterator != end; iterator.increment(error))
+        {
+            if (IsPluginLibrary(iterator->path()))
+            {
+                return iterator->path();
+            }
+        }
+        return {};
     }
 } // anonymous
 
@@ -108,63 +145,18 @@ void CPluginManager::SetDisabledPlugins(const std::vector<std::string>& vPluginP
 
 void CPluginManager::LoadAll(const std::string& pluginDir, SPluginContext* pCtx)
 {
-    if (!fs::exists(pluginDir))
+    std::error_code error;
+    if (!fs::exists(pluginDir, error))
     {
-        fs::create_directories(pluginDir);
+        fs::create_directories(pluginDir, error);
         return;
     }
 
-    for (const auto& entry : fs::directory_iterator(pluginDir))
+    const fs::directory_iterator end;
+    fs::directory_iterator iterator(pluginDir, error);
+    for (; !error && iterator != end; iterator.increment(error))
     {
-        fs::path bin;
-
-        if (entry.is_directory())
-        {
-            for (const auto& file : fs::directory_iterator(entry.path()))
-            {
-                const std::string ext = file.path().extension().string();
-#ifdef _WIN32
-                if (ext == ".dll")
-                {
-                    bin = file.path();
-                    break;
-                }
-#elif __APPLE__
-                if (ext == ".dylib")
-                {
-                    bin = file.path();
-                    break;
-                }
-#else
-                if (ext == ".so")
-                {
-                    bin = file.path();
-                    break;
-                }
-#endif
-            }
-        }
-        else if (entry.is_regular_file())
-        {
-            const std::string ext = entry.path().extension().string();
-#ifdef _WIN32
-            if (ext == ".dll")
-            {
-                bin = entry.path();
-            }
-#elif __APPLE__
-            if (ext == ".dylib")
-            {
-                bin = entry.path();
-            }
-#else
-            if (ext == ".so")
-            {
-                bin = entry.path();
-            }
-#endif
-        }
-
+        const fs::path bin = FindPluginLibrary(*iterator);
         if (bin.empty())
         {
             continue;
@@ -179,7 +171,8 @@ void CPluginManager::LoadAll(const std::string& pluginDir, SPluginContext* pCtx)
         }
 
         const fs::path sentinel = bin.parent_path() / (bin.stem().string() + ".disabled");
-        if (fs::exists(sentinel))
+        std::error_code sentinelError;
+        if (fs::exists(sentinel, sentinelError))
         {
             TraceLog(LogLevel::Info, "PLUGIN",
                      TextFormat("Skipping disabled plugin '%s'", bin.filename().string().c_str()));
@@ -188,6 +181,10 @@ void CPluginManager::LoadAll(const std::string& pluginDir, SPluginContext* pCtx)
 
         quark::CLoadingProgress::Get().Report(bin.string());
         LoadOne(bin.string(), pCtx);
+    }
+    if (error)
+    {
+        TraceLog(LogLevel::Warn, "PLUGIN", ("Could not read '" + pluginDir + "': " + error.message()).c_str());
     }
 }
 

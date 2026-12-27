@@ -58,6 +58,7 @@ class CScene
 public:
     CEntity* GetSelected();
     bool IsSelected(int entityIndex) const;
+    void RemapSelection(const std::vector<int>& vNewIndices);
     void SelectEntity(int entityIndex, bool additive);
     std::string MakeUniqueName(const std::string& baseName) const;
     std::string MakeDefaultNameFor(const CEntity& entity) const;
@@ -81,6 +82,10 @@ public:
     void EnsureHierarchyCache() const
     {
         const size_t entityCount = m_vEntities.size();
+        if (m_HierarchyScopeDepth > 0 && !m_HierarchyCacheDirty && m_vChildrenIndices.size() == entityCount)
+        {
+            return;
+        }
         bool needsRebuild = m_HierarchyCacheDirty || m_vChildrenIndices.size() != entityCount ||
             m_vCachedEntityIds.size() != entityCount || m_vCachedParentIds.size() != entityCount;
 
@@ -149,6 +154,15 @@ public:
         {
             return -1;
         }
+        if (HasEntityAt(entityId, entityId))
+        {
+            return entityId;
+        }
+        const auto cachedIt = m_IdToIndex.find(entityId);
+        if (cachedIt != m_IdToIndex.end() && HasEntityAt(cachedIt->second, entityId))
+        {
+            return cachedIt->second;
+        }
         EnsureHierarchyCache();
         const auto it = m_IdToIndex.find(entityId);
         return it != m_IdToIndex.end() ? it->second : -1;
@@ -175,11 +189,40 @@ public:
     SSceneRevisionCounter m_TransformRevision;
 
 private:
+    friend struct SSceneHierarchyScope;
+
+    bool HasEntityAt(int entityIndex, int entityId) const
+    {
+        return entityIndex < static_cast<int>(m_vEntities.size()) &&
+            m_vEntities[static_cast<size_t>(entityIndex)].m_Id == entityId;
+    }
+
     mutable std::unordered_map<int, int> m_IdToIndex;
     mutable std::vector<std::vector<int>> m_vChildrenIndices;
     mutable std::vector<int> m_vCachedEntityIds;
     mutable std::vector<int> m_vCachedParentIds;
     mutable bool m_HierarchyCacheDirty = true;
+    mutable int m_HierarchyScopeDepth = 0;
+};
+
+struct SSceneHierarchyScope
+{
+    explicit SSceneHierarchyScope(const CScene& scene) : m_Scene(scene)
+    {
+        m_Scene.EnsureHierarchyCache();
+        ++m_Scene.m_HierarchyScopeDepth;
+    }
+
+    ~SSceneHierarchyScope()
+    {
+        --m_Scene.m_HierarchyScopeDepth;
+    }
+
+    SSceneHierarchyScope(const SSceneHierarchyScope&) = delete;
+    SSceneHierarchyScope& operator=(const SSceneHierarchyScope&) = delete;
+
+private:
+    const CScene& m_Scene;
 };
 
 #endif // __SCENE_H__

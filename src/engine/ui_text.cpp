@@ -22,6 +22,7 @@ namespace quark::ui
         constexpr float FALLBACK_ADVANCE = 0.52f;
         constexpr float SYNTHETIC_BOLD_OFFSET = 0.045f;
         constexpr float OVERFLOW_CLIP_MARGIN = 1000.0f;
+        constexpr float GLYPH_OVERHANG = 0.15f;
 
         std::string LowerAscii(const std::string& input)
         {
@@ -578,6 +579,32 @@ namespace quark::ui
             return clip;
         }
 
+        bool IsVisible(const STextBlock& block, const STextLayout& layout, const Rectangle& clip)
+        {
+            const float overhang = std::max(1.0f, block.m_FontSize);
+            return std::any_of(layout.m_vLines.begin(), layout.m_vLines.end(),
+                               [&](const STextLine& line)
+                               {
+                                   return line.m_Position.x - overhang < clip.x + clip.width &&
+                                       line.m_Position.y - overhang < clip.y + clip.height &&
+                                       line.m_Position.x + line.m_Width + overhang > clip.x &&
+                                       line.m_Position.y + line.m_Height + overhang > clip.y;
+                               });
+        }
+
+        bool FitsInside(const STextBlock& block, const STextLayout& layout, const Rectangle& clip)
+        {
+            const float overhang = std::max(1.0f, block.m_FontSize * GLYPH_OVERHANG);
+            return std::all_of(layout.m_vLines.begin(), layout.m_vLines.end(),
+                               [&](const STextLine& line)
+                               {
+                                   return line.m_Position.x - overhang >= clip.x &&
+                                       line.m_Position.y - overhang >= clip.y &&
+                                       line.m_Position.x + line.m_Width + overhang <= clip.x + clip.width &&
+                                       line.m_Position.y + line.m_Height + overhang <= clip.y + clip.height;
+                               });
+        }
+
         void DrawSelectionBackground(const STextBlock& block, const STextLayout& layout,
                                      const STextSelection& selection)
         {
@@ -758,7 +785,12 @@ namespace quark::ui
             return;
         }
         const STextLayout layout = LayoutTextBlock(block);
-        if (block.m_ClipToBox)
+        if (block.m_ClipToBox && !pSelection && !IsVisible(block, layout, clip))
+        {
+            return;
+        }
+        const bool clipped = block.m_ClipToBox && (pSelection || !FitsInside(block, layout, clip));
+        if (clipped)
         {
             CUiClip::Get().BeginRect(clip);
         }
@@ -783,7 +815,7 @@ namespace quark::ui
                                std::max(1.0f, std::round(pSelection->m_CaretWidth)), height },
                              pSelection->m_CaretColor);
         }
-        if (block.m_ClipToBox)
+        if (clipped)
         {
             EndScissorMode();
         }

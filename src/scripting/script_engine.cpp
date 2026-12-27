@@ -75,6 +75,40 @@ namespace quark::script
             return library.GetSymbol("SetScriptInputCallbacks") && library.GetSymbol("SetScriptRenderCallbacks") &&
                 pfnGetVersion && pfnGetVersion() == SDK_VERSION;
         }
+
+        bool IsStandaloneProject(const fs::path& projectPath)
+        {
+            std::error_code ec;
+            return fs::exists(projectPath / "__settings", ec) ||
+                projectPath.filename().string().rfind("QuarkRuntime-", 0) == 0;
+        }
+
+        fs::path FindScriptDll(const fs::path& projectPath, const std::string& gameName)
+        {
+            std::error_code ec;
+            for (const fs::path& directory :
+                 { projectPath, CScriptBuilder::GetExecutableDirectory(), projectPath / "Debug",
+                   projectPath / "Release", projectPath / "Build" / gameName, fs::current_path(ec) })
+            {
+                for (const std::string& baseName : { std::string("GameScripts"), gameName })
+                {
+                    for (const std::string& fileName : CScriptBuilder::GetLibraryFileNames(baseName))
+                    {
+                        if (fs::is_regular_file(directory / fileName, ec))
+                        {
+                            return directory / fileName;
+                        }
+                    }
+                }
+            }
+            return {};
+        }
+
+        std::string GetGameName(const fs::path& projectPath)
+        {
+            const std::string name = projectPath.filename().string();
+            return name.empty() ? "Game" : name;
+        }
     } // anonymous
 
     SInputCallbacks g_InputCallbacks;
@@ -116,6 +150,7 @@ namespace quark::script
     {
         m_CursorLocked = false;
         UnloadScriptDll();
+        RemoveShadowDll();
     }
 
     void CScriptEngine::SetCursorLocked(bool locked)
@@ -186,13 +221,25 @@ namespace quark::script
             fs::create_directories(hotDir, ec);
             if (!ec)
             {
+                const auto sourceTime = fs::last_write_time(srcDll, ec);
+#if defined(_WIN32)
+                if (!m_ShadowDllPath.empty() && !ec && m_ShadowSourcePath == dllPath &&
+                    m_ShadowSourceTime == sourceTime && fs::is_regular_file(m_ShadowDllPath, ec))
+                {
+                    loadTargetPath = m_ShadowDllPath;
+                }
+#endif
+                RemoveShadowDll(loadTargetPath);
                 const std::string shadowName = srcDll.stem().string() + "_hot_" + std::to_string(++m_ShadowDllCounter) +
                     srcDll.extension().string();
                 const fs::path shadowPath = hotDir / shadowName;
-                if (fs::copy_file(srcDll, shadowPath, fs::copy_options::overwrite_existing, ec) && !ec)
+                if (loadTargetPath == dllPath &&
+                    fs::copy_file(srcDll, shadowPath, fs::copy_options::overwrite_existing, ec) && !ec)
                 {
                     loadTargetPath = shadowPath.string();
                     m_ShadowDllPath = loadTargetPath;
+                    m_ShadowSourcePath = dllPath;
+                    m_ShadowSourceTime = sourceTime;
                 }
             }
         }
@@ -208,6 +255,7 @@ namespace quark::script
         m_LoadedDllPath = dllPath;
         if (!m_StandaloneRuntime)
         {
+            CDynamicLibrary::KeepLoaded("QuarkEngine.dll");
             m_pScriptDebugInfo =
                 std::make_shared<CScriptDebugInfo>(loadTargetPath, dllPath, srcDll.parent_path().string());
             m_ScriptImageBase = CScriptCallGuard::GetImageBase(m_Dll.GetSymbol("SetScriptInputCallbacks"));
@@ -282,7 +330,11 @@ namespace quark::script
             m_pScriptDebugInfo.reset();
             m_ScriptImageBase = 0;
         }
-        if (!m_ShadowDllPath.empty())
+    }
+
+    void CScriptEngine::RemoveShadowDll(const std::string& usedPath)
+    {
+        if (!m_ShadowDllPath.empty() && m_ShadowDllPath != usedPath)
         {
             std::error_code ec;
             fs::remove(m_ShadowDllPath, ec);
@@ -463,6 +515,39 @@ namespace quark::script
         }
     }
 
+    bool CScriptEngine::NeedsScriptBuild(const std::string& projectPath) const
+    {
+        const fs::path projectRoot(projectPath);
+        if (IsStandaloneProject(projectRoot))
+        {
+            return false;
+        }
+        const std::vector<fs::path> vFiles = CScriptProjectLayout::FindScriptFiles(projectRoot);
+        if (std::none_of(vFiles.begin(), vFiles.end(),
+                         [](const fs::path& path)
+                         {
+                             return path.extension() == ".cpp";
+                         }))
+        {
+            return false;
+        }
+        const fs::path dllPath = FindScriptDll(projectRoot, GetGameName(projectRoot));
+        if (dllPath.empty() || !CScriptBuilder::HasMatchingCompilerAbi(projectRoot) ||
+            CScriptBuilder::IsReleaseBuild(projectRoot))
+        {
+            return true;
+        }
+
+        std::error_code ec;
+        const auto dllWriteTime = fs::last_write_time(dllPath, ec);
+        return std::any_of(vFiles.begin(), vFiles.end(),
+                           [&](const fs::path& path)
+                           {
+                               std::error_code fileError;
+                               return fs::last_write_time(path, fileError) > dllWriteTime && !fileError;
+                           });
+    }
+
     void CScriptEngine::StartPlay(CScene& scene, const std::string& projectPath, CDynamicLibrary* pExternalDll,
                                   const std::string& activeScenePath, FSceneLoadedCallback onSceneLoaded,
                                   CScriptSceneLoader::FRestoreEntity restoreEntity)
@@ -478,11 +563,7 @@ namespace quark::script
             RefreshAvailableScripts(projectPath);
         }
 
-        std::string gameName = fs::path(projectPath).filename().string();
-        if (gameName.empty())
-        {
-            gameName = "Game";
-        }
+        const std::string gameName = GetGameName(projectPath);
 
         m_Clock.m_TimeScale = 1.0f;
         m_Clock.m_DeltaTime = SScriptClock::DEFAULT_DELTA_TIME;
@@ -619,91 +700,16 @@ namespace quark::script
             const std::string libExt = CScriptBuilder::GetLibraryExtension();
             const fs::path primaryDllPath = fs::path(projectPath) / ("GameScripts" + libExt);
             const fs::path namedDllPath = fs::path(projectPath) / (gameName + libExt);
+            const bool isStandaloneRuntime = IsStandaloneProject(projectPath);
+            const fs::path activeDllPath =
+                m_ScriptLoadMode == EScriptLoadMode::NONE ? fs::path{} : FindScriptDll(projectPath, gameName);
+            if (activeDllPath.empty() && isStandaloneRuntime)
+            {
+                TraceLog(LogLevel::Warn, "SCRIPT", "Standalone runtime: no script DLL found in search paths");
+            }
+            const bool canBuild = !isStandaloneRuntime && m_ScriptLoadMode == EScriptLoadMode::BUILD_IF_NEEDED;
+            bool needsBuild = canBuild && NeedsScriptBuild(projectPath);
             std::error_code ec;
-
-            std::vector<fs::path> vSearchPaths;
-            auto addSearchDir = [&](const fs::path& dir)
-            {
-                for (const auto& name : CScriptBuilder::GetLibraryFileNames("GameScripts"))
-                {
-                    vSearchPaths.push_back(dir / name);
-                }
-                for (const auto& name : CScriptBuilder::GetLibraryFileNames(gameName))
-                {
-                    vSearchPaths.push_back(dir / name);
-                }
-            };
-
-            addSearchDir(fs::path(projectPath));
-            addSearchDir(CScriptBuilder::GetExecutableDirectory());
-            addSearchDir(fs::path(projectPath) / "Debug");
-            addSearchDir(fs::path(projectPath) / "Release");
-            addSearchDir(fs::path(projectPath) / "Build" / gameName);
-            addSearchDir(fs::current_path());
-
-            const bool isStandaloneRuntime = fs::exists(fs::path(projectPath) / "__settings") ||
-                (fs::path(projectPath).filename().string().rfind("QuarkRuntime-", 0) == 0);
-
-            bool needsBuild = false;
-            if (!isStandaloneRuntime &&
-                (!CScriptBuilder::HasMatchingCompilerAbi(projectPath) || CScriptBuilder::IsReleaseBuild(projectPath)))
-            {
-                needsBuild = true;
-            }
-            fs::path activeDllPath;
-            for (const auto& path : vSearchPaths)
-            {
-                if (fs::is_regular_file(path, ec))
-                {
-                    activeDllPath = path;
-                    break;
-                }
-            }
-
-            if (activeDllPath.empty())
-            {
-                if (!isStandaloneRuntime)
-                {
-                    needsBuild = true;
-                }
-                else
-                {
-                    TraceLog(LogLevel::Warn, "SCRIPT", "Standalone runtime: no script DLL found in search paths");
-                }
-            }
-            else if (!isStandaloneRuntime)
-            {
-                auto dllWriteTime = fs::last_write_time(activeDllPath, ec);
-                if (!ec)
-                {
-                    for (fs::recursive_directory_iterator
-                             iterator(fs::path(projectPath), fs::directory_options::skip_permission_denied, ec),
-                         end;
-                         !ec && iterator != end; iterator.increment(ec))
-                    {
-                        const fs::directory_entry& entry = *iterator;
-                        if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
-                        {
-                            iterator.disable_recursion_pending();
-                            continue;
-                        }
-                        if (ec || !entry.is_regular_file(ec))
-                        {
-                            ec.clear();
-                            continue;
-                        }
-                        const std::string ext = entry.path().extension().string();
-                        if (ext == ".cpp" || ext == ".hpp" || ext == ".h")
-                        {
-                            if (fs::last_write_time(entry.path(), ec) > dllWriteTime)
-                            {
-                                needsBuild = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
 
             bool loaded = false;
             if (!needsBuild && !activeDllPath.empty())
@@ -717,7 +723,7 @@ namespace quark::script
                     else if (!isStandaloneRuntime)
                     {
                         UnloadScriptDll();
-                        needsBuild = true;
+                        needsBuild = canBuild;
                     }
                     else
                     {
@@ -726,7 +732,7 @@ namespace quark::script
                 }
             }
 
-            if (!loaded && needsBuild && !isStandaloneRuntime)
+            if (!loaded && needsBuild)
             {
                 std::string buildError;
                 std::error_code removeEc;

@@ -17,12 +17,19 @@
 #include "application_plugin_bridge.h"
 #include "engine/bundled_devkit.h"
 #include "engine/canvas_system.h"
+#include "engine/directory_scanner.h"
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "plugins/plugin_manager.h"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <exception>
+#include <filesystem>
+#include <future>
+#include <string>
+#include <utility>
 namespace fs = std::filesystem;
 
 namespace
@@ -73,6 +80,32 @@ CEditor::CEditor()
     m_Assets.SetTaskPool(m_CpuTaskPool);
 }
 
+namespace
+{
+    SScriptWatchResult ScanScriptFiles(const std::string& projectPath)
+    {
+        SScriptWatchResult result;
+        result.m_ProjectPath = projectPath;
+        for (const quark::SScannedEntry& entry :
+             quark::CDirectoryScanner::Scan(std::filesystem::path(projectPath) / "resources"))
+        {
+            std::string extension = entry.m_Path.extension().string();
+            std::transform(extension.begin(), extension.end(), extension.begin(),
+                           [](unsigned char character)
+                           {
+                               return static_cast<char>(std::tolower(character));
+                           });
+            if (entry.m_IsDirectory || (extension != ".hpp" && extension != ".h" && extension != ".cpp"))
+            {
+                continue;
+            }
+            result.m_HasSources = result.m_HasSources || extension == ".cpp";
+            result.m_FileTimes[entry.m_RelativePath] = entry.m_WriteTime;
+        }
+        return result;
+    }
+} // anonymous
+
 CEditor::~CEditor() = default;
 
 void CEditor::Unload()
@@ -95,6 +128,11 @@ void CEditor::Unload()
     {
         m_HistoryRestoreFuture.wait();
         m_HistoryRestoreFuture = {};
+    }
+    if (m_ScriptWatchFuture.valid())
+    {
+        m_ScriptWatchFuture.wait();
+        m_ScriptWatchFuture = {};
     }
     if (m_ScriptHotReloadFuture.valid())
     {
@@ -170,6 +208,7 @@ void CEditor::SaveStateFor(const std::vector<int>& vEntityIndices)
 
 void CEditor::BeginUndoScope(const std::vector<int>& vEntityIndices)
 {
+    const SSceneHierarchyScope hierarchyScope(m_Scene);
     std::vector<int> vIndices = vEntityIndices;
     std::vector<bool> vVisited(m_Scene.m_vEntities.size(), false);
     m_vUndoScopeIds.clear();
@@ -224,6 +263,7 @@ void CEditor::EndPluginCommand()
 void CEditor::SetStatusMessage(const char* pMessage)
 {
     m_StatusMessage = pMessage ? pMessage : "";
+    m_StatusMessage = m_StatusMessage.substr(0, m_StatusMessage.find_first_of("\r\n"));
 }
 
 void CEditor::RequestSceneRedraw()
@@ -238,6 +278,11 @@ bool CEditor::IsHistoryRestorePending() const
 
 bool CEditor::BeginPlayMode()
 {
+    return StartPlayMode(false);
+}
+
+bool CEditor::StartPlayMode(bool scriptsReady)
+{
     if (m_IsPlaying || IsHistoryRestorePending() || m_PlayModeSnapshot.has_value())
     {
         return false;
@@ -248,6 +293,12 @@ bool CEditor::BeginPlayMode()
         return false;
     }
 
+    quark::script::CScriptEngine& scriptEngine = quark::script::CScriptEngine::Get();
+    if (!scriptsReady && m_ScriptBuildError.empty() && !m_ScriptHotReloadInProgress && !m_BuildInProgress &&
+        scriptEngine.NeedsScriptBuild(m_ProjectPath))
+    {
+        m_ScriptHotReloadPending = true;
+    }
     if (m_ScriptHotReloadInProgress || m_ScriptHotReloadPending)
     {
         m_PendingPlayStart = true;
@@ -267,8 +318,14 @@ bool CEditor::BeginPlayMode()
     m_PlayModeSnapshot = quark::CSceneDocument::CaptureSnapshot(m_Scene);
     if (m_Preferences.m_ConsoleClearOnPlay)
     {
-        quark::script::CScriptEngine::Get().GetLog().Clear();
+        scriptEngine.GetLog().Clear();
     }
+    if (!m_ScriptBuildError.empty())
+    {
+        scriptEngine.LogBuildErrors("The scripts are not running because their build failed", m_ScriptBuildError);
+    }
+    scriptEngine.SetScriptLoadMode(m_ScriptBuildError.empty() ? quark::script::EScriptLoadMode::USE_EXISTING
+                                                              : quark::script::EScriptLoadMode::NONE);
     m_IsPlaying = true;
     m_StepFrameRequested = false;
     m_GameViewActive = true;
@@ -893,9 +950,58 @@ void CEditor::PollDevkitExtraction()
     }
 }
 
+void CEditor::PollScriptWatch()
+{
+    if (m_ScriptWatchFuture.valid())
+    {
+        if (m_ScriptWatchFuture.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
+        {
+            return;
+        }
+        SScriptWatchResult result = m_ScriptWatchFuture.get();
+        if (result.m_ProjectPath == m_ProjectPath)
+        {
+            ApplyScriptWatch(result);
+        }
+    }
+
+    const double now = GetTime();
+    if (now - m_LastScriptWatchTime < 0.5)
+    {
+        return;
+    }
+    m_LastScriptWatchTime = now;
+    m_ScriptWatchFuture = std::async(std::launch::async,
+                                     [projectPath = m_ProjectPath]()
+                                     {
+                                         return ScanScriptFiles(projectPath);
+                                     });
+}
+
+void CEditor::ApplyScriptWatch(SScriptWatchResult& result)
+{
+    const bool projectChanged = m_ScriptWatchProjectPath != m_ProjectPath;
+    if (!projectChanged && result.m_FileTimes == m_ScriptFileTimes)
+    {
+        return;
+    }
+    m_ScriptWatchProjectPath = m_ProjectPath;
+    m_ScriptFileTimes = std::move(result.m_FileTimes);
+    m_ScriptBuildError.clear();
+    if (!projectChanged)
+    {
+        SyncSceneScriptFields();
+    }
+    if (result.m_HasSources)
+    {
+        m_ScriptHotReloadPending = true;
+    }
+}
+
 void CEditor::PollScriptHotReload()
 {
     auto& scriptEngine = quark::script::CScriptEngine::Get();
+    bool scriptBuildFinished = false;
     bool scriptBuildFailed = false;
 
     if (m_ScriptHotReloadInProgress && m_ScriptHotReloadFuture.valid())
@@ -904,9 +1010,12 @@ void CEditor::PollScriptHotReload()
         {
             const SScriptHotReloadResult result = m_ScriptHotReloadFuture.get();
             m_ScriptHotReloadInProgress = false;
+            scriptBuildFinished = true;
 
+            m_ScriptBuildError = result.m_ErrorMessage;
             if (result.m_Succeeded)
             {
+                m_ScriptBuildError.clear();
                 SyncSceneScriptFields();
                 scriptEngine.LogMessage(quark::script::EScriptLogLevel::INFO, "Hot Reload: GameScripts.dll is ready");
                 SetStatusMessage(m_IsPlaying ? CLanguageManager::Get().Word("scripts_rebuilt_next_play")
@@ -915,6 +1024,10 @@ void CEditor::PollScriptHotReload()
             else
             {
                 scriptBuildFailed = true;
+                if (m_ScriptBuildError.empty())
+                {
+                    m_ScriptBuildError = "Unknown error";
+                }
                 scriptEngine.LogBuildErrors("Hot Reload failed", result.m_ErrorMessage);
                 SetStatusMessage(CLanguageManager::Get().Word("script_hot_reload_failed"));
             }
@@ -926,69 +1039,7 @@ void CEditor::PollScriptHotReload()
         return;
     }
 
-    const double now = GetTime();
-    if ((now - m_LastScriptWatchTime) >= 0.5)
-    {
-        m_LastScriptWatchTime = now;
-
-        namespace fs = std::filesystem;
-        const fs::path projectRoot(m_ProjectPath);
-        const fs::path resourcesDir = projectRoot / "resources";
-
-        std::unordered_map<std::string, fs::file_time_type> currentTimes;
-        bool hasCppFiles = false;
-
-        std::error_code ec;
-        if (fs::is_directory(resourcesDir, ec) && !ec)
-        {
-            for (const auto& entry :
-                 fs::recursive_directory_iterator(resourcesDir, fs::directory_options::skip_permission_denied, ec))
-            {
-                if (ec || !entry.is_regular_file(ec))
-                {
-                    continue;
-                }
-                std::string ext = entry.path().extension().string();
-                std::transform(ext.begin(), ext.end(), ext.begin(),
-                               [](unsigned char c)
-                               {
-                                   return static_cast<char>(std::tolower(c));
-                               });
-                if (ext != ".hpp" && ext != ".h" && ext != ".cpp")
-                {
-                    continue;
-                }
-                if (ext == ".cpp")
-                {
-                    hasCppFiles = true;
-                }
-                const auto writeTime = entry.last_write_time(ec);
-                if (!ec)
-                {
-                    currentTimes[entry.path().string()] = writeTime;
-                }
-            }
-        }
-
-        if (m_ScriptWatchProjectPath != m_ProjectPath)
-        {
-            m_ScriptWatchProjectPath = m_ProjectPath;
-            m_ScriptFileTimes = std::move(currentTimes);
-            if (hasCppFiles)
-            {
-                m_ScriptHotReloadPending = true;
-            }
-        }
-        else if (currentTimes != m_ScriptFileTimes)
-        {
-            m_ScriptFileTimes = std::move(currentTimes);
-            SyncSceneScriptFields();
-            if (hasCppFiles)
-            {
-                m_ScriptHotReloadPending = true;
-            }
-        }
-    }
+    PollScriptWatch();
 
     if (m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress && !m_BuildInProgress)
     {
@@ -1017,6 +1068,6 @@ void CEditor::PollScriptHotReload()
     else if (m_PendingPlayStart && !m_ScriptHotReloadPending && !m_ScriptHotReloadInProgress && !m_BuildInProgress)
     {
         m_PendingPlayStart = false;
-        BeginPlayMode();
+        StartPlayMode(scriptBuildFinished);
     }
 }

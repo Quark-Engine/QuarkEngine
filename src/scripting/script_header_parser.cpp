@@ -12,7 +12,7 @@
 #include <initializer_list>
 #include <sstream>
 #include <string>
-#include <system_error>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -519,44 +519,13 @@ namespace quark::script
     std::vector<SParsedScriptInfo> CScriptHeaderParser::ScanProjectScripts(const std::string& projectPath)
     {
         std::vector<SParsedScriptInfo> vResults;
-        const fs::path root(projectPath);
-        std::error_code ec;
-
-        if (!fs::exists(root, ec))
+        for (const fs::path& path : CScriptProjectLayout::FindScriptFiles(projectPath))
         {
-            return vResults;
-        }
-
-        for (fs::recursive_directory_iterator iterator(root, fs::directory_options::skip_permission_denied, ec), end;
-             !ec && iterator != end; iterator.increment(ec))
-        {
-            const fs::directory_entry& entry = *iterator;
-            if (entry.is_directory(ec) && CScriptProjectLayout::IsIgnoredDirectory(entry.path()))
+            SParsedScriptInfo info;
+            if (path.extension() != ".cpp" && !path.filename().string().starts_with('.') &&
+                ParseHeader(path.string(), info))
             {
-                iterator.disable_recursion_pending();
-                continue;
-            }
-            if (ec || !entry.is_regular_file(ec))
-            {
-                ec.clear();
-                continue;
-            }
-
-            const fs::path path = entry.path();
-            const std::string filename = path.filename().string();
-            if (filename.rfind(".", 0) == 0)
-            {
-                continue;
-            }
-
-            const std::string ext = path.extension().string();
-            if (ext == ".hpp" || ext == ".h")
-            {
-                SParsedScriptInfo info;
-                if (ParseHeader(path.string(), info))
-                {
-                    vResults.push_back(info);
-                }
+                vResults.push_back(std::move(info));
             }
         }
 

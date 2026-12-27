@@ -10,6 +10,7 @@ class CModelService
 {
 public:
     static void UpdateModel(CEntity* pEntity, const CFreetypeTextMesh& textMesh);
+    static bool GenerateTextModel(CEntity& entity, const CFreetypeTextMesh& textMesh);
     static void RebuildMeshNormals(Mesh& mesh);
     static bool EnsureAssetLoaded(CModelAsset& asset);
     static bool LoadInstance(const CModelAsset& asset, Model& model);

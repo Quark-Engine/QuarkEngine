@@ -3141,7 +3141,7 @@ void CEditor::DrawConfirmationModals()
 {
     SModalState& modal = m_Ui.m_Modal;
 
-    if (modal.m_PendingDelete.m_pEditor && modal.m_PendingDelete.m_pEntity)
+    if (modal.m_ShowDeleteConfirmation)
     {
         std::string popupName = lang.Word("confirm_delete_title");
         popupName += "###ConfirmDelete";
@@ -3154,32 +3154,17 @@ void CEditor::DrawConfirmationModals()
             ImGui::TextUnformatted(lang.Word("delete_selected_entity"));
             if (ImGui::Button(lang.Word("delete")))
             {
-                CEditor* pEditorToDelete = modal.m_PendingDelete.m_pEditor;
-                CEntity* pEntityToDelete = modal.m_PendingDelete.m_pEntity;
-                const bool deleteSelection = modal.m_PendingDelete.m_DeleteSelection;
-                modal.m_PendingDelete.m_pEditor = nullptr;
-                modal.m_PendingDelete.m_pEntity = nullptr;
-                modal.m_PendingDelete.m_DeleteSelection = false;
+                modal.m_ShowDeleteConfirmation = false;
                 const bool previousConfirm = m_Preferences.m_ConfirmDelete;
                 m_Preferences.m_ConfirmDelete = false;
-                if (deleteSelection)
-                {
-                    pEditorToDelete->SaveState();
-                    CSceneEntityCommands::EraseSelection(*pEditorToDelete);
-                }
-                else
-                {
-                    CSceneEntityCommands::Delete(*pEditorToDelete, pEntityToDelete);
-                }
+                CSceneEntityCommands::DeleteSelection(*this);
                 m_Preferences.m_ConfirmDelete = previousConfirm;
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
             if (ImGui::Button(lang.Word("cancel")))
             {
-                modal.m_PendingDelete.m_pEditor = nullptr;
-                modal.m_PendingDelete.m_pEntity = nullptr;
-                modal.m_PendingDelete.m_DeleteSelection = false;
+                modal.m_ShowDeleteConfirmation = false;
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();

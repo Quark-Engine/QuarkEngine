@@ -57,6 +57,13 @@ struct SScriptHotReloadResult
     std::string m_ErrorMessage;
 };
 
+struct SScriptWatchResult
+{
+    std::string m_ProjectPath;
+    std::unordered_map<std::string, std::int64_t> m_FileTimes;
+    bool m_HasSources = false;
+};
+
 class CEditor
 {
 public:
@@ -86,6 +93,8 @@ public:
     void RequestSceneRedraw();
     void PollHistoryRestore();
     void PollScriptHotReload();
+    void PollScriptWatch();
+    void ApplyScriptWatch(SScriptWatchResult& result);
     void PollDevkitExtraction();
     void SyncSceneScriptFields();
     bool IsHistoryRestorePending() const;
@@ -179,12 +188,14 @@ public:
     std::future<SBuildTaskResult> m_BuildFuture;
 
     std::string m_ScriptWatchProjectPath;
-    std::unordered_map<std::string, std::filesystem::file_time_type> m_ScriptFileTimes;
+    std::unordered_map<std::string, std::int64_t> m_ScriptFileTimes;
+    std::future<SScriptWatchResult> m_ScriptWatchFuture;
     double m_LastScriptWatchTime = 0.0;
     bool m_ScriptHotReloadInProgress = false;
     bool m_ScriptHotReloadPending = false;
     bool m_DevkitStatusShown = false;
     bool m_PendingPlayStart = false;
+    std::string m_ScriptBuildError;
     std::future<SScriptHotReloadResult> m_ScriptHotReloadFuture;
 
     bool m_ShowConsole = true;
@@ -193,6 +204,7 @@ public:
     void SetScene2DMode(CFlyCamera& camera, bool enabled);
 
 private:
+    bool StartPlayMode(bool scriptsReady);
     void StartSnapshotRestore(const quark::SSceneSnapshot& snapshot, bool playRestore);
     void StartHistoryRestore(bool undo);
     void DrawMainMenuBar(SPluginContext* pCtx, ImGuiID dockspaceId, CFlyCamera& camera);

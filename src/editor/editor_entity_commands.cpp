@@ -4,68 +4,81 @@
 #include "editor/editor_state.h"
 #include "editor/editor_hierarchy_utils.h"
 #include "application_plugin_bridge.h"
+#include "engine/scene_runtime.h"
 #include "models.h"
 #include "tex.h"
 #include "imgui.h"
 
 #include <algorithm>
+#include <charconv>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
+namespace
+{
+    std::optional<int> ParseCopyNumber(std::string_view digits)
+    {
+        constexpr size_t MAX_DIGITS = 9;
+        int value = 0;
+        const char* pEnd = digits.data() + digits.size();
+        const std::from_chars_result result = std::from_chars(digits.data(), pEnd, value);
+        if (digits.size() > MAX_DIGITS || result.ec != std::errc() || result.ptr != pEnd || value < 0)
+        {
+            return std::nullopt;
+        }
+        return value;
+    }
+} // anonymous
+
 std::string CSceneEntityCommands::MakeDuplicateName(const CScene& scene, const std::string& name)
 {
     std::string base = name;
-    int start = 1;
+    int number = 1;
     const size_t open = name.find(" (");
     if (open != std::string::npos && open + 2 < name.size() && name.back() == ')')
     {
-        int value = 0;
-        bool numeric = true;
-        for (size_t i = open + 2; i + 1 < name.size(); ++i)
-        {
-            const char c = name[i];
-            if (c >= '0' && c <= '9')
-            {
-                value = value * 10 + (c - '0');
-            }
-            else
-            {
-                numeric = false;
-                break;
-            }
-        }
-        if (numeric)
+        const std::string_view digits = std::string_view(name).substr(open + 2, name.size() - open - 3);
+        if (const std::optional<int> parsed = digits.empty() ? 0 : ParseCopyNumber(digits))
         {
             base = name.substr(0, open);
-            start = value + 1;
+            number = *parsed + 1;
         }
     }
-    auto isTaken = [&](const std::string& candidate)
+
+    const std::string prefix = base + " (";
+    std::unordered_set<int> usedNumbers;
+    for (const CEntity& entity : scene.m_vEntities)
     {
-        for (const auto& entity : scene.m_vEntities)
+        const std::string_view other = entity.m_Name;
+        if (other.size() <= prefix.size() + 1 || other.back() != ')' || !other.starts_with(prefix))
         {
-            if (entity.m_Name == candidate)
-            {
-                return true;
-            }
+            continue;
         }
-        return false;
-    };
-    for (int suffix = start;; ++suffix)
-    {
-        const std::string candidate = base + " (" + std::to_string(suffix) + ")";
-        if (!isTaken(candidate))
+        const std::string_view digits = other.substr(prefix.size(), other.size() - prefix.size() - 1);
+        if (const std::optional<int> used = ParseCopyNumber(digits); used && digits == std::to_string(*used))
         {
-            return candidate;
+            usedNumbers.insert(*used);
         }
     }
+    while (usedNumbers.contains(number))
+    {
+        ++number;
+    }
+    return prefix + std::to_string(number) + ")";
 }
 
 CEntity CSceneEntityCommands::CloneInstance(const CEntity& source, CScene& scene)
 {
     CEntity copy = source;
+    if (scene.m_pComponentRegistry)
+    {
+        copy.GetComponents()->CloneCustomComponents(*source.m_pComponents, *scene.m_pComponentRegistry);
+    }
     CMeshComponent* pMesh = copy.GetMeshComponent();
     if (pMesh)
     {
@@ -201,10 +214,18 @@ namespace
     }
 } // anonymous
 
-void CSceneEntityCommands::RemapClonedReferences(CScene& scene, const std::vector<int>& vAllCreated,
-                                                 const std::unordered_map<int, int>& sourceToClone)
+void CSceneEntityCommands::FinishCloning(CEditor& editor, const std::vector<int>& vAllCreated,
+                                         const std::unordered_map<int, int>& sourceToClone)
 {
-    RemapReferences(scene, vAllCreated, sourceToClone);
+    RemapReferences(editor.m_Scene, vAllCreated, sourceToClone);
+    for (const int createdIndex : vAllCreated)
+    {
+        CEntity& entity = editor.m_Scene.m_vEntities[static_cast<size_t>(createdIndex)];
+        if (entity.GetComponents()->GetComponentOfType<CText3DComponent>())
+        {
+            quark::CSceneRuntime::RestoreEntityModel(entity, editor.m_Assets);
+        }
+    }
 }
 
 void CSceneEntityCommands::Duplicate(CEditor& editor, CEntity* pEntity)
@@ -224,7 +245,7 @@ void CSceneEntityCommands::Duplicate(CEditor& editor, CEntity* pEntity)
     std::vector<int> vAllCreated;
     std::unordered_map<int, int> sourceToClone;
     const int rootCreated = CloneSubtreeRecursive(editor.m_Scene, sourceIndex, parentId, vAllCreated, sourceToClone);
-    RemapClonedReferences(editor.m_Scene, vAllCreated, sourceToClone);
+    FinishCloning(editor, vAllCreated, sourceToClone);
     if (rootCreated >= 0)
     {
         editor.m_Scene.MarkHierarchyDirty();
@@ -261,7 +282,7 @@ void CSceneEntityCommands::DuplicateSelection(CEditor& editor)
             vCreatedRoots.push_back(createdRoot);
         }
     }
-    RemapClonedReferences(editor.m_Scene, vAllCreated, sourceToClone);
+    FinishCloning(editor, vAllCreated, sourceToClone);
 
     if (!vCreatedRoots.empty())
     {
@@ -324,45 +345,15 @@ void CSceneEntityCommands::EraseSelection(CEditor& editor)
     editor.RequestSceneRedraw();
 }
 
-void CSceneEntityCommands::Delete(CEditor& editor, CEntity* pEntity)
-{
-    SModalState& modal = editor.m_Ui.m_Modal;
-    if (!pEntity)
-    {
-        return;
-    }
-    if (editor.m_Preferences.m_ConfirmDelete)
-    {
-        modal.m_PendingDelete.m_pEditor = &editor;
-        modal.m_PendingDelete.m_pEntity = pEntity;
-        modal.m_PendingDelete.m_DeleteSelection = false;
-        return;
-    }
-
-    const int index = static_cast<int>(pEntity - editor.m_Scene.m_vEntities.data());
-    editor.SaveState();
-    Erase(editor, index);
-}
-
 void CSceneEntityCommands::DeleteSelection(CEditor& editor)
 {
-    const std::vector<int> vRoots = GetRootSelectedIndices(editor.m_Scene);
-    if (vRoots.empty())
+    if (GetRootSelectedIndices(editor.m_Scene).empty())
     {
         return;
     }
-    if (vRoots.size() == 1)
-    {
-        Delete(editor, &editor.m_Scene.m_vEntities[vRoots.front()]);
-        return;
-    }
-
     if (editor.m_Preferences.m_ConfirmDelete)
     {
-        SModalState& modal = editor.m_Ui.m_Modal;
-        modal.m_PendingDelete.m_pEditor = &editor;
-        modal.m_PendingDelete.m_pEntity = &editor.m_Scene.m_vEntities[vRoots.front()];
-        modal.m_PendingDelete.m_DeleteSelection = true;
+        editor.m_Ui.m_Modal.m_ShowDeleteConfirmation = true;
         return;
     }
 

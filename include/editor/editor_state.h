@@ -1,6 +1,7 @@
 #ifndef __EDITOR_EDITOR_STATE_H__
 #define __EDITOR_EDITOR_STATE_H__
 
+#include "text_mesh.h"
 #include "QuarkCore/QuarkCore.hpp"
 #include "../entity.h"
 #include "editor_animation_undo.h"
@@ -132,13 +133,6 @@ public:
 
 class CEditor;
 
-struct SPendingEntityDelete
-{
-    CEditor* m_pEditor = nullptr;
-    CEntity* m_pEntity = nullptr;
-    bool m_DeleteSelection = false;
-};
-
 struct SDeferredHierarchyDelete
 {
     CEditor* m_pEditor = nullptr;
@@ -150,7 +144,7 @@ struct SModalState
 {
     bool m_ShowExitConfirmation = false;
     bool m_ShowPreferences = false;
-    SPendingEntityDelete m_PendingDelete;
+    bool m_ShowDeleteConfirmation = false;
     SDeferredHierarchyDelete m_DeferredHierarchyDelete;
 };
 
@@ -355,7 +349,18 @@ struct SFontPickerState
     std::vector<std::pair<std::string, std::string>> m_vFonts;
     std::vector<const char*> m_vFontNames;
     int m_SelectedIndex = -1;
-    bool m_Scanned = false;
+    std::string m_ScannedProject;
+
+    bool Refresh(const std::string& projectPath)
+    {
+        if (!m_vFonts.empty() && m_ScannedProject == projectPath)
+        {
+            return false;
+        }
+        m_vFonts = CFreetypeTextMesh::GetSystemFonts(projectPath);
+        m_ScannedProject = projectPath;
+        return true;
+    }
 };
 
 struct SEntityRenameState

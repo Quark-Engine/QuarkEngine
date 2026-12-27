@@ -24,6 +24,32 @@ namespace
         return json;
     }
 
+    class CPluginThing : public IComponent
+    {
+    public:
+        CPluginThing() : IComponent(COMPONENT_CUSTOM, "Plugin Thing")
+        {
+        }
+
+        std::string GetTypeName() const override
+        {
+            return "Plugin Thing";
+        }
+
+        void Serialize(nlohmann::json& json) const override
+        {
+            json["power"] = m_Power;
+        }
+
+        void Deserialize(const nlohmann::json& json) override
+        {
+            m_Power = json.value("power", 0);
+        }
+
+    private:
+        int m_Power = 0;
+    };
+
     void ChangeValues(nlohmann::json& json)
     {
         if (json.is_structured())
@@ -79,6 +105,35 @@ TEST(ComponentClipboard, RestoresDefaultsOfEveryBuiltInComponent)
         CHECK_MSG(pTarget->m_Enabled, typeName.c_str());
     }
     CHECK(changedTypes > 30);
+}
+
+TEST(ComponentClipboard, CopiesOfAnEntityKeepEveryComponent)
+{
+    CComponentFactoryRegistry factories;
+    factories.Register("Plugin Thing",
+                       []()
+                       {
+                           return std::make_shared<CPluginThing>();
+                       });
+    for (const std::string& typeName : factories.TypeNames())
+    {
+        CEntity source = MakeEntity("source");
+        const std::shared_ptr<IComponent> pComponent = factories.Create(typeName);
+        nlohmann::json changed = ToJson(*pComponent);
+        ChangeValues(changed);
+        pComponent->Deserialize(changed);
+        source.GetComponents()->GetAllComponents().clear();
+        source.GetComponents()->AddComponent(pComponent);
+
+        CEntity copy = source;
+        copy.GetComponents()->CloneCustomComponents(*source.GetComponents(), factories);
+        CHECK_MSG(copy.GetComponents()->GetAllComponents().size() == 1, typeName.c_str());
+        nlohmann::json expected;
+        nlohmann::json actual;
+        source.GetComponents()->Serialize(expected);
+        copy.GetComponents()->Serialize(actual);
+        CHECK_MSG(actual == expected, typeName.c_str());
+    }
 }
 
 TEST(ComponentClipboard, PastesOnlyIntoTheSameType)

@@ -25,6 +25,7 @@
 #include "scripting/script_tween.h"
 #include "scripting/script_ui_clicks.h"
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -34,6 +35,13 @@
 
 namespace quark::script
 {
+    enum class EScriptLoadMode
+    {
+        BUILD_IF_NEEDED,
+        USE_EXISTING,
+        NONE
+    };
+
     class CScriptEngine
     {
     public:
@@ -78,6 +86,11 @@ namespace quark::script
         bool IsEntityPendingDestroy(int entityId) const;
         void FlushPendingDestroys(CScene& scene);
 
+        void SetScriptLoadMode(EScriptLoadMode mode)
+        {
+            m_ScriptLoadMode = mode;
+        }
+        bool NeedsScriptBuild(const std::string& projectPath) const;
         void StartPlay(CScene& scene, const std::string& projectPath, CDynamicLibrary* pExternalDll = nullptr,
                        const std::string& activeScenePath = "", FSceneLoadedCallback onSceneLoaded = nullptr,
                        CScriptSceneLoader::FRestoreEntity restoreEntity = nullptr);
@@ -454,6 +467,7 @@ namespace quark::script
         Vec2 m_ViewportPointerScale = { 1.0f, 1.0f };
         bool m_QuitRequested = false;
         bool m_StandaloneRuntime = false;
+        EScriptLoadMode m_ScriptLoadMode = EScriptLoadMode::BUILD_IF_NEEDED;
         std::string m_ProductName;
         int m_TargetFrameRate = 0;
         bool m_VSyncEnabled = false;
@@ -462,7 +476,11 @@ namespace quark::script
         CPlayerPrefs m_PlayerPrefs;
         std::string m_PlayerPrefsLocationKey;
         CInputMap m_InputMap;
+        void RemoveShadowDll(const std::string& usedPath = "");
+
         std::string m_ShadowDllPath;
+        std::string m_ShadowSourcePath;
+        std::filesystem::file_time_type m_ShadowSourceTime{};
         std::shared_ptr<CScriptDebugInfo> m_pScriptDebugInfo;
         std::uintptr_t m_ScriptImageBase = 0;
         std::uint64_t m_ShadowDllCounter = 0;

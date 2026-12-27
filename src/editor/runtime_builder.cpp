@@ -7,6 +7,7 @@
 #include "input_map.h"
 #include "nlohmann/json.hpp"
 #include "project.h"
+#include "text_mesh.h"
 
 #include <algorithm>
 #include <chrono>
@@ -309,6 +310,11 @@ namespace
     {
         const std::string fileName = ToLowerAscii(fontPath.filename().string());
         if (fileName == "rubik-regular.ttf")
+        {
+            return true;
+        }
+        if (projectText.find("\"font_path\"") != std::string::npos &&
+            fs::path(CFreetypeTextMesh::GetDefaultFontPath()).filename() == fontPath.filename())
         {
             return true;
         }

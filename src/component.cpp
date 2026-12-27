@@ -2229,9 +2229,33 @@ std::shared_ptr<IComponent> CComponentManager::CloneComponent(const IComponent& 
             break;
 
         default:
+            if (const auto* pText = dynamic_cast<const CText3DComponent*>(&component))
+            {
+                pCloned = std::make_shared<CText3DComponent>(*pText);
+            }
             break;
     }
     return pCloned;
+}
+
+void CComponentManager::CloneCustomComponents(const CComponentManager& source,
+                                              const CComponentFactoryRegistry& factories)
+{
+    for (const auto& pComponent : source.m_vComponents)
+    {
+        if (!pComponent || pComponent->GetType() != COMPONENT_CUSTOM || factories.IsBuiltIn(pComponent->GetTypeName()))
+        {
+            continue;
+        }
+        if (std::shared_ptr<IComponent> pCloned = factories.Create(pComponent->GetTypeName()))
+        {
+            nlohmann::json data = nlohmann::json::object();
+            pComponent->Serialize(data);
+            pCloned->Deserialize(data);
+            pCloned->m_Enabled = pComponent->m_Enabled;
+            AddComponent(std::move(pCloned));
+        }
+    }
 }
 
 void CComponentManager::CloneInto(const CComponentManager& source)

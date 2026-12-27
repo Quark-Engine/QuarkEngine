@@ -47,6 +47,10 @@ public:
                                         const std::filesystem::path& assetPath);
 
     void SetTextMesh(CFreetypeTextMesh& textMesh);
+    const CFreetypeTextMesh* GetTextMesh() const
+    {
+        return m_pTextMesh;
+    }
     void SetTaskPool(CTaskPool& taskPool);
 
     void Refresh(const std::string& projectPath, CScene* pScene);
