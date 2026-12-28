@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Die Szene hat kein globales Licht, daher ist alles außerhalb der 2D-Lichter dunkel.",
     "shadow_caster_no_shape":  "Dieses Objekt hat keine Form, die einen Schatten wirft.",
-    "shadow_length":  "Schattenlänge"
+    "shadow_length":  "Schattenlänge",
+    "display": "Anzeige",
+    "maximize_on_play": "Beim Abspielen maximieren",
+    "mute_audio": "Ton stumm",
+    "stats": "Statistik",
+    "statistics": "Statistik",
+    "debug_draw": "Debug-Zeichnung",
+    "saved_by_batching": "Durch Batching gespart",
+    "vertex_count": "Vertices",
+    "screen": "Bildschirm"
 }

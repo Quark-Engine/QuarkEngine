@@ -15,6 +15,7 @@
 #include "editor_lighting_window.h"
 #include "editor_localization_window.h"
 #include "editor_console.h"
+#include "editor_game_view.h"
 #include "editor_particle_preview.h"
 #include "editor_profiler_window.h"
 #include "engine/tilemap_geometry.h"
@@ -127,8 +128,12 @@ public:
         return m_RenderSize.x > 0.0f && m_RenderSize.y > 0.0f ? m_RenderSize : m_WindowSize;
     }
 
+    void DrawImage(bool pointFilter = false);
     void Release();
     void Unload();
+
+private:
+    bool m_PointFilter = false;
 };
 
 class CEditor;
@@ -478,6 +483,7 @@ public:
 
     CViewportState m_Viewport;
     CViewportState m_GameViewport;
+    CGameView m_GameView;
     CViewportState m_CameraPreview;
     CParticlePreview m_ParticlePreview;
     CAnimatorPreview m_AnimatorPreview;

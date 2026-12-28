@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "برخورددهنده",
     "light_2d_no_global_hint":  "صحنه نور سراسری ندارد، بنابراین هر چیزی بیرون از نورهای دوبعدی تاریک است.",
     "shadow_caster_no_shape":  "این شیء شکلی ندارد که سایه بیندازد.",
-    "shadow_length":  "طول سایه"
+    "shadow_length":  "طول سایه",
+    "display": "نمایشگر",
+    "maximize_on_play": "بزرگ‌نمایی هنگام اجرا",
+    "mute_audio": "بی‌صدا",
+    "stats": "آمار",
+    "statistics": "آمار",
+    "debug_draw": "ترسیم اشکال‌زدایی",
+    "saved_by_batching": "صرفه‌جویی با دسته‌بندی",
+    "vertex_count": "رأس‌ها",
+    "screen": "اندازهٔ صفحه"
 }

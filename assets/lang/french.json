@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Collisionneur",
     "light_2d_no_global_hint":  "La scène n'a pas de lumière globale : tout ce qui est hors des lumières 2D reste sombre.",
     "shadow_caster_no_shape":  "Cet objet n'a pas de forme qui projette une ombre.",
-    "shadow_length":  "Longueur de l'ombre"
+    "shadow_length":  "Longueur de l'ombre",
+    "display": "Écran",
+    "maximize_on_play": "Agrandir en lecture",
+    "mute_audio": "Couper le son",
+    "stats": "Stats",
+    "statistics": "Statistiques",
+    "debug_draw": "Dessin de débogage",
+    "saved_by_batching": "Économisés par lots",
+    "vertex_count": "Sommets",
+    "screen": "Résolution"
 }

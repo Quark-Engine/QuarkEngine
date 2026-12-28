@@ -150,61 +150,6 @@ namespace
         return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     }
 
-    enum class EGameViewSize
-    {
-        FREE,
-        ASPECT,
-        RESOLUTION,
-        BUILD_WINDOW
-    };
-
-    struct SGameViewAspect
-    {
-        const char* m_pLabel;
-        float m_Width;
-        float m_Height;
-        EGameViewSize m_Kind;
-    };
-
-    constexpr std::array<SGameViewAspect, 10> GAME_VIEW_ASPECTS = {
-        { { "free_aspect", 0.0f, 0.0f, EGameViewSize::FREE },
-          { "16:9", 16.0f, 9.0f, EGameViewSize::ASPECT },
-          { "16:10", 16.0f, 10.0f, EGameViewSize::ASPECT },
-          { "4:3", 4.0f, 3.0f, EGameViewSize::ASPECT },
-          { "5:4", 5.0f, 4.0f, EGameViewSize::ASPECT },
-          { "21:9", 21.0f, 9.0f, EGameViewSize::ASPECT },
-          { "9:16", 9.0f, 16.0f, EGameViewSize::ASPECT },
-          { "1920x1080", 1920.0f, 1080.0f, EGameViewSize::RESOLUTION },
-          { "1280x720", 1280.0f, 720.0f, EGameViewSize::RESOLUTION },
-          { "build_window", 0.0f, 0.0f, EGameViewSize::BUILD_WINDOW } }
-    };
-
-    SGameViewAspect ResolveGameViewAspect(int index, const SProjectBuildSettings& buildSettings)
-    {
-        SGameViewAspect aspect = GAME_VIEW_ASPECTS[static_cast<size_t>(
-            std::clamp(index, 0, static_cast<int>(GAME_VIEW_ASPECTS.size()) - 1))];
-        if (aspect.m_Kind == EGameViewSize::BUILD_WINDOW)
-        {
-            aspect.m_Width = static_cast<float>(std::clamp(buildSettings.m_WindowWidth, 320, 7680));
-            aspect.m_Height = static_cast<float>(std::clamp(buildSettings.m_WindowHeight, 240, 4320));
-        }
-        return aspect;
-    }
-
-    std::string GameViewAspectLabel(const SGameViewAspect& aspect)
-    {
-        if (aspect.m_Kind == EGameViewSize::FREE)
-        {
-            return lang.Word(aspect.m_pLabel);
-        }
-        if (aspect.m_Kind != EGameViewSize::BUILD_WINDOW)
-        {
-            return aspect.m_pLabel;
-        }
-        return std::string(lang.Word(aspect.m_pLabel)) + " (" + std::to_string(static_cast<int>(aspect.m_Width)) + "x" +
-            std::to_string(static_cast<int>(aspect.m_Height)) + ")";
-    }
-
     std::vector<int> CollectLayerTargets(const CScene& scene, int inspectedIndex)
     {
         std::vector<int> vTargets;
@@ -257,20 +202,6 @@ namespace
             }
         }
     }
-
-    ImVec2 FitAspect(const ImVec2& available, const SGameViewAspect& aspect)
-    {
-        if (aspect.m_Width <= 0.0f || aspect.m_Height <= 0.0f || available.x <= 0.0f || available.y <= 0.0f)
-        {
-            return available;
-        }
-        const float ratio = aspect.m_Width / aspect.m_Height;
-        if (available.x / available.y > ratio)
-        {
-            return ImVec2(std::floor(available.y * ratio), std::floor(available.y));
-        }
-        return ImVec2(std::floor(available.x), std::floor(available.x / ratio));
-    }
 } // anonymous
 
 void CViewportState::Release()
@@ -280,6 +211,34 @@ void CViewportState::Release()
         UnloadRenderTexture(m_RenderTexture);
         m_RenderTexture = { 0 };
     }
+}
+
+void CViewportState::DrawImage(bool pointFilter)
+{
+    const ImVec2 renderSize = GetRenderSize();
+    if (m_RenderTexture.id == 0 || m_RenderTexture.texture.width != static_cast<int>(renderSize.x) ||
+        m_RenderTexture.texture.height != static_cast<int>(renderSize.y))
+    {
+        Release();
+        m_RenderTexture = LoadRenderTexture(static_cast<int>(renderSize.x), static_cast<int>(renderSize.y));
+        m_PointFilter = false;
+    }
+    if (m_RenderTexture.id == 0)
+    {
+        return;
+    }
+    if (m_PointFilter != pointFilter)
+    {
+        SetTextureFilter(m_RenderTexture.texture, pointFilter ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR);
+        m_PointFilter = pointFilter;
+    }
+    const RendererType backend = GetCurrentBackend();
+    const bool topLeftTextureBackend =
+        backend == RendererType::D3D11 || backend == RendererType::D3D12 || backend == RendererType::Vulkan;
+    QcImGuiAddImage(ImGui::GetWindowDrawList(), &m_RenderTexture.texture, m_WindowPos,
+                    ImVec2(m_WindowPos.x + m_WindowSize.x, m_WindowPos.y + m_WindowSize.y),
+                    topLeftTextureBackend ? ImVec2(0, 0) : ImVec2(0, 1),
+                    topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
 }
 
 void CViewportState::Unload()
@@ -431,25 +390,28 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     ImGui::EndDisabled();
 
     CEditorLayout::EnsureInitialized(*this, dockspaceId);
-    ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(), m_Ui.m_Layout.m_DockspaceFlags);
+    const bool gameViewMaximized = IsGameViewMaximized();
+    ImGui::DockSpaceOverViewport(dockspaceId, ImGui::GetMainViewport(),
+                                 m_Ui.m_Layout.m_DockspaceFlags |
+                                     (gameViewMaximized ? ImGuiDockNodeFlags_KeepAliveOnly : ImGuiDockNodeFlags_None));
 
     ImGui::BeginDisabled(IsHistoryRestorePending());
 
-    if (m_Preferences.m_ShowHierarchy)
+    if (m_Preferences.m_ShowHierarchy && !gameViewMaximized)
     {
         const quark::SProfilerScope panelScope("Hierarchy", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
         DrawHierarchyPanel(pPluginCtx);
         m_UiTimings.m_HierarchyMs = ElapsedMilliseconds(panelStart);
     }
-    if (m_Preferences.m_ShowInspector)
+    if (m_Preferences.m_ShowInspector && !gameViewMaximized)
     {
         const quark::SProfilerScope panelScope("Inspector", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
         DrawInspectorPanel(shader, pPluginCtx);
         m_UiTimings.m_InspectorMs = ElapsedMilliseconds(panelStart);
     }
-    if (m_Preferences.m_ShowScene)
+    if (m_Preferences.m_ShowScene && !gameViewMaximized)
     {
         const quark::SProfilerScope panelScope("Scene Panel", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
@@ -468,7 +430,7 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
         m_GameViewActive = false;
     }
 
-    if (m_Preferences.m_ShowAssets)
+    if (m_Preferences.m_ShowAssets && !gameViewMaximized)
     {
         const quark::SProfilerScope panelScope("Assets", quark::EProfilerCategory::EDITOR);
         const auto panelStart = std::chrono::steady_clock::now();
@@ -476,8 +438,11 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
         m_UiTimings.m_AssetsMs = ElapsedMilliseconds(panelStart);
     }
     const auto viewerStart = std::chrono::steady_clock::now();
-    DrawModelViewerWindow(m_Ui.m_ModelViewer);
-    DrawMaterialViewerWindow(*this, m_Ui.m_MaterialViewer, m_Scene.GetSelected(), shader);
+    if (!gameViewMaximized)
+    {
+        DrawModelViewerWindow(m_Ui.m_ModelViewer);
+        DrawMaterialViewerWindow(*this, m_Ui.m_MaterialViewer, m_Scene.GetSelected(), shader);
+    }
     m_UiTimings.m_ModelViewerMs = ElapsedMilliseconds(viewerStart);
 
     DrawAboutModal();
@@ -490,12 +455,15 @@ void CEditor::DrawUi(Shader shader, CFlyCamera& camera, SPluginContext* pPluginC
     DrawBuildSettingsModal();
     DrawProjectSettingsModal();
     DrawBuildConsole();
-    DrawConsoleWindow();
-    m_Ui.m_ProfilerWindow.Draw(*this);
-    m_Ui.m_AnimatorWindow.Draw(*this);
-    m_Ui.m_AnimationWindow.Draw(*this);
-    m_Ui.m_LightingWindow.Draw(*this);
-    m_Ui.m_LocalizationWindow.Draw();
+    if (!gameViewMaximized)
+    {
+        DrawConsoleWindow();
+        m_Ui.m_ProfilerWindow.Draw(*this);
+        m_Ui.m_AnimatorWindow.Draw(*this);
+        m_Ui.m_AnimationWindow.Draw(*this);
+        m_Ui.m_LightingWindow.Draw(*this);
+        m_Ui.m_LocalizationWindow.Draw();
+    }
     m_Ui.m_AnimationUndo.Update(*this);
     ImGui::EndDisabled();
 
@@ -2236,7 +2204,7 @@ void CEditor::DrawScenePanel(CFlyCamera& camera, SPluginContext* pPluginCtx)
         m_pPluginManager->DrawUiRegion(UI_SCENE, *pPluginCtx);
         CSceneToolbar::Draw(*this, camera);
 
-        DrawSceneViewport(viewport, camera, true);
+        DrawSceneViewport(viewport, camera);
     }
     ImGui::End();
     ImGui::PopStyleVar();
@@ -2272,11 +2240,22 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
         ImGui::SetNextWindowFocus();
     }
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    const ImGuiWindowFlags gameWindowFlags =
-        (m_Ui.m_GameViewport.m_Hovered ? ImGuiWindowFlags_NoMove : ImGuiWindowFlags_None) |
+    const bool maximized = IsGameViewMaximized();
+    ImGuiWindowFlags gameWindowFlags = (m_Ui.m_GameView.IsHovered() ? ImGuiWindowFlags_NoMove : ImGuiWindowFlags_None) |
         (m_IsPlaying ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None);
-    const bool isOpen = ImGui::Begin(lang.Word("game"), &m_ShowGameView, gameWindowFlags);
+    std::string windowName = lang.Word("game");
+    if (maximized)
+    {
+        const ImGuiViewport* pMainViewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(pMainViewport->WorkPos);
+        ImGui::SetNextWindowSize(pMainViewport->WorkSize);
+        ImGui::SetNextWindowViewport(pMainViewport->ID);
+        gameWindowFlags |= ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
+        windowName += "###MaximizedGameView";
+    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    const bool isOpen = ImGui::Begin(windowName.c_str(), maximized ? nullptr : &m_ShowGameView, gameWindowFlags);
     m_SelectGameTab = false;
     if (isOpen)
     {
@@ -2286,29 +2265,7 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
         {
             camera.ReleaseCapture();
         }
-        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPosX() + 6.0f, ImGui::GetCursorPosY() + 3.0f));
-        ImGui::SetNextItemWidth(190.0f);
-        const int aspectIndex =
-            std::clamp(m_Preferences.m_GameViewAspect, 0, static_cast<int>(GAME_VIEW_ASPECTS.size()) - 1);
-        const std::string currentAspectLabel = GameViewAspectLabel(ResolveGameViewAspect(aspectIndex, m_BuildSettings));
-        if (ImGui::BeginCombo("##game_view_aspect", currentAspectLabel.c_str(), ImGuiComboFlags_HeightLargest))
-        {
-            for (int i = 0; i < static_cast<int>(GAME_VIEW_ASPECTS.size()); ++i)
-            {
-                if (i == static_cast<int>(GAME_VIEW_ASPECTS.size()) - 3)
-                {
-                    ImGui::Separator();
-                }
-                const std::string aspectLabel = GameViewAspectLabel(ResolveGameViewAspect(i, m_BuildSettings));
-                if (ImGui::Selectable(aspectLabel.c_str(), i == aspectIndex) && i != aspectIndex)
-                {
-                    m_Preferences.m_GameViewAspect = i;
-                    m_Preferences.Save();
-                }
-            }
-            ImGui::EndCombo();
-        }
-        DrawSceneViewport(m_Ui.m_GameViewport, camera, false);
+        m_Ui.m_GameView.Draw(*this);
     }
     else
     {
@@ -2318,79 +2275,13 @@ void CEditor::DrawGamePanel(CFlyCamera& camera)
     ImGui::PopStyleVar();
 }
 
-void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bool sceneView)
+void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera)
 {
     viewport.m_WindowPos = ImGui::GetCursorScreenPos();
     viewport.m_WindowSize = ImGui::GetContentRegionAvail();
-    if (!sceneView)
-    {
-        const ImVec2 available = viewport.m_WindowSize;
-        const SGameViewAspect aspect = ResolveGameViewAspect(m_Preferences.m_GameViewAspect, m_BuildSettings);
-        const bool fixedResolution =
-            aspect.m_Kind == EGameViewSize::RESOLUTION || aspect.m_Kind == EGameViewSize::BUILD_WINDOW;
-        viewport.m_RenderSize = fixedResolution ? ImVec2(aspect.m_Width, aspect.m_Height) : ImVec2(0.0f, 0.0f);
-        const ImVec2 fitted = FitAspect(available, aspect);
-        if (fitted.x < available.x || fitted.y < available.y)
-        {
-            ImGui::GetWindowDrawList()->AddRectFilled(
-                viewport.m_WindowPos,
-                ImVec2(viewport.m_WindowPos.x + available.x, viewport.m_WindowPos.y + available.y),
-                IM_COL32(16, 17, 20, 255));
-            viewport.m_WindowPos.x += std::floor((available.x - fitted.x) * 0.5f);
-            viewport.m_WindowPos.y += std::floor((available.y - fitted.y) * 0.5f);
-            viewport.m_WindowSize = fitted;
-        }
-    }
-
     if (viewport.m_WindowSize.x > 0 && viewport.m_WindowSize.y > 0)
     {
-        const ImVec2 renderSize = viewport.GetRenderSize();
-        if (viewport.m_RenderTexture.id == 0 ||
-            viewport.m_RenderTexture.texture.width != static_cast<int>(renderSize.x) ||
-            viewport.m_RenderTexture.texture.height != static_cast<int>(renderSize.y))
-        {
-            viewport.Release();
-            viewport.m_RenderTexture =
-                LoadRenderTexture(static_cast<int>(renderSize.x), static_cast<int>(renderSize.y));
-        }
-
-        if (viewport.m_RenderTexture.id > 0)
-        {
-            const RendererType backend = GetCurrentBackend();
-            const bool topLeftTextureBackend =
-                backend == RendererType::D3D11 || backend == RendererType::D3D12 || backend == RendererType::Vulkan;
-            QcImGuiAddImage(ImGui::GetWindowDrawList(), &viewport.m_RenderTexture.texture, viewport.m_WindowPos,
-                            ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
-                                   viewport.m_WindowPos.y + viewport.m_WindowSize.y),
-                            topLeftTextureBackend ? ImVec2(0, 0) : ImVec2(0, 1),
-                            topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
-        }
-
-        if (!sceneView && !m_GameCameraAvailable && !quark::ui::CCanvasSystem::HasActiveUi(m_Scene))
-        {
-            const float textFontSize = ImGui::GetFontSize() * 2.5f;
-            const char* pCameraMessage = lang.Word("no_cameras_found");
-            const char* pFaceMessage = ":(";
-            const ImVec2 cameraMessageSize =
-                ImGui::GetFont()->CalcTextSizeA(textFontSize, FLT_MAX, 0.0f, pCameraMessage);
-            const ImVec2 faceMessageSize = ImGui::GetFont()->CalcTextSizeA(textFontSize, FLT_MAX, 0.0f, pFaceMessage);
-            const float textHeight = cameraMessageSize.y + faceMessageSize.y;
-            const ImVec2 cameraMessagePosition(viewport.m_WindowPos.x +
-                                                   (viewport.m_WindowSize.x - cameraMessageSize.x) * 0.5f,
-                                               viewport.m_WindowPos.y + (viewport.m_WindowSize.y - textHeight) * 0.5f);
-            const ImVec2 faceMessagePosition(viewport.m_WindowPos.x +
-                                                 (viewport.m_WindowSize.x - faceMessageSize.x) * 0.5f,
-                                             cameraMessagePosition.y + cameraMessageSize.y);
-            ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-            pDrawList->AddRectFilled(viewport.m_WindowPos,
-                                     ImVec2(viewport.m_WindowPos.x + viewport.m_WindowSize.x,
-                                            viewport.m_WindowPos.y + viewport.m_WindowSize.y),
-                                     IM_COL32(0, 0, 0, 255));
-            pDrawList->AddText(ImGui::GetFont(), textFontSize, cameraMessagePosition, IM_COL32(230, 230, 230, 255),
-                               pCameraMessage);
-            pDrawList->AddText(ImGui::GetFont(), textFontSize, faceMessagePosition, IM_COL32(230, 230, 230, 255),
-                               pFaceMessage);
-        }
+        viewport.DrawImage();
 
         const ImVec2 mousePos = ImGui::GetIO().MousePos;
         const bool mouseInsideViewportRect = mousePos.x >= viewport.m_WindowPos.x &&
@@ -2402,38 +2293,35 @@ void CEditor::DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bo
             mouseInsideViewportRect && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !anyPopupOpen;
         viewport.m_Focused = ImGui::IsWindowFocused();
 
-        if (sceneView)
+        CGizmoController::Draw(*this, camera);
+        DrawRigidbodyBadge(m_Scene.GetSelected(), viewport);
+        const CViewportState& preview = m_Ui.m_CameraPreview;
+        const CEntity* pPreviewEntity = m_Scene.GetSelected();
+        if (!m_IsPlaying && preview.m_Visible && preview.m_RenderTexture.id > 0 && pPreviewEntity)
         {
-            CGizmoController::Draw(*this, camera);
-            DrawRigidbodyBadge(m_Scene.GetSelected(), viewport);
-            const CViewportState& preview = m_Ui.m_CameraPreview;
-            const CEntity* pPreviewEntity = m_Scene.GetSelected();
-            if (!m_IsPlaying && preview.m_Visible && preview.m_RenderTexture.id > 0 && pPreviewEntity)
-            {
-                const RendererType backend = GetCurrentBackend();
-                const bool topLeftTextureBackend =
-                    backend == RendererType::D3D11 || backend == RendererType::D3D12 || backend == RendererType::Vulkan;
-                const float titleHeight = ImGui::GetTextLineHeight() + 6.0f;
-                const ImVec2 imageMax(viewport.m_WindowPos.x + viewport.m_WindowSize.x - 10.0f,
-                                      viewport.m_WindowPos.y + viewport.m_WindowSize.y - 10.0f);
-                const ImVec2 imageMin(imageMax.x - preview.m_WindowSize.x, imageMax.y - preview.m_WindowSize.y);
-                const ImVec2 frameMin(imageMin.x - 1.0f, imageMin.y - titleHeight);
-                const ImVec2 frameMax(imageMax.x + 1.0f, imageMax.y + 1.0f);
-                ImDrawList* pDraw = ImGui::GetWindowDrawList();
-                pDraw->AddRectFilled(frameMin, frameMax, IM_COL32(18, 20, 26, 235), 4.0f);
-                pDraw->AddText(ImVec2(imageMin.x + 6.0f, frameMin.y + 3.0f), IM_COL32(220, 224, 232, 255),
-                               pPreviewEntity->m_Name.c_str());
-                QcImGuiAddImage(pDraw, &preview.m_RenderTexture.texture, imageMin, imageMax,
-                                topLeftTextureBackend ? ImVec2(0, 0) : ImVec2(0, 1),
-                                topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
-                pDraw->AddRect(frameMin, frameMax, IM_COL32(70, 76, 90, 255), 4.0f);
-            }
-            m_Ui.m_ParticlePreview.DrawOverlay(*this, viewport);
-            if (!m_IsPlaying)
-            {
-                CPolygonEditor::Draw(*this, camera.GetCamera());
-                CSceneAssetDrop::Handle(*this, camera.GetCamera());
-            }
+            const RendererType backend = GetCurrentBackend();
+            const bool topLeftTextureBackend =
+                backend == RendererType::D3D11 || backend == RendererType::D3D12 || backend == RendererType::Vulkan;
+            const float titleHeight = ImGui::GetTextLineHeight() + 6.0f;
+            const ImVec2 imageMax(viewport.m_WindowPos.x + viewport.m_WindowSize.x - 10.0f,
+                                  viewport.m_WindowPos.y + viewport.m_WindowSize.y - 10.0f);
+            const ImVec2 imageMin(imageMax.x - preview.m_WindowSize.x, imageMax.y - preview.m_WindowSize.y);
+            const ImVec2 frameMin(imageMin.x - 1.0f, imageMin.y - titleHeight);
+            const ImVec2 frameMax(imageMax.x + 1.0f, imageMax.y + 1.0f);
+            ImDrawList* pDraw = ImGui::GetWindowDrawList();
+            pDraw->AddRectFilled(frameMin, frameMax, IM_COL32(18, 20, 26, 235), 4.0f);
+            pDraw->AddText(ImVec2(imageMin.x + 6.0f, frameMin.y + 3.0f), IM_COL32(220, 224, 232, 255),
+                           pPreviewEntity->m_Name.c_str());
+            QcImGuiAddImage(pDraw, &preview.m_RenderTexture.texture, imageMin, imageMax,
+                            topLeftTextureBackend ? ImVec2(0, 0) : ImVec2(0, 1),
+                            topLeftTextureBackend ? ImVec2(1, 1) : ImVec2(1, 0));
+            pDraw->AddRect(frameMin, frameMax, IM_COL32(70, 76, 90, 255), 4.0f);
+        }
+        m_Ui.m_ParticlePreview.DrawOverlay(*this, viewport);
+        if (!m_IsPlaying)
+        {
+            CPolygonEditor::Draw(*this, camera.GetCamera());
+            CSceneAssetDrop::Handle(*this, camera.GetCamera());
         }
     }
 }

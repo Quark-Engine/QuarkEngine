@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Η σκηνή δεν έχει καθολικό φως, οπότε ό,τι είναι έξω από τα φώτα 2D μένει σκοτεινό.",
     "shadow_caster_no_shape":  "Αυτό το αντικείμενο δεν έχει σχήμα που ρίχνει σκιά.",
-    "shadow_length":  "Μήκος σκιάς"
+    "shadow_length":  "Μήκος σκιάς",
+    "display": "Οθόνη",
+    "maximize_on_play": "Μεγιστοποίηση στην αναπαραγωγή",
+    "mute_audio": "Σίγαση ήχου",
+    "stats": "Στατιστικά",
+    "statistics": "Στατιστικά",
+    "debug_draw": "Σχεδίαση εντοπισμού",
+    "saved_by_batching": "Εξοικονόμηση με ομαδοποίηση",
+    "vertex_count": "Κορυφές",
+    "screen": "Ανάλυση"
 }

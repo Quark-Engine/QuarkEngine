@@ -1826,7 +1826,8 @@ void CSceneRenderer::RenderSceneMeshes(CScene& scene, const Camera3D& camera, fl
             }
 
             const CCollisionComponent* pCollision = entity.GetCollisionComponent();
-            if (pCollision && pCollision->m_Enabled && pCollision->m_Visualize)
+            if (pCollision && pCollision->m_Enabled && pCollision->m_Visualize &&
+                (pPreferences->m_ShowColliders || scene.IsSelected(entityIndex)))
             {
                 DrawCollisionDebug(entity, worldTransform, *pPreferences);
             }

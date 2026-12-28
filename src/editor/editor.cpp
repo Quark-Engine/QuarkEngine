@@ -331,6 +331,7 @@ bool CEditor::StartPlayMode(bool scriptsReady)
     m_GameViewActive = true;
     m_ShowGameView = true;
     m_SelectGameTab = true;
+    m_Ui.m_GameView.SetMaximized(m_Preferences.m_GameMaximizeOnPlay);
     CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings);
     quark::script::CScriptEngine::Get().SetPhysicsSettings(m_BuildSettings.m_Gravity, m_BuildSettings.m_FixedTimestep);
     quark::script::CScriptEngine::Get().SetPhysicsLayers(m_BuildSettings.m_PhysicsLayers);
@@ -478,6 +479,11 @@ bool CEditor::SaveActiveScene()
     DispatchPluginEvent(PLUGIN_EVENT_SCENE_SAVED);
     SetStatusMessage(TextFormat("Saved scene: %s", m_ActiveScenePath.filename().string().c_str()));
     return true;
+}
+
+bool CEditor::IsGameViewMaximized() const
+{
+    return m_IsPlaying && m_Ui.m_GameView.IsMaximized();
 }
 
 bool CEditor::StopPlayMode()

@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "콜라이더",
     "light_2d_no_global_hint":  "씬에 전역 조명이 없어 2D 조명 바깥은 모두 어둡습니다.",
     "shadow_caster_no_shape":  "이 오브젝트에는 그림자를 드리울 모양이 없습니다.",
-    "shadow_length":  "그림자 길이"
+    "shadow_length":  "그림자 길이",
+    "display": "디스플레이",
+    "maximize_on_play": "재생 시 최대화",
+    "mute_audio": "오디오 음소거",
+    "stats": "통계",
+    "statistics": "통계 정보",
+    "debug_draw": "디버그 그리기",
+    "saved_by_batching": "배칭으로 절약",
+    "vertex_count": "정점",
+    "screen": "화면"
 }

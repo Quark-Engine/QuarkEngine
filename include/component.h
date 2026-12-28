@@ -1086,6 +1086,7 @@ public:
     ECameraProjection m_Projection = ECameraProjection::PERSPECTIVE;
     float m_OrthographicSize = 5.0f;
     ECameraClearFlags m_ClearFlags = ECameraClearFlags::SKYBOX;
+    int m_TargetDisplay = 0;
     Color m_BackgroundColor = { 49, 77, 121, 255 };
     quark::SPostProcessSettings m_PostProcess;
 

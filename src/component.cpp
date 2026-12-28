@@ -5,6 +5,7 @@
 #include "engine/audio_system.h"
 #include "engine/component_factory_registry.h"
 #include "engine/localization.h"
+#include "engine/scene_camera.h"
 #include "entity.h"
 #include "nlohmann/json.hpp"
 
@@ -439,6 +440,7 @@ void CCameraComponent::Serialize(nlohmann::json& json) const
     json["projection"] = static_cast<int>(m_Projection);
     json["orthographic_size"] = m_OrthographicSize;
     json["clear_flags"] = static_cast<int>(m_ClearFlags);
+    json["target_display"] = m_TargetDisplay;
     json["background_color"] = SerializeGuiColor(m_BackgroundColor);
     m_PostProcess.Serialize(json);
 }
@@ -455,6 +457,10 @@ void CCameraComponent::Deserialize(const nlohmann::json& json)
         m_OrthographicSize = std::max(json["orthographic_size"].get<float>(), 0.01f);
     }
     DeserializeEnum(json, "clear_flags", ECameraClearFlags::SKYBOX, ECameraClearFlags::SOLID_COLOR, m_ClearFlags);
+    if (json.contains("target_display") && json["target_display"].is_number_integer())
+    {
+        m_TargetDisplay = std::clamp(json["target_display"].get<int>(), 0, quark::DISPLAY_COUNT - 1);
+    }
     DeserializeGuiColor(json, "background_color", m_BackgroundColor);
     m_PostProcess.Deserialize(json);
 }
@@ -949,7 +955,7 @@ void CCanvasComponent::Deserialize(const nlohmann::json& json)
     m_PixelPerfect = json.value("pixel_perfect", m_PixelPerfect);
     m_SortingLayer = json.value("sorting_layer", m_SortingLayer);
     m_SortingOrder = json.value("sorting_order", m_SortingOrder);
-    m_TargetDisplay = std::clamp(json.value("target_display", m_TargetDisplay), 0, 7);
+    m_TargetDisplay = std::clamp(json.value("target_display", m_TargetDisplay), 0, quark::DISPLAY_COUNT - 1);
     m_AdditionalShaderChannels = json.value("additional_shader_channels", m_AdditionalShaderChannels);
     m_Width = std::max(1.0f, json.value("width", m_Width));
     m_Height = std::max(1.0f, json.value("height", m_Height));

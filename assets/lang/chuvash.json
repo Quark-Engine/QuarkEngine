@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Коллайдер",
     "light_2d_no_global_hint":  "Сценăра глобаллă çутă çук, çавăнпа 2D çутăсен тулашĕнче пĕтĕмпех тĕттĕм.",
     "shadow_caster_no_shape":  "Ку объектăн мĕлке ӳкерекен форми çук.",
-    "shadow_length":  "Мĕлке тăршшĕ"
+    "shadow_length":  "Мĕлке тăршшĕ",
+    "display": "Дисплей",
+    "maximize_on_play": "Вылянӑ чухне пысӑклат",
+    "mute_audio": "Сасса сӳнтер",
+    "stats": "Статистика",
+    "statistics": "Статистика",
+    "debug_draw": "Отладка ӳкерчӗкӗ",
+    "saved_by_batching": "Батчинг перекетленӗ",
+    "vertex_count": "Тӑрӑсем",
+    "screen": "Экран"
 }

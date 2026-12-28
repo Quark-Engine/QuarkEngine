@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Col·lisionador",
     "light_2d_no_global_hint":  "No hi ha cap llum global a l'escena, així que tot el que queda fora de les llums 2D és fosc.",
     "shadow_caster_no_shape":  "Aquest objecte no té cap forma que projecti ombra.",
-    "shadow_length":  "Longitud de l'ombra"
+    "shadow_length":  "Longitud de l'ombra",
+    "display": "Pantalla",
+    "maximize_on_play": "Maximitza en jugar",
+    "mute_audio": "Silencia l'àudio",
+    "stats": "Estadístiques",
+    "statistics": "Estadístiques",
+    "debug_draw": "Dibuix de depuració",
+    "saved_by_batching": "Estalviat per lots",
+    "vertex_count": "Vèrtexs",
+    "screen": "Resolució"
 }

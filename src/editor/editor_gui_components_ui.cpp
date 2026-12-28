@@ -519,7 +519,7 @@ void CComponentUIHelper::DrawCanvasComponent(CEditor& editor, CEntity& entity, C
         case ECanvasRenderMode::SCREEN_SPACE_OVERLAY:
             PropertyCheckbox(grid, lang.Word("pixel_perfect"), pCanvas->m_PixelPerfect);
             PropertyInt(grid, lang.Word("sort_order"), pCanvas->m_SortingOrder, 0, 0);
-            PropertyInt(grid, lang.Word("target_display"), pCanvas->m_TargetDisplay, 0, 7);
+            PropertyDisplay(grid, pCanvas->m_TargetDisplay);
             break;
         case ECanvasRenderMode::SCREEN_SPACE_CAMERA:
             PropertyCheckbox(grid, lang.Word("pixel_perfect"), pCanvas->m_PixelPerfect);

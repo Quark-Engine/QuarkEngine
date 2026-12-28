@@ -12,7 +12,7 @@ namespace quark
     class CPixelPerfectRenderer
     {
     public:
-        static const CPixelPerfectCameraComponent* FindActiveCamera(const CScene& scene);
+        static const CPixelPerfectCameraComponent* FindActiveCamera(const CScene& scene, int display = 0);
         static ui::SUiViewport MakeUiViewport(const SPixelPerfectFrame& frame, const ui::SUiViewport& outerViewport);
 
         bool BeginFrame(const SPixelPerfectFrame& frame);

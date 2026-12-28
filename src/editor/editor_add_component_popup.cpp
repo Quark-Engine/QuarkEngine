@@ -56,7 +56,7 @@ namespace
             { "animation", "Animator", "Animator", false },
             { "rendering", "Camera", "Camera", false },
             { "rendering", lang.Word("light"), "Light", false },
-            { "rendering", lang.Word("text"), "3D Text", false },
+            { "rendering", "3D Text", "3D Text", false },
             { "rendering", "Pixel Perfect Camera", "Pixel Perfect Camera", false },
             { "audio", "Audio Source", "Audio Source", false },
             { "audio", "Audio Listener", "Audio Listener", false },

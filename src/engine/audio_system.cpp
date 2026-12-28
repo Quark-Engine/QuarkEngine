@@ -3,6 +3,7 @@
 #include "component.h"
 #include "engine/asset_paths.h"
 #include "engine/loading_progress.h"
+#include "engine/scene_camera.h"
 #include "engine/transform.h"
 #include "scene.h"
 
@@ -183,7 +184,7 @@ namespace quark
             TraceLog(LogLevel::Error, "Audio", "[Audio] Could not open the audio device.");
             return false;
         }
-        SetMasterVolume(m_ListenerVolume);
+        ApplyMasterVolume();
         return true;
     }
 
@@ -355,7 +356,6 @@ namespace quark
     void CAudioSystem::UpdateListener(const CScene& scene)
     {
         int listenerIndex = -1;
-        int cameraIndex = -1;
         for (int i = 0; i < static_cast<int>(scene.m_vEntities.size()); ++i)
         {
             const CEntity& entity = scene.m_vEntities[static_cast<size_t>(i)];
@@ -365,13 +365,8 @@ namespace quark
                 listenerIndex = i;
                 break;
             }
-            const CCameraComponent* pCamera = entity.GetCameraComponent();
-            if (cameraIndex < 0 && pCamera && pCamera->m_Enabled)
-            {
-                cameraIndex = i;
-            }
         }
-        const int index = listenerIndex >= 0 ? listenerIndex : cameraIndex;
+        const int index = listenerIndex >= 0 ? listenerIndex : CSceneCamera::FindMain(scene);
         if (index < 0)
         {
             m_Listener = {};
@@ -715,12 +710,27 @@ namespace quark
         ApplySystemPause();
     }
 
+    void CAudioSystem::SetEditorMuted(bool muted)
+    {
+        if (m_EditorMuted == muted)
+        {
+            return;
+        }
+        m_EditorMuted = muted;
+        ApplyMasterVolume();
+    }
+
     void CAudioSystem::SetListenerVolume(float volume)
     {
         m_ListenerVolume = std::clamp(volume, 0.0f, 1.0f);
+        ApplyMasterVolume();
+    }
+
+    void CAudioSystem::ApplyMasterVolume()
+    {
         if (m_DeviceReady)
         {
-            SetMasterVolume(m_ListenerVolume);
+            SetMasterVolume(m_EditorMuted ? 0.0f : m_ListenerVolume);
         }
     }
 

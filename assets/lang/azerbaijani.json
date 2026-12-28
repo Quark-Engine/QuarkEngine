@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Kollayder",
     "light_2d_no_global_hint":  "Səhnədə qlobal işıq yoxdur, buna görə 2D işıqlardan kənarda hər şey qaranlıqdır.",
     "shadow_caster_no_shape":  "Bu obyektdə kölgə salan forma yoxdur.",
-    "shadow_length":  "Kölgənin uzunluğu"
+    "shadow_length":  "Kölgənin uzunluğu",
+    "display": "Ekran",
+    "maximize_on_play": "Oynadanda böyüt",
+    "mute_audio": "Səsi söndür",
+    "stats": "Statistika",
+    "statistics": "Statistika",
+    "debug_draw": "Sazlama çəkilişi",
+    "saved_by_batching": "Qruplaşdırma ilə qənaət",
+    "vertex_count": "Təpələr",
+    "screen": "Ekran ölçüsü"
 }

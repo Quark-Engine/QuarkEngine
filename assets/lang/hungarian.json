@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Ütköző",
     "light_2d_no_global_hint":  "A jelenetben nincs globális fény, ezért a 2D fényeken kívül minden sötét.",
     "shadow_caster_no_shape":  "Ennek az objektumnak nincs árnyékot vető alakja.",
-    "shadow_length":  "Árnyék hossza"
+    "shadow_length":  "Árnyék hossza",
+    "display": "Kijelző",
+    "maximize_on_play": "Teljes méret lejátszáskor",
+    "mute_audio": "Hang némítása",
+    "stats": "Statisztika",
+    "statistics": "Statisztika",
+    "debug_draw": "Hibakereső rajz",
+    "saved_by_batching": "Kötegeléssel megtakarítva",
+    "vertex_count": "Csúcspontok",
+    "screen": "Képernyő"
 }

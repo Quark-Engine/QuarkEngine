@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Törmäin",
     "light_2d_no_global_hint":  "Kohtauksessa ei ole globaalia valoa, joten kaikki 2D-valojen ulkopuolella on pimeää.",
     "shadow_caster_no_shape":  "Tällä objektilla ei ole muotoa, joka heittäisi varjon.",
-    "shadow_length":  "Varjon pituus"
+    "shadow_length":  "Varjon pituus",
+    "display": "Näyttö",
+    "maximize_on_play": "Suurenna toistettaessa",
+    "mute_audio": "Mykistä ääni",
+    "stats": "Tilastot",
+    "statistics": "Tilastot",
+    "debug_draw": "Virheenkorjauspiirto",
+    "saved_by_batching": "Niputuksella säästetty",
+    "vertex_count": "Kärkipisteet",
+    "screen": "Näytön koko"
 }

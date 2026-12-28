@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Koliziilo",
     "light_2d_no_global_hint":  "En la sceno ne estas ĉiea lumo, do ĉio ekster la 2D-lumoj estas malhela.",
     "shadow_caster_no_shape":  "Ĉi tiu objekto ne havas formon, kiu ĵetas ombron.",
-    "shadow_length":  "Longeco de ombro"
+    "shadow_length":  "Longeco de ombro",
+    "display": "Ekrano",
+    "maximize_on_play": "Maksimumigi dum ludo",
+    "mute_audio": "Silentigi sonon",
+    "stats": "Statistiko",
+    "statistics": "Statistiko",
+    "debug_draw": "Sencimiga desegnado",
+    "saved_by_batching": "Ŝparita per grupigo",
+    "vertex_count": "Verticoj",
+    "screen": "Ekrangrando"
 }

@@ -612,6 +612,7 @@ void CComponentUIHelper::DrawCameraComponent(CEditor& editor, CEntity& entity, C
     {
         PropertySlider(grid, lang.Word("field_of_view"), pCamera->m_FieldOfView, 1.0f, 179.0f, 1);
     }
+    PropertyDisplay(grid, pCamera->m_TargetDisplay);
     PropertySpacer();
     PropertyCheckbox(grid, lang.Word("post_processing"), pCamera->m_PostProcess.m_Enabled);
     ImGui::EndTable();

@@ -28,6 +28,12 @@ public:
     bool m_OrbitCamera = false;
     float m_CameraFov = 45.0f;
     int m_GameViewAspect = 0;
+    bool m_GameMaximizeOnPlay = false;
+    bool m_GameMuteAudio = false;
+    bool m_GameStats = false;
+    bool m_GameGizmos = true;
+    bool m_GameDebugDraw = true;
+    bool m_GameColliders = false;
     std::uint32_t m_SceneVisibleLayers = 0xFFFFFFFFu;
     int m_BackgroundRed = 36;
     int m_BackgroundGreen = 38;

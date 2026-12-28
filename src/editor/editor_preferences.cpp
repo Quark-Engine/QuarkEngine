@@ -70,6 +70,30 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_GameViewAspect = (*pPreferences)["game_view_aspect"].get<int>();
     }
+    if (pPreferences->contains("game_maximize_on_play") && (*pPreferences)["game_maximize_on_play"].is_boolean())
+    {
+        preferences.m_GameMaximizeOnPlay = (*pPreferences)["game_maximize_on_play"].get<bool>();
+    }
+    if (pPreferences->contains("game_mute_audio") && (*pPreferences)["game_mute_audio"].is_boolean())
+    {
+        preferences.m_GameMuteAudio = (*pPreferences)["game_mute_audio"].get<bool>();
+    }
+    if (pPreferences->contains("game_stats") && (*pPreferences)["game_stats"].is_boolean())
+    {
+        preferences.m_GameStats = (*pPreferences)["game_stats"].get<bool>();
+    }
+    if (pPreferences->contains("game_gizmos") && (*pPreferences)["game_gizmos"].is_boolean())
+    {
+        preferences.m_GameGizmos = (*pPreferences)["game_gizmos"].get<bool>();
+    }
+    if (pPreferences->contains("game_debug_draw") && (*pPreferences)["game_debug_draw"].is_boolean())
+    {
+        preferences.m_GameDebugDraw = (*pPreferences)["game_debug_draw"].get<bool>();
+    }
+    if (pPreferences->contains("game_colliders") && (*pPreferences)["game_colliders"].is_boolean())
+    {
+        preferences.m_GameColliders = (*pPreferences)["game_colliders"].get<bool>();
+    }
     if (pPreferences->contains("scene_visible_layers") && (*pPreferences)["scene_visible_layers"].is_number_unsigned())
     {
         preferences.m_SceneVisibleLayers = (*pPreferences)["scene_visible_layers"].get<std::uint32_t>();
@@ -416,6 +440,12 @@ void CPreferences::Save() const
                              { "orbit_camera", m_OrbitCamera },
                              { "camera_fov", m_CameraFov },
                              { "game_view_aspect", m_GameViewAspect },
+                             { "game_maximize_on_play", m_GameMaximizeOnPlay },
+                             { "game_mute_audio", m_GameMuteAudio },
+                             { "game_stats", m_GameStats },
+                             { "game_gizmos", m_GameGizmos },
+                             { "game_debug_draw", m_GameDebugDraw },
+                             { "game_colliders", m_GameColliders },
                              { "scene_visible_layers", m_SceneVisibleLayers },
                              { "background_red", m_BackgroundRed },
                              { "background_green", m_BackgroundGreen },

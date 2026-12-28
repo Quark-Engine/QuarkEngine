@@ -260,7 +260,7 @@ namespace quark::ui
         {
             CCanvasComponent* pCanvas = scene.m_vEntities[canvasIndex].GetCanvasComponent();
             if (!pCanvas || !pCanvas->m_Enabled || pCanvas->m_RenderMode == ECanvasRenderMode::WORLD_SPACE ||
-                !HasCanvasChildren(scene, canvasIndex))
+                GetCanvasDisplay(scene, *pCanvas) != m_ActiveDisplay || !HasCanvasChildren(scene, canvasIndex))
             {
                 continue;
             }

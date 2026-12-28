@@ -157,6 +157,7 @@ namespace quark
                                    int height, ELight2DView view)
     {
         m_LayerLightMaps.clear();
+        m_LightCount = 0;
         const bool hasLights = std::any_of(scene.m_vEntities.begin(), scene.m_vEntities.end(),
                                            [](const CEntity& entity)
                                            {
@@ -214,6 +215,7 @@ namespace quark
             }
         }
 
+        m_LightCount = static_cast<int>(vGlobalLights.size() + vLights.size());
         SViewTargets& targets = m_aViews[static_cast<size_t>(view)];
         BuildShadows(scene, visibleLayers, vLights);
         DrawShadowMap(targets.m_ShadowMap, vLights, false);
@@ -299,6 +301,11 @@ namespace quark
     {
         const auto it = m_LayerLightMaps.find(sortingLayerId);
         return it != m_LayerLightMaps.end() ? it->second : SLightMap3D{};
+    }
+
+    int CLight2DRenderer::GetLightCount() const
+    {
+        return m_LightCount;
     }
 
     bool CLight2DRenderer::Project(SVisibleLight& light, const Camera3D& camera, int width, int height)

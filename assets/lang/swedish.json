@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Kolliderare",
     "light_2d_no_global_hint":  "Scenen har inget globalt ljus, så allt utanför 2D-ljusen är mörkt.",
     "shadow_caster_no_shape":  "Det här objektet har ingen form som kastar skugga.",
-    "shadow_length":  "Skugglängd"
+    "shadow_length":  "Skugglängd",
+    "display": "Skärm",
+    "maximize_on_play": "Maximera vid uppspelning",
+    "mute_audio": "Stäng av ljud",
+    "stats": "Statistik",
+    "statistics": "Statistik",
+    "debug_draw": "Felsökningsritning",
+    "saved_by_batching": "Sparat med batchning",
+    "vertex_count": "Hörn",
+    "screen": "Skärmstorlek"
 }

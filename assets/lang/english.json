@@ -258,7 +258,6 @@
     "point": "Point",
     "spot": "Spot",
 
-    "text": "3D Text",
     "script": "Script",
     "new_script": "New Script",
     "script_name": "Script Name",
@@ -1262,5 +1261,14 @@
     "shadow_source_collider": "Collider",
     "light_2d_no_global_hint": "The scene has no global light, so everything outside the 2D lights is dark.",
     "shadow_caster_no_shape": "This object has no shape that casts a shadow.",
-    "shadow_length": "Shadow Length"
+    "shadow_length": "Shadow Length",
+    "display": "Display",
+    "maximize_on_play": "Maximize On Play",
+    "mute_audio": "Mute Audio",
+    "stats": "Stats",
+    "statistics": "Statistics",
+    "debug_draw": "Debug drawing",
+    "saved_by_batching": "Saved by batching",
+    "vertex_count": "Vertices",
+    "screen": "Screen"
 }

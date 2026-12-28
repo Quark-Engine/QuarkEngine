@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Колајдер",
     "light_2d_no_global_hint":  "На сцени нема глобалног светла, па је све изван 2D светала тамно.",
     "shadow_caster_no_shape":  "Овај објекат нема облик који баца сенку.",
-    "shadow_length":  "Дужина сенке"
+    "shadow_length":  "Дужина сенке",
+    "display": "Екран",
+    "maximize_on_play": "Увећај при покретању",
+    "mute_audio": "Искључи звук",
+    "stats": "Статистика",
+    "statistics": "Статистика",
+    "debug_draw": "Дебаг цртање",
+    "saved_by_batching": "Уштеђено груписањем",
+    "vertex_count": "Темена",
+    "screen": "Величина екрана"
 }

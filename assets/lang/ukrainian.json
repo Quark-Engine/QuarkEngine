@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Колайдер",
     "light_2d_no_global_hint":  "На сцені немає глобального світла, тому все поза 2D-джерелами темне.",
     "shadow_caster_no_shape":  "На цьому об'єкті немає форми, яка відкидає тінь.",
-    "shadow_length":  "Довжина тіні"
+    "shadow_length":  "Довжина тіні",
+    "display": "Дисплей",
+    "maximize_on_play": "Розгорнути під час запуску",
+    "mute_audio": "Без звуку",
+    "stats": "Статистика",
+    "statistics": "Статистика",
+    "debug_draw": "Налагоджувальне малювання",
+    "saved_by_batching": "Заощаджено батчингом",
+    "vertex_count": "Вершини",
+    "screen": "Екран"
 }

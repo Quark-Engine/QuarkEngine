@@ -8,6 +8,7 @@
 #include "editor/editor_preferences.h"
 #include "text_mesh.h"
 #include "editor/editor_theme.h"
+#include "editor/editor_collider_gizmos.h"
 #include "editor/editor_entity.h"
 #include "editor/editor_prefab_stage.h"
 #include "editor/editor_gizmo.h"
@@ -20,6 +21,7 @@
 #include "tex.h"
 #include "engine/frustum.h"
 #include "engine/transform.h"
+#include "engine/scene_camera.h"
 #include "engine/scene_document.h"
 #include "engine/scene_runtime.h"
 #include "editor/runtime_builder.h"
@@ -323,11 +325,12 @@ namespace
         return true;
     }
 
-    bool FindSceneCamera(const CScene& scene, Camera3D& camera, SCameraRenderState* pOutState = nullptr)
+    bool FindSceneCamera(const CScene& scene, int display, Camera3D& camera, SCameraRenderState* pOutState = nullptr)
     {
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
         {
-            if (BuildEntityCamera(scene, entityIndex, camera, pOutState))
+            if (quark::CSceneCamera::IsActive(scene, entityIndex, display) &&
+                BuildEntityCamera(scene, entityIndex, camera, pOutState))
             {
                 return true;
             }
@@ -721,6 +724,7 @@ void CApplication::UpdateFrame()
     }
 
     quark::CAudioSystem::Get().SetEditorPaused(m_Editor.m_IsPlaying && m_Editor.m_IsPaused);
+    quark::CAudioSystem::Get().SetEditorMuted(m_Editor.m_IsPlaying && m_Editor.m_Preferences.m_GameMuteAudio);
     if (m_Editor.m_IsPlaying)
     {
         const CViewportState& imguiView = m_Editor.m_Ui.m_GameViewport;
@@ -823,7 +827,8 @@ void CApplication::UpdateFrame()
     }
 
     Camera3D gameCamera = m_Camera.GetCamera();
-    m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera);
+    m_Editor.m_GameCameraAvailable =
+        FindSceneCamera(m_Editor.m_Scene, m_Editor.m_Ui.m_GameView.GetDisplay(), gameCamera);
 }
 
 void CApplication::RenderFrame()
@@ -838,7 +843,9 @@ void CApplication::RenderFrame()
     Camera3D gameCamera = m_Camera.GetCamera();
     SCameraRenderState gameCameraState;
     const SCameraBackground& gameBackground = gameCameraState.m_Background;
-    m_Editor.m_GameCameraAvailable = FindSceneCamera(m_Editor.m_Scene, gameCamera, &gameCameraState);
+    m_Editor.m_GameCameraAvailable =
+        FindSceneCamera(m_Editor.m_Scene, m_Editor.m_Ui.m_GameView.GetDisplay(), gameCamera, &gameCameraState);
+    quark::ui::CCanvasSystem::Get().SetActiveDisplay(m_Editor.m_Ui.m_GameView.GetDisplay());
     const Camera3D& renderCamera = m_Camera.GetCamera();
     BeginDrawing();
     m_SceneRenderer.Update(m_Editor.m_Scene, m_Editor.m_Lights, m_Editor.m_Preferences.m_ShadowsEnabled,
@@ -1298,10 +1305,17 @@ void CApplication::RenderFrame()
     {
         const quark::SProfilerScope gameViewScope("Game View", quark::EProfilerCategory::RENDERING);
         const auto game3dStart = std::chrono::steady_clock::now();
+        const SRenderStats renderStatsBefore = GetRenderStats();
+        const CPreferences& gamePreferences = m_Editor.m_Preferences;
+        const bool drawDebugShapes =
+            m_Editor.m_IsPlaying && gamePreferences.m_GameGizmos && gamePreferences.m_GameDebugDraw;
+        const bool drawColliders = gamePreferences.m_GameGizmos && gamePreferences.m_GameColliders;
+        SGameViewStats gameStats;
         const int gameTextureWidth = gameViewport.m_RenderTexture.texture.width;
         const int gameTextureHeight = gameViewport.m_RenderTexture.texture.height;
-        const CPixelPerfectCameraComponent* pPixelPerfect =
-            m_Editor.m_GameCameraAvailable ? quark::CPixelPerfectRenderer::FindActiveCamera(m_Editor.m_Scene) : nullptr;
+        const CPixelPerfectCameraComponent* pPixelPerfect = m_Editor.m_GameCameraAvailable
+            ? quark::CPixelPerfectRenderer::FindActiveCamera(m_Editor.m_Scene, m_Editor.m_Ui.m_GameView.GetDisplay())
+            : nullptr;
         const SPixelPerfectFrame pixelFrame =
             pPixelPerfect ? pPixelPerfect->ComputeFrame(gameTextureWidth, gameTextureHeight) : SPixelPerfectFrame{};
         if (pPixelPerfect)
@@ -1325,13 +1339,24 @@ void CApplication::RenderFrame()
                                               false);
             m_SceneRenderer.SetToneMapping(quark::EToneMappingMode::PROJECT);
             m_Editor.m_Preferences.m_SkyboxEnabled = skyboxPreference;
+            const SRenderBatchStats batchStats = m_SceneRenderer.GetLastBatchStats();
+            gameStats.m_SavedByBatching = std::max(0, batchStats.m_SubmittedCommands - batchStats.m_DrawCalls);
+            gameStats.m_VisibleMeshCount = batchStats.m_VisibleMeshCount;
+            gameStats.m_CulledMeshCount = batchStats.m_CulledMeshCount;
+            gameStats.m_LightCount =
+                m_SceneRenderer.GetActiveLightCount() + quark::CLight2DRenderer::Get().GetLightCount();
             quark::ui::CCanvasSystem::Get().RenderWorldSpaceCanvases(m_Editor.m_Scene, gameCamera);
-            if (m_Editor.m_IsPlaying)
+            if (drawColliders)
+            {
+                CColliderGizmos::DrawScene3D(m_Editor.m_Scene, gamePreferences);
+                CColliderGizmos::DrawScene2D(m_Editor.m_Scene, 0xFFFFFFFFu, false);
+            }
+            if (drawDebugShapes)
             {
                 quark::script::CScriptEngine::Get().RenderDebugDraw();
             }
             EndMode3D();
-            if (m_Editor.m_IsPlaying)
+            if (drawDebugShapes)
             {
                 quark::script::CScriptEngine::Get().RenderDebugTexts(gameCamera, targetWidth, targetHeight);
             }
@@ -1409,6 +1434,10 @@ void CApplication::RenderFrame()
             quark::script::CScriptEngine::Get().RenderImGui();
             EndTextureMode();
         }
+        const SRenderStats renderStatsAfter = GetRenderStats();
+        gameStats.m_DrawCalls = renderStatsAfter.m_DrawCalls - renderStatsBefore.m_DrawCalls;
+        gameStats.m_Vertices = renderStatsAfter.m_Vertices - renderStatsBefore.m_Vertices;
+        m_Editor.m_Ui.m_GameView.SetStats(gameStats);
         m_FrameTimings.m_Main3dPassMs += ElapsedMilliseconds(game3dStart);
     }
 
@@ -1519,10 +1548,13 @@ void CApplication::RenderFrame()
                 ? m_Editor.m_Ui.m_Viewport
                 : (scriptCursorCaptured ? m_Editor.m_Ui.m_GameViewport : m_Editor.m_Ui.m_Viewport);
             const ImGuiViewport* pMainViewport = ImGui::GetMainViewport();
-            const SDL_Rect mouseRect = { static_cast<int>(viewport.m_WindowPos.x - pMainViewport->Pos.x),
-                                         static_cast<int>(viewport.m_WindowPos.y - pMainViewport->Pos.y),
-                                         static_cast<int>(viewport.m_WindowSize.x),
-                                         static_cast<int>(viewport.m_WindowSize.y) };
+            const ImVec4 bounds = &viewport == &m_Editor.m_Ui.m_GameViewport
+                ? m_Editor.m_Ui.m_GameView.GetVisibleRect(viewport)
+                : ImVec4(viewport.m_WindowPos.x, viewport.m_WindowPos.y, viewport.m_WindowSize.x,
+                         viewport.m_WindowSize.y);
+            const SDL_Rect mouseRect = { static_cast<int>(bounds.x - pMainViewport->Pos.x),
+                                         static_cast<int>(bounds.y - pMainViewport->Pos.y), static_cast<int>(bounds.z),
+                                         static_cast<int>(bounds.w) };
             const SDL_Rect* pCurrentMouseRect = SDL_GetWindowMouseRect(pWindow);
             if (mouseRect.w > 0 && mouseRect.h > 0 &&
                 (pCurrentMouseRect == nullptr || pCurrentMouseRect->x != mouseRect.x ||

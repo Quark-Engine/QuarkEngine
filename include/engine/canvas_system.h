@@ -80,6 +80,12 @@ namespace quark::ui
     public:
         static CCanvasSystem& Get();
         static bool HasActiveUi(const CScene& scene);
+        static bool HasCanvasOnDisplay(const CScene& scene, int display);
+        static int GetCanvasDisplay(const CScene& scene, const CCanvasComponent& canvas);
+        void SetActiveDisplay(int display)
+        {
+            m_ActiveDisplay = display;
+        }
 
         void Initialize();
         void Shutdown();
@@ -200,13 +206,14 @@ namespace quark::ui
         bool IsPointInsideClipHierarchy(const CScene& scene, int entityIndex, int canvasEntityIndex,
                                         const Vec2& canvasSize, const Vec2& canvasPoint) const;
         void EnsureQuadModel(CCanvasComponent& canvas);
-        std::vector<int> CollectScreenSpaceCanvases(CScene& scene);
+        std::vector<int> CollectScreenSpaceCanvases(CScene& scene, EUiCanvasViewport viewportKind);
         SScreenCanvasLayout LayoutScreenSpaceCanvas(CScene& scene, int entityIndex, const SUiViewport& viewport,
                                                     EUiCanvasViewport viewportKind);
         void CollectCanvasElementsRecursive(const CScene& scene, int parentIndex, std::vector<int>& vOutIndices) const;
         Mat4 ComputeElementCanvasTransformRecursive(const CScene& scene, int entityIndex, const Vec2& canvasSize,
                                                     int depth) const;
 
+        int m_ActiveDisplay = 0;
         int m_HoveredEntityIndex = -1;
         int m_PressedEntityIndex = -1;
         int m_SelectedEntityIndex = -1;

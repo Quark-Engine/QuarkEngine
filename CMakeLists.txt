@@ -274,6 +274,7 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/save_data_json.cpp
     src/scripting/save_store.cpp
     src/engine/bundled_devkit.cpp
+    src/engine/scene_camera.cpp
     src/engine/scene_debug_draw.cpp
 )
 
@@ -611,6 +612,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/engine/bundled_devkit.cpp
         src/shared_model_cache.cpp
         src/engine/component_properties.cpp
+        src/engine/scene_camera.cpp
         src/engine/scene_debug_draw.cpp
     )
 
@@ -712,7 +714,10 @@ if(BUILD_ENGINE)
         src/editor/editor_mesh_edit.cpp
         src/editor/editor_polygon_edit.cpp
         src/editor/editor_scene_drop.cpp
+        src/editor/editor_collider_gizmos.cpp
+        src/editor/editor_game_view.cpp
         src/editor/editor_scene_toolbar.cpp
+        src/editor/editor_toolbar_widgets.cpp
         src/editor/editor_scene_file.cpp
         src/editor/editor_scene_picker.cpp
         src/editor/editor_scene_view2d.cpp
@@ -1166,6 +1171,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_ui_navigation.cpp
         tests/test_scene_files.cpp
         tests/test_directory_scanner.cpp
+        tests/test_displays.cpp
         tests/test_glyph_triangulator.cpp
         src/engine/scene_package.cpp
         src/engine/project_templates.cpp

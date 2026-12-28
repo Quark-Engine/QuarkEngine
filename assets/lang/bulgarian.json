@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Колайдер",
     "light_2d_no_global_hint":  "В сцената няма глобална светлина, затова всичко извън 2D светлините е тъмно.",
     "shadow_caster_no_shape":  "Този обект няма форма, която да хвърля сянка.",
-    "shadow_length":  "Дължина на сянката"
+    "shadow_length":  "Дължина на сянката",
+    "display": "Дисплей",
+    "maximize_on_play": "Увеличи при пускане",
+    "mute_audio": "Без звук",
+    "stats": "Статистика",
+    "statistics": "Статистика",
+    "debug_draw": "Рисуване за отстраняване",
+    "saved_by_batching": "Спестени чрез групиране",
+    "vertex_count": "Върхове",
+    "screen": "Екран"
 }

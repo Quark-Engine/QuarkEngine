@@ -220,3 +220,18 @@ TEST(Audio, SdkPropertiesChangeTheSource)
     CHECK_NEAR(AudioListener::GetVolume(), 1.0f, 1e-6f);
     CHECK(AudioSource::GetClip(nullptr).empty());
 }
+
+TEST(Audio, editor_mute_keeps_listener_volume)
+{
+    quark::CAudioSystem& audio = quark::CAudioSystem::Get();
+    const float previousVolume = audio.GetListenerVolume();
+    audio.SetListenerVolume(0.4f);
+    audio.SetEditorMuted(true);
+    CHECK(audio.IsEditorMuted());
+    CHECK_NEAR(audio.GetListenerVolume(), 0.4f, 0.0001);
+    audio.SetListenerVolume(0.7f);
+    audio.SetEditorMuted(false);
+    CHECK(!audio.IsEditorMuted());
+    CHECK_NEAR(audio.GetListenerVolume(), 0.7f, 0.0001);
+    audio.SetListenerVolume(previousVolume);
+}

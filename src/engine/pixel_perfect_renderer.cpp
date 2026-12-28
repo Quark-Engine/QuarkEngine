@@ -1,22 +1,20 @@
 #include "engine/pixel_perfect_renderer.h"
 
+#include "engine/scene_camera.h"
 #include "scene.h"
 
 namespace quark
 {
-    const CPixelPerfectCameraComponent* CPixelPerfectRenderer::FindActiveCamera(const CScene& scene)
+    const CPixelPerfectCameraComponent* CPixelPerfectRenderer::FindActiveCamera(const CScene& scene, int display)
     {
-        for (const CEntity& entity : scene.m_vEntities)
+        const int cameraIndex = CSceneCamera::FindActive(scene, display);
+        if (cameraIndex < 0)
         {
-            const CCameraComponent* pCamera = entity.GetCameraComponent();
-            if (!pCamera || !pCamera->m_Enabled || !entity.GetTransformComponent())
-            {
-                continue;
-            }
-            const CPixelPerfectCameraComponent* pPixelPerfect = entity.Get<CPixelPerfectCameraComponent>();
-            return pPixelPerfect && pPixelPerfect->m_Enabled ? pPixelPerfect : nullptr;
+            return nullptr;
         }
-        return nullptr;
+        const CPixelPerfectCameraComponent* pPixelPerfect =
+            scene.m_vEntities[static_cast<size_t>(cameraIndex)].Get<CPixelPerfectCameraComponent>();
+        return pPixelPerfect && pPixelPerfect->m_Enabled ? pPixelPerfect : nullptr;
     }
 
     ui::SUiViewport CPixelPerfectRenderer::MakeUiViewport(const SPixelPerfectFrame& frame,

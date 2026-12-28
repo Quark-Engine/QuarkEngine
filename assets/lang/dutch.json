@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Er is geen globaal licht in de scène, dus alles buiten de 2D-lichten is donker.",
     "shadow_caster_no_shape":  "Dit object heeft geen vorm die een schaduw werpt.",
-    "shadow_length":  "Schaduwlengte"
+    "shadow_length":  "Schaduwlengte",
+    "display": "Scherm",
+    "maximize_on_play": "Maximaliseren bij afspelen",
+    "mute_audio": "Geluid dempen",
+    "stats": "Statistieken",
+    "statistics": "Statistieken",
+    "debug_draw": "Debugtekening",
+    "saved_by_batching": "Bespaard door batching",
+    "vertex_count": "Hoekpunten",
+    "screen": "Schermgrootte"
 }

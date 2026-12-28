@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Калайдар",
     "light_2d_no_global_hint":  "На сцэне няма глабальнага святла, таму ўсё па-за 2D-крыніцамі цёмнае.",
     "shadow_caster_no_shape":  "На гэтым аб'екце няма формы, якая адкідвае цень.",
-    "shadow_length":  "Даўжыня цені"
+    "shadow_length":  "Даўжыня цені",
+    "display": "Дысплей",
+    "maximize_on_play": "Разгарнуць пры запуску",
+    "mute_audio": "Без гуку",
+    "stats": "Статыстыка",
+    "statistics": "Статыстыка",
+    "debug_draw": "Адладачнае маляванне",
+    "saved_by_batching": "Зэканомлена батчынгам",
+    "vertex_count": "Вяршыні",
+    "screen": "Экран"
 }

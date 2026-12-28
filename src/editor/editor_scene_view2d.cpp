@@ -1,12 +1,12 @@
 #include "editor/editor_scene_view2d.h"
 
 #include "component.h"
+#include "editor/editor_collider_gizmos.h"
 #include "editor/editor_scene_picker.h"
 #include "editor/editor_tilemap_brush.h"
 #include "editor/editor_utils.h"
 #include "engine/canvas_system.h"
 #include "engine/light_2d_geometry.h"
-#include "engine/physics2d_geometry.h"
 #include "engine/sorted_renderer.h"
 #include "engine/sprite_geometry.h"
 #include "engine/sprite_system.h"
@@ -28,7 +28,6 @@ namespace
     constexpr float MAX_ZOOM = 2000.0f;
     constexpr float MIN_GRID_PIXELS = 12.0f;
     constexpr int GRID_MAJOR_STEP = 10;
-    constexpr int CIRCLE_SEGMENTS = 48;
     constexpr int LIGHT_SEGMENTS = 48;
     constexpr Color LIGHT_COLOR = { 255, 220, 110, 255 };
     constexpr Color INNER_LIGHT_COLOR = { 255, 220, 110, 130 };
@@ -39,8 +38,6 @@ namespace
     constexpr float MIN_FRAME_SIZE = 2.0f;
     constexpr float EMPTY_SCENE_SIZE = 12.0f;
     constexpr float CANVAS_BORDER_PIXELS = 6.0f;
-    constexpr Color COLLIDER_COLOR = { 110, 230, 110, 255 };
-    constexpr Color TRIGGER_COLOR = { 240, 200, 80, 255 };
 
     struct SFrameBounds
     {
@@ -350,17 +347,6 @@ namespace
             const auto aCorners = quark::tilemaps::RectCorners(*bounds, pTilemap->m_CellSize, { 0.0f, 0.0f }, world);
             DrawClosedLine({ aCorners.begin(), aCorners.end() }, selectionColor);
         }
-        const CTilemapCollider2DComponent* pCollider = entity.Get<CTilemapCollider2DComponent>();
-        if (!pCollider || !pCollider->m_Enabled)
-        {
-            return;
-        }
-        for (const quark::tilemaps::SCellRect& rect : quark::tilemaps::MergeCells(pTilemap->m_Tiles))
-        {
-            const auto aCorners = quark::tilemaps::RectCorners(rect, pTilemap->m_CellSize, pCollider->m_Offset, world);
-            DrawClosedLine({ aCorners.begin(), aCorners.end() },
-                           pCollider->m_IsTrigger ? TRIGGER_COLOR : COLLIDER_COLOR);
-        }
     }
 
     std::vector<Vec3> MakeLightArc(const quark::SLightFrame2D& frame, float radius, float angle, bool fromCenter)
@@ -587,26 +573,11 @@ void CSceneView2D::DrawSelection(const CEditor& editor)
         {
             DrawLightShape(*pLight, world, 1.0f / editor.m_Scene2DZoom);
         }
-        const CCollider2DComponent* apColliders[] = { entity.Get<CBoxCollider2DComponent>(),
-                                                      entity.Get<CCircleCollider2DComponent>() };
-        for (const CCollider2DComponent* pCollider : apColliders)
-        {
-            if (!pCollider || !pCollider->m_Enabled)
-            {
-                continue;
-            }
-            const quark::physics2d::SShape shape = quark::physics2d::MakeShape(*pCollider, world);
-            std::vector<Vec3> vPoints;
-            for (int point = 0; point < (shape.m_PointCount == 1 ? CIRCLE_SEGMENTS : shape.m_PointCount); ++point)
-            {
-                const float angle = static_cast<float>(point) * 2.0f * PI / static_cast<float>(CIRCLE_SEGMENTS);
-                const Vec2 position = shape.m_PointCount == 1
-                    ? shape.m_aPoints[0] + quark::physics2d::Rotate({ shape.m_Radius, 0.0f }, angle)
-                    : shape.m_aPoints[static_cast<size_t>(point)];
-                vPoints.push_back({ position.x, position.y, world.m[14] });
-            }
-            DrawClosedLine(vPoints, pCollider->m_IsTrigger ? TRIGGER_COLOR : COLLIDER_COLOR);
-        }
+        CColliderGizmos::DrawEntity2D(entity, world);
+    }
+    if (editor.m_Preferences.m_ShowColliders)
+    {
+        CColliderGizmos::DrawScene2D(scene, editor.m_Preferences.m_SceneVisibleLayers, true);
     }
     CTilemapBrush::Draw(editor);
 }

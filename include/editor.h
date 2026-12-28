@@ -214,7 +214,8 @@ private:
     void DrawInspectorPanel(Shader shader, SPluginContext* pCtx);
     void DrawScenePanel(CFlyCamera& camera, SPluginContext* pCtx);
     void DrawGamePanel(CFlyCamera& camera);
-    void DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera, bool sceneView);
+    void DrawSceneViewport(CViewportState& viewport, CFlyCamera& camera);
+    bool IsGameViewMaximized() const;
     void BeginEntityRename(int entityIndex);
     void HierarchyDrawRenameField(int entityIndex);
     void DrawAboutModal();

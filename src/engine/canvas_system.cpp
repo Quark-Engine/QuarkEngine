@@ -48,6 +48,36 @@ namespace quark::ui
                            });
     }
 
+    int CCanvasSystem::GetCanvasDisplay(const CScene& scene, const CCanvasComponent& canvas)
+    {
+        if (canvas.m_RenderMode == ECanvasRenderMode::SCREEN_SPACE_CAMERA)
+        {
+            const int cameraIndex = scene.FindEntityIndexById(canvas.m_RenderCameraEntityId);
+            if (cameraIndex >= 0)
+            {
+                const CCameraComponent* pCamera =
+                    scene.m_vEntities[static_cast<size_t>(cameraIndex)].GetCameraComponent();
+                if (pCamera)
+                {
+                    return pCamera->m_TargetDisplay;
+                }
+            }
+        }
+        return canvas.m_TargetDisplay;
+    }
+
+    bool CCanvasSystem::HasCanvasOnDisplay(const CScene& scene, int display)
+    {
+        return std::any_of(scene.m_vEntities.begin(), scene.m_vEntities.end(),
+                           [&scene, display](const CEntity& entity)
+                           {
+                               const CCanvasComponent* pCanvas = entity.GetCanvasComponent();
+                               return pCanvas && pCanvas->m_Enabled &&
+                                   pCanvas->m_RenderMode != ECanvasRenderMode::WORLD_SPACE &&
+                                   GetCanvasDisplay(scene, *pCanvas) == display;
+                           });
+    }
+
     void CCanvasSystem::Initialize()
     {
         m_Initialized = true;
@@ -608,7 +638,7 @@ namespace quark::ui
         return !scene.GetChildrenIndices(canvasEntityIndex).empty();
     }
 
-    std::vector<int> CCanvasSystem::CollectScreenSpaceCanvases(CScene& scene)
+    std::vector<int> CCanvasSystem::CollectScreenSpaceCanvases(CScene& scene, EUiCanvasViewport viewportKind)
     {
         std::vector<int> vCanvasIndices;
         for (int entityIndex = 0; entityIndex < static_cast<int>(scene.m_vEntities.size()); ++entityIndex)
@@ -621,6 +651,10 @@ namespace quark::ui
             if (!HasCanvasChildren(scene, entityIndex))
             {
                 pCanvas->ReleaseOwnedResources();
+                continue;
+            }
+            if (viewportKind != EUiCanvasViewport::EDITOR_SCENE && GetCanvasDisplay(scene, *pCanvas) != m_ActiveDisplay)
+            {
                 continue;
             }
 

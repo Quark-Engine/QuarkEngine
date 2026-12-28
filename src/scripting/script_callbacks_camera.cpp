@@ -1,6 +1,7 @@
 #include "scripting/script_callbacks.h"
 
 #include "component.h"
+#include "engine/scene_camera.h"
 #include "entity.h"
 #include "QuarkEngine/SDK.h"
 #include "scene.h"
@@ -101,17 +102,9 @@ namespace quark::script
             {
                 return nullptr;
             }
-            for (auto& entity : pScene->m_vEntities)
-            {
-                if (CCameraComponent* pCam = entity.GetCameraComponent())
-                {
-                    if (pCam->m_Enabled)
-                    {
-                        return AcquireScriptEntity(entity);
-                    }
-                }
-            }
-            return nullptr;
+            const int cameraIndex = CSceneCamera::FindMain(*pScene);
+            return cameraIndex >= 0 ? AcquireScriptEntity(pScene->m_vEntities[static_cast<size_t>(cameraIndex)])
+                                    : nullptr;
         };
 
         g_SceneCallbacks.pfnScreenPointToRay = [](Vec2 screenPos) -> SRay

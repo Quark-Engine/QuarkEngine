@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Kolízny tvar",
     "light_2d_no_global_hint":  "V scéne nie je globálne svetlo, takže všetko mimo 2D svetiel je tmavé.",
     "shadow_caster_no_shape":  "Tento objekt nemá tvar, ktorý by vrhal tieň.",
-    "shadow_length":  "Dĺžka tieňa"
+    "shadow_length":  "Dĺžka tieňa",
+    "display": "Displej",
+    "maximize_on_play": "Maximalizovať pri spustení",
+    "mute_audio": "Stlmiť zvuk",
+    "stats": "Štatistiky",
+    "statistics": "Štatistiky",
+    "debug_draw": "Ladiace kreslenie",
+    "saved_by_batching": "Ušetrené dávkovaním",
+    "vertex_count": "Vrcholy",
+    "screen": "Obrazovka"
 }

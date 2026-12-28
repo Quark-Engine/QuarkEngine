@@ -34,6 +34,8 @@ namespace quark::ui
     namespace
     {
         constexpr int MAX_MASK_STENCIL_DEPTH = 8;
+        constexpr float PERCENTAGE_HEIGHT_RATIO = 0.65f;
+        constexpr float PERCENTAGE_MIN_SIZE = 10.0f;
 
         bool Overlaps(const Rectangle& first, const Rectangle& second)
         {
@@ -543,14 +545,18 @@ namespace quark::ui
 
                 if (pProgress->m_ShowPercentageText)
                 {
-                    const Rectangle screenBounds = TransformCanvasRectToScreenBounds(
-                        elementTransform, rect, renderedCanvasHeight, originX, originY);
-                    const char* pPctText = TextFormat("%d%%", static_cast<int>(std::round(t * 100.0f)));
-                    const int fontSize = std::max(10, static_cast<int>(screenBounds.height * 0.55f));
-                    const int textW = MeasureText(pPctText, fontSize);
-                    DrawText(pPctText, static_cast<int>(screenBounds.x + (screenBounds.width - textW) * 0.5f),
-                             static_cast<int>(screenBounds.y + (screenBounds.height - fontSize) * 0.5f), fontSize,
-                             fade(pProgress->m_TextColor));
+                    CTextComponent percentage;
+                    percentage.m_Text = std::to_string(static_cast<int>(std::round(t * 100.0f))) + "%";
+                    percentage.m_FontSize = std::max(PERCENTAGE_MIN_SIZE, rect.height * PERCENTAGE_HEIGHT_RATIO);
+                    percentage.m_VerticalOverflow = EUiTextOverflow::WRAP;
+                    STextDrawContext percentageContext;
+                    percentageContext.m_Time = context.m_Time;
+                    percentageContext.m_Opacity = groupState.m_Alpha;
+                    percentageContext.m_Clip = clipRect;
+                    percentageContext.m_HasClip = hasClip && !controlClipped;
+                    percentageContext.m_PixelPerfect = canvas.m_PixelPerfect;
+                    DrawCanvasText(percentage, percentageContext, elementTransform, rect, renderedCanvasHeight, originX,
+                                   originY, pProgress->m_TextColor);
                 }
             }
         }
@@ -788,7 +794,7 @@ namespace quark::ui
     {
         const SProfilerScope profilerScope("Canvas Preparation", EProfilerCategory::UI);
         const int viewportIndex = static_cast<int>(viewportKind);
-        for (int entityIndex : CollectScreenSpaceCanvases(scene))
+        for (int entityIndex : CollectScreenSpaceCanvases(scene, viewportKind))
         {
             CCanvasComponent* pCanvas = scene.m_vEntities[entityIndex].GetCanvasComponent();
             if (pCanvas->m_RenderMode != ECanvasRenderMode::SCREEN_SPACE_CAMERA || viewportIndex < 0 ||
@@ -833,7 +839,7 @@ namespace quark::ui
                                                   EUiCanvasViewport viewportKind)
     {
         const SProfilerScope profilerScope("Screen Canvases", EProfilerCategory::UI);
-        for (int entityIndex : CollectScreenSpaceCanvases(scene))
+        for (int entityIndex : CollectScreenSpaceCanvases(scene, viewportKind))
         {
             CCanvasComponent* pCanvas = scene.m_vEntities[entityIndex].GetCanvasComponent();
             const SScreenCanvasLayout layout = LayoutScreenSpaceCanvas(scene, entityIndex, viewport, viewportKind);

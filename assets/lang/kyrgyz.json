@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Коллайдер",
     "light_2d_no_global_hint":  "Сахнада глобалдык жарык жок, ошондуктан 2D жарыктардан тышкары баары караңгы.",
     "shadow_caster_no_shape":  "Бул объектте көлөкө түшүргөн форма жок.",
-    "shadow_length":  "Көлөкөнүн узундугу"
+    "shadow_length":  "Көлөкөнүн узундугу",
+    "display": "Дисплей",
+    "maximize_on_play": "Ойнотууда чоңойтуу",
+    "mute_audio": "Үндү өчүрүү",
+    "stats": "Статистика",
+    "statistics": "Статистика",
+    "debug_draw": "Мүчүлүштүк сызуусу",
+    "saved_by_batching": "Батчинг менен үнөмдөлгөн",
+    "vertex_count": "Чокулар",
+    "screen": "Экран"
 }

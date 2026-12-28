@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "碰撞體",
     "light_2d_no_global_hint":  "場景中沒有全域光，因此 2D 光源以外的地方都是黑暗的。",
     "shadow_caster_no_shape":  "此物件沒有可投射陰影的形狀。",
-    "shadow_length":  "陰影長度"
+    "shadow_length":  "陰影長度",
+    "display": "顯示器",
+    "maximize_on_play": "播放時最大化",
+    "mute_audio": "靜音",
+    "stats": "統計",
+    "statistics": "統計資訊",
+    "debug_draw": "偵錯繪製",
+    "saved_by_batching": "批次處理節省",
+    "vertex_count": "頂點",
+    "screen": "螢幕"
 }

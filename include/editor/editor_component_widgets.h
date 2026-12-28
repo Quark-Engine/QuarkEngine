@@ -59,6 +59,8 @@ namespace component_widgets
     bool PropertyInt(SPropertyGrid& grid, const char* pLabel, int& value, int minValue, int maxValue,
                      int indentLevel = 0);
 
+    bool PropertyDisplay(SPropertyGrid& grid, int& display);
+
     bool PropertySlider(SPropertyGrid& grid, const char* pLabel, float& value, float minValue, float maxValue,
                         int indentLevel = 0);
 

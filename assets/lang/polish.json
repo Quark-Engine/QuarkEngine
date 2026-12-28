@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Kolider",
     "light_2d_no_global_hint":  "Na scenie nie ma światła globalnego, więc wszystko poza światłami 2D jest ciemne.",
     "shadow_caster_no_shape":  "Ten obiekt nie ma kształtu, który rzuca cień.",
-    "shadow_length":  "Długość cienia"
+    "shadow_length":  "Długość cienia",
+    "display": "Ekran",
+    "maximize_on_play": "Maksymalizuj przy starcie",
+    "mute_audio": "Wycisz dźwięk",
+    "stats": "Statystyki",
+    "statistics": "Statystyki",
+    "debug_draw": "Rysowanie debugowania",
+    "saved_by_batching": "Oszczędzone przez grupowanie",
+    "vertex_count": "Wierzchołki",
+    "screen": "Rozmiar ekranu"
 }

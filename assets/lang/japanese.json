@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "コライダー",
     "light_2d_no_global_hint":  "シーンにグローバルライトがないため、2Dライトの外側はすべて暗くなります。",
     "shadow_caster_no_shape":  "このオブジェクトには影を落とす形がありません。",
-    "shadow_length":  "影の長さ"
+    "shadow_length":  "影の長さ",
+    "display": "ディスプレイ",
+    "maximize_on_play": "再生時に最大化",
+    "mute_audio": "音声をミュート",
+    "stats": "統計",
+    "statistics": "統計情報",
+    "debug_draw": "デバッグ描画",
+    "saved_by_batching": "バッチングで削減",
+    "vertex_count": "頂点",
+    "screen": "画面"
 }

@@ -80,6 +80,11 @@ namespace quark
         void ReleaseVoice(std::uint64_t voiceId);
 
         void SetEditorPaused(bool paused);
+        void SetEditorMuted(bool muted);
+        bool IsEditorMuted() const
+        {
+            return m_EditorMuted;
+        }
         void SetListenerVolume(float volume);
         float GetListenerVolume() const
         {
@@ -147,6 +152,7 @@ namespace quark
         void ReleaseAll();
         void UpdateListener(const CScene& scene);
         void ApplySystemPause();
+        void ApplyMasterVolume();
         bool IsSystemPaused() const
         {
             return m_EditorPaused || m_ListenerPaused;
@@ -163,6 +169,7 @@ namespace quark
         bool m_DeviceReady = false;
         bool m_DeviceFailed = false;
         bool m_EditorPaused = false;
+        bool m_EditorMuted = false;
         bool m_ListenerPaused = false;
         bool m_AppliedPause = false;
     };

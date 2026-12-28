@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Nella scena non c'è una luce globale, quindi tutto ciò che è fuori dalle luci 2D è scuro.",
     "shadow_caster_no_shape":  "Questo oggetto non ha una forma che proietta ombra.",
-    "shadow_length":  "Lunghezza ombra"
+    "shadow_length":  "Lunghezza ombra",
+    "display": "Schermo",
+    "maximize_on_play": "Ingrandisci in Play",
+    "mute_audio": "Disattiva audio",
+    "stats": "Statistiche",
+    "statistics": "Statistiche",
+    "debug_draw": "Disegno di debug",
+    "saved_by_batching": "Risparmiate con batching",
+    "vertex_count": "Vertici",
+    "screen": "Risoluzione"
 }

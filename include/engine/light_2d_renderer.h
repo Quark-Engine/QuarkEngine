@@ -39,6 +39,7 @@ namespace quark
                      const RenderTexture2D& target, ELight2DView view);
         void EndView();
         SLightMap3D GetLightMap(int sortingLayerId) const;
+        int GetLightCount() const;
 
     private:
         struct SVisibleLight
@@ -79,6 +80,7 @@ namespace quark
         std::array<SViewTargets, static_cast<size_t>(ELight2DView::COUNT)> m_aViews = {};
         std::map<int, SLightMap3D> m_LayerLightMaps;
         CTileEdgeCache m_TileEdges;
+        int m_LightCount = 0;
     };
 } // quark
 

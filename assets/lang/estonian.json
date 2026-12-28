@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Põrkekeha",
     "light_2d_no_global_hint":  "Stseenis pole globaalset valgust, seega on kõik väljaspool 2D-valguseid pime.",
     "shadow_caster_no_shape":  "Sellel objektil pole kuju, mis varju heidaks.",
-    "shadow_length":  "Varju pikkus"
+    "shadow_length":  "Varju pikkus",
+    "display": "Ekraan",
+    "maximize_on_play": "Maksimeeri käivitamisel",
+    "mute_audio": "Vaigista heli",
+    "stats": "Statistika",
+    "statistics": "Statistika",
+    "debug_draw": "Silumisjoonis",
+    "saved_by_batching": "Pakendamisega säästetud",
+    "vertex_count": "Tipud",
+    "screen": "Ekraani suurus"
 }

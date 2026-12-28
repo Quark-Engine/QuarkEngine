@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Collider",
     "light_2d_no_global_hint":  "Scenen har ikke noe globalt lys, så alt utenfor 2D-lysene er mørkt.",
     "shadow_caster_no_shape":  "Dette objektet har ingen form som kaster skygge.",
-    "shadow_length":  "Skyggelengde"
+    "shadow_length":  "Skyggelengde",
+    "display": "Skjerm",
+    "maximize_on_play": "Maksimer ved avspilling",
+    "mute_audio": "Demp lyd",
+    "stats": "Statistikk",
+    "statistics": "Statistikk",
+    "debug_draw": "Feilsøkingstegning",
+    "saved_by_batching": "Spart med batching",
+    "vertex_count": "Hjørner",
+    "screen": "Skjermstørrelse"
 }

@@ -14,6 +14,7 @@
 #include "engine/pixel_perfect_renderer.h"
 #include "engine/post_process_renderer.h"
 #include "engine/runtime_console.h"
+#include "engine/scene_camera.h"
 #include "engine/scene_package.h"
 #include "engine/scene_runtime.h"
 #include "engine/transform.h"
@@ -73,8 +74,7 @@ namespace
         {
             const CEntity& entity = scene.m_vEntities[entityIndex];
             const CCameraComponent* pCamera = entity.GetCameraComponent();
-            const CTransformComponent* pTransform = entity.GetTransformComponent();
-            if (!pCamera || !pTransform || !pCamera->m_Enabled)
+            if (!quark::CSceneCamera::IsActive(scene, entityIndex, 0))
             {
                 continue;
             }

@@ -3,6 +3,7 @@
 #include "editor/editor_desktop.h"
 #include "imgui.h"
 #include "entity.h"
+#include "engine/scene_camera.h"
 #include "engine/sorting_layers.h"
 #include "engine/sprite_geometry.h"
 #include "engine/sprite_system.h"
@@ -11,8 +12,10 @@
 #include "qcImGui.h"
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
+#include <cstddef>
 #include <filesystem>
 #include <span>
 #include <cstdio>
@@ -121,6 +124,18 @@ namespace component_widgets
             grid.m_Changed = true;
         }
         return changed;
+    }
+
+    bool PropertyDisplay(SPropertyGrid& grid, int& display)
+    {
+        std::array<std::string, quark::DISPLAY_COUNT> aLabels;
+        std::array<const char*, quark::DISPLAY_COUNT> apLabels = {};
+        for (size_t i = 0; i < aLabels.size(); ++i)
+        {
+            aLabels[i] = std::string(lang.Word("display")) + " " + std::to_string(i + 1);
+            apLabels[i] = aLabels[i].c_str();
+        }
+        return PropertyEnum(grid, lang.Word("target_display"), display, apLabels.data(), quark::DISPLAY_COUNT);
     }
 
     bool PropertySlider(SPropertyGrid& grid, const char* pLabel, float& value, float minValue, float maxValue,

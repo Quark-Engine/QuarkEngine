@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Colisor",
     "light_2d_no_global_hint":  "Não há luz global na cena, então tudo fora das luzes 2D fica escuro.",
     "shadow_caster_no_shape":  "Este objeto não tem uma forma que projete sombra.",
-    "shadow_length":  "Comprimento da sombra"
+    "shadow_length":  "Comprimento da sombra",
+    "display": "Tela",
+    "maximize_on_play": "Maximizar ao jogar",
+    "mute_audio": "Silenciar áudio",
+    "stats": "Estatísticas",
+    "statistics": "Estatísticas",
+    "debug_draw": "Desenho de depuração",
+    "saved_by_batching": "Economizado por lotes",
+    "vertex_count": "Vértices",
+    "screen": "Resolução"
 }

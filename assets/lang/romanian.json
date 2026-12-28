@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Colizor",
     "light_2d_no_global_hint":  "Scena nu are lumină globală, așa că tot ce este în afara luminilor 2D este întunecat.",
     "shadow_caster_no_shape":  "Acest obiect nu are o formă care să arunce umbră.",
-    "shadow_length":  "Lungimea umbrei"
+    "shadow_length":  "Lungimea umbrei",
+    "display": "Ecran",
+    "maximize_on_play": "Maximizează la redare",
+    "mute_audio": "Fără sunet",
+    "stats": "Statistici",
+    "statistics": "Statistici",
+    "debug_draw": "Desen de depanare",
+    "saved_by_batching": "Economisite prin grupare",
+    "vertex_count": "Vârfuri",
+    "screen": "Rezoluție"
 }

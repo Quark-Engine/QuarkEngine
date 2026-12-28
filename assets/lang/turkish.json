@@ -1221,5 +1221,14 @@
     "shadow_source_collider":  "Çarpıştırıcı",
     "light_2d_no_global_hint":  "Sahnede genel ışık yok, bu yüzden 2D ışıkların dışında kalan her yer karanlık.",
     "shadow_caster_no_shape":  "Bu nesnenin gölge düşüren bir şekli yok.",
-    "shadow_length":  "Gölge uzunluğu"
+    "shadow_length":  "Gölge uzunluğu",
+    "display": "Ekran",
+    "maximize_on_play": "Oynatırken Büyüt",
+    "mute_audio": "Sesi Kapat",
+    "stats": "İstatistik",
+    "statistics": "İstatistikler",
+    "debug_draw": "Hata ayıklama çizimi",
+    "saved_by_batching": "Gruplama ile kazanılan",
+    "vertex_count": "Köşeler",
+    "screen": "Ekran boyutu"
 }
