@@ -144,6 +144,7 @@ add_library(QuarkEngineRuntime SHARED
     src/dynamic_library.cpp
     src/engine/runtime_plugin_bridge.cpp
     src/engine/scene_document.cpp
+    src/engine/scene_upgrade.cpp
     src/engine/scene_package.cpp
     src/engine/scene_runtime.cpp
     src/engine/physics_world.cpp
@@ -491,6 +492,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/editable_mesh.cpp
         src/engine/cpu_task_pool.cpp
         src/engine/scene_document.cpp
+        src/engine/scene_upgrade.cpp
         src/engine/material_texture_restore.cpp
         src/engine/entity_resources.cpp
         src/engine/physics_world.cpp
@@ -715,6 +717,7 @@ if(BUILD_ENGINE)
         src/editor/editor_polygon_edit.cpp
         src/editor/editor_scene_drop.cpp
         src/editor/editor_collider_gizmos.cpp
+        src/editor/editor_light_gizmos.cpp
         src/editor/editor_game_view.cpp
         src/editor/editor_scene_toolbar.cpp
         src/editor/editor_toolbar_widgets.cpp
@@ -1135,6 +1138,7 @@ if(QUARK_BUILD_TESTS)
         tests/test_transform.cpp
         tests/test_hierarchy.cpp
         tests/test_light_registry.cpp
+        tests/test_light_direction.cpp
         tests/test_save_game.cpp
         tests/test_scene_document.cpp
         tests/test_direct_texture.cpp

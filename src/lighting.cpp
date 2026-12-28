@@ -103,7 +103,7 @@ CLightState CreateLighting(Vec3 pos, Color color)
 {
     CLightState l = {};
     l.m_Position = pos;
-    l.m_Target = Vec3(0, 0, 0);
+    l.m_Target = pos + Vec3(0, 0, -1);
     l.m_Color = color;
     l.m_Enabled = true;
     l.m_Light.type = LIGHT_TYPE_POINT;
@@ -111,6 +111,12 @@ CLightState CreateLighting(Vec3 pos, Color color)
     l.m_Range = 5.0f;
     l.m_SpotAngle = 30.0f;
     return l;
+}
+
+Vec3 GetLightDirection(const Mat4& world)
+{
+    const Vec3 forward = { -world.m[8], -world.m[9], -world.m[10] };
+    return forward.length() > 0.000001f ? forward.normalized() : Vec3{ 0.0f, 0.0f, -1.0f };
 }
 
 Light CreateLightAtSlot(int slot, int type, Vec3 position, Vec3 target, Color color, Shader shader)

@@ -9,6 +9,7 @@
 #include "text_mesh.h"
 #include "editor/editor_theme.h"
 #include "editor/editor_collider_gizmos.h"
+#include "editor/editor_light_gizmos.h"
 #include "editor/editor_entity.h"
 #include "editor/editor_prefab_stage.h"
 #include "editor/editor_gizmo.h"
@@ -955,22 +956,10 @@ void CApplication::RenderFrame()
                     }
                 }
             }
-            if (m_Editor.m_Preferences.m_ShowLightHelpers)
+            if (!m_Editor.m_Scene2DMode)
             {
-                for (int entityIndex = 0; entityIndex < static_cast<int>(m_Editor.m_Scene.m_vEntities.size());
-                     ++entityIndex)
-                {
-                    auto& entity = m_Editor.m_Scene.m_vEntities[entityIndex];
-                    CLightComponent* pLight = entity.GetLightComponent();
-                    CTransformComponent* pTransform = entity.GetTransformComponent();
-                    if (!pLight || !pTransform || !pLight->m_Enabled)
-                    {
-                        continue;
-                    }
-                    const Mat4& worldTransform = m_SceneRenderer.GetCachedWorldTransform(entityIndex);
-                    const Vec3 worldPosition = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, 0.0f });
-                    DrawLine3D(worldPosition, pLight->m_Light.m_Target, pLight->m_Light.m_Color);
-                }
+                CLightGizmos::DrawScene(m_Editor.m_Scene, m_Camera.GetCamera(),
+                                        m_Editor.m_Preferences.m_ShowLightHelpers);
             }
             if (m_Editor.m_Preferences.m_ShowCameras && !m_Editor.m_Scene2DMode)
             {

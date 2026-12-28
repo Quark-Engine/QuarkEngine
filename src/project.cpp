@@ -84,10 +84,13 @@ namespace
     {
         CEntity light;
         light.m_Id = entityId;
-        light.m_Name = "Light";
+        light.m_Name = "Directional Light";
         light.GetComponents()->RemoveComponent(1);
         light.GetTransformComponent()->m_Position = { -3.0f, 4.0f, 2.0f };
-        light.GetComponents()->AddComponent(std::make_shared<CLightComponent>());
+        light.GetTransformComponent()->m_Rotation = { -50.0f, -30.0f, 0.0f };
+        auto pLight = std::make_shared<CLightComponent>();
+        pLight->m_Light.m_Light.type = LIGHT_TYPE_DIRECTIONAL;
+        light.GetComponents()->AddComponent(pLight);
         return light;
     }
 

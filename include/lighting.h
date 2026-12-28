@@ -23,7 +23,6 @@ public:
     Light m_Light;
     Vec3 m_Position;
     Vec3 m_Target;
-    Vec3 m_Rotation;
 
     Color m_Color = WHITE;
     bool m_Enabled = true;
@@ -38,6 +37,7 @@ public:
 };
 
 CLightState CreateLighting(Vec3 pos, Color color);
+Vec3 GetLightDirection(const Mat4& world);
 Light CreateLightAtSlot(int slot, int type, Vec3 position, Vec3 target, Color color, Shader shader);
 void InitializeLightingUniformCache(CLightState& lighting, Shader shader, int slot);
 void UpdateLighting(Shader shader, CLightState& lighting);

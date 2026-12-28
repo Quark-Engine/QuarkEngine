@@ -1,6 +1,7 @@
 #include "engine/scene_document.h"
 #include "engine/physics_layers.h"
 
+#include "engine/scene_upgrade.h"
 #include "engine/transform.h"
 #include "version.h"
 #include "nlohmann/json.hpp"
@@ -244,6 +245,10 @@ namespace quark
                 {
                     break;
                 }
+            }
+            if (parsed.m_IsValid)
+            {
+                CSceneUpgrade::ConvertLightTargets(parsed.m_Document["entities"]);
             }
         }
         catch (const nlohmann::json::exception&)

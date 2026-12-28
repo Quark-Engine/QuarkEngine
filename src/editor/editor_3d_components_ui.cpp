@@ -266,38 +266,6 @@ void CComponentUIHelper::DrawLightComponent(CEditor& editor, CEntity& entity, CL
 
     bool changed = false;
 
-    CTransformComponent* pTransform = entity.GetTransformComponent();
-    float aLightPosition[3] = { pTransform ? pTransform->m_Position.x : pLight->m_Light.m_Position.x,
-                                pTransform ? pTransform->m_Position.y : pLight->m_Light.m_Position.y,
-                                pTransform ? pTransform->m_Position.z : pLight->m_Light.m_Position.z };
-    if (ImGui::DragFloat3(lang.Word("position"), aLightPosition, 0.1f))
-    {
-        if (pTransform)
-        {
-            pTransform->ClearLocalMatrixOverride();
-            pTransform->m_Position = Vec3(aLightPosition[0], aLightPosition[1], aLightPosition[2]);
-            CEntityTextureService::MarkEntityBoundsDirty(&entity);
-        }
-        pLight->m_Light.m_Position = Vec3(aLightPosition[0], aLightPosition[1], aLightPosition[2]);
-        changed = true;
-    }
-    changed |= ImGui::DragFloat3(lang.Word("target"), (float*)&pLight->m_Light.m_Target, 0.1f);
-
-    float aLightColor[4] = { pLight->m_Light.m_Color.r / 255.0f, pLight->m_Light.m_Color.g / 255.0f,
-                             pLight->m_Light.m_Color.b / 255.0f, pLight->m_Light.m_Color.a / 255.0f };
-    if (ImGui::ColorEdit4(lang.Word("color"), aLightColor))
-    {
-        pLight->m_Light.m_Color = { static_cast<unsigned char>(aLightColor[0] * 255.0f),
-                                    static_cast<unsigned char>(aLightColor[1] * 255.0f),
-                                    static_cast<unsigned char>(aLightColor[2] * 255.0f),
-                                    static_cast<unsigned char>(aLightColor[3] * 255.0f) };
-        changed = true;
-    }
-
-    changed |= ImGui::DragFloat(lang.Word("intensity"), &pLight->m_Light.m_Intensity, 0.1f, 0.0f, 10.0f);
-    changed |= ImGui::DragFloat(lang.Word("range"), &pLight->m_Light.m_Range, 0.1f, 0.1f, 100.0f);
-    changed |= ImGui::DragFloat(lang.Word("spot_angle"), &pLight->m_Light.m_SpotAngle, 1.0f, 5.0f, 180.0f);
-
     const char* apLightTypes[] = { lang.Word("directional"), lang.Word("point"), lang.Word("spot") };
 
     const int aLightTypeValues[] = { LIGHT_TYPE_DIRECTIONAL, LIGHT_TYPE_POINT, LIGHT_TYPE_SPOT };
@@ -318,6 +286,28 @@ void CComponentUIHelper::DrawLightComponent(CEditor& editor, CEntity& entity, CL
         changed = true;
     }
 
+    if (pLight->m_Light.m_Light.type != LIGHT_TYPE_DIRECTIONAL)
+    {
+        changed |= ImGui::DragFloat(lang.Word("range"), &pLight->m_Light.m_Range, 0.1f, 0.1f, 100.0f);
+    }
+    if (pLight->m_Light.m_Light.type == LIGHT_TYPE_SPOT)
+    {
+        changed |= ImGui::DragFloat(lang.Word("spot_angle"), &pLight->m_Light.m_SpotAngle, 1.0f, 5.0f, 180.0f);
+    }
+
+    float aLightColor[4] = { pLight->m_Light.m_Color.r / 255.0f, pLight->m_Light.m_Color.g / 255.0f,
+                             pLight->m_Light.m_Color.b / 255.0f, pLight->m_Light.m_Color.a / 255.0f };
+    if (ImGui::ColorEdit4(lang.Word("color"), aLightColor))
+    {
+        pLight->m_Light.m_Color = { static_cast<unsigned char>(aLightColor[0] * 255.0f),
+                                    static_cast<unsigned char>(aLightColor[1] * 255.0f),
+                                    static_cast<unsigned char>(aLightColor[2] * 255.0f),
+                                    static_cast<unsigned char>(aLightColor[3] * 255.0f) };
+        changed = true;
+    }
+
+    changed |= ImGui::DragFloat(lang.Word("intensity"), &pLight->m_Light.m_Intensity, 0.1f, 0.0f, 10.0f);
+
     if (pLight->m_Enabled != pLight->m_Light.m_Enabled)
     {
         changed = true;
@@ -325,10 +315,6 @@ void CComponentUIHelper::DrawLightComponent(CEditor& editor, CEntity& entity, CL
 
     if (changed)
     {
-        if (pTransform)
-        {
-            pLight->m_Light.m_Position = pTransform->m_Position;
-        }
         pLight->m_Light.m_Enabled = pLight->m_Enabled;
 
         if (pLight->m_Light.m_Id != -1)

@@ -170,7 +170,7 @@ namespace
 
     bool PrepareSceneLightUniforms(CScene& scene, CLightRegistry& lights, Shader shader,
                                    const std::array<int, QC_MAX_LIGHTS>& aLightEnabledLocations,
-                                   const Vec3& sceneCenter, const std::vector<SSceneEntityFrameData>& vFrameData)
+                                   const std::vector<SSceneEntityFrameData>& vFrameData)
     {
         DisableAllShaderLights(shader, aLightEnabledLocations);
 
@@ -200,6 +200,8 @@ namespace
             pLight->m_Light.m_Enabled = true;
             const Mat4& worldTransform = vFrameData[entityIndex].m_WorldTransform;
             const Vec3 worldPosition = Vec3(worldTransform * Vec3{ 0.0f, 0.0f, 0.0f });
+            pLight->m_Light.m_Position = worldPosition;
+            pLight->m_Light.m_Target = worldPosition + GetLightDirection(worldTransform);
 
             if (!pLight->m_Created)
             {
@@ -218,14 +220,6 @@ namespace
             if (!pLight->m_Created || pLight->m_Light.m_Id == -1)
             {
                 continue;
-            }
-
-            pLight->m_Light.m_Position = worldPosition;
-
-            if (pLight->m_Light.m_Light.type == LIGHT_TYPE_DIRECTIONAL &&
-                (pLight->m_Light.m_Position - pLight->m_Light.m_Target).length() <= 0.000001f)
-            {
-                pLight->m_Light.m_Target = sceneCenter;
             }
 
             pLight->m_Light.m_Light.position = pLight->m_Light.m_Position;
@@ -247,7 +241,7 @@ namespace
 
     void ConfigureShadowCameraForLight(const CScene& scene, const std::vector<SSceneEntityFrameData>& vFrameData,
                                        const CLightComponent& lightComp, const Vec3& lightPosition,
-                                       const Vec3& sceneCenter, Camera3D& shadowCamera)
+                                       Camera3D& shadowCamera)
     {
         shadowCamera.position = lightPosition;
         shadowCamera.projection = CAMERA_PERSPECTIVE;
@@ -256,15 +250,6 @@ namespace
         if (lightType == LIGHT_TYPE_SPOT)
         {
             shadowCamera.target = lightComp.m_Light.m_Target;
-            if ((shadowCamera.position - shadowCamera.target).length() <= 0.000001f)
-            {
-                shadowCamera.target = sceneCenter;
-                if ((shadowCamera.position - shadowCamera.target).length() <= 0.000001f)
-                {
-                    shadowCamera.target = shadowCamera.position + Vec3{ 0.0f, -1.0f, 0.0f };
-                }
-            }
-
             const Vec3 lookDir = (shadowCamera.target - shadowCamera.position).normalized();
             shadowCamera.up = (std::fabs(lookDir.y) > 0.98f) ? Vec3{ 0.0f, 0.0f, -1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
 
@@ -331,14 +316,6 @@ namespace
         if (vFocusPoints.empty())
         {
             shadowCamera.target = lightComp.m_Light.m_Target;
-            if ((shadowCamera.position - shadowCamera.target).length() <= 0.000001f)
-            {
-                shadowCamera.target = sceneCenter;
-                if ((shadowCamera.position - shadowCamera.target).length() <= 0.000001f)
-                {
-                    shadowCamera.target = shadowCamera.position + Vec3{ 0.0f, -1.0f, 0.0f };
-                }
-            }
             const Vec3 lookDir = (shadowCamera.target - shadowCamera.position).normalized();
             shadowCamera.up = (std::fabs(lookDir.y) > 0.98f) ? Vec3{ 0.0f, 0.0f, -1.0f } : Vec3{ 0.0f, 1.0f, 0.0f };
             shadowCamera.fovy = 65.0f;
@@ -565,7 +542,7 @@ namespace
 
     void RenderSceneShadowMaps(
         CScene& scene, Shader shadowShader, std::array<RenderTexture2D, QC_MAX_LIGHTS>& aShadowMaps,
-        std::array<Camera3D, QC_MAX_LIGHTS>& aShadowCameras, const Vec3& sceneCenter, Shader lightingShader,
+        std::array<Camera3D, QC_MAX_LIGHTS>& aShadowCameras, Shader lightingShader,
         std::array<Mat4, QC_MAX_LIGHTS>& aCachedLightViews, std::array<Mat4, QC_MAX_LIGHTS>& aCachedLightProjections,
         std::array<int, QC_MAX_LIGHTS>& aLightViewLocations, std::array<int, QC_MAX_LIGHTS>& aLightProjectionLocations,
         const std::array<bool, QC_MAX_LIGHTS>& aRenderSlots, const std::vector<SSceneEntityFrameData>& vFrameData)
@@ -630,8 +607,7 @@ namespace
             }
             else
             {
-                ConfigureShadowCameraForLight(scene, vFrameData, *pLight, lightWorldPos, sceneCenter,
-                                              aShadowCameras[slot]);
+                ConfigureShadowCameraForLight(scene, vFrameData, *pLight, lightWorldPos, aShadowCameras[slot]);
                 BeginMode3D(aShadowCameras[slot]);
                 BeginShaderMode(shadowShader);
                 DrawShadowCasters(vCasters, vFrameData, aShadowCameras[slot], shadowMaterial, shadowBatches);
@@ -980,18 +956,14 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsE
         m_vShadowCasterBounds = quark::SelectShadowCasters(vBounds);
         m_LastGeometryRevision = m_GeometryRevision;
     }
-    const BoundingBox& sceneBounds = m_LastSceneBounds;
     const std::uint64_t geometrySignature =
         CombineHash(1469598103934665603ull, &m_GeometryRevision, sizeof(m_GeometryRevision));
-    const Vec3 sceneCenter = { (sceneBounds.min.x + sceneBounds.max.x) * 0.5f,
-                               (sceneBounds.min.y + sceneBounds.max.y) * 0.5f,
-                               (sceneBounds.min.z + sceneBounds.max.z) * 0.5f };
 
     const int runtimeShadowsEnabled = shadowsEnabled ? 1 : 0;
     SetShaderValue(m_LightingShader, m_ShadowsEnabledLoc, &runtimeShadowsEnabled, SHADER_UNIFORM_INT);
     SetShaderValue(m_LightingShader, m_ShadowBiasLoc, shadowBias);
     SetShaderValue(m_LightingShader, m_ShadowFilterLoc, shadowFilterQuality);
-    PrepareSceneLightUniforms(scene, lights, m_LightingShader, m_aLightEnabledLocations, sceneCenter, m_vFrameData);
+    PrepareSceneLightUniforms(scene, lights, m_LightingShader, m_aLightEnabledLocations, m_vFrameData);
     m_ActiveLightCount = 0;
     for (const CEntity& entity : scene.m_vEntities)
     {
@@ -1023,7 +995,10 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsE
             std::uint64_t signature = geometrySignature;
             signature = CombineHash(signature, &pLight->m_Light.m_Light.type, sizeof(pLight->m_Light.m_Light.type));
             signature = CombineHash(signature, &pLight->m_Light.m_Position, sizeof(Vec3));
-            signature = CombineHash(signature, &pLight->m_Light.m_Target, sizeof(Vec3));
+            if (pLight->m_Light.m_Light.type != LIGHT_TYPE_POINT)
+            {
+                signature = CombineHash(signature, &pLight->m_Light.m_Target, sizeof(Vec3));
+            }
             aNextSignatures[slot] = signature;
         }
 
@@ -1033,7 +1008,7 @@ void CSceneRenderer::Update(CScene& scene, CLightRegistry& lights, bool shadowsE
                 (!m_ShadowCacheValid || aNextSignatures[slot] != m_aShadowSignatures[slot]);
         }
 
-        RenderSceneShadowMaps(scene, m_ShadowShader, m_aShadowMaps, m_aShadowCameras, sceneCenter, m_LightingShader,
+        RenderSceneShadowMaps(scene, m_ShadowShader, m_aShadowMaps, m_aShadowCameras, m_LightingShader,
                               m_aCachedLightViews, m_aCachedLightProjections, m_aLightViewLocations,
                               m_aLightProjectionLocations, aRenderSlots, m_vFrameData);
         m_Timings.m_ShadowPassMs = ElapsedMilliseconds(shadowStart);

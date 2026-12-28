@@ -154,6 +154,7 @@ CEntity CEntityFactory::Light(CScene& scene, int parentIndex)
     auto pLight = std::make_shared<CLightComponent>();
     pLight->m_Light = CreateLighting({ 0, 0, 0 }, WHITE);
     pCm->AddComponent(pLight);
+    entity.GetTransformComponent()->m_Rotation = { -50.0f, -30.0f, 0.0f };
 
     return entity;
 }

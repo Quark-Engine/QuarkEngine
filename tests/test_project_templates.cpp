@@ -1,8 +1,13 @@
 #include "test_harness.h"
 
+#include "component.h"
 #include "engine/project_templates.h"
+#include "engine/transform.h"
+#include "entity.h"
+#include "lighting.h"
 #include "nlohmann/json.hpp"
 #include "project.h"
+#include "scene.h"
 
 #include <filesystem>
 #include <fstream>
@@ -211,6 +216,24 @@ TEST(ProjectService, CreateNewKeepsExistingScene)
     CHECK(fs::file_size(scenePath) == 4);
     CHECK(CProjectService::CreateNew(directory.GetPath().string(), scene, EProjectMode::MODE_2D, true));
     CHECK(fs::file_size(scenePath) > 4);
+}
+
+TEST(ProjectService, NewSceneHasDirectionalLight)
+{
+    const CTemplateDirectory directory("quark_project_light");
+    CScene scene;
+    CHECK(CProjectService::CreateNew(directory.GetPath().string(), scene));
+    int lightCount = 0;
+    for (const CEntity& entity : scene.m_vEntities)
+    {
+        if (const CLightComponent* pLight = entity.GetLightComponent())
+        {
+            ++lightCount;
+            CHECK(pLight->m_Light.m_Light.type == LIGHT_TYPE_DIRECTIONAL);
+            CHECK(GetLightDirection(quark::ComposeLocal(*entity.GetTransformComponent())).y < -0.5f);
+        }
+    }
+    CHECK(lightCount == 1);
 }
 
 TEST(ProjectService, ReadsDamagedManifestWithDefaults)

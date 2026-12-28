@@ -92,8 +92,6 @@ void CLightComponent::Serialize(nlohmann::json& json) const
 {
     json["light_enabled"] = m_Light.m_Enabled;
     json["light_position"] = { m_Light.m_Position.x, m_Light.m_Position.y, m_Light.m_Position.z };
-    json["light_target"] = { m_Light.m_Target.x, m_Light.m_Target.y, m_Light.m_Target.z };
-    json["light_rotation"] = { m_Light.m_Rotation.x, m_Light.m_Rotation.y, m_Light.m_Rotation.z };
 
     char aColorBuf[16];
     snprintf(aColorBuf, sizeof(aColorBuf), "%02X%02X%02X%02X", m_Light.m_Color.r, m_Light.m_Color.g, m_Light.m_Color.b,
@@ -121,16 +119,6 @@ void CLightComponent::Deserialize(const nlohmann::json& json)
     {
         auto& p = json["light_position"];
         m_Light.m_Position = Vec3(p[0], p[1], p[2]);
-    }
-    if (json.contains("light_target"))
-    {
-        auto& t = json["light_target"];
-        m_Light.m_Target = Vec3(t[0], t[1], t[2]);
-    }
-    if (json.contains("light_rotation"))
-    {
-        auto& r = json["light_rotation"];
-        m_Light.m_Rotation = Vec3(r[0], r[1], r[2]);
     }
     if (json.contains("light_color"))
     {
