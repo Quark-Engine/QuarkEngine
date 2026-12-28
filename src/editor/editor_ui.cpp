@@ -3903,6 +3903,7 @@ void CEditor::StartBuild(bool runAfterBuild)
         m_vBuildConsoleLines.clear();
     }
     m_ShowBuildConsole = true;
+    ImGui::SetWindowFocus(lang.Word("build_console"));
     if (!CProjectService::LoadBuildSettings(m_ProjectPath, m_BuildSettings))
     {
         m_StatusMessage = lang.Word("build_failed_no_settings");
@@ -3992,6 +3993,11 @@ void CEditor::DrawBuildConsole()
         return;
     }
 
+    ImGui::SetNextWindowSize(ImVec2(720.0f, 320.0f), ImGuiCond_FirstUseEver);
+    if (const ImGuiID dockId = CEditorLayout::FindConsoleDock(*this))
+    {
+        ImGui::SetNextWindowDockID(dockId, ImGuiCond_Appearing);
+    }
     if (ImGui::Begin(lang.Word("build_console"), &m_ShowBuildConsole))
     {
         if (m_BuildInProgress)

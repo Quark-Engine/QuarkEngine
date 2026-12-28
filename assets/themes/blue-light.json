@@ -1,0 +1,177 @@
+{
+    "schema_version": 1,
+    "name": "Blue Light",
+    "base": "light",
+    "semantic": {
+        "accent": "#4a6cad",
+        "surface": "#e9ecf5",
+        "surface_raised": "#f7f8fc",
+        "text": "#23283a",
+        "text_muted": "#5d647d",
+        "border": "#b9c1d6",
+        "danger": "#e09a9a",
+        "success": "#3f8a5c",
+        "warning": "#a8741c",
+        "info": "#3a72b8"
+    },
+    "font": {
+        "path": "assets/font/Rubik-Regular.ttf",
+        "size": 16,
+        "scale": 1.0
+    },
+    "components": {
+        "button": {
+            "primary": {
+                "normal": {
+                    "color": "#9fb7e2",
+                    "gradient": {
+                        "top": "#abc1e8",
+                        "bottom": "#9fb7e2"
+                    }
+                },
+                "hovered": {
+                    "color": "#b0c5ea",
+                    "gradient": {
+                        "top": "#b9ccee",
+                        "bottom": "#abc1e8"
+                    }
+                },
+                "active": {
+                    "color": "#8aa5d6",
+                    "gradient": {
+                        "top": "#94aedb",
+                        "bottom": "#8aa5d6"
+                    }
+                },
+                "disabled": {
+                    "alpha": 0.45
+                }
+            },
+            "secondary": {
+                "normal": "#d3daea",
+                "hovered": "#c3cee6",
+                "active": "#b0bfde",
+                "disabled": {
+                    "alpha": 0.45
+                }
+            },
+            "danger": {
+                "normal": "@danger",
+                "hovered": "@danger_hovered",
+                "active": "@danger_active",
+                "disabled": {
+                    "alpha": 0.45
+                }
+            }
+        }
+    },
+    "style": {
+        "alpha": 1.0,
+        "button_gradient": false,
+        "button_gradient_top": "#d9dfed",
+        "button_gradient_bottom": "#cdd5e7",
+        "button_hovered_gradient_top": "#cad4ea",
+        "button_hovered_gradient_bottom": "#bdc9e3",
+        "button_active_gradient_top": "#b7c5e2",
+        "button_active_gradient_bottom": "#a9b9da",
+        "combo_gradient": false,
+        "docking_tab_gradient": false,
+        "window_padding": [8, 7],
+        "window_rounding": 3,
+        "window_border_size": 1,
+        "window_title_align": [0.0, 0.5],
+        "display_window_padding": [19, 19],
+        "display_safe_area_padding": [3, 3],
+        "child_rounding": 2,
+        "child_border_size": 1,
+        "popup_rounding": 3,
+        "popup_border_size": 1,
+        "frame_padding": [6, 4],
+        "frame_rounding": 3,
+        "frame_border_size": 0,
+        "hub_card_rounding": 4,
+        "hub_card_border_size": 1,
+        "hub_card": "#f3f5fa",
+        "hub_card_selected": "#d6dff1",
+        "hub_card_hovered": "#e0e7f5",
+        "hub_card_border": "#b9c1d6",
+        "hub_card_selected_border": "@accent",
+        "item_spacing": [6, 5],
+        "item_inner_spacing": [5, 4],
+        "indent_spacing": 16,
+        "scrollbar_size": 12,
+        "scrollbar_rounding": 3,
+        "scrollbar_padding": 3,
+        "grab_min_size": 10,
+        "grab_rounding": 3,
+        "log_slider_deadzone": 4,
+        "tab_rounding": 3,
+        "tab_border_size": 0,
+        "tab_close_button_min_width_selected": 0,
+        "tab_close_button_min_width_unselected": 0,
+        "tab_bar_border_size": 1,
+        "tab_bar_overline_size": 2,
+        "table_angled_headers_angle": 35,
+        "table_angled_headers_text_align": [0.5, 0.0],
+        "separator_text_align": [0.0, 0.5],
+        "separator_text_padding": [20, 3],
+        "touch_extra_padding": [0, 0],
+        "anti_aliased_lines": true,
+        "anti_aliased_fill": true,
+        "button_text_align": [0.5, 0.5],
+        "selectable_text_align": [0.0, 0.0]
+    },
+    "colors": {
+        "Text": "@text",
+        "TextDisabled": "@text_muted",
+        "WindowBg": "@surface",
+        "ChildBg": "#f1f3f9",
+        "PopupBg": "@surface_raised",
+        "Border": "@border",
+        "BorderShadow": "#00000000",
+        "InputTextCursor": "@text",
+        "FrameBg": "#fbfcfe",
+        "FrameBgHovered": "#dfe6f4",
+        "FrameBgActive": "#cdd8ee",
+        "TitleBg": "#d5dbe9",
+        "TitleBgActive": "#c8d1e4",
+        "TitleBgCollapsed": "#d5dbe9",
+        "MenuBarBg": "#dde2ee",
+        "ScrollbarBg": "#dfe3ee",
+        "ScrollbarGrab": "#b4bdd3",
+        "ScrollbarGrabHovered": "#9ea9c4",
+        "ScrollbarGrabActive": "#8894b3",
+        "CheckMark": "@accent",
+        "SliderGrab": "@accent",
+        "SliderGrabActive": "@accent_active",
+        "Button": "#d3daea",
+        "ButtonHovered": "#c3cee6",
+        "ButtonActive": "#b0bfde",
+        "Header": "#d3dcef",
+        "HeaderHovered": "#c5d2ec",
+        "HeaderActive": "#a9bfe6",
+        "Separator": "@border",
+        "SeparatorHovered": "@accent_hovered",
+        "SeparatorActive": "@accent_active",
+        "ResizeGrip": "#4a6cad44",
+        "ResizeGripHovered": "#4a6cad99",
+        "ResizeGripActive": "#4a6cad",
+        "Tab": "#d5dbe9",
+        "TabHovered": "#c0ceea",
+        "TabSelected": "#f1f3f9",
+        "TabSelectedOverline": "#4a6cad",
+        "TabDimmed": "#d9dee9",
+        "TabDimmedSelected": "#e6eaf3",
+        "TabDimmedSelectedOverline": "#8ba1cb",
+        "DockingPreview": "#4a6cad55",
+        "DockingEmptyBg": "#ccd3e2",
+        "TextLink": "@accent",
+        "TextSelectedBg": "#4a6cad55",
+        "TableHeaderBg": "#d8dfed",
+        "TableBorderStrong": "#b9c1d6",
+        "TableBorderLight": "#d0d6e4",
+        "TableRowBg": "#00000000",
+        "TableRowBgAlt": "#1f2a4a0a",
+        "NavCursor": "@accent"
+    }
+}

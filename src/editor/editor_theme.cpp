@@ -1164,7 +1164,7 @@ void CThemeManager::Apply(bool lightTheme)
     // ====== FRAMES (inputs, edits) ======
     pColors[ImGuiCol_FrameBg] = ImVec4(0.14f, 0.15f, 0.16f, 1.00f);        // #24272a
     pColors[ImGuiCol_FrameBgHovered] = ImVec4(0.23f, 0.25f, 0.27f, 1.00f); // #3B4045 hover
-    pColors[ImGuiCol_FrameBgActive] = ImVec4(0.0f, 0.6f, 1.0f, 1.0f);      // #0099ffff
+    pColors[ImGuiCol_FrameBgActive] = ImVec4(0.29f, 0.32f, 0.35f, 1.00f);
     pColors[ImGuiCol_InputTextCursor] = ImVec4(0.93f, 0.95f, 0.98f, 1.00f);
 
     // ====== TITLE / MENUBAR ======
@@ -1330,6 +1330,12 @@ bool CThemeManager::ReloadFonts(const std::string& themeId)
         return false;
     }
     return true;
+}
+
+bool CThemeManager::IsLight()
+{
+    const ImVec4& background = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+    return background.x * 0.299f + background.y * 0.587f + background.z * 0.114f > 0.5f;
 }
 
 float CThemeManager::GetAppliedFontScale()

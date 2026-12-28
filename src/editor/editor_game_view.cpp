@@ -406,7 +406,7 @@ void CGameView::DrawImage(CEditor& editor)
     {
         flags |= ImGuiWindowFlags_NoNavInputs;
     }
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(16, 17, 20, 255));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_ScrollbarBg));
     ImGui::BeginChild("##game_image", available, ImGuiChildFlags_None, flags);
     ImGui::PopStyleColor();
 
@@ -416,6 +416,9 @@ void CGameView::DrawImage(CEditor& editor)
     m_VisibleSize = ImVec2(windowSize.x - (ImGui::GetScrollMaxY() > 0.0f ? scrollbarSize : 0.0f),
                            windowSize.y - (ImGui::GetScrollMaxX() > 0.0f ? scrollbarSize : 0.0f));
     m_Scroll = ImVec2(ImGui::GetScrollX(), ImGui::GetScrollY());
+    ImGui::GetWindowDrawList()->AddRectFilled(
+        m_VisiblePos, ImVec2(m_VisiblePos.x + m_VisibleSize.x, m_VisiblePos.y + m_VisibleSize.y),
+        IM_COL32(16, 17, 20, 255));
 
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     viewport.m_RenderSize = m_Layout.m_RenderSize;

@@ -27,6 +27,7 @@ void CEditorLayout::Reset(ImGuiID dockspaceId, CEditor& editor)
     ImGui::DockBuilderDockWindow("###LightingWindow", dockIdRight);
     ImGui::DockBuilderDockWindow(lang.Word("assets"), dockIdBottom);
     ImGui::DockBuilderDockWindow(lang.Word("console"), dockIdBottom);
+    ImGui::DockBuilderDockWindow(lang.Word("build_console"), dockIdBottom);
     ImGui::DockBuilderDockWindow("###ProfilerWindow", dockIdBottom);
     ImGui::DockBuilderDockWindow("###LocalizationWindow", dockIdBottom);
     ImGui::DockBuilderDockWindow("###AnimatorWindow", dockIdBottom);
@@ -47,6 +48,20 @@ void CEditorLayout::Reset(ImGuiID dockspaceId, CEditor& editor)
     preferences.m_ShowInspector = true;
     preferences.m_ShowAssets = true;
     preferences.m_ShowScene = true;
+}
+
+ImGuiID CEditorLayout::FindConsoleDock(const CEditor& editor)
+{
+    for (const char* pKey : { "console", "assets" })
+    {
+        const ImGuiWindow* pWindow = ImGui::FindWindowByName(lang.Word(pKey));
+        if (pWindow && pWindow->DockId != 0 && ImGui::DockBuilderGetNode(pWindow->DockId))
+        {
+            return pWindow->DockId;
+        }
+    }
+    const ImGuiID bottomDockId = editor.m_Ui.m_Layout.m_BottomDockId;
+    return bottomDockId != 0 && ImGui::DockBuilderGetNode(bottomDockId) ? bottomDockId : 0;
 }
 
 void CEditorLayout::EnsureInitialized(CEditor& editor, ImGuiID dockspaceId)

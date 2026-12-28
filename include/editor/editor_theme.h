@@ -24,6 +24,7 @@ public:
     static void PushSelectionColors(bool selected);
     static void PopSelectionColors();
     static float GetAppliedFontScale();
+    static bool IsLight();
     static void ProcessPendingFonts();
     static std::vector<SEditorTheme> GetAvailableThemes();
 

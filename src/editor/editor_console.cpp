@@ -2,6 +2,7 @@
 
 #include "editor.h"
 #include "editor/editor_desktop.h"
+#include "editor/editor_theme.h"
 #include "language_manager.h"
 
 #include "QuarkCore/QuarkCore.hpp"
@@ -50,13 +51,14 @@ namespace
 
     ImU32 LevelColor(quark::script::EScriptLogLevel level)
     {
+        const bool light = CThemeManager::IsLight();
         if (level == quark::script::EScriptLogLevel::WARNING)
         {
-            return IM_COL32(250, 204, 71, 255);
+            return light ? IM_COL32(138, 90, 0, 255) : IM_COL32(250, 204, 71, 255);
         }
         if (level == quark::script::EScriptLogLevel::ERR)
         {
-            return IM_COL32(250, 92, 92, 255);
+            return light ? IM_COL32(184, 32, 32, 255) : IM_COL32(250, 92, 92, 255);
         }
         return ImGui::GetColorU32(ImGuiCol_Text);
     }

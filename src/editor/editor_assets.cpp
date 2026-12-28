@@ -1064,7 +1064,7 @@ void DrawAssetsUi(CEditor& editor)
         const ImVec2 wp = ImGui::GetWindowPos();
         const ImVec2 ws = ImGui::GetWindowSize();
         ImGui::GetWindowDrawList()->AddText(ImVec2(wp.x + (ws.x - ts.x) * 0.5f, wp.y + (ws.y - ts.y) * 0.5f),
-                                            IM_COL32(255, 255, 255, 255), pText);
+                                            ImGui::GetColorU32(ImGuiCol_TextDisabled), pText);
 
         if (ImGui::BeginPopupContextItem("AssetBgContextEmpty",
                                          ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))

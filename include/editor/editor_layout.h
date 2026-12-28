@@ -10,6 +10,7 @@ class CEditorLayout
 public:
     static void Reset(ImGuiID dockspaceId, CEditor& editor);
     static void EnsureInitialized(CEditor& editor, ImGuiID dockspaceId);
+    static ImGuiID FindConsoleDock(const CEditor& editor);
 };
 
 #endif // __EDITOR_EDITOR_LAYOUT_H__

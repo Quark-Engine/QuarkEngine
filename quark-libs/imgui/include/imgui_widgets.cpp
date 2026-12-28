@@ -893,7 +893,7 @@ bool ImGui::ButtonEx(const char* label, const ImVec2& size_arg, ImGuiButtonFlags
         if (style.FrameBorderSize > 0.0f)
         {
             draw->AddRect(bb.Min, bb.Max, GetColorU32(ImGuiCol_Border),
-                style.FrameRounding, style.FrameBorderSize, ImDrawFlags_RoundAll);
+                style.ButtonGradient ? 0.0f : style.FrameRounding, style.FrameBorderSize, ImDrawFlags_RoundAll);
         }
 
         const ImVec2 text_pos = ImVec2(
