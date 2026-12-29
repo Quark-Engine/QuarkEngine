@@ -19,6 +19,8 @@ namespace quark::script
     public:
         static std::vector<SScriptBuildDiagnostic> Parse(const std::string& buildOutput);
         static bool HasErrors(const std::vector<SScriptBuildDiagnostic>& vDiagnostics);
+        static std::string Format(const SScriptBuildDiagnostic& diagnostic);
+        static std::string Summarize(const std::string& buildOutput);
     };
 } // quark::script
 

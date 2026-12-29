@@ -1253,7 +1253,9 @@ namespace quark::script
         const std::vector<SScriptBuildDiagnostic> vDiagnostics = CScriptBuildDiagnostics::Parse(buildOutput);
         if (!CScriptBuildDiagnostics::HasErrors(vDiagnostics))
         {
-            LogMessage(EScriptLogLevel::ERR, summary + ": " + buildOutput);
+            const std::string reason = CScriptBuildDiagnostics::Summarize(buildOutput);
+            const bool hasDetails = buildOutput.find('\n') != std::string::npos;
+            LogMessage(EScriptLogLevel::ERR, summary + ": " + (hasDetails ? reason + '\n' + buildOutput : reason));
             return;
         }
         LogMessage(EScriptLogLevel::ERR, summary);
@@ -1263,12 +1265,7 @@ namespace quark::script
             entry.m_Level = diagnostic.m_IsError ? EScriptLogLevel::ERR : EScriptLogLevel::WARNING;
             entry.m_SourceFile = diagnostic.m_File;
             entry.m_SourceLine = diagnostic.m_Line;
-            if (!diagnostic.m_File.empty() && diagnostic.m_Line > 0)
-            {
-                entry.m_Message =
-                    fs::path(diagnostic.m_File).filename().string() + ":" + std::to_string(diagnostic.m_Line) + ": ";
-            }
-            entry.m_Message += diagnostic.m_Message;
+            entry.m_Message = CScriptBuildDiagnostics::Format(diagnostic);
             AddLogEntry(std::move(entry), true);
         }
     }

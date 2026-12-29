@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <filesystem>
+#include <iterator>
 #include <sstream>
 #include <string_view>
 
@@ -154,6 +156,40 @@ namespace quark::script
                 first.m_Message.compare(0, first.m_Message.find('\n'), second.m_Message, 0,
                                         second.m_Message.find('\n')) == 0;
         }
+
+        std::vector<std::string> SplitLines(const std::string& text)
+        {
+            std::vector<std::string> vLines;
+            std::istringstream stream(text);
+            std::string line;
+            while (std::getline(stream, line))
+            {
+                line = TrimRight(std::move(line));
+                line.erase(0, std::min(line.find_first_not_of(" \t"), line.size()));
+                if (!line.empty())
+                {
+                    vLines.push_back(std::move(line));
+                }
+            }
+            return vLines;
+        }
+
+        bool IsToolError(const std::string& line)
+        {
+            static constexpr std::string_view TOOL_MARKERS[] = { ": error:", ": fatal error:", "ninja: fatal:",
+                                                                 "ld.exe: ", "/ld: " };
+            return line.find("collect2") == std::string::npos && line.find("warning:") == std::string::npos &&
+                std::any_of(std::begin(TOOL_MARKERS), std::end(TOOL_MARKERS),
+                            [&line](std::string_view marker)
+                            {
+                                return line.find(marker) != std::string::npos;
+                            });
+        }
+
+        bool IsProgressLine(const std::string& line)
+        {
+            return line.rfind("-- ", 0) == 0 || line.front() == '[' || line.rfind("ninja: build stopped", 0) == 0;
+        }
     } // anonymous
 
     std::vector<SScriptBuildDiagnostic> CScriptBuildDiagnostics::Parse(const std::string& buildOutput)
@@ -204,5 +240,51 @@ namespace quark::script
                            {
                                return diagnostic.m_IsError;
                            });
+    }
+
+    std::string CScriptBuildDiagnostics::Format(const SScriptBuildDiagnostic& diagnostic)
+    {
+        if (diagnostic.m_File.empty() || diagnostic.m_Line <= 0)
+        {
+            return diagnostic.m_Message;
+        }
+        return std::filesystem::path(diagnostic.m_File).filename().string() + ":" + std::to_string(diagnostic.m_Line) +
+            ": " + diagnostic.m_Message;
+    }
+
+    std::string CScriptBuildDiagnostics::Summarize(const std::string& buildOutput)
+    {
+        for (const SScriptBuildDiagnostic& diagnostic : Parse(buildOutput))
+        {
+            if (diagnostic.m_IsError)
+            {
+                const std::string text = Format(diagnostic);
+                return text.substr(0, text.find('\n'));
+            }
+        }
+
+        const std::vector<std::string> vLines = SplitLines(buildOutput);
+        for (size_t i = 0; i < vLines.size(); ++i)
+        {
+            if (vLines[i].rfind("CMake Error", 0) == 0)
+            {
+                std::string reason = vLines[i];
+                while (reason.back() == ':' && ++i < vLines.size())
+                {
+                    reason += ' ' + vLines[i];
+                }
+                return reason;
+            }
+            if (IsToolError(vLines[i]))
+            {
+                return vLines[i];
+            }
+        }
+        const auto lastMessage = std::find_if_not(vLines.rbegin(), vLines.rend(), IsProgressLine);
+        if (lastMessage != vLines.rend())
+        {
+            return *lastMessage;
+        }
+        return vLines.empty() ? std::string() : vLines.back();
     }
 } // quark::script

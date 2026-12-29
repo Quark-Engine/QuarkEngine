@@ -15,6 +15,7 @@
 #endif
 
 #include "editor/editor.h"
+#include "scripting/script_build_diagnostics.h"
 #include "scripting/script_engine.h"
 
 #include "application_plugin_bridge.h"
@@ -3977,7 +3978,8 @@ void CEditor::PollBuild()
     else
     {
         m_LastBuildOutputPath.clear();
-        m_StatusMessage = TextFormat(lang.Word("build_failed_n"), result.m_ErrorMessage.c_str());
+        const std::string reason = quark::script::CScriptBuildDiagnostics::Summarize(result.m_ErrorMessage);
+        m_StatusMessage = TextFormat(lang.Word("build_failed_n"), reason.c_str());
         quark::script::CScriptEngine::Get().LogBuildErrors("Game build failed", result.m_ErrorMessage);
     }
     {
