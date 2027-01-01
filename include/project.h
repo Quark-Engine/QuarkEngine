@@ -23,6 +23,19 @@ enum class EProjectMode
     MODE_2D
 };
 
+enum class EBuildPlatform
+{
+    PLATFORM_DESKTOP,
+    PLATFORM_ANDROID
+};
+
+enum class EAndroidOrientation
+{
+    LANDSCAPE,
+    PORTRAIT,
+    AUTO
+};
+
 struct SProjectBuildSettings
 {
     EProjectMode m_Mode = EProjectMode::MODE_3D;
@@ -54,6 +67,16 @@ struct SProjectBuildSettings
     bool m_BuiltinCommandsEnabled = true;
     bool m_ImGuiEnabled = true;
     std::vector<SInputAction> m_vInputActions = CInputMap::CreateDefaultActions();
+    EBuildPlatform m_Platform = EBuildPlatform::PLATFORM_DESKTOP;
+    std::string m_AndroidPackage;
+    EAndroidOrientation m_AndroidOrientation = EAndroidOrientation::LANDSCAPE;
+    std::string m_AndroidIconPath;
+    int m_AndroidVersionCode = 1;
+    bool m_AndroidArm64 = true;
+    bool m_AndroidX86_64 = true;
+    bool m_AndroidAppBundle = false;
+    std::string m_AndroidKeystorePath;
+    std::string m_AndroidKeyAlias;
 };
 
 class CProjectService
@@ -68,6 +91,10 @@ public:
     static bool LoadBuildSettings(const std::string& projectPath, SProjectBuildSettings& settings);
     static bool SaveBuildSettings(const std::string& projectPath, const SProjectBuildSettings& settings);
     static const char* GetModeName(EProjectMode mode);
+    static std::string GetAndroidPackage(const SProjectBuildSettings& settings);
+    static std::string GetAndroidOutputExtension(const SProjectBuildSettings& settings);
+    static const char* GetAndroidOrientationName(EAndroidOrientation orientation);
+    static bool IsValidAndroidPackage(const std::string& package);
     static EProjectMode ParseMode(const std::string& name);
     static void ApplyAssetSettings(EProjectMode mode, const quark::SSortingLayerSettings& sortingLayers);
     static void ApplyModeDefaults(EProjectMode mode, SProjectBuildSettings& settings);

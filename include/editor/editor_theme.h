@@ -10,6 +10,7 @@ struct SEditorTheme
     std::string m_Name;
 };
 
+struct ImFont;
 struct SThemeRuntimeState;
 
 class CThemeManager
@@ -27,6 +28,7 @@ public:
     static bool IsLight();
     static void ProcessPendingFonts();
     static std::vector<SEditorTheme> GetAvailableThemes();
+    static ImFont* GetBrandIconFont();
 
 private:
     static SThemeRuntimeState& GetRuntimeState();

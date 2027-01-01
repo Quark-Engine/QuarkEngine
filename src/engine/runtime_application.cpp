@@ -39,6 +39,10 @@
 #include <mach-o/dyld.h>
 #endif
 
+#if defined(__ANDROID__)
+#include "engine/android_platform.h"
+#endif
+
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -135,6 +139,13 @@ extern "C"
         else
         {
             executablePath = fs::current_path() / "QuarkRuntime";
+        }
+#elif defined(__ANDROID__)
+        std::string androidError;
+        if (!quark::CAndroidPlatform::PrepareRuntime(executablePath, androidError))
+        {
+            TraceLog(LogLevel::Error, "RUNTIME", androidError.c_str());
+            return 1;
         }
 #elif defined(__linux__) || defined(__unix__)
         std::string executableBuffer(4096, '\0');
@@ -348,6 +359,9 @@ extern "C"
             {
                 resizableWindow = proj["resizable_window"].get<bool>();
             }
+#if defined(__ANDROID__)
+            quark::CAndroidPlatform::ApplyOrientation(proj.value("android_orientation", std::string("Landscape")));
+#endif
             if (proj.contains("physics_gravity") && proj["physics_gravity"].is_array() &&
                 proj["physics_gravity"].size() == 3)
             {
@@ -369,6 +383,9 @@ extern "C"
             sortingLayers.FromJson(proj.value("sorting_layers", nlohmann::json::array()));
             CProjectService::ApplyAssetSettings(CProjectService::ParseMode(modeName), sortingLayers);
         }
+#if defined(__ANDROID__)
+        fullscreen = true;
+#endif
         unsigned int configFlags = 0u;
         if (resizableWindow)
         {
@@ -495,6 +512,11 @@ extern "C"
         vDllCandidates.push_back(executablePath.parent_path() / ("lib" + gameName + ".dylib"));
         vDllCandidates.push_back(executablePath.parent_path() / "GameScripts.dylib");
         vDllCandidates.push_back(executablePath.parent_path() / "libGameScripts.dylib");
+#endif
+
+#if defined(__ANDROID__)
+        vDllCandidates.insert(vDllCandidates.begin(),
+                              quark::CAndroidPlatform::GetNativeLibraryDirectory() / "libGameScripts.so");
 #endif
 
         fs::path foundDllPath;

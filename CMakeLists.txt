@@ -54,72 +54,7 @@ include_directories(
     ${CMAKE_SOURCE_DIR}/src
 )
 
-add_subdirectory(quark-libs/QuarkCore)
-
-if(WIN32)
-    target_compile_definitions(QuarkCore PRIVATE QUARKCORE_BUILD_DLL)
-endif()
-
-add_library(QuarkCoreRuntime SHARED src/engine/quark_core_exports.cpp)
-target_include_directories(QuarkCoreRuntime PRIVATE
-    ${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/include
-)
-target_compile_definitions(QuarkCoreRuntime PRIVATE QUARKCORE_BUILD_DLL)
-target_link_libraries(QuarkCoreRuntime PRIVATE QuarkCore-Combined)
-if(MSVC)
-    target_link_options(QuarkCoreRuntime PRIVATE
-        "/WHOLEARCHIVE:$<TARGET_FILE:QuarkCore-Combined>"
-        "/WHOLEARCHIVE:$<TARGET_FILE:QuarkCore>"
-        "$<$<CONFIG:Debug>:/DEBUG:FASTLINK>"
-        "$<$<CONFIG:Debug>:/IGNORE:4099>"
-    )
-elseif(APPLE)
-    target_link_libraries(QuarkCoreRuntime PRIVATE
-        "-Wl,-force_load,$<TARGET_FILE:QuarkCore-Combined>"
-        "-Wl,-force_load,$<TARGET_FILE:QuarkCore>"
-    )
-    add_dependencies(QuarkCoreRuntime QuarkCore-Combined)
-elseif((UNIX OR MINGW) AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_link_libraries(QuarkCoreRuntime PRIVATE
-        "-Wl,--whole-archive"
-        "$<TARGET_FILE:QuarkCore-Combined>"
-        "$<TARGET_FILE:QuarkCore>"
-        "-Wl,--no-whole-archive"
-    )
-    add_dependencies(QuarkCoreRuntime QuarkCore-Combined)
-endif()
-
-set_target_properties(QuarkCoreRuntime PROPERTIES
-    PREFIX ""
-    OUTPUT_NAME "QuarkCore"
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
-    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
-)
-
-if(UNIX AND NOT APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    foreach(QUARKCORE_TARGET IN ITEMS QuarkCore QuarkCore-OpenGL QuarkCore-Vulkan QuarkCore-Combined)
-        if(TARGET ${QUARKCORE_TARGET})
-            target_compile_options(${QUARKCORE_TARGET} PRIVATE
-                -Wno-format-truncation
-                -Wno-missing-field-initializers
-                -Wno-unused-parameter
-                -Wno-unused-variable
-            )
-        endif()
-    endforeach()
-endif()
-
-add_library(imgui SHARED
-    quark-libs/imgui/include/imgui.cpp
-    quark-libs/imgui/include/imgui_draw.cpp
-    quark-libs/imgui/include/imgui_widgets.cpp
-    quark-libs/imgui/include/imgui_tables.cpp
-    imgui/imgui_impl_sdl3.cpp
-    src/ImGuizmo.cpp
-)
-
-add_library(QuarkEngineRuntime SHARED
+set(QUARK_ENGINE_RUNTIME_SOURCES
     quark-libs/imgui/include/imgui.cpp
     quark-libs/imgui/include/imgui_draw.cpp
     quark-libs/imgui/include/imgui_widgets.cpp
@@ -263,6 +198,7 @@ add_library(QuarkEngineRuntime SHARED
     src/scripting/script_log.cpp
     src/scripting/script_persistent_data.cpp
     src/scripting/script_timers.cpp
+    src/scripting/script_touch_input.cpp
     src/scripting/script_ui_clicks.cpp
     src/scripting/script_imgui_layer.cpp
     src/scripting/script_ide_project.cpp
@@ -278,6 +214,78 @@ add_library(QuarkEngineRuntime SHARED
     src/engine/scene_camera.cpp
     src/engine/scene_debug_draw.cpp
 )
+
+if(ANDROID)
+    include("${CMAKE_SOURCE_DIR}/cmake/QuarkEngineAndroid.cmake")
+    return()
+endif()
+
+add_subdirectory(quark-libs/QuarkCore)
+
+if(WIN32)
+    target_compile_definitions(QuarkCore PRIVATE QUARKCORE_BUILD_DLL)
+endif()
+
+add_library(QuarkCoreRuntime SHARED src/engine/quark_core_exports.cpp)
+target_include_directories(QuarkCoreRuntime PRIVATE
+    ${CMAKE_SOURCE_DIR}/quark-libs/QuarkCore/include
+)
+target_compile_definitions(QuarkCoreRuntime PRIVATE QUARKCORE_BUILD_DLL)
+target_link_libraries(QuarkCoreRuntime PRIVATE QuarkCore-Combined)
+if(MSVC)
+    target_link_options(QuarkCoreRuntime PRIVATE
+        "/WHOLEARCHIVE:$<TARGET_FILE:QuarkCore-Combined>"
+        "/WHOLEARCHIVE:$<TARGET_FILE:QuarkCore>"
+        "$<$<CONFIG:Debug>:/DEBUG:FASTLINK>"
+        "$<$<CONFIG:Debug>:/IGNORE:4099>"
+    )
+elseif(APPLE)
+    target_link_libraries(QuarkCoreRuntime PRIVATE
+        "-Wl,-force_load,$<TARGET_FILE:QuarkCore-Combined>"
+        "-Wl,-force_load,$<TARGET_FILE:QuarkCore>"
+    )
+    add_dependencies(QuarkCoreRuntime QuarkCore-Combined)
+elseif((UNIX OR MINGW) AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_link_libraries(QuarkCoreRuntime PRIVATE
+        "-Wl,--whole-archive"
+        "$<TARGET_FILE:QuarkCore-Combined>"
+        "$<TARGET_FILE:QuarkCore>"
+        "-Wl,--no-whole-archive"
+    )
+    add_dependencies(QuarkCoreRuntime QuarkCore-Combined)
+endif()
+
+set_target_properties(QuarkCoreRuntime PROPERTIES
+    PREFIX ""
+    OUTPUT_NAME "QuarkCore"
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
+    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>
+)
+
+if(UNIX AND NOT APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    foreach(QUARKCORE_TARGET IN ITEMS QuarkCore QuarkCore-OpenGL QuarkCore-Vulkan QuarkCore-Combined)
+        if(TARGET ${QUARKCORE_TARGET})
+            target_compile_options(${QUARKCORE_TARGET} PRIVATE
+                -Wno-format-truncation
+                -Wno-missing-field-initializers
+                -Wno-unused-parameter
+                -Wno-unused-variable
+            )
+        endif()
+    endforeach()
+endif()
+
+add_library(imgui SHARED
+    quark-libs/imgui/include/imgui.cpp
+    quark-libs/imgui/include/imgui_draw.cpp
+    quark-libs/imgui/include/imgui_widgets.cpp
+    quark-libs/imgui/include/imgui_tables.cpp
+    imgui/imgui_impl_sdl3.cpp
+    src/ImGuizmo.cpp
+)
+
+add_library(QuarkEngineRuntime SHARED ${QUARK_ENGINE_RUNTIME_SOURCES})
 
 if(WIN32)
     target_sources(QuarkEngineRuntime PRIVATE imgui/imgui_impl_dx11.cpp imgui/imgui_impl_dx12.cpp)
@@ -600,6 +608,7 @@ if(BUILD_ENGINE OR QUARK_BUILD_TESTS)
         src/scripting/script_log.cpp
         src/scripting/script_persistent_data.cpp
         src/scripting/script_timers.cpp
+        src/scripting/script_touch_input.cpp
         src/scripting/script_ui_clicks.cpp
         src/scripting/script_imgui_layer.cpp
         src/scripting/script_ide_project.cpp
@@ -734,6 +743,13 @@ if(BUILD_ENGINE)
         src/editor/editor_preferences.cpp
         src/editor/editor_file_utils.cpp
         src/editor/runtime_builder.cpp
+        src/editor/android_builder.cpp
+        src/editor/android_installer.cpp
+        src/editor/android_toolchain.cpp
+        src/editor/apk_archive.cpp
+        src/editor/editor_android_settings.cpp
+        src/editor/editor_build_window.cpp
+        src/editor/file_hash.cpp
     )
 
     set(SOURCE_FILES
@@ -898,6 +914,16 @@ if(BUILD_ENGINE)
             -DQUARK_SDK_DIR=$<TARGET_FILE_DIR:${PROJECT_NAME}>/toolchain/SDK
             -P ${CMAKE_SOURCE_DIR}/cmake/StageSdk.cmake
     )
+
+    set(QUARK_ANDROID_RUNTIME_DIR "${CMAKE_SOURCE_DIR}/toolchain/Android" CACHE PATH
+        "Android runtime made by scripts/build_android_runtime.sh")
+    if(EXISTS "${QUARK_ANDROID_RUNTIME_DIR}/classes.dex")
+        add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${QUARK_ANDROID_RUNTIME_DIR}"
+                $<TARGET_FILE_DIR:${PROJECT_NAME}>/toolchain/Android
+        )
+    endif()
 
     if(WIN32)
         set(QUARK_RUNTIME_DEVKIT_ARCHIVE "${CMAKE_SOURCE_DIR}/toolchain/windows/devkit/devkit.zip")
@@ -1196,10 +1222,16 @@ if(QUARK_BUILD_TESTS)
         src/editor/editor_component_clipboard.cpp
         src/editor/editor_hierarchy_filter.cpp
         src/editor/editor_asset_filter.cpp
+        src/editor/apk_archive.cpp
+        src/editor/android_installer.cpp
+        src/editor/android_toolchain.cpp
+        src/editor/file_hash.cpp
         tests/test_physics2d.cpp
         tests/test_sprites.cpp
         tests/test_light_2d.cpp
         tests/test_tilemap.cpp
+        tests/test_touch_input.cpp
+        tests/test_android_build.cpp
         tests/test_animator.cpp
         tests/test_animator_machines.cpp
         tests/test_animator_scripts.cpp

@@ -112,7 +112,7 @@ namespace
         return ImVec2(std::floor(available.x), std::floor(available.x / ratio));
     }
 
-    float OptionsWidth(const std::array<SToolbarOption, 3>& aOptions)
+    float OptionsWidth(const std::array<SToolbarOption, 4>& aOptions)
     {
         float width = CToolbarWidgets::LabelButtonWidth(lang.Word("gizmos"), false) +
             CToolbarWidgets::ArrowButtonWidth() + CToolbarWidgets::GROUP_SPACING;
@@ -288,9 +288,10 @@ void CGameView::DrawScaleSlider()
 
 bool CGameView::DrawOptions(CPreferences& preferences, float rightEdge)
 {
-    const std::array<SToolbarOption, 3> aOptions = {
+    const std::array<SToolbarOption, 4> aOptions = {
         { { "##game_maximize", lang.Word("maximize_on_play"), &preferences.m_GameMaximizeOnPlay },
           { "##game_mute", lang.Word("mute_audio"), &preferences.m_GameMuteAudio },
+          { "##game_touch", lang.Word("simulate_touch"), &preferences.m_GameSimulateTouch },
           { "##game_stats", lang.Word("stats"), &preferences.m_GameStats } }
     };
     const ImVec2 cursor = ImGui::GetCursorScreenPos();

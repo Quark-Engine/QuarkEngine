@@ -8,6 +8,15 @@
 
 namespace quark::script
 {
+    struct SAndroidScriptTarget
+    {
+        std::filesystem::path m_NdkDirectory;
+        std::filesystem::path m_RuntimeLibraryDirectory;
+        std::string m_Abi;
+        int m_ApiLevel = 26;
+        bool m_ReleaseBuild = true;
+    };
+
     class CScriptBuilder
     {
     public:
@@ -17,6 +26,9 @@ namespace quark::script
         static void UpdateIdeProject(const std::string& projectPath);
         static bool Build(const std::string& projectPath, const std::string& gameName, std::string& errorMessage,
                           const FProgressCallback& progressCallback = nullptr, bool releaseBuild = false);
+        static bool BuildAndroid(const std::string& projectPath, const SAndroidScriptTarget& target,
+                                 std::filesystem::path& outLibrary, std::string& errorMessage,
+                                 const FProgressCallback& progressCallback = nullptr);
 
         static std::filesystem::path GetExecutableDirectory();
         static std::string GetLibraryExtension();

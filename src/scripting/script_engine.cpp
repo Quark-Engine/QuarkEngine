@@ -831,6 +831,15 @@ namespace quark::script
         m_pActiveScene = &scene;
         m_InUpdatePlay = true;
         m_Timers.BeginFrame();
+        bool pointerInViewport = false;
+        if (m_TouchSimulation)
+        {
+            const Vec2 mouse = ::GetMousePosition();
+            pointerInViewport = mouse.x >= m_ViewportPos.x && mouse.y >= m_ViewportPos.y &&
+                mouse.x < m_ViewportPos.x + m_ViewportSize.x && mouse.y < m_ViewportPos.y + m_ViewportSize.y;
+        }
+        m_TouchInput.Update(m_TouchSimulation, (m_CursorLocked || m_ViewportHovered) && !IsImGuiCapturingMouse(),
+                            pointerInViewport);
         deltaTime = std::clamp(std::isfinite(deltaTime) ? deltaTime : 0.0f, 0.0f, 0.1f);
         m_Clock.m_DeltaTime = deltaTime;
         const float scaledDelta = deltaTime * m_Clock.m_TimeScale;
@@ -1070,6 +1079,7 @@ namespace quark::script
         {
             return;
         }
+        m_TouchInput.Reset();
 
         for (auto& entity : scene.m_vEntities)
         {

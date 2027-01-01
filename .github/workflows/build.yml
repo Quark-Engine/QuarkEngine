@@ -6,7 +6,50 @@ on:
   pull_request:
 
 jobs:
+  android-runtime:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+
+      - name: Install Android packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "ndk;28.2.13676358" "build-tools;35.0.1" "platforms;android-35" > /dev/null
+
+      - name: Cache Android dependencies
+        uses: actions/cache@v5
+        with:
+          path: |
+            build-android/src
+            build-android/*/prefix
+            build-android/*/*/.installed
+          key: android-deps-${{ hashFiles('scripts/build_android_runtime.sh') }}
+
+      - name: Build Android runtime
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          bash scripts/build_android_runtime.sh toolchain/Android
+
+      - name: Upload Android runtime
+        uses: actions/upload-artifact@v7
+        with:
+          name: QuarkEngine-android-runtime
+          path: toolchain/Android/
+          if-no-files-found: error
+
   build:
+    needs: android-runtime
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -21,6 +64,13 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
+
+      - name: Download Android runtime
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: QuarkEngine-android-runtime
+          path: toolchain/Android
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'

@@ -135,6 +135,22 @@ float InterleavedGradientNoise(vec2 screenPos)
     return fract(magic.z * fract(dot(screenPos, magic.xy)));
 }
 
+vec4 ShadowFetch(int index, ivec2 texel)
+{
+    if (index == 0) return texelFetch(shadowMaps[0], texel, 0);
+    if (index == 1) return texelFetch(shadowMaps[1], texel, 0);
+    if (index == 2) return texelFetch(shadowMaps[2], texel, 0);
+    return texelFetch(shadowMaps[3], texel, 0);
+}
+
+ivec2 ShadowMapSize(int index)
+{
+    if (index == 0) return textureSize(shadowMaps[0], 0);
+    if (index == 1) return textureSize(shadowMaps[1], 0);
+    if (index == 2) return textureSize(shadowMaps[2], 0);
+    return textureSize(shadowMaps[3], 0);
+}
+
 float unpackDepth24(vec3 rgb)
 {
     return dot(rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * SHADOW_DEPTH_RANGE;
@@ -151,10 +167,10 @@ float sampleShadowBilinear(int lightIndex, vec2 uv, ivec2 mapSize, float current
     ivec2 t01 = clamp(baseTexel + ivec2(0, 1), ivec2(0), mapSize - 1);
     ivec2 t11 = clamp(baseTexel + ivec2(1, 1), ivec2(0), mapSize - 1);
 
-    float s00 = currentDepth - bias > unpackDepth24(texelFetch(shadowMaps[lightIndex], t00, 0).rgb) ? 1.0 : 0.0;
-    float s10 = currentDepth - bias > unpackDepth24(texelFetch(shadowMaps[lightIndex], t10, 0).rgb) ? 1.0 : 0.0;
-    float s01 = currentDepth - bias > unpackDepth24(texelFetch(shadowMaps[lightIndex], t01, 0).rgb) ? 1.0 : 0.0;
-    float s11 = currentDepth - bias > unpackDepth24(texelFetch(shadowMaps[lightIndex], t11, 0).rgb) ? 1.0 : 0.0;
+    float s00 = currentDepth - bias > unpackDepth24(ShadowFetch(lightIndex, t00).rgb) ? 1.0 : 0.0;
+    float s10 = currentDepth - bias > unpackDepth24(ShadowFetch(lightIndex, t10).rgb) ? 1.0 : 0.0;
+    float s01 = currentDepth - bias > unpackDepth24(ShadowFetch(lightIndex, t01).rgb) ? 1.0 : 0.0;
+    float s11 = currentDepth - bias > unpackDepth24(ShadowFetch(lightIndex, t11).rgb) ? 1.0 : 0.0;
 
     return mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y);
 }
@@ -209,7 +225,7 @@ float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightD
 
     bool pointLight = lights[lightIndex].type == LIGHT_POINT;
     bool directional = lights[lightIndex].type == LIGHT_DIRECTIONAL;
-    ivec2 mapSize = textureSize(shadowMaps[lightIndex], 0);
+    ivec2 mapSize = ShadowMapSize(lightIndex);
     float texelWorldSize = 2.0 / (lightProjections[lightIndex][0][0] * float(max(mapSize.x, 1)));
     if (directional)
     {
@@ -217,7 +233,7 @@ float shadow_factor(int lightIndex, vec3 worldPosition, vec3 normal, vec3 lightD
         worldPosition += normal * texelWorldSize * filterRadius * sqrt(max(1.0 - NdotL * NdotL, 0.0));
     }
     vec4 lightSpacePosition = pointLight
-        ? PointShadowClip(lightIndex, worldPosition, vec2(textureSize(shadowMaps[lightIndex], 0)))
+        ? PointShadowClip(lightIndex, worldPosition, vec2(ShadowMapSize(lightIndex)))
         : lightProjections[lightIndex] * lightViews[lightIndex] * vec4(worldPosition, 1.0);
     if (lightSpacePosition.w <= 0.0) return 0.0;
 

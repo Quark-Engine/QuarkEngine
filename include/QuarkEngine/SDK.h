@@ -137,7 +137,7 @@ namespace quark::script
      *
      * The editor rebuilds a project's script DLL when it was built with another version.
      */
-    constexpr int SDK_VERSION = 10;
+    constexpr int SDK_VERSION = 11;
 
     /**
      * @brief Ray in world space.
@@ -2111,6 +2111,37 @@ namespace quark::script
         NOT_ALLOWED, ///< Crossed circle.
     };
 
+    /** @brief Stage of a touch during the current frame, like TouchPhase in Unity. */
+    enum class ETouchPhase
+    {
+        BEGAN,      ///< The finger touched the screen this frame.
+        MOVED,      ///< The finger moved this frame.
+        STATIONARY, ///< The finger is on the screen and did not move this frame.
+        ENDED,      ///< The finger was lifted this frame.
+        CANCELED,   ///< The system stopped tracking the finger, for example when a call came in.
+    };
+
+    /**
+     * @brief One finger on a touch screen, like Touch in Unity.
+     *
+     * @see Input::GetTouch()
+     */
+    struct STouch
+    {
+        /** @brief Number of the finger. It stays the same while the finger is on the screen. */
+        int m_FingerId = -1;
+        /** @brief Position in window pixels, in the same space as Input::GetMousePosition(). */
+        Vec2 m_Position = { 0.0f, 0.0f };
+        /** @brief Movement since the last frame in pixels. */
+        Vec2 m_DeltaPosition = { 0.0f, 0.0f };
+        /** @brief Position where the finger first touched the screen. */
+        Vec2 m_StartPosition = { 0.0f, 0.0f };
+        /** @brief Stage of the touch in this frame. */
+        ETouchPhase m_Phase = ETouchPhase::BEGAN;
+        /** @brief Pressure from 0 to 1. Screens without pressure sensors report 1. */
+        float m_Pressure = 0.0f;
+    };
+
     /**
      * @brief Input callback table filled by the engine.
      *
@@ -2348,6 +2379,26 @@ namespace quark::script
          * @param durationSeconds Duration in seconds.
          */
         void (*pfnSetGamepadVibration)(int gamepad, float lowFreq, float highFreq, float durationSeconds) = nullptr;
+        /**
+         * @brief Implements Input::GetTouchCount().
+         *
+         * @return Number of touches in this frame.
+         */
+        int (*pfnGetTouchCount)() = nullptr;
+        /**
+         * @brief Implements Input::GetTouch().
+         *
+         * @param index Touch index, from 0 to the touch count minus 1.
+         * @param pOutTouch Receives the touch.
+         * @return True when the index is valid.
+         */
+        bool (*pfnGetTouch)(int index, STouch* pOutTouch) = nullptr;
+        /**
+         * @brief Implements Input::IsTouchSupported().
+         *
+         * @return True when touches can be received.
+         */
+        bool (*pfnIsTouchSupported)() = nullptr;
     };
 
     /** @brief Input callbacks installed by the engine. */
@@ -2719,6 +2770,64 @@ namespace quark::script
                 return g_InputCallbacks.pfnIsViewportHovered();
             }
             return true;
+        }
+
+        /**
+         * @brief Returns the number of fingers on the screen, like Input.touchCount in Unity.
+         *
+         * Fingers lifted this frame are still counted, with the ENDED or CANCELED phase. In the
+         * editor the mouse acts as finger 0 while Simulate Touch is on in the Game view.
+         *
+         * @return Number of touches; 0 without the engine.
+         */
+        static int GetTouchCount()
+        {
+            if (g_InputCallbacks.pfnGetTouchCount)
+            {
+                return g_InputCallbacks.pfnGetTouchCount();
+            }
+            return 0;
+        }
+
+        /**
+         * @brief Returns a touch, like Input.GetTouch() in Unity.
+         *
+         * @code
+         * for (int i = 0; i < Input::GetTouchCount(); ++i)
+         * {
+         *     const STouch touch = Input::GetTouch(i);
+         *     if (touch.m_Phase == ETouchPhase::BEGAN)
+         *     {
+         *         Debug::Log("Finger " + std::to_string(touch.m_FingerId) + " touched the screen");
+         *     }
+         * }
+         * @endcode
+         *
+         * @param index Touch index, from 0 to GetTouchCount() - 1.
+         * @return The touch, or a touch with m_FingerId -1 when the index is out of range.
+         */
+        static STouch GetTouch(int index)
+        {
+            STouch touch;
+            if (g_InputCallbacks.pfnGetTouch && g_InputCallbacks.pfnGetTouch(index, &touch))
+            {
+                return touch;
+            }
+            return STouch{};
+        }
+
+        /**
+         * @brief Checks whether the game can receive touches, like Input.touchSupported in Unity.
+         *
+         * @return True on a device with a touch screen, or in the editor while Simulate Touch is on.
+         */
+        static bool IsTouchSupported()
+        {
+            if (g_InputCallbacks.pfnIsTouchSupported)
+            {
+                return g_InputCallbacks.pfnIsTouchSupported();
+            }
+            return false;
         }
 
         /**
@@ -15465,6 +15574,8 @@ using CRandomStream = ::quark::script::CRandomStream;           ///< Global alia
 using EEase = ::quark::script::EEase;                           ///< Global alias of quark::script::EEase.
 using ETweenLoop = ::quark::script::ETweenLoop;                 ///< Global alias of quark::script::ETweenLoop.
 using ECursorShape = ::quark::script::ECursorShape;             ///< Global alias of quark::script::ECursorShape.
+using ETouchPhase = ::quark::script::ETouchPhase;               ///< Global alias of quark::script::ETouchPhase.
+using STouch = ::quark::script::STouch;                         ///< Global alias of quark::script::STouch.
 using EWindowMode = ::quark::script::EWindowMode;               ///< Global alias of quark::script::EWindowMode.
 using EToneMapping = ::quark::script::EToneMapping;             ///< Global alias of quark::script::EToneMapping.
 using SCameraPostProcess = ::quark::script::SCameraPostProcess; ///< Global alias of quark::script::SCameraPostProcess.

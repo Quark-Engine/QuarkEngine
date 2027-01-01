@@ -717,6 +717,7 @@ void CApplication::UpdateFrame()
          (m_Editor.m_Ui.m_GameViewport.m_Visible && m_Editor.m_Ui.m_GameViewport.m_Hovered)) &&
         !m_Camera.m_Active;
     quark::script::CScriptEngine::Get().SetViewportHovered(gameViewportInteractive);
+    quark::script::CScriptEngine::Get().SetTouchSimulation(m_Editor.m_Preferences.m_GameSimulateTouch);
     if (m_Editor.m_Ui.m_GameViewport.m_WindowSize.x > 0.0f && m_Editor.m_Ui.m_GameViewport.m_WindowSize.y > 0.0f)
     {
         const quark::ui::SUiViewport gameUiViewport(m_Editor.m_Ui.m_GameViewport);

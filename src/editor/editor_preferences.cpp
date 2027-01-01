@@ -78,6 +78,10 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_GameMuteAudio = (*pPreferences)["game_mute_audio"].get<bool>();
     }
+    if (pPreferences->contains("game_simulate_touch") && (*pPreferences)["game_simulate_touch"].is_boolean())
+    {
+        preferences.m_GameSimulateTouch = (*pPreferences)["game_simulate_touch"].get<bool>();
+    }
     if (pPreferences->contains("game_stats") && (*pPreferences)["game_stats"].is_boolean())
     {
         preferences.m_GameStats = (*pPreferences)["game_stats"].get<bool>();
@@ -442,6 +446,7 @@ void CPreferences::Save() const
                              { "game_view_aspect", m_GameViewAspect },
                              { "game_maximize_on_play", m_GameMaximizeOnPlay },
                              { "game_mute_audio", m_GameMuteAudio },
+                             { "game_simulate_touch", m_GameSimulateTouch },
                              { "game_stats", m_GameStats },
                              { "game_gizmos", m_GameGizmos },
                              { "game_debug_draw", m_GameDebugDraw },

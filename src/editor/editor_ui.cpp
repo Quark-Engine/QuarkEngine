@@ -559,6 +559,7 @@ void CEditor::DrawMainMenuBar(SPluginContext* pPluginCtx, ImGuiID dockspaceId, C
                     m_BuildSettingsError = lang.Word("build_settings_load_error");
                 }
                 m_vBuildSettingsSceneFiles = CProjectService::GetSceneFiles(m_ProjectPath);
+                m_AndroidSettings.RefreshToolchain(m_BuildSettings, m_ProjectPath);
                 camera.ReleaseCapture();
                 m_ShowBuildSettings = true;
                 m_BuildSettingsModalOpen = true;
@@ -3097,83 +3098,67 @@ void CEditor::DrawConfirmationModals()
 
 void CEditor::DrawBuildSettingsModal()
 {
-    const std::string modalId = std::string(lang.Word("build_settings")) + "###BuildSettingsModal";
+    const std::string modalId = std::string(lang.Word("build_settings")) + "###BuildSettingsWindow";
     if (m_ShowBuildSettings)
     {
         ImGui::OpenPopup(modalId.c_str());
+        m_BuildWindow.Open(m_BuildSettings);
         m_ShowBuildSettings = false;
     }
 
-    if (!ImGui::BeginPopupModal(modalId.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(920.0f, 580.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(760.0f, 460.0f), ImVec2(FLT_MAX, FLT_MAX));
+    if (!ImGui::BeginPopupModal(modalId.c_str(), nullptr))
     {
         return;
     }
 
-    ImGui::TextUnformatted(lang.Word("start_scene"));
-    const char* pSelectedScene = m_BuildSettings.m_StartScene.c_str();
-    if (ImGui::BeginCombo("##build_start_scene", pSelectedScene))
-    {
-        for (const std::string& sceneFile : m_vBuildSettingsSceneFiles)
-        {
-            const bool selected = sceneFile == m_BuildSettings.m_StartScene;
-            if (ImGui::Selectable(sceneFile.c_str(), selected))
-            {
-                m_BuildSettings.m_StartScene = sceneFile;
-            }
-            if (selected)
-            {
-                ImGui::SetItemDefaultFocus();
-            }
-        }
-        ImGui::EndCombo();
-    }
-
-    ImGui::Spacing();
-    ImGui::TextUnformatted(lang.Word("build_profile"));
-    const char* pProfileName =
-        m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG ? lang.Word("debug") : lang.Word("release");
-    if (ImGui::BeginCombo("##build_profile", pProfileName))
-    {
-        if (ImGui::Selectable(lang.Word("debug"), m_BuildSettings.m_Profile == EProjectBuildProfile::DEBUG))
-        {
-            m_BuildSettings.m_Profile = EProjectBuildProfile::DEBUG;
-        }
-        if (ImGui::Selectable(lang.Word("release"), m_BuildSettings.m_Profile == EProjectBuildProfile::RELEASE))
-        {
-            m_BuildSettings.m_Profile = EProjectBuildProfile::RELEASE;
-        }
-        ImGui::EndCombo();
-    }
-
-    if (!m_BuildSettingsError.empty())
-    {
-        ImGui::Spacing();
-        ImGui::TextWrapped("%s", m_BuildSettingsError.c_str());
-    }
-
-    ImGui::Spacing();
-    ImGui::Separator();
-    ImGui::Spacing();
-    if (ImGui::Button(lang.Word("save"), ImVec2(100, 0)))
-    {
-        if (CProjectService::SaveBuildSettings(m_ProjectPath, m_BuildSettings))
-        {
-            m_BuildSettingsError.clear();
-            SetStatusMessage(lang.Word("build_settings_saved"));
-            m_BuildSettingsModalOpen = false;
-            ImGui::CloseCurrentPopup();
-        }
-        else
-        {
-            m_BuildSettingsError = lang.Word("build_settings_save_error");
-        }
-    }
-    ImGui::SameLine();
-    if (ImGui::Button(lang.Word("cancel"), ImVec2(100, 0)))
+    const EBuildWindowAction action = m_BuildWindow.Draw(m_BuildSettings, m_vBuildSettingsSceneFiles, m_ProjectPath,
+                                                         m_AndroidSettings, m_BuildSettingsError, m_BuildInProgress);
+    const auto close = [this]()
     {
         m_BuildSettingsError.clear();
         m_BuildSettingsModalOpen = false;
         ImGui::CloseCurrentPopup();
+    };
+    const auto save = [this]()
+    {
+        if (CProjectService::SaveBuildSettings(m_ProjectPath, m_BuildSettings))
+        {
+            return true;
+        }
+        m_BuildSettingsError = lang.Word("build_settings_save_error");
+        return false;
+    };
+    switch (action)
+    {
+        case EBuildWindowAction::SAVE:
+            if (save())
+            {
+                SetStatusMessage(lang.Word("build_settings_saved"));
+                close();
+            }
+            break;
+        case EBuildWindowAction::BUILD:
+        case EBuildWindowAction::BUILD_AND_RUN:
+            if (save())
+            {
+                close();
+                StartBuild(action == EBuildWindowAction::BUILD_AND_RUN);
+            }
+            break;
+        case EBuildWindowAction::PLAYER_SETTINGS:
+            close();
+            m_ProjectSettingsError.clear();
+            m_ProjectSettingsTab = 0;
+            m_ShowProjectSettings = true;
+            break;
+        case EBuildWindowAction::CANCEL:
+            close();
+            break;
+        case EBuildWindowAction::NONE:
+            break;
     }
     ImGui::EndPopup();
 }
@@ -3537,6 +3522,9 @@ void CEditor::DrawProjectSettingsModal()
         m_BuildSettings.m_WindowHeight = std::clamp(m_BuildSettings.m_WindowHeight, 240, 4320);
         ImGui::Checkbox(lang.Word("fullscreen_mode"), &m_BuildSettings.m_Fullscreen);
         ImGui::Checkbox(lang.Word("resizable_window"), &m_BuildSettings.m_ResizableWindow);
+
+        ImGui::Spacing();
+        m_AndroidSettings.DrawPlayerSettings(m_BuildSettings, m_ProjectPath, m_ProjectSettingsError);
     }
     else if (m_ProjectSettingsTab == 1)
     {

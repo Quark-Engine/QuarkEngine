@@ -30,6 +30,7 @@ public:
     int m_GameViewAspect = 0;
     bool m_GameMaximizeOnPlay = false;
     bool m_GameMuteAudio = false;
+    bool m_GameSimulateTouch = false;
     bool m_GameStats = false;
     bool m_GameGizmos = true;
     bool m_GameDebugDraw = true;

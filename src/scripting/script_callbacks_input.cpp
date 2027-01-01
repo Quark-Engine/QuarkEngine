@@ -350,6 +350,32 @@ namespace quark::script
             }
         };
 
+        g_InputCallbacks.pfnGetTouchCount = []() -> int
+        {
+            return CScriptEngine::Get().GetTouchInput().GetCount();
+        };
+
+        g_InputCallbacks.pfnGetTouch = [](int index, STouch* pOutTouch) -> bool
+        {
+            const CScriptEngine& engine = CScriptEngine::Get();
+            STouch touch;
+            if (!pOutTouch || !engine.GetTouchInput().GetTouch(index, touch))
+            {
+                return false;
+            }
+            const Vec2 scale = engine.GetViewportPointerScale();
+            touch.m_Position = engine.ToViewportPointer(touch.m_Position);
+            touch.m_StartPosition = engine.ToViewportPointer(touch.m_StartPosition);
+            touch.m_DeltaPosition = { touch.m_DeltaPosition.x * scale.x, touch.m_DeltaPosition.y * scale.y };
+            *pOutTouch = touch;
+            return true;
+        };
+
+        g_InputCallbacks.pfnIsTouchSupported = []() -> bool
+        {
+            return CScriptEngine::Get().IsTouchSimulated() || ::IsTouchAvailable();
+        };
+
         g_TimeCallbacks.pfnGetDeltaTime = []() -> float
         {
             return CScriptEngine::Get().GetClock().m_DeltaTime * CScriptEngine::Get().GetClock().m_TimeScale;

@@ -27,8 +27,12 @@
 #undef Rectangle
 #else
 #include <dlfcn.h>
-#include <execinfo.h>
 #include <pthread.h>
+#if defined(__ANDROID__)
+#include <unwind.h>
+#else
+#include <execinfo.h>
+#endif
 #endif
 
 #if !defined(_MSC_VER)
@@ -41,6 +45,44 @@ namespace quark::script
     {
         constexpr int MAX_STACK_FRAMES = 62;
         constexpr int FAULT_TEXT_LENGTH = 160;
+
+#if defined(__ANDROID__)
+        struct SUnwindState
+        {
+            void** m_apFrames = nullptr;
+            int m_Count = 0;
+            int m_Max = 0;
+        };
+
+        _Unwind_Reason_Code AddUnwindFrame(_Unwind_Context* pContext, void* pArg)
+        {
+            SUnwindState& state = *static_cast<SUnwindState*>(pArg);
+            const std::uintptr_t address = _Unwind_GetIP(pContext);
+            if (address != 0)
+            {
+                if (state.m_Count >= state.m_Max)
+                {
+                    return _URC_END_OF_STACK;
+                }
+                state.m_apFrames[state.m_Count++] = reinterpret_cast<void*>(address);
+            }
+            return _URC_NO_REASON;
+        }
+
+        int CaptureFrames(void** apFrames, int maxFrames)
+        {
+            SUnwindState state;
+            state.m_apFrames = apFrames;
+            state.m_Max = maxFrames;
+            _Unwind_Backtrace(&AddUnwindFrame, &state);
+            return state.m_Count;
+        }
+#elif !defined(_WIN32)
+        int CaptureFrames(void** apFrames, int maxFrames)
+        {
+            return backtrace(apFrames, maxFrames);
+        }
+#endif
 
         struct SScriptFaultState
         {
@@ -319,7 +361,7 @@ namespace quark::script
             }
             SScriptFaultState& state = *handler.m_pActive;
             void* apFrames[MAX_STACK_FRAMES] = {};
-            const int frameCount = backtrace(apFrames, MAX_STACK_FRAMES);
+            const int frameCount = CaptureFrames(apFrames, MAX_STACK_FRAMES);
             state.m_AddressCount = 0;
             for (int i = 0; i < frameCount; ++i)
             {
@@ -355,7 +397,7 @@ namespace quark::script
             }
             m_Thread = pthread_self();
             void* pWarmUp = nullptr;
-            backtrace(&pWarmUp, 1);
+            CaptureFrames(&pWarmUp, 1);
             m_vSignalStack.resize(SIGNAL_STACK_SIZE);
             stack_t signalStack = {};
             signalStack.ss_sp = m_vSignalStack.data();
@@ -414,7 +456,7 @@ namespace quark::script
 #if defined(_WIN32)
         const int frameCount = RtlCaptureStackBackTrace(1, MAX_STACK_FRAMES, apFrames, nullptr);
 #else
-        const int frameCount = backtrace(apFrames, MAX_STACK_FRAMES);
+        const int frameCount = CaptureFrames(apFrames, MAX_STACK_FRAMES);
 #endif
         std::vector<std::uintptr_t> vAddresses;
         vAddresses.reserve(static_cast<size_t>(std::max(0, frameCount)));

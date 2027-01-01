@@ -22,6 +22,7 @@
 #include "scripting/script_persistent_data.h"
 #include "scripting/script_scene_loader.h"
 #include "scripting/script_timers.h"
+#include "scripting/script_touch_input.h"
 #include "scripting/script_tween.h"
 #include "scripting/script_ui_clicks.h"
 #include <cstdint>
@@ -159,6 +160,21 @@ namespace quark::script
         bool IsViewportHovered() const
         {
             return m_ViewportHovered;
+        }
+
+        void SetTouchSimulation(bool enabled)
+        {
+            m_TouchSimulation = enabled;
+        }
+
+        bool IsTouchSimulated() const
+        {
+            return m_TouchSimulation;
+        }
+
+        const CScriptTouchInput& GetTouchInput() const
+        {
+            return m_TouchInput;
         }
 
         void BeginImGuiFrame(const SScriptImGuiFrame& frame);
@@ -440,6 +456,8 @@ namespace quark::script
         bool m_InUpdatePlay = false;
         bool m_ViewportHovered = true;
         bool m_CursorLocked = false;
+        bool m_TouchSimulation = false;
+        CScriptTouchInput m_TouchInput;
         std::string m_LoadedDllPath;
         std::vector<SParsedScriptInfo> m_vAvailableScripts;
         std::vector<int> m_vPendingDestroyIds;

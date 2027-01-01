@@ -6,6 +6,8 @@
 #include "assets/asset_library.h"
 #include "assets/preview_cache.h"
 #include "assets/texture_cache.h"
+#include "editor/editor_android_settings.h"
+#include "editor/editor_build_window.h"
 #include "editor/editor_preferences.h"
 #include "editor/editor_prefab_stage.h"
 #include "editor/editor_state.h"
@@ -177,6 +179,8 @@ public:
     bool m_BuildSettingsModalOpen = false;
     std::string m_BuildSettingsError;
     std::vector<std::string> m_vBuildSettingsSceneFiles;
+    CEditorAndroidSettings m_AndroidSettings;
+    CEditorBuildWindow m_BuildWindow;
     bool m_ShowProjectSettings = false;
     bool m_ForceExit = false;
     int m_ProjectSettingsTab = 0;

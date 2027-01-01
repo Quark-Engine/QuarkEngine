@@ -170,6 +170,38 @@ namespace
         settings.m_ShadowBias = std::clamp(settings.m_ShadowBias, 0.0001f, 0.05f);
         settings.m_ShadowFilterQuality = std::clamp(settings.m_ShadowFilterQuality, 0, 2);
         settings.m_RendererBackend = std::clamp(settings.m_RendererBackend, 0, 4);
+        settings.m_AndroidVersionCode = std::clamp(settings.m_AndroidVersionCode, 1, 2100000000);
+    }
+
+    EAndroidOrientation ParseOrientation(const std::string& name)
+    {
+        if (name == "Portrait")
+        {
+            return EAndroidOrientation::PORTRAIT;
+        }
+        if (name == "Auto")
+        {
+            return EAndroidOrientation::AUTO;
+        }
+        return EAndroidOrientation::LANDSCAPE;
+    }
+
+    std::string MakePackageSegment(const std::string& text)
+    {
+        std::string segment;
+        for (const char character : text)
+        {
+            const unsigned char value = static_cast<unsigned char>(character);
+            if (std::isalnum(value) != 0)
+            {
+                segment += static_cast<char>(std::tolower(value));
+            }
+        }
+        if (segment.empty() || std::isdigit(static_cast<unsigned char>(segment.front())) != 0)
+        {
+            segment.insert(segment.begin(), 'q');
+        }
+        return segment;
     }
 
     const char* GetBindingTypeName(EInputBindingType type)
@@ -409,6 +441,21 @@ bool CProjectService::LoadBuildSettings(const std::string& projectPath, SProject
     {
         settings.m_vInputActions = std::move(vActions);
     }
+    std::string platformName;
+    Read(manifest, "build_platform", platformName);
+    settings.m_Platform =
+        platformName == "Android" ? EBuildPlatform::PLATFORM_ANDROID : EBuildPlatform::PLATFORM_DESKTOP;
+    Read(manifest, "android_package", settings.m_AndroidPackage);
+    std::string orientationName;
+    Read(manifest, "android_orientation", orientationName);
+    settings.m_AndroidOrientation = ParseOrientation(orientationName);
+    Read(manifest, "android_icon", settings.m_AndroidIconPath);
+    Read(manifest, "android_version_code", settings.m_AndroidVersionCode);
+    Read(manifest, "android_abi_arm64", settings.m_AndroidArm64);
+    Read(manifest, "android_abi_x86_64", settings.m_AndroidX86_64);
+    Read(manifest, "android_app_bundle", settings.m_AndroidAppBundle);
+    Read(manifest, "android_keystore", settings.m_AndroidKeystorePath);
+    Read(manifest, "android_key_alias", settings.m_AndroidKeyAlias);
     ClampBuildSettings(settings);
     return true;
 }
@@ -423,7 +470,8 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
 
     const std::vector<std::string> vSceneFiles = GetSceneFiles(rootPath.string());
     if (std::find(vSceneFiles.begin(), vSceneFiles.end(), settings.m_StartScene) == vSceneFiles.end() ||
-        (!settings.m_IconPath.empty() && !IsProjectFile(rootPath, settings.m_IconPath)))
+        (!settings.m_IconPath.empty() && !IsProjectFile(rootPath, settings.m_IconPath)) ||
+        (!settings.m_AndroidIconPath.empty() && !IsProjectFile(rootPath, settings.m_AndroidIconPath)))
     {
         return false;
     }
@@ -466,10 +514,72 @@ bool CProjectService::SaveBuildSettings(const std::string& projectPath, const SP
     manifest["runtime_console_builtin_commands"] = saved.m_BuiltinCommandsEnabled;
     manifest["runtime_imgui_enabled"] = saved.m_ImGuiEnabled;
     manifest["input_actions"] = WriteInputActions(saved.m_vInputActions);
+    manifest["build_platform"] = saved.m_Platform == EBuildPlatform::PLATFORM_ANDROID ? "Android" : "Desktop";
+    manifest["android_package"] = saved.m_AndroidPackage;
+    manifest["android_orientation"] = GetAndroidOrientationName(saved.m_AndroidOrientation);
+    manifest["android_icon"] = saved.m_AndroidIconPath;
+    manifest["android_version_code"] = saved.m_AndroidVersionCode;
+    manifest["android_abi_arm64"] = saved.m_AndroidArm64;
+    manifest["android_abi_x86_64"] = saved.m_AndroidX86_64;
+    manifest["android_app_bundle"] = saved.m_AndroidAppBundle;
+    manifest["android_keystore"] = saved.m_AndroidKeystorePath;
+    manifest["android_key_alias"] = saved.m_AndroidKeyAlias;
 
     std::ofstream manifestFile(ProjectManifestPathForRoot(rootPath), std::ios::trunc);
     manifestFile << manifest.dump(4);
     return static_cast<bool>(manifestFile);
+}
+
+std::string CProjectService::GetAndroidOutputExtension(const SProjectBuildSettings& settings)
+{
+    return settings.m_AndroidAppBundle ? ".aab" : ".apk";
+}
+
+std::string CProjectService::GetAndroidPackage(const SProjectBuildSettings& settings)
+{
+    if (!settings.m_AndroidPackage.empty())
+    {
+        return settings.m_AndroidPackage;
+    }
+    return "com." + MakePackageSegment(settings.m_CompanyName) + "." + MakePackageSegment(settings.m_ProductName);
+}
+
+const char* CProjectService::GetAndroidOrientationName(EAndroidOrientation orientation)
+{
+    switch (orientation)
+    {
+        case EAndroidOrientation::PORTRAIT:
+            return "Portrait";
+        case EAndroidOrientation::AUTO:
+            return "Auto";
+        default:
+            return "Landscape";
+    }
+}
+
+bool CProjectService::IsValidAndroidPackage(const std::string& package)
+{
+    int segmentCount = 0;
+    size_t segmentStart = 0;
+    while (segmentStart <= package.size())
+    {
+        const size_t segmentEnd = std::min(package.find('.', segmentStart), package.size());
+        if (segmentEnd == segmentStart || std::isalpha(static_cast<unsigned char>(package[segmentStart])) == 0)
+        {
+            return false;
+        }
+        for (size_t i = segmentStart; i < segmentEnd; ++i)
+        {
+            const unsigned char value = static_cast<unsigned char>(package[i]);
+            if (std::isalnum(value) == 0 && value != '_')
+            {
+                return false;
+            }
+        }
+        ++segmentCount;
+        segmentStart = segmentEnd + 1;
+    }
+    return segmentCount >= 2;
 }
 
 const char* CProjectService::GetModeName(EProjectMode mode)

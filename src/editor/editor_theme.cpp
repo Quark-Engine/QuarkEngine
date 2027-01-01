@@ -8,6 +8,8 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -21,6 +23,9 @@ namespace
 {
     using Json = nlohmann::json;
     namespace fs = std::filesystem;
+
+    constexpr const char* BRAND_ICON_FONT_PATH = "assets/font/fa-brands-400.ttf";
+    constexpr const char* BRAND_ICON_FONT_NAME = "QuarkBrandIcons";
 
     struct SComponentStateOverride
     {
@@ -953,6 +958,12 @@ namespace
         {
             mergeFont(cjkFontPath);
         }
+        if (fs::is_regular_file(BRAND_ICON_FONT_PATH, fileError))
+        {
+            ImFontConfig iconConfig = {};
+            std::snprintf(iconConfig.Name, sizeof(iconConfig.Name), "%s", BRAND_ICON_FONT_NAME);
+            io.Fonts->AddFontFromFileTTF(BRAND_ICON_FONT_PATH, overrides.m_FontSize, &iconConfig);
+        }
 
         io.FontDefault = pDefaultFont;
         return true;
@@ -1028,6 +1039,18 @@ struct SThemeRuntimeState
     std::vector<SComponentVariantOverride> m_vActiveComponents;
     std::vector<SThemeVariantRestore> m_vVariantRestoreStack;
 };
+
+ImFont* CThemeManager::GetBrandIconFont()
+{
+    for (ImFont* pFont : ImGui::GetIO().Fonts->Fonts)
+    {
+        if (std::strcmp(pFont->GetDebugName(), BRAND_ICON_FONT_NAME) == 0)
+        {
+            return pFont;
+        }
+    }
+    return nullptr;
+}
 
 SThemeRuntimeState& CThemeManager::GetRuntimeState()
 {

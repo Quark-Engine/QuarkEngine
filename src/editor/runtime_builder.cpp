@@ -1,4 +1,5 @@
 #include "editor/runtime_builder.h"
+#include "editor/android_builder.h"
 #include "scripting/script_builder.h"
 
 #include "engine/bundled_devkit.h"
@@ -899,8 +900,10 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
         errorMessage = "The selected game icon is missing or is not an ICO file";
         return false;
     }
-    const fs::path buildRoot = projectRoot / "Build" / gameName;
-    const fs::path dataPath = buildRoot / "data";
+    const bool androidBuild = buildSettings.m_Platform == EBuildPlatform::PLATFORM_ANDROID;
+    const fs::path buildRoot = projectRoot / "Build" / (androidBuild ? gameName + "-Android" : gameName);
+    const fs::path androidStaging = buildRoot / "android_staging";
+    const fs::path dataPath = androidBuild ? androidStaging / "assets" / "data" : buildRoot / "data";
     std::error_code error;
     if (fs::exists(buildRoot, error))
     {
@@ -1042,6 +1045,7 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
         { "physics_fixed_timestep", std::clamp(buildSettings.m_FixedTimestep, 0.002f, 0.1f) },
         { "physics_layers", buildSettings.m_PhysicsLayers.ToJson() },
         { "project_mode", CProjectService::GetModeName(buildSettings.m_Mode) },
+        { "android_orientation", CProjectService::GetAndroidOrientationName(buildSettings.m_AndroidOrientation) },
         { "sorting_layers", buildSettings.m_SortingLayers.ToJson() }
     };
     std::vector<std::pair<std::string, std::string>> vSettingsEntries = { { "settings.json", runtimeConfig.dump(4) } };
@@ -1069,6 +1073,22 @@ bool CRuntimeBuilder::Build(const std::string& projectPath, const std::string& s
         return false;
     }
 
+    if (androidBuild)
+    {
+        if (!CopyRuntimeLicenses(GetExecutableDirectory(), androidStaging / "assets", errorMessage))
+        {
+            return false;
+        }
+        if (!CAndroidBuilder::Build(projectRoot, androidStaging, buildSettings,
+                                    buildRoot / (gameName + CProjectService::GetAndroidOutputExtension(buildSettings)),
+                                    errorMessage, progressCallback))
+        {
+            return false;
+        }
+        fs::remove_all(androidStaging, error);
+        outputPath = buildRoot.string();
+        return true;
+    }
     if (progressCallback)
     {
         progressCallback("Preparing standalone runtime...");
@@ -1092,6 +1112,13 @@ bool CRuntimeBuilder::BuildAndRun(const std::string& projectPath, const std::str
     }
     const std::string rawProductName =
         buildSettings.m_ProductName.empty() ? fs::path(projectPath).filename().string() : buildSettings.m_ProductName;
+    if (buildSettings.m_Platform == EBuildPlatform::PLATFORM_ANDROID)
+    {
+        return CAndroidBuilder::InstallAndRun(
+            fs::path(outputPath) /
+                (MakeSafeName(rawProductName) + CProjectService::GetAndroidOutputExtension(buildSettings)),
+            CProjectService::GetAndroidPackage(buildSettings), errorMessage, progressCallback);
+    }
 #ifdef _WIN32
     const fs::path executablePath = fs::path(outputPath) / (MakeSafeName(rawProductName) + ".exe");
 #else

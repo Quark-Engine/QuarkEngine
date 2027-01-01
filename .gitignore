@@ -8,6 +8,8 @@
 /build-msvc/
 /build-plugin/
 /build-tests/
+/build-android/
+/toolchain/Android/
 /build-vs/
 /imgui.ini
 /quark-engine.github.io

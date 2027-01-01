@@ -182,6 +182,92 @@ namespace quark::script
                 fullOutput.empty() ? ("Build command failed with exit code " + std::to_string(result)) : fullOutput;
             return false;
         }
+
+        void WriteBridgeSource(const fs::path& bridgeCpp, bool usesImGui)
+        {
+            std::ofstream bridgeOut(bridgeCpp, std::ios::binary | std::ios::trunc);
+            if (bridgeOut.is_open())
+            {
+                bridgeOut << "#include \"QuarkEngine/SDK.h\"\n\n";
+                bridgeOut << "#if defined(__MINGW32__) && defined(__GLIBCXX__)\n";
+                bridgeOut << "namespace __gnu_cxx\n{\n";
+                bridgeOut << "    void __freeres() noexcept;\n";
+                bridgeOut << "} // __gnu_cxx\n\n";
+                bridgeOut << "namespace\n{\n";
+                bridgeOut << "    struct SRuntimeCleanup\n    {\n";
+                bridgeOut << "        ~SRuntimeCleanup()\n        {\n";
+                bridgeOut << "            __gnu_cxx::__freeres();\n";
+                bridgeOut << "        }\n    };\n\n";
+                bridgeOut << "    SRuntimeCleanup g_RuntimeCleanup;\n";
+                bridgeOut << "} // anonymous\n";
+                bridgeOut << "#endif\n\n";
+                bridgeOut << "namespace quark::script\n{\n";
+                bridgeOut << "    SInputCallbacks g_InputCallbacks;\n";
+                bridgeOut << "    STimeCallbacks g_TimeCallbacks;\n";
+                bridgeOut << "    SSceneCallbacks g_SceneCallbacks;\n";
+                bridgeOut << "    SPhysicsCallbacks g_PhysicsCallbacks;\n";
+                bridgeOut << "    SRenderCallbacks g_RenderCallbacks;\n";
+                bridgeOut << "    SDebugCallbacks g_DebugCallbacks;\n";
+                bridgeOut << "} // quark::script\n\n";
+                bridgeOut << "extern \"C\" QUARK_SCRIPT_API int GetScriptSdkVersion()\n";
+                bridgeOut << "{\n";
+                bridgeOut << "    return ::quark::script::SDK_VERSION;\n";
+                bridgeOut << "}\n\n";
+                bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptInputCallbacks(const "
+                             "::quark::script::SInputCallbacks* pCallbacks)\n";
+                bridgeOut << "{\n";
+                bridgeOut << "    if (pCallbacks)\n";
+                bridgeOut << "    {\n";
+                bridgeOut << "        ::quark::script::g_InputCallbacks = *pCallbacks;\n";
+                bridgeOut << "    }\n";
+                bridgeOut << "}\n\n";
+                bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptTimeCallbacks(const "
+                             "::quark::script::STimeCallbacks* pCallbacks)\n";
+                bridgeOut << "{\n";
+                bridgeOut << "    if (pCallbacks)\n";
+                bridgeOut << "    {\n";
+                bridgeOut << "        ::quark::script::g_TimeCallbacks = *pCallbacks;\n";
+                bridgeOut << "    }\n";
+                bridgeOut << "}\n\n";
+                bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptSceneCallbacks(const "
+                             "::quark::script::SSceneCallbacks* pCallbacks)\n";
+                bridgeOut << "{\n";
+                bridgeOut << "    if (pCallbacks)\n";
+                bridgeOut << "    {\n";
+                bridgeOut << "        ::quark::script::g_SceneCallbacks = *pCallbacks;\n";
+                bridgeOut << "    }\n";
+                bridgeOut << "}\n\n";
+                bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptPhysicsCallbacks(const "
+                             "::quark::script::SPhysicsCallbacks* pCallbacks)\n";
+                bridgeOut << "{\n";
+                bridgeOut << "    if (pCallbacks)\n";
+                bridgeOut << "    {\n";
+                bridgeOut << "        ::quark::script::g_PhysicsCallbacks = *pCallbacks;\n";
+                bridgeOut << "    }\n";
+                bridgeOut << "}\n\n";
+                bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptRenderCallbacks(const "
+                             "::quark::script::SRenderCallbacks* pCallbacks)\n";
+                bridgeOut << "{\n";
+                bridgeOut << "    if (pCallbacks)\n";
+                bridgeOut << "    {\n";
+                bridgeOut << "        ::quark::script::g_RenderCallbacks = *pCallbacks;\n";
+                bridgeOut << "    }\n";
+                bridgeOut << "}\n\n";
+                bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptDebugCallbacks(const "
+                             "::quark::script::SDebugCallbacks* pCallbacks)\n";
+                bridgeOut << "{\n";
+                bridgeOut << "    if (pCallbacks)\n";
+                bridgeOut << "    {\n";
+                bridgeOut << "        ::quark::script::g_DebugCallbacks = *pCallbacks;\n";
+                bridgeOut << "    }\n";
+                bridgeOut << "}\n";
+                if (usesImGui)
+                {
+                    bridgeOut << "\n#include \"QuarkEngine/ScriptImGuiBridge.inl\"\n";
+                }
+                bridgeOut.close();
+            }
+        }
     } // anonymous
 
     bool CScriptBuilder::HasSources(const std::string& projectPath)
@@ -351,88 +437,7 @@ namespace quark::script
 #endif
 
         const fs::path bridgeCpp = buildDir / "script_bridge.cpp";
-        std::ofstream bridgeOut(bridgeCpp, std::ios::binary | std::ios::trunc);
-        if (bridgeOut.is_open())
-        {
-            bridgeOut << "#include \"QuarkEngine/SDK.h\"\n\n";
-            bridgeOut << "#if defined(__MINGW32__) && defined(__GLIBCXX__)\n";
-            bridgeOut << "namespace __gnu_cxx\n{\n";
-            bridgeOut << "    void __freeres() noexcept;\n";
-            bridgeOut << "} // __gnu_cxx\n\n";
-            bridgeOut << "namespace\n{\n";
-            bridgeOut << "    struct SRuntimeCleanup\n    {\n";
-            bridgeOut << "        ~SRuntimeCleanup()\n        {\n";
-            bridgeOut << "            __gnu_cxx::__freeres();\n";
-            bridgeOut << "        }\n    };\n\n";
-            bridgeOut << "    SRuntimeCleanup g_RuntimeCleanup;\n";
-            bridgeOut << "} // anonymous\n";
-            bridgeOut << "#endif\n\n";
-            bridgeOut << "namespace quark::script\n{\n";
-            bridgeOut << "    SInputCallbacks g_InputCallbacks;\n";
-            bridgeOut << "    STimeCallbacks g_TimeCallbacks;\n";
-            bridgeOut << "    SSceneCallbacks g_SceneCallbacks;\n";
-            bridgeOut << "    SPhysicsCallbacks g_PhysicsCallbacks;\n";
-            bridgeOut << "    SRenderCallbacks g_RenderCallbacks;\n";
-            bridgeOut << "    SDebugCallbacks g_DebugCallbacks;\n";
-            bridgeOut << "} // quark::script\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API int GetScriptSdkVersion()\n";
-            bridgeOut << "{\n";
-            bridgeOut << "    return ::quark::script::SDK_VERSION;\n";
-            bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptInputCallbacks(const "
-                         "::quark::script::SInputCallbacks* pCallbacks)\n";
-            bridgeOut << "{\n";
-            bridgeOut << "    if (pCallbacks)\n";
-            bridgeOut << "    {\n";
-            bridgeOut << "        ::quark::script::g_InputCallbacks = *pCallbacks;\n";
-            bridgeOut << "    }\n";
-            bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptTimeCallbacks(const "
-                         "::quark::script::STimeCallbacks* pCallbacks)\n";
-            bridgeOut << "{\n";
-            bridgeOut << "    if (pCallbacks)\n";
-            bridgeOut << "    {\n";
-            bridgeOut << "        ::quark::script::g_TimeCallbacks = *pCallbacks;\n";
-            bridgeOut << "    }\n";
-            bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptSceneCallbacks(const "
-                         "::quark::script::SSceneCallbacks* pCallbacks)\n";
-            bridgeOut << "{\n";
-            bridgeOut << "    if (pCallbacks)\n";
-            bridgeOut << "    {\n";
-            bridgeOut << "        ::quark::script::g_SceneCallbacks = *pCallbacks;\n";
-            bridgeOut << "    }\n";
-            bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptPhysicsCallbacks(const "
-                         "::quark::script::SPhysicsCallbacks* pCallbacks)\n";
-            bridgeOut << "{\n";
-            bridgeOut << "    if (pCallbacks)\n";
-            bridgeOut << "    {\n";
-            bridgeOut << "        ::quark::script::g_PhysicsCallbacks = *pCallbacks;\n";
-            bridgeOut << "    }\n";
-            bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptRenderCallbacks(const "
-                         "::quark::script::SRenderCallbacks* pCallbacks)\n";
-            bridgeOut << "{\n";
-            bridgeOut << "    if (pCallbacks)\n";
-            bridgeOut << "    {\n";
-            bridgeOut << "        ::quark::script::g_RenderCallbacks = *pCallbacks;\n";
-            bridgeOut << "    }\n";
-            bridgeOut << "}\n\n";
-            bridgeOut << "extern \"C\" QUARK_SCRIPT_API void SetScriptDebugCallbacks(const "
-                         "::quark::script::SDebugCallbacks* pCallbacks)\n";
-            bridgeOut << "{\n";
-            bridgeOut << "    if (pCallbacks)\n";
-            bridgeOut << "    {\n";
-            bridgeOut << "        ::quark::script::g_DebugCallbacks = *pCallbacks;\n";
-            bridgeOut << "    }\n";
-            bridgeOut << "}\n";
-            if (usesImGui)
-            {
-                bridgeOut << "\n#include \"QuarkEngine/ScriptImGuiBridge.inl\"\n";
-            }
-            bridgeOut.close();
-        }
+        WriteBridgeSource(bridgeCpp, usesImGui);
 
         const fs::path cmakeFile = buildDir / "CMakeLists.txt";
         std::ofstream cmakeOut(cmakeFile, std::ios::binary | std::ios::trunc);
@@ -744,6 +749,186 @@ namespace quark::script
             return false;
         }
 
+        return true;
+    }
+
+    bool CScriptBuilder::BuildAndroid(const std::string& projectPath, const SAndroidScriptTarget& target,
+                                      fs::path& outLibrary, std::string& errorMessage,
+                                      const FProgressCallback& progressCallback)
+    {
+        const fs::path projectRoot(projectPath);
+        std::error_code ec;
+        std::vector<fs::path> vScriptSources;
+        bool usesImGui = false;
+        for (const fs::path& path : CScriptProjectLayout::FindScriptFiles(projectRoot))
+        {
+            if (path.extension() == ".cpp")
+            {
+                vScriptSources.push_back(path);
+            }
+            if (!usesImGui && SourceIncludesImGui(path))
+            {
+                usesImGui = true;
+            }
+        }
+        if (vScriptSources.empty())
+        {
+            errorMessage = "No script source files (.cpp) found in project";
+            return false;
+        }
+
+        const fs::path toolchainFile = target.m_NdkDirectory / "build" / "cmake" / "android.toolchain.cmake";
+        if (!fs::is_regular_file(toolchainFile, ec))
+        {
+            errorMessage = "The Android NDK is missing its CMake toolchain file: " + toolchainFile.string();
+            return false;
+        }
+        const fs::path engineLibrary = target.m_RuntimeLibraryDirectory / "libQuarkEngine.so";
+        const fs::path coreLibrary = target.m_RuntimeLibraryDirectory / "libQuarkCore.so";
+        const fs::path sdlLibrary = target.m_RuntimeLibraryDirectory / "libSDL3.so";
+        if (!fs::is_regular_file(engineLibrary, ec) || !fs::is_regular_file(coreLibrary, ec))
+        {
+            errorMessage = "The Android engine libraries are missing in " + target.m_RuntimeLibraryDirectory.string();
+            return false;
+        }
+
+        const fs::path executableDir = GetExecutableDirectory();
+        SScriptSdkPaths sdkPaths;
+        if (!CScriptProjectLayout::FindSdk(executableDir, sdkPaths, errorMessage))
+        {
+            return false;
+        }
+
+        const fs::path buildDir = projectRoot / CScriptProjectLayout::BUILD_DIRECTORY / "android" / target.m_Abi;
+        fs::create_directories(buildDir, ec);
+        if (ec)
+        {
+            errorMessage = "Failed to create the Android script build directory: " + ec.message();
+            return false;
+        }
+        CScriptFieldAccessors::Write(projectPath, buildDir, vScriptSources);
+
+        std::vector<fs::path> vImGuiSources;
+        if (usesImGui)
+        {
+            for (const char* pName :
+                 { "imgui.cpp", "imgui_demo.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp" })
+            {
+                const fs::path source = sdkPaths.m_ImGuiSourceDir / pName;
+                if (!fs::is_regular_file(source, ec))
+                {
+                    errorMessage = "The script SDK is missing the ImGui source " + source.string();
+                    return false;
+                }
+                vImGuiSources.push_back(source);
+            }
+            sdkPaths.m_vIncludeDirs.insert(sdkPaths.m_vIncludeDirs.begin(),
+                                           { sdkPaths.m_ImGuiSourceDir.parent_path(), sdkPaths.m_ImGuiSourceDir });
+        }
+
+        const fs::path bridgeCpp = buildDir / "script_bridge.cpp";
+        WriteBridgeSource(bridgeCpp, usesImGui);
+        const fs::path outputDir = buildDir / "output";
+        const fs::path cmakeFile = buildDir / "CMakeLists.txt";
+        std::ofstream cmakeOut(cmakeFile, std::ios::binary | std::ios::trunc);
+        if (!cmakeOut.is_open())
+        {
+            errorMessage = "Failed to create CMakeLists.txt for the Android script library";
+            return false;
+        }
+        cmakeOut << "cmake_minimum_required(VERSION 3.16)\n";
+        cmakeOut << "project(GameScripts LANGUAGES CXX)\n\n";
+        cmakeOut << "set(CMAKE_CXX_STANDARD 20)\n";
+        cmakeOut << "set(CMAKE_CXX_STANDARD_REQUIRED ON)\n";
+        cmakeOut << "set(CMAKE_LIBRARY_OUTPUT_DIRECTORY " << QuotePath(outputDir) << ")\n\n";
+        cmakeOut << "add_library(GameScripts SHARED\n";
+        cmakeOut << "    " << QuotePath(bridgeCpp) << "\n";
+        for (const fs::path& source : vScriptSources)
+        {
+            cmakeOut << "    " << QuotePath(source) << "\n";
+        }
+        for (const fs::path& source : vImGuiSources)
+        {
+            cmakeOut << "    " << QuotePath(source) << "\n";
+        }
+        cmakeOut << ")\n\n";
+        cmakeOut << "target_compile_definitions(GameScripts PRIVATE QUARK_SCRIPT_BUILD_DLL QUARKENGINE_RUNTIME_USE)\n";
+        if (usesImGui)
+        {
+            cmakeOut << "target_compile_definitions(GameScripts PRIVATE "
+                        "\"IMGUI_USER_CONFIG=\\\"QuarkEngine/ScriptImGuiConfig.h\\\"\" "
+                        "\"IMGUI_API=__attribute__((visibility(\\\"hidden\\\")))\")\n";
+        }
+        cmakeOut << "target_include_directories(GameScripts PRIVATE\n";
+        for (const fs::path& includeDir : sdkPaths.m_vIncludeDirs)
+        {
+            cmakeOut << "    " << QuotePath(includeDir) << "\n";
+        }
+        cmakeOut << "    " << QuotePath(projectRoot) << "\n";
+        cmakeOut << "    " << QuotePath(projectRoot / "resources") << "\n";
+        cmakeOut << ")\n";
+        if (target.m_ReleaseBuild)
+        {
+            cmakeOut << "target_compile_options(GameScripts PRIVATE -O2 -fvisibility=hidden -DNDEBUG)\n";
+            cmakeOut << "target_link_options(GameScripts PRIVATE -s)\n";
+        }
+        else
+        {
+            cmakeOut << "target_compile_options(GameScripts PRIVATE -O1 -g1 -fvisibility=hidden)\n";
+        }
+        cmakeOut << "target_link_libraries(GameScripts PRIVATE " << QuotePath(engineLibrary) << " "
+                 << QuotePath(coreLibrary);
+        if (fs::is_regular_file(sdlLibrary, ec))
+        {
+            cmakeOut << " " << QuotePath(sdlLibrary);
+        }
+        cmakeOut << ")\n";
+        cmakeOut.close();
+        if (!cmakeOut)
+        {
+            errorMessage = "Failed to write CMakeLists.txt for the Android script library";
+            return false;
+        }
+
+        std::string cmakeCommand = "cmake";
+        std::string ninjaOption;
+#if defined(_WIN32) && (defined(__MINGW32__) || defined(__MINGW64__))
+        if (!quark::CBundledDevkit::Get().Extract(executableDir, errorMessage))
+        {
+            return false;
+        }
+        const fs::path toolchainBin = quark::CBundledDevkit::Directory(executableDir) / "bin";
+        cmakeCommand = QuotePath(toolchainBin / "cmake.exe");
+        ninjaOption = " -DCMAKE_MAKE_PROGRAM=" + QuotePath(toolchainBin / "ninja.exe");
+#endif
+        const fs::path cmakeBuild = buildDir / "build";
+        const std::string configureCommand = cmakeCommand + " -G Ninja -S " + QuotePath(buildDir) + " -B " +
+            QuotePath(cmakeBuild) + ninjaOption + " -DCMAKE_TOOLCHAIN_FILE=" + QuotePath(toolchainFile) +
+            " -DANDROID_ABI=" + target.m_Abi + " -DANDROID_PLATFORM=android-" + std::to_string(target.m_ApiLevel) +
+            " -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=" + (target.m_ReleaseBuild ? "Release" : "Debug");
+        if (progressCallback)
+        {
+            progressCallback("Configuring Android scripts (" + target.m_Abi + ")...");
+        }
+        if (!RunBuildCommand(configureCommand, errorMessage, progressCallback))
+        {
+            return false;
+        }
+        if (progressCallback)
+        {
+            progressCallback("Compiling libGameScripts.so (" + target.m_Abi + ")...");
+        }
+        if (!RunBuildCommand(cmakeCommand + " --build " + QuotePath(cmakeBuild) + " --parallel 2", errorMessage,
+                             progressCallback))
+        {
+            return false;
+        }
+        outLibrary = outputDir / "libGameScripts.so";
+        if (!fs::is_regular_file(outLibrary, ec))
+        {
+            errorMessage = "The Android script build succeeded but libGameScripts.so was not found";
+            return false;
+        }
         return true;
     }
 

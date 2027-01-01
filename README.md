@@ -17,6 +17,7 @@ A free, open source engine for 2D and 3D games in C++.
 *   **Particles, audio and localization:** Particle effects with curves over lifetime, 2D and 3D sound, texts of the game in several languages.
 *   **Tools:** Console, frame profiler, project templates and C++ plugins that add windows and tools to the editor.
 *   **Renderers:** Vulkan and OpenGL, plus Direct3D 11 and Direct3D 12 on Windows.
+*   **Android:** Signed APKs and App Bundles for Google Play with touch input and OpenGL ES 3.0, built and run from the editor, which can download the Android tools itself.
 
 ## Getting Started
 
@@ -59,6 +60,14 @@ cmake --build build --parallel
 brew install ninja molten-vk shaderc spirv-cross vulkan-headers vulkan-loader
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
+```
+
+### Android Runtime
+
+The editor builds Android games with the engine libraries in `toolchain/Android`. Release archives contain them; from source, build them with the Android SDK, NDK and a JDK 17:
+
+```sh
+ANDROID_HOME=/path/to/sdk JAVA_HOME=/path/to/jdk bash scripts/build_android_runtime.sh
 ```
 
 ### Unit Tests
