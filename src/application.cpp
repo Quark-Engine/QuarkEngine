@@ -5,6 +5,7 @@
 #include "imgui.h"
 #include "plugins/plugin_manager.h"
 #include "language_manager.h"
+#include "editor/editor_desktop.h"
 #include "editor/editor_preferences.h"
 #include "text_mesh.h"
 #include "editor/editor_theme.h"
@@ -379,6 +380,7 @@ void CApplication::Initialize()
         langCode = m_Options.m_LangOverride;
     }
     m_Editor.m_Preferences.Load();
+    CDesktopIntegration::SetCodeEditor(m_Editor.m_Preferences.m_CodeEditor);
     CLanguageManager::Get().SetLang(langCode);
 
     RendererType rendererType = RendererType::Auto;

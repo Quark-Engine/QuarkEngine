@@ -20,6 +20,13 @@ namespace quark::script
                                                const std::vector<std::filesystem::path>& vSources);
         static bool WriteEditorConfigs(const std::filesystem::path& projectRoot,
                                        const std::filesystem::path& devkitDirectory);
+        static std::filesystem::path GetSolutionPath(const std::filesystem::path& projectRoot);
+        static std::string MakeVisualStudioProject(const std::filesystem::path& projectRoot,
+                                                   const SScriptSdkPaths& sdkPaths,
+                                                   const std::vector<std::filesystem::path>& vFiles);
+        static std::string MakeVisualStudioSolution(const std::filesystem::path& projectRoot);
+        static bool WriteVisualStudioFiles(const std::filesystem::path& projectRoot, const SScriptSdkPaths& sdkPaths,
+                                           const std::vector<std::filesystem::path>& vFiles);
     };
 } // quark::script
 

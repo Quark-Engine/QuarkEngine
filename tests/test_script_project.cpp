@@ -102,6 +102,44 @@ TEST(ScriptProject, CompileCommandsListProjectSources)
     std::filesystem::remove_all(root);
 }
 
+TEST(ScriptProject, WritesVisualStudioProject)
+{
+    const std::filesystem::path root = MakeProject("quark_script_vs_test");
+    WriteText(root / "scripts" / "Player.cpp", "");
+    WriteText(root / "scripts" / "Player.h", "");
+    quark::script::SScriptSdkPaths sdkPaths;
+    sdkPaths.m_vIncludeDirs = { root / "sdk & tools" };
+    sdkPaths.m_ImGuiSourceDir = root / "script-imgui" / "imgui";
+    const std::vector<std::filesystem::path> vFiles = quark::script::CScriptProjectLayout::FindScriptFiles(root);
+
+    const std::string project = quark::script::CScriptIdeProject::MakeVisualStudioProject(root, sdkPaths, vFiles);
+    CHECK(project.find("<ConfigurationType>Makefile</ConfigurationType>") != std::string::npos);
+    CHECK(project.find("<ClCompile Include=\"scripts\\Player.cpp\" />") != std::string::npos);
+    CHECK(project.find("<ClInclude Include=\"scripts\\Player.h\" />") != std::string::npos);
+    CHECK(project.find("sdk &amp; tools") != std::string::npos);
+    CHECK(project.find("IMGUI_USER_CONFIG=&quot;QuarkEngine/ScriptImGuiConfig.h&quot;") != std::string::npos);
+    CHECK(project.find("/std:c++20") != std::string::npos);
+    CHECK(project.find("\r\n") != std::string::npos);
+
+    const std::string solution = quark::script::CScriptIdeProject::MakeVisualStudioSolution(root);
+    const size_t guidStart = project.find("<ProjectGuid>") + 13;
+    const std::string guid = project.substr(guidStart, project.find("</ProjectGuid>") - guidStart);
+    CHECK(guid.size() == 38);
+    CHECK(solution.find(guid + ".Debug|x64.ActiveCfg") != std::string::npos);
+    CHECK(solution.find("\"quark_script_vs_test.vcxproj\"") != std::string::npos);
+    CHECK(quark::script::CScriptIdeProject::MakeVisualStudioSolution(root) == solution);
+
+    CHECK(quark::script::CScriptIdeProject::WriteVisualStudioFiles(root, sdkPaths, vFiles));
+    const std::filesystem::path solutionPath = quark::script::CScriptIdeProject::GetSolutionPath(root);
+    CHECK(solutionPath.filename() == "quark_script_vs_test.sln");
+    CHECK(ReadText(solutionPath) == solution);
+
+    WriteText(root / "quark_script_vs_test.vcxproj", "<Project />");
+    CHECK(quark::script::CScriptIdeProject::WriteVisualStudioFiles(root, sdkPaths, vFiles));
+    CHECK(ReadText(root / "quark_script_vs_test.vcxproj") == "<Project />");
+    std::filesystem::remove_all(root);
+}
+
 TEST(ScriptProject, KeepsEditorSettingsOfTheUser)
 {
     const std::filesystem::path root = MakeProject("quark_script_ide_config_test");

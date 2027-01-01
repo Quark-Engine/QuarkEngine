@@ -3,12 +3,34 @@
 #include "editor/editor_asset_filter.h"
 #include "nlohmann/json.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 
 using Json = nlohmann::json;
+
+namespace
+{
+    constexpr std::array<const char*, 4> CODE_EDITOR_NAMES = { "auto", "vscode", "visual_studio", "system" };
+
+    const char* GetCodeEditorName(ECodeEditor codeEditor)
+    {
+        return CODE_EDITOR_NAMES[static_cast<size_t>(codeEditor)];
+    }
+
+    ECodeEditor ParseCodeEditor(const std::string& name)
+    {
+        const auto found = std::find_if(CODE_EDITOR_NAMES.begin(), CODE_EDITOR_NAMES.end(),
+                                        [&name](const char* pName)
+                                        {
+                                            return name == pName;
+                                        });
+        return found == CODE_EDITOR_NAMES.end() ? ECodeEditor::AUTO
+                                                : static_cast<ECodeEditor>(found - CODE_EDITOR_NAMES.begin());
+    }
+} // anonymous
 
 static void ReadPreferences(CPreferences& preferences, const Json& data)
 {
@@ -262,6 +284,10 @@ static void ReadPreferences(CPreferences& preferences, const Json& data)
     {
         preferences.m_ThemeName = preferences.m_LightTheme ? "quark-light" : "quark-dark";
     }
+    if (pPreferences->contains("code_editor") && (*pPreferences)["code_editor"].is_string())
+    {
+        preferences.m_CodeEditor = ParseCodeEditor((*pPreferences)["code_editor"].get<std::string>());
+    }
     if (pPreferences->contains("show_light_helpers"))
     {
         preferences.m_ShowLightHelpers = (*pPreferences)["show_light_helpers"].get<bool>();
@@ -491,6 +517,7 @@ void CPreferences::Save() const
                              { "interface_scale", m_InterfaceScale },
                              { "light_theme", m_LightTheme },
                              { "theme", m_ThemeName },
+                             { "code_editor", GetCodeEditorName(m_CodeEditor) },
                              { "show_light_helpers", m_ShowLightHelpers },
                              { "show_cameras", m_ShowCameras },
                              { "renderer_backend", m_RendererBackend },

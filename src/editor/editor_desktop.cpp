@@ -18,6 +18,8 @@
 #include "editor/editor_desktop.h"
 
 #include "QuarkCore/QuarkCore.hpp"
+#include "editor/visual_studio_launcher.h"
+#include "scripting/script_ide_project.h"
 
 #include <algorithm>
 #include <array>
@@ -112,6 +114,22 @@ void CDesktopIntegration::OpenUrl(const char* pUrl)
 #endif
 }
 
+ECodeEditor& CDesktopIntegration::CodeEditorSetting()
+{
+    static ECodeEditor s_CodeEditor = ECodeEditor::AUTO;
+    return s_CodeEditor;
+}
+
+void CDesktopIntegration::SetCodeEditor(ECodeEditor codeEditor)
+{
+    CodeEditorSetting() = codeEditor;
+}
+
+ECodeEditor CDesktopIntegration::GetCodeEditor()
+{
+    return CodeEditorSetting();
+}
+
 bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int line)
 {
     if (filePath.empty())
@@ -133,11 +151,14 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     const std::string projectFolder = FindProjectFolder(resolvedPath);
     const std::string folderArgument = projectFolder.empty() ? "" : "\"" + projectFolder + "\" ";
 
+    const ECodeEditor codeEditor = GetCodeEditor();
 #ifdef _WIN32
     PathBuffer aCodePath = {};
     const DWORD codePathSize = static_cast<DWORD>(aCodePath.size());
-    const bool hasVsCode = SearchPathW(nullptr, L"code.cmd", nullptr, codePathSize, aCodePath.data(), nullptr) != 0 ||
-        SearchPathW(nullptr, L"code.exe", nullptr, codePathSize, aCodePath.data(), nullptr) != 0;
+    const bool tryVsCode = codeEditor == ECodeEditor::AUTO || codeEditor == ECodeEditor::VISUAL_STUDIO_CODE;
+    const bool hasVsCode = tryVsCode &&
+        (SearchPathW(nullptr, L"code.cmd", nullptr, codePathSize, aCodePath.data(), nullptr) != 0 ||
+         SearchPathW(nullptr, L"code.exe", nullptr, codePathSize, aCodePath.data(), nullptr) != 0);
     if (hasVsCode)
     {
         std::string arguments = folderArgument + "--goto \"" + targetPath;
@@ -153,6 +174,16 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
             return true;
         }
     }
+    if (codeEditor == ECodeEditor::AUTO || codeEditor == ECodeEditor::VISUAL_STUDIO)
+    {
+        const std::filesystem::path solution = projectFolder.empty()
+            ? std::filesystem::path{}
+            : quark::script::CScriptIdeProject::GetSolutionPath(projectFolder);
+        if (CVisualStudioLauncher::Open(resolvedPath, line, solution))
+        {
+            return true;
+        }
+    }
 
     const HINSTANCE fallbackResult =
         ShellExecuteW(nullptr, L"open", resolvedPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
@@ -163,6 +194,10 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     {
         targetArg += ":" + std::to_string(line);
     }
+    if (codeEditor == ECodeEditor::SYSTEM_DEFAULT)
+    {
+        return std::system(("open \"" + targetPath + "\" &").c_str()) == 0;
+    }
     const std::string cmd = "if command -v code >/dev/null 2>&1; then code " + folderArgument + "--goto \"" +
         targetArg + "\" & else open \"" + targetPath + "\" & fi";
     return std::system(cmd.c_str()) == 0;
@@ -171,6 +206,10 @@ bool CDesktopIntegration::OpenFileInCodeEditor(const std::string& filePath, int 
     if (line > 0)
     {
         targetArg += ":" + std::to_string(line);
+    }
+    if (codeEditor == ECodeEditor::SYSTEM_DEFAULT)
+    {
+        return std::system(("xdg-open \"" + targetPath + "\" &").c_str()) == 0;
     }
     const std::string cmd = "if command -v code >/dev/null 2>&1; then code " + folderArgument + "--goto \"" +
         targetArg + "\" & else xdg-open \"" + targetPath + "\" & fi";

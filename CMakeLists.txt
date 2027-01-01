@@ -693,6 +693,7 @@ if(BUILD_ENGINE)
         src/editor/editor_script_component_ui.cpp
         src/editor/editor_tilemap_component_ui.cpp
         src/editor/editor_desktop.cpp
+        src/editor/visual_studio_launcher.cpp
         src/editor/editor_entity.cpp
         src/editor/editor_entity_clipboard.cpp
         src/editor/editor_curve_widgets.cpp
@@ -846,6 +847,7 @@ if(BUILD_ENGINE)
     )
     set_source_files_properties(
         src/editor/editor_desktop.cpp
+        src/editor/visual_studio_launcher.cpp
         src/editor/editor_ui.cpp
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON
     )

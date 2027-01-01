@@ -1,6 +1,8 @@
 #ifndef __EDITOR_PREFERENCES_H__
 #define __EDITOR_PREFERENCES_H__
 
+#include "editor/editor_desktop.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -75,6 +77,7 @@ public:
     float m_InterfaceScale = 1.0f;
     bool m_LightTheme = false;
     std::string m_ThemeName = "quark-dark";
+    ECodeEditor m_CodeEditor = ECodeEditor::AUTO;
     bool m_ShowLightHelpers = false;
     bool m_ShowCameras = false;
     int m_RendererBackend = 0;

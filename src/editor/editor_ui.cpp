@@ -2562,6 +2562,24 @@ bool CEditor::DrawPreferencesGeneralTab()
         changed = true;
     }
 
+    const std::array<const char*, 4> apCodeEditors = { lang.Word("script_editor_auto"), "Visual Studio Code",
+                                                       "Visual Studio", lang.Word("script_editor_system") };
+    int codeEditorIndex = static_cast<int>(m_Preferences.m_CodeEditor);
+    ImGui::Text("%s", lang.Word("script_editor"));
+    if (ImGui::Combo("##script_editor_combo", &codeEditorIndex, apCodeEditors.data(),
+                     static_cast<int>(apCodeEditors.size())))
+    {
+        m_Preferences.m_CodeEditor = static_cast<ECodeEditor>(codeEditorIndex);
+        CDesktopIntegration::SetCodeEditor(m_Preferences.m_CodeEditor);
+        changed = true;
+    }
+    if (m_Preferences.m_CodeEditor == ECodeEditor::VISUAL_STUDIO)
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", lang.Word("script_editor_visual_studio_hint"));
+        ImGui::PopTextWrapPos();
+    }
+
     changed |= ImGui::Checkbox(lang.Word("wireframe"), &m_Preferences.m_WireframeEnabled);
     changed |= ImGui::Checkbox(lang.Word("show_collision_shapes"), &m_Preferences.m_ShowColliders);
     changed |= ImGui::Checkbox(lang.Word("confirm_delete"), &m_Preferences.m_ConfirmDelete);
